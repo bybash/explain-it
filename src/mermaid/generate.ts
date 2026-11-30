@@ -42,8 +42,10 @@ const nodeLine = (node: GraphNode, indent: string): string => {
  * The graph as a Mermaid flowchart, for showing and approving: zones as
  * subgraphs with their nodes, then the other nodes, then the edges, each
  * edge named by its id (`from id@--> to`) so edits can be matched back.
+ * With `ids: false` the edges go unnamed, for a Mermaid older than edge ids
+ * (decision 057).
  */
-export const graphToMermaid = (graph: Graph): string => {
+export const graphToMermaid = (graph: Graph, { ids = true } = {}): string => {
   const lines = ["flowchart LR"];
   for (const zone of graph.zones) {
     lines.push(`  subgraph ${zone.id}[${text(zone.label)}]`);
@@ -55,7 +57,7 @@ export const graphToMermaid = (graph: Graph): string => {
     lines.push(nodeLine(node, "  "));
   for (const edge of graph.edges) {
     const label = edge.label === undefined ? "" : `|${text(edge.label)}|`;
-    lines.push(`  ${edge.from} ${edge.id}@-->${label} ${edge.to}`);
+    lines.push(`  ${edge.from} ${ids ? `${edge.id}@` : ""}-->${label} ${edge.to}`);
   }
   return lines.join("\n");
 };

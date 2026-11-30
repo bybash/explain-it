@@ -1,6 +1,6 @@
 // The page the renderer captures. The CLI puts the project's files on
 // `window.__project` before the page loads; the page validates them, draws
-// them and exposes `__seek`, `__duration` and `__cues`, then sets
+// them and exposes `__seek`, `__duration`, `__cues` and `__diagram`, then sets
 // `data-ready` on the body. Errors go on `data-error` so the capture can
 // report them.
 
@@ -10,6 +10,7 @@ import { parseGraph } from "../../schema/graph.ts";
 import { parseLayout } from "../../schema/layout.ts";
 import { parseNarration } from "../../schema/narration.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
+import { drawDiagram } from "../diagram/draw.ts";
 import { expose, mountPlayer } from "../player.ts";
 import type { ThemeMode } from "../theme/palettes.ts";
 
@@ -38,17 +39,21 @@ const start = async (): Promise<void> => {
     injected.narration === undefined
       ? undefined
       : orThrow(parseNarration(injected.narration), "narration");
+  const layout = orThrow(parseLayout(injected.layout, graph), "layout.json");
+  const config = orThrow(parseConfig(injected.config), "config.json");
   const player = await mountPlayer(frame, {
     graph,
     storyboard: orThrow(parseStoryboard(injected.storyboard, graph), "storyboard.json"),
-    layout: orThrow(parseLayout(injected.layout, graph), "layout.json"),
-    config: orThrow(parseConfig(injected.config), "config.json"),
+    layout,
+    config,
     mode: injected.mode,
     fonts: new URL("/assets/fonts/", location.href),
     ...(logo ? { logo } : {}),
     ...(narration ? { narration } : {}),
   });
   expose(player);
+  // The whole graph as one still, drawn over the video once its frames are taken (decision 057).
+  Object.assign(window, { __diagram: () => drawDiagram(frame, { graph, layout, config }) });
   player.seek(0);
   document.body.dataset.ready = "true";
 };

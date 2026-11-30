@@ -30,7 +30,8 @@ import { edgeRoutes } from "./edges/fallback.ts";
 import { edgeGeometry } from "./edges/geometry.ts";
 import { renderEdges } from "./edges/svg.ts";
 import { fitView, withCamera } from "./iso/frame.ts";
-import { project, type View } from "./iso/project.ts";
+import { framingPoints, nodePoints } from "./iso/framing.ts";
+import type { View } from "./iso/project.ts";
 import { buildScene, type Scene } from "./iso/scene.ts";
 import { renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
@@ -218,13 +219,11 @@ const framed = (
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
   const fitted = fitView(
-    [
-      ...unit.nodes.flatMap((n) => [...n.faces.top, ...n.faces.left, ...n.faces.right]),
-      ...unit.zones.flatMap((z) => z.polygon),
-      ...scene.edges.flatMap((id) =>
-        (routes[id] ?? []).map((p) => project({ x: p.x, y: p.y, z: 0 }, unitView)),
-      ),
-    ],
+    framingPoints(
+      unit,
+      scene.edges.map((id) => routes[id] ?? []),
+      unitView,
+    ),
     regions.content,
   );
   const view = withCamera({ ...fitted, elevation }, regions.content, cameras[scene.id]);
@@ -257,9 +256,7 @@ const drawScene = (
 
   const occluders = shape.nodes.flatMap((n) => [n.faces.top, n.faces.left, n.faces.right]);
   /** Each box's outline on screen: labels keep clear of them, and an edge stops at its target's. */
-  const outlines = new Map(
-    shape.nodes.map((n) => [n.id, convexHull([...n.faces.top, ...n.faces.left, ...n.faces.right])]),
-  );
+  const outlines = new Map(shape.nodes.map((n) => [n.id, convexHull(nodePoints(n))]));
   const boxes = [...outlines.values()];
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");

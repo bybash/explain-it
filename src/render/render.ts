@@ -4,6 +4,7 @@ import { type Browser, chromium, type Page } from "playwright-core";
 import { z } from "zod";
 import { stillAt } from "../checks/sheet.ts";
 import { projectBeats } from "../engine/beats/build.ts";
+import type { Diagram } from "../engine/diagram/draw.ts";
 import type { InjectedProject } from "../engine/page/render.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { themeFor } from "../engine/theme/theme.ts";
@@ -19,6 +20,7 @@ import {
   type RenderStep,
 } from "../schema/render.ts";
 import { defaultCard } from "../share/card.ts";
+import { sharedMermaid } from "../share/mermaid.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs } from "./encode.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
@@ -67,6 +69,7 @@ type Seekable = {
   __duration: number;
   __cues: SrtCue[];
   __captions: (show: boolean) => void;
+  __diagram: () => Diagram;
 };
 
 /**
@@ -159,6 +162,9 @@ const renderTheme = async (
     contactSheet: join(dir, RENDER_FILES.contactSheet),
     gif: join(dir, RENDER_FILES.gif),
     card: join(dir, RENDER_FILES.card),
+    diagramSvg: join(dir, RENDER_FILES.diagramSvg),
+    diagramPng: join(dir, RENDER_FILES.diagramPng),
+    diagramMermaid: join(dir, RENDER_FILES.diagramMermaid),
     ...(audio ? { audio: join(dir, RENDER_FILES.audio) } : {}),
   };
   const narrationShown = project.config.captions.narration;
@@ -229,6 +235,10 @@ const renderTheme = async (
     const landing = plan.beats.filter((b) => b.scene === clip.scene).at(-1);
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
     await writeCard(browsers[0] as Browser, project, theme, still, files.card);
+    // Last: the diagram is drawn over the video on its page.
+    signal?.throwIfAborted();
+    await writeDiagram(first, files);
+    await writeFile(files.diagramMermaid, sharedMermaid(project.graph));
     return files;
   } finally {
     await closeAll(pages, (page) => page.close());
@@ -315,6 +325,19 @@ const writeGif = async (
     await runFfmpeg(gifArgs({ video, ...clip, ...size, out }));
     if ((await stat(out)).size <= GIF_LIMITS.bytes) return;
   }
+};
+
+/**
+ * The whole graph as one still, as SVG and as a PNG of the same part of the
+ * stage (decision 057). It replaces the video on `page`.
+ */
+const writeDiagram = async (
+  page: Page,
+  files: Pick<RenderedTheme, "diagramSvg" | "diagramPng">,
+): Promise<void> => {
+  const { svg, box } = await page.evaluate(() => (window as unknown as Seekable).__diagram());
+  await writeFile(files.diagramSvg, svg);
+  await writeFile(files.diagramPng, await page.screenshot({ type: "png", clip: box }));
 };
 
 /**

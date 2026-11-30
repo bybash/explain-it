@@ -11,6 +11,7 @@ import { formatErrors } from "../schema/errors.ts";
 import { GIF_LIMITS, GIF_SIZES } from "../schema/render.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
+import { sharedMermaid } from "../share/mermaid.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { FPS, frameTimes } from "./frames.ts";
 import { loadProject } from "./load.ts";
@@ -140,6 +141,21 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     const poster = readFileSync(light.poster);
     expect(poster.subarray(1, 4).toString()).toBe("PNG");
     expect([poster.readUInt32BE(16), poster.readUInt32BE(20)]).toEqual([1280, 720]);
+
+    // The diagram: the whole graph as an SVG that needs no page styles, the same as a PNG, and as Mermaid.
+    const svg = readFileSync(light.diagramSvg, "utf8");
+    expect(svg).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    expect(svg).toContain(`<title>${project.graph.title}</title>`);
+    for (const node of project.graph.nodes) expect(svg).toContain(`>${node.label}</text>`);
+    expect(svg).not.toMatch(/var\(|color\(|color-mix|class=/);
+    const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(svg) ?? [];
+    const diagram = readFileSync(light.diagramPng);
+    expect(diagram.subarray(1, 4).toString()).toBe("PNG");
+    expect([diagram.readUInt32BE(16), diagram.readUInt32BE(20)]).toEqual([
+      Number(width),
+      Number(height),
+    ]);
+    expect(readFileSync(light.diagramMermaid, "utf8")).toBe(sharedMermaid(project.graph));
   }, 120_000);
 
   it("times the video and its captions by the measured narration", async () => {

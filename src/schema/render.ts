@@ -43,6 +43,9 @@ export const RENDER_FILES = {
   contactSheet: "contact-sheet.png",
   gif: "scene.gif",
   card: "card.png",
+  diagramSvg: "diagram.svg",
+  diagramPng: "diagram.png",
+  diagramMermaid: "diagram.md",
 } as const;
 
 /**
@@ -80,6 +83,9 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   contactSheet: "image/png",
   gif: "image/gif",
   card: "image/png",
+  diagramSvg: "image/svg+xml",
+  diagramPng: "image/png",
+  diagramMermaid: "text/markdown; charset=utf-8",
 };
 
 /** Written into `out/<time>/` once every theme is: a folder without it is not a finished render. */
@@ -108,6 +114,10 @@ export const RenderedThemeSchema = z.object({
   gif: z.string(),
   /** The TL;DR card: a title, its points and a still, as one image (decision 053). */
   card: z.string(),
+  /** The whole graph as one drawing, as SVG and PNG, and as a Mermaid block (decision 057). */
+  diagramSvg: z.string(),
+  diagramPng: z.string(),
+  diagramMermaid: z.string(),
   /** The soundtrack, when the video has voice or music. */
   audio: z.string().optional(),
 });
