@@ -22,7 +22,7 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
     --enable-gpl --enable-libx264 --enable-zlib \
     --enable-protocol=file,pipe --enable-indev=lavfi \
     --enable-demuxer=image2pipe,png_pipe,wav,mov \
-    --enable-muxer=mp4,mov,gif,wav,image2,null,rawvideo \
+    --enable-muxer=mp4,mov,gif,wav,image2,image2pipe,null,rawvideo \
     --enable-decoder=png,h264,aac,pcm_s16le,pcm_f32le,rawvideo \
     --enable-encoder=libx264,aac,png,gif,pcm_s16le,rawvideo \
     --enable-parser=h264,aac,png \
@@ -32,7 +32,7 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
   && for d in png h264 aac pcm_s16le; do $f -hide_banner -decoders | grep -q " $d " || { echo "no decoder $d"; exit 1; }; done \
   && for e in libx264 aac png gif pcm_s16le rawvideo; do $f -hide_banner -encoders | grep -q " $e " || { echo "no encoder $e"; exit 1; }; done \
   && for x in scale palettegen paletteuse alimiter loudnorm ebur128 aresample color; do $f -hide_banner -filters | grep -q " $x " || { echo "no filter $x"; exit 1; }; done \
-  && for m in mp4 gif wav image2; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done
+  && for m in mp4 gif wav image2 image2pipe; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done
 
 # Node with Chrome's headless shell, ffmpeg and tini, shared by the tests and
 # the app, and installed before any source is copied, so a change to the code
