@@ -13,10 +13,11 @@ not permissive (SPEC, Licences; decision 012):
 |---|---|---|---|
 | eSpeak NG, inside kokoro-js's `phonemizer` | GPL-3.0-or-later | `/app/node_modules/phonemizer/` | <https://github.com/espeak-ng/espeak-ng>, built by <https://github.com/xenova/phonemizer> |
 | libvips, inside `sharp` | LGPL-3.0-or-later | `/app/node_modules/@img/sharp-libvips-*/` | <https://github.com/lovell/sharp-libvips> |
-| FFmpeg, run as a separate program | GPL-2.0-or-later (Debian's build) | `/usr/bin/ffmpeg` | Debian's `ffmpeg` source package |
-| Chromium, run as a separate program | BSD-3-Clause and others | `/usr/lib/chromium/` | Debian's `chromium` source package |
+| FFmpeg, run as a separate program; built with libx264 | GPL-2.0-or-later | `/usr/local/bin/ffmpeg`, `/usr/local/bin/ffprobe` | Debian's `ffmpeg` source package, built with the options in the `Dockerfile` (its `ffmpeg` stage) |
+| x264 (libx264), which FFmpeg links | GPL-2.0-or-later | Debian's `libx264-164` | Debian's `x264` source package |
+| Chromium's headless shell, run as a separate program | BSD-3-Clause and others | `/ms-playwright/` | <https://chromium.googlesource.com/chromium/src>, at the version the image's `playwright-core` pins, built by Playwright |
 
-The Debian packages' exact versions are listed by
+The Debian packages' exact versions (FFmpeg's source among them) are listed by
 `docker run --rm --entrypoint dpkg ghcr.io/bybash/explain-it -l`; their
 sources are at <https://snapshot.debian.org>. Nothing in the image changes
 any of these parts.

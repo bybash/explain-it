@@ -72,9 +72,16 @@ type Seekable = {
 /**
  * Rasterize every frame in full, in software. With partial or GPU raster,
  * Chrome's anti-aliasing depends on what it painted before and on how busy
- * it is, so the same frame came out differently on parallel pages.
+ * it is, so the same frame came out differently on parallel pages. Text is
+ * not hinted to the pixel grid: Chrome's headless shell hints in full by
+ * default, which makes a node's small, slanted label blotchy (6.8); Linux
+ * only, so Chrome on a Mac draws as before.
  */
-const DETERMINISTIC_RASTER = ["--disable-partial-raster", "--disable-gpu-rasterization"];
+const DETERMINISTIC_RASTER = [
+  "--disable-partial-raster",
+  "--disable-gpu-rasterization",
+  "--font-render-hinting=none",
+];
 
 /** Chrome by default; `CHROME_PATH` points at another Chromium, as in Docker. */
 export const launchBrowser = (): Promise<Browser> =>
