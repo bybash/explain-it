@@ -8,7 +8,9 @@
 # Built from Debian's own source package, which apt checks against Debian's
 # keys, with libx264 for H.264 (GPL) and zlib for PNG, both asked for by name
 # since autodetection is off. configure leaves out quietly what it cannot
-# build, so the build checks each part used is there. Debian's ffmpeg package
+# build, so the build checks each part used is there. Which Debian source it
+# was built from is kept in /usr/local/share/doc/ffmpeg/SOURCE, for the GPL's
+# source offer (NOTICE.md; decision 056). Debian's ffmpeg package
 # carries about 140 MB of codecs, devices and libraries none of this uses.
 FROM node:24-bookworm-slim AS ffmpeg
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
@@ -16,6 +18,7 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
   && apt-get install -y --no-install-recommends build-essential nasm pkg-config libx264-dev zlib1g-dev dpkg-dev \
   && mkdir /src && cd /src && apt-get source --only-source ffmpeg \
   && cd ffmpeg-*/ \
+  && v="$(dpkg-parsechangelog -S Version)" \
   && ./configure --prefix=/opt/ffmpeg \
     --disable-everything --disable-autodetect --disable-network --disable-doc \
     --disable-debug --disable-ffplay --enable-ffprobe \
@@ -32,7 +35,14 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
   && for d in png h264 aac pcm_s16le; do $f -hide_banner -decoders | grep -q " $d " || { echo "no decoder $d"; exit 1; }; done \
   && for e in libx264 aac png gif pcm_s16le rawvideo; do $f -hide_banner -encoders | grep -q " $e " || { echo "no encoder $e"; exit 1; }; done \
   && for x in scale palettegen paletteuse alimiter loudnorm ebur128 aresample color; do $f -hide_banner -filters | grep -q " $x " || { echo "no filter $x"; exit 1; }; done \
-  && for m in mp4 gif wav image2 image2pipe; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done
+  && for m in mp4 gif wav image2 image2pipe; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done \
+  && u="${v#*:}" && u="${u%%-*}" \
+  && { $f -version | head -n 1 | grep -qF "$u" || { echo "ffmpeg is not $u"; exit 1; }; } \
+  && printf '%s\n' \
+    "FFmpeg $u, built from Debian's source package ffmpeg $v." \
+    "Its source: apt-get source ffmpeg=$v, or https://snapshot.debian.org/package/ffmpeg/" \
+    "Its build options: ffmpeg -buildconf. The source offer: /app/NOTICE.md." \
+    > /opt/ffmpeg/SOURCE
 
 # Node with Chrome's headless shell, ffmpeg and tini, shared by the tests and
 # the app, and installed before any source is copied, so a change to the code
@@ -51,6 +61,7 @@ RUN apt-get update \
   && test -n "$shell" && ln -s "$shell" /usr/local/bin/chrome-headless-shell \
   && rm -rf /var/lib/apt/lists/* /root/.npm
 COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /usr/local/bin/
+COPY --from=ffmpeg /opt/ffmpeg/SOURCE /usr/local/share/doc/ffmpeg/SOURCE
 ENV CHROME_PATH=/usr/local/bin/chrome-headless-shell
 
 # The web app and the render page, built with the dev dependencies (Vite).

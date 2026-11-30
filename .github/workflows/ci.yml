@@ -95,6 +95,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
           curl -sf http://127.0.0.1:3000/api/projects
           docker exec explain-it explain-it 2>&1 | grep -q usage
+          # Which source ffmpeg was built from, for the GPL's source offer (NOTICE.md).
+          docker exec explain-it cat /usr/local/share/doc/ffmpeg/SOURCE | grep -q "Debian's source package ffmpeg"
           # The server's Mermaid worker loads Mermaid's parser (what scripts/prune-image.sh keeps).
           curl -sf -H 'content-type: application/json' -d '{"name":"Smoke"}' http://127.0.0.1:3000/api/projects
           curl -sf -H 'content-type: application/json' -d '{"mermaid":"flowchart LR\n  user[User] --> app[Web app]"}' \
