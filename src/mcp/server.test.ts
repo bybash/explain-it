@@ -20,6 +20,7 @@ import { parseProject } from "../schema/project.ts";
 import { MAX_HOUSE_RULES } from "../schema/story.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { createEvents } from "../server/events.ts";
+import { sharedMermaid } from "../share/diagram.ts";
 import { createMcpServer } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00.000Z";
@@ -577,6 +578,9 @@ describe("explaining a change", () => {
       poster: null,
       gif: null,
       card: null,
+      diagram: null,
+      // The graph as Mermaid needs no render: it is there to paste into the pull request.
+      mermaid: sharedMermaid(graph),
       outdated: false,
       preview: preview(created.slug),
     });
@@ -597,7 +601,7 @@ describe("explaining a change", () => {
         );
   });
 
-  it("gives the newest render's light video, poster, GIF and card, and says when the script changed since", async () => {
+  it("gives the newest render's light video, poster, GIF, card and diagram, and says when the script changed since", async () => {
     const slug = await exampleProject();
     const render = (stamp: string, createdAt: string) => {
       const dir = join(projectsDir, slug, "out", stamp);
@@ -608,6 +612,7 @@ describe("explaining a change", () => {
         "light/poster.png",
         "light/scene.gif",
         "dark/card.png",
+        "light/diagram.png",
       ])
         writeFileSync(join(dir, file), "x");
       writeFileSync(
@@ -631,6 +636,7 @@ describe("explaining a change", () => {
       gif: join(newest, "light", "scene.gif"),
       // Only the dark theme has a card here, so the dark one is given.
       card: join(newest, "dark", "card.png"),
+      diagram: join(newest, "light", "diagram.png"),
       outdated: false,
     });
     // The project was last changed at 10:00 (NOW); a render from before then shows an older script.

@@ -22,6 +22,9 @@ const FILE_LABELS: Readonly<Record<RenderFile, string>> = {
   contactSheet: "Contact sheet",
   gif: "One scene as a GIF",
   card: "TL;DR card",
+  diagramSvg: "Diagram (.svg)",
+  diagramPng: "Diagram (.png)",
+  mermaid: "Diagram as Mermaid (.md)",
 };
 
 const CARD = "rounded-box border border-line bg-surface p-4";
