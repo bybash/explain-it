@@ -13,6 +13,7 @@ import { ChecksTab } from "./ChecksTab.tsx";
 import { ContactSheet } from "./ContactSheet.tsx";
 import { checkRows, type WarningPlace } from "./check-rows.ts";
 import { PreviewBeats } from "./PreviewBeats.tsx";
+import { stopsPlaying } from "./playback.ts";
 import { beatAt, clockTime } from "./preview-time.ts";
 import { projectHref } from "./route.ts";
 import { Pill, Tabs } from "./ui.tsx";
@@ -143,21 +144,28 @@ export const PreviewPanel = ({
     clockZero.current = performance.now() - to * 1000;
   };
 
+  // The video's length, read by the play loop: a new length, as when the measured voice times the
+  // beats anew just after the sound is ready, must not restart the loop, which pauses the sound.
+  const length = useRef(duration);
+  length.current = duration;
+
   // While playing, the picture follows the soundtrack's clock, or a clock of its own when silent.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `preview.seek` only posts to the iframe.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `preview.seek` only posts to the iframe; `at` is where play starts, not a reason to restart.
   useEffect(() => {
     if (!playing) return;
     const sounding = audio.current && sound.state === "ready" ? audio.current : undefined;
     // Play at the end starts again from the beginning.
-    const from = at >= duration - 0.05 ? 0 : at;
+    const from = at >= length.current - 0.05 ? 0 : at;
     clockZero.current = performance.now() - from * 1000;
     if (sounding) {
       sounding.currentTime = from;
-      void sounding.play().catch(() => setPlaying(false));
+      void sounding.play().catch((error: unknown) => {
+        if (stopsPlaying(error)) setPlaying(false);
+      });
     }
     let frame = requestAnimationFrame(function tick() {
       const t = sounding ? sounding.currentTime : (performance.now() - clockZero.current) / 1000;
-      if (t >= duration || sounding?.ended) {
+      if (t >= length.current || sounding?.ended) {
         setPlaying(false);
         return;
       }
@@ -169,7 +177,7 @@ export const PreviewPanel = ({
       cancelAnimationFrame(frame);
       sounding?.pause();
     };
-  }, [playing, sound.state, duration]);
+  }, [playing, sound.state]);
 
   if (!preview.ready || !storyboard)
     return (
