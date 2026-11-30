@@ -64,3 +64,4 @@ later record supersedes an earlier one and says so.
 | [052](052-gif.md) | One scene as a GIF |
 | [053](053-card.md) | The TL;DR card |
 | [054](054-smaller-image.md) | A smaller image, built faster |
+| [055](055-headless-shell-and-ffmpeg.md) | Chrome's headless shell and a minimal ffmpeg |

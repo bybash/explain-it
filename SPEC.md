@@ -924,9 +924,11 @@ Creating and editing projects happens in the web UI.
 
 ### Docker
 
-A slim Node base (Debian) with Chromium and ffmpeg, for Intel and Arm
-machines, published to GHCR from CI when a release is tagged (decision
-041). The voice model is not in the image: it downloads into the cache
+A slim Node base (Debian) with Chrome's headless shell and an ffmpeg built
+with only what explAIn-it uses, for Intel and Arm machines, published to
+GHCR from CI when a release is tagged (decisions 041 and 055). The headless
+shell is the Chromium the app's `playwright-core` pins, so the image draws
+with the browser the tests use; text is not hinted (`--font-render-hinting=none`). The voice model is not in the image: it downloads into the cache
 volume the first time a voice is generated.
 
 ```sh
