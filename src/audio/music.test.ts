@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MUSIC_MOODS } from "../schema/config.ts";
 import { AUDIO_RATE } from "./level.ts";
-import { MUSIC_RMS_DB, musicPlan, renderMusic } from "./music.ts";
+import { MUSIC_RMS_DB, musicPlan, renderMusic, samplePlan } from "./music.ts";
+import { MOODS } from "./music-moods.ts";
 
 const db = (x: number) => 20 * Math.log10(x);
 const peak = (samples: Float32Array) => samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
@@ -27,6 +28,78 @@ describe("musicPlan", () => {
       musicPlan({ mood, seed: 1, seconds: 60 }).notes.length / 60;
     expect(rate("upbeat")).toBeGreaterThan(2 * rate("calm"));
     expect(rate("technical")).toBeGreaterThan(rate("upbeat"));
+  });
+
+  it("does not loop: most bars play notes no other bar plays", () => {
+    // Over three minutes, a bar is its notes above the pad (pitch, instrument and where in the bar).
+    for (const mood of MUSIC_MOODS) {
+      const plan = musicPlan({ mood, seed: 4, seconds: 180 });
+      const bar = MOODS[mood].bar;
+      const bars = new Map<number, string[]>();
+      for (const note of plan.notes) {
+        if (note.instrument === "pad" || note.instrument === "drone" || note.at < 0) continue;
+        const index = Math.floor(note.at / bar + 1e-6);
+        const within = (note.at - index * bar).toFixed(3);
+        bars.set(index, [...(bars.get(index) ?? []), `${note.midi}${note.instrument}${within}`]);
+      }
+      const distinct = new Set([...bars.values()].map((notes) => notes.sort().join()));
+      expect(distinct.size / bars.size, mood).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("starts a new section at each scene, on the bar nearest it, unlike the one before, and splits long ones", () => {
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 7, seconds: 120, sections: [0, 4.1 * bar, 9.6 * bar] });
+      const starts = plan.sections.map((s) => s.start);
+      expect(starts, mood).toEqual(expect.arrayContaining([0, 4 * bar, 10 * bar]));
+      // A section longer than the mood's is split, so a long scene moves on too.
+      for (const [i, start] of starts.entries())
+        expect((starts[i + 1] ?? 120) - start, mood).toBeLessThanOrEqual(
+          MOODS[mood].sectionBars * bar + 1e-9,
+        );
+      for (const [i, section] of plan.sections.entries()) {
+        const before = plan.sections[i - 1];
+        if (!before) continue;
+        const same =
+          section.progression === before.progression &&
+          section.pattern === before.pattern &&
+          section.layers === before.layers;
+        expect(same, `${mood} section ${i}`).toBe(false);
+      }
+    }
+  });
+
+  it("builds up: the first section plays fewer notes than the music does later", () => {
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 2, seconds: 16 * bar, sections: [0, 8 * bar] });
+      const count = (from: number, to: number) =>
+        plan.notes.filter((n) => n.instrument !== "pad" && n.at >= from && n.at < to).length;
+      expect(count(0, 8 * bar), mood).toBeLessThan(count(8 * bar, 16 * bar));
+    }
+  });
+
+  it("ends on the full music, in the last section heard", () => {
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 3, seconds: 7.5 * bar, sections: [0, 3 * bar] });
+      expect(plan.sections.at(-1)?.start, mood).toBeLessThan(7.5 * bar);
+      expect(plan.sections.at(-1)?.layers, mood).toBe("full");
+    }
+  });
+
+  it("makes sections of its own when it is not given any, so a long piece still develops", () => {
+    for (const mood of MUSIC_MOODS)
+      expect(musicPlan({ mood, seed: 1, seconds: 180 }).sections.length, mood).toBeGreaterThan(1);
+  });
+
+  it("gives a sample the intro and then the full music, so a short sample shows both", () => {
+    for (const mood of MUSIC_MOODS)
+      expect(
+        samplePlan({ mood, seed: 1, seconds: 15 }).sections.map((s) => s.layers),
+        mood,
+      ).toEqual(["intro", "full"]);
   });
 
   it("keeps every note inside the music", () => {

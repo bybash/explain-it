@@ -8,7 +8,7 @@ import type { Narration } from "../schema/narration.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { masterAudio } from "./master.ts";
 import { mixAudio, type PlacedLine } from "./mix.ts";
-import { musicPlan, renderMusic } from "./music.ts";
+import { type MusicPlan, musicPlan, renderMusic } from "./music.ts";
 import type { VoiceLine } from "./voice.ts";
 import { decodeWav } from "./wav.ts";
 
@@ -31,6 +31,21 @@ export const linePlacements = (
     return at === undefined ? [] : [{ at, file: line.file }];
   });
 };
+
+/**
+ * The music under a video: as long as it, with a new section at each of its
+ * scenes, so the music moves on when the story does (decision 058).
+ */
+export const soundtrackMusic = (
+  plan: Pick<BeatPlan, "duration" | "scenes">,
+  music: Config["music"],
+): MusicPlan =>
+  musicPlan({
+    mood: music.mood,
+    seed: music.seed,
+    seconds: plan.duration,
+    sections: plan.scenes.map((scene) => scene.start),
+  });
 
 /**
  * The video's soundtrack, written to `out`: every voice line at its beat,
@@ -64,9 +79,7 @@ export const makeSoundtrack = async ({
   const mix = mixAudio({
     seconds: duration,
     lines: placed,
-    ...(music.enabled
-      ? { music: renderMusic(musicPlan({ mood: music.mood, seed: music.seed, seconds: duration })) }
-      : {}),
+    ...(music.enabled ? { music: renderMusic(soundtrackMusic(plan, music)) } : {}),
     volumeDb: music.volumeDb,
   });
   if (!mix) return undefined;

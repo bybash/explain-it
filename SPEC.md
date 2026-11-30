@@ -462,9 +462,18 @@ for frame capture, so what the user approves is what gets rendered.
   each seeded, so a project always gets the same music. calm is a warm pad
   with sparse plucks (about 60 bpm); upbeat a brighter major with a bouncy
   arpeggio and a soft pulse on the beat (100 bpm); technical a cool modal
-  sequence of short glassy notes over a drone (110 bpm). The seed picks the
-  chord the progression starts on and the arpeggio pattern (12 note
-  sequences a mood), and every note's phase and small changes in loudness.
+  sequence of short glassy notes over a drone (110 bpm). The music develops
+  rather than loops (decision 058): it is made of sections, a new one at
+  each scene of the video, on the bar nearest it, and another when a scene
+  outlasts the mood's section (two bars of calm, eight of upbeat or
+  technical). Each section plays one of the mood's three progressions and
+  one of its three patterns, unlike the section before, at a fullness: the
+  first an intro (half the notes, no pulse), the last full, those between
+  light, full or a break (a few high notes, never at the first scene). In a
+  section, a note of the pattern now and then moves to the chord note beside
+  it or rests, and each four-bar phrase's last bar plays the pattern
+  backwards. The seed makes every choice, and every note's phase and small
+  changes in loudness.
   Music is made at 48 kHz for the video's length with the prototype's
   lowpass and echo, fades in over 3 s and out over 5 s (shorter on short
   music), and every mood sits at −22 dBFS RMS with peaks under −1 dBFS;

@@ -21,7 +21,25 @@ export type MusicNote = {
   readonly phase: number;
 };
 
-export type MusicPlan = { readonly seconds: number; readonly notes: readonly MusicNote[] };
+/** How full a section is: what plays in it over the pad or the drone (decision 058). */
+export const LAYERS = ["intro", "light", "full", "break"] as const;
+export type Layers = (typeof LAYERS)[number];
+
+/** A stretch of the music that plays one progression and one pattern, at one fullness. */
+export type MusicSection = {
+  /** Seconds, on a bar. */
+  readonly start: number;
+  /** Which of the mood's progressions, and which of its patterns. */
+  readonly progression: number;
+  readonly pattern: number;
+  readonly layers: Layers;
+};
+
+export type MusicPlan = {
+  readonly seconds: number;
+  readonly sections: readonly MusicSection[];
+  readonly notes: readonly MusicNote[];
+};
 
 /** A pad starts this long before its bar and lasts this much longer, so chords swell into each other. */
 const PAD_LEAD = 1.5;
@@ -29,39 +47,138 @@ const PAD_OVERLAP = 3;
 const PULSE_LENGTH = 0.35;
 /** Each note's loudness varies by up to this much either way, so repeats do not sound mechanical. */
 const GAIN_SPREAD = 0.1;
+/** How often a note of the pattern moves to the chord note beside it, and how often one rests. */
+const VARIATION = { neighbour: 0.15, rest: 0.08 } as const;
+/** Bars in a phrase: its last bar turns the pattern around, leading into the next. */
+const PHRASE_BARS = 4;
+/** The fewest bars a section has: scenes that start on the same bar share one. */
+const MIN_SECTION_BARS = 1;
 const TAU = 2 * Math.PI;
 
+/** Which of the pattern's steps each fullness plays, and whether the pulse plays every beat or every other. */
+const LAYER_STEPS: Readonly<Record<Layers, { readonly every: number; readonly pulse: number }>> = {
+  intro: { every: 2, pulse: 0 },
+  light: { every: 1, pulse: 2 },
+  full: { every: 1, pulse: 1 },
+  break: { every: 4, pulse: 0 },
+};
+/** A break plays its sparse notes an octave higher, so it sounds like a lift, not a gap. */
+const BREAK_LIFT = 12;
+
 /**
- * The notes of `seconds` of music in a mood. The seed picks the chord the
- * progression starts on, the arpeggio's pattern, each note's phase and a
- * little variation in loudness: the same seed always gives the same notes.
+ * Where the sections start, in bars: on the bar nearest each time in
+ * `starts` (the scenes' starts), or every `sectionBars` without them, with
+ * a section that would last longer than that split, so a long scene still
+ * moves on. Scenes on the same bar share one; `bars` are the bars heard.
+ */
+const sectionBars = (
+  starts: readonly number[] | undefined,
+  bar: number,
+  every: number,
+  bars: number,
+) => {
+  const asked = (starts ?? []).map((t) => Math.round(t / bar));
+  const marks = [...new Set([0, ...asked])].filter((b) => b >= 0 && b < bars).sort((a, b) => a - b);
+  const kept: number[] = [];
+  for (const mark of marks) {
+    const last = kept.at(-1);
+    if (last === undefined || mark - last >= MIN_SECTION_BARS) kept.push(mark);
+  }
+  return kept.flatMap((mark, i) => {
+    const end = kept[i + 1] ?? bars;
+    const split: number[] = [];
+    // A split leaves at least half a section, so one never lasts a bar before the next scene's.
+    for (let b = mark; b < end; b += every)
+      if (b === mark || end - b >= Math.max(MIN_SECTION_BARS, every / 2)) split.push(b);
+    return split;
+  });
+};
+
+/** A choice among `count` that is not `not`, when there is another to choose. */
+const another = (random: () => number, count: number, not: number | undefined): number => {
+  if (not === undefined || count < 2) return Math.floor(random() * count);
+  return (not + 1 + Math.floor(random() * (count - 1))) % count;
+};
+
+/**
+ * The sections' plan: the first an intro, the last full, those between
+ * light, full or a break (never at the first scene, nor two running), each with a
+ * progression and a pattern unlike the section before's.
+ */
+const arrange = (
+  random: () => number,
+  starts: readonly number[],
+  spec: (typeof MOODS)[MusicMood],
+): MusicSection[] => {
+  const sections: MusicSection[] = [];
+  for (const [i, bar] of starts.entries()) {
+    const before = sections.at(-1);
+    // No break where the story starts (the first scene after the intro), nor two running.
+    const middle: readonly Layers[] =
+      i === 1 || before?.layers === "break"
+        ? ["light", "full"]
+        : ["light", "full", "full", "break"];
+    const layers: Layers =
+      i === 0
+        ? "intro"
+        : i === starts.length - 1
+          ? "full"
+          : (middle[Math.floor(random() * middle.length)] ?? "full");
+    sections.push({
+      start: bar * spec.bar,
+      progression: another(random, spec.progressions.length, before?.progression),
+      pattern: another(random, spec.arpeggio.patterns.length, before?.pattern),
+      layers,
+    });
+  }
+  return sections;
+};
+
+/**
+ * The notes of `seconds` of music in a mood (decisions 014 and 058). It is
+ * made of sections, starting on the bars nearest `sections` (the scenes'
+ * starts) when given: each plays one of the mood's progressions and
+ * patterns, unlike the section before, and builds from a sparse intro to a
+ * full end. Within a section, notes of the pattern now and then move to the
+ * chord note beside them or rest, and each phrase's last bar turns the
+ * pattern around, so no two stretches play quite the same. The seed makes
+ * every choice: the same inputs always give the same notes.
  */
 export const musicPlan = ({
   mood,
   seed,
   seconds,
+  sections: starts,
 }: {
   readonly mood: MusicMood;
   readonly seed: number;
   readonly seconds: number;
+  /** Times a new section should start near, in seconds: the scenes' starts. */
+  readonly sections?: readonly number[];
 }): MusicPlan => {
   const spec = MOODS[mood];
   const random = seededRandom(seed);
-  const offset = Math.floor(random() * spec.chords.length);
-  const pattern = spec.arpeggio.patterns[Math.floor(random() * spec.arpeggio.patterns.length)] ?? [
-    0,
-  ];
+  const bars = Math.ceil(seconds / spec.bar) + 1;
+  // Sections count only the bars heard, so the last one heard is the full ending.
+  const heard = Math.max(1, Math.ceil(seconds / spec.bar - 1e-9));
+  const sections = arrange(random, sectionBars(starts, spec.bar, spec.sectionBars, heard), spec);
   const notes: MusicNote[] = [];
   const add = (note: Omit<MusicNote, "phase">) => {
     if (note.at >= seconds || note.at + note.length <= 0) return;
     const gain = note.gain * (1 - GAIN_SPREAD + 2 * GAIN_SPREAD * random());
     notes.push({ ...note, gain, phase: random() * TAU });
   };
-  const bars = Math.ceil(seconds / spec.bar) + 1;
+  let at = 0;
   for (let bar = 0; bar < bars; bar++) {
-    const chord = spec.chords[(bar + offset) % spec.chords.length] ?? [];
-    const root = chord[0] ?? 0;
     const start = bar * spec.bar;
+    while ((sections[at + 1]?.start ?? Number.POSITIVE_INFINITY) <= start + 1e-9) at++;
+    const section = sections[at];
+    if (!section) break;
+    const firstBar = Math.round(section.start / spec.bar);
+    const inSection = bar - firstBar;
+    const progression = spec.progressions[section.progression] ?? [];
+    const chord = progression[inSection % progression.length] ?? [];
+    const root = chord[0] ?? 0;
     if (spec.padGain !== undefined)
       for (const midi of chord) {
         const length = spec.bar + PAD_OVERLAP;
@@ -77,18 +194,29 @@ export const musicPlan = ({
         gain: spec.droneGain,
       });
     const { arpeggio } = spec;
+    const pattern = arpeggio.patterns[section.pattern] ?? [0];
+    const turning = inSection % PHRASE_BARS === PHRASE_BARS - 1;
+    const steps = turning ? [...pattern].reverse() : pattern;
+    const { every, pulse } = LAYER_STEPS[section.layers];
+    const lift = section.layers === "break" ? BREAK_LIFT : 0;
     for (let i = 0; i < arpeggio.perBar; i++) {
-      const step = pattern[i % pattern.length] ?? 0;
+      // Every choice is drawn for every step, played or not, so one change never shifts the rest.
+      const roll = random();
+      const side = random() < 0.5 ? -1 : 1;
+      if (i % every !== 0 || (i > 0 && roll < VARIATION.rest)) continue;
+      const planned = steps[i % steps.length] ?? 0;
+      const step = roll < VARIATION.rest + VARIATION.neighbour ? planned + side : planned;
+      const index = ((step % chord.length) + chord.length) % chord.length;
       add({
         at: start + (i * spec.bar) / arpeggio.perBar,
         length: arpeggio.length,
-        midi: (chord[step % chord.length] ?? root) + arpeggio.octave,
+        midi: (chord[index] ?? root) + arpeggio.octave + lift,
         instrument: arpeggio.instrument,
         gain: arpeggio.gain,
       });
     }
-    if (spec.pulse)
-      for (let i = 0; i < spec.pulse.perBar; i++)
+    if (spec.pulse && pulse > 0)
+      for (let i = 0; i < spec.pulse.perBar; i += pulse)
         add({
           at: start + (i * spec.bar) / spec.pulse.perBar,
           length: PULSE_LENGTH,
@@ -97,7 +225,7 @@ export const musicPlan = ({
           gain: spec.pulse.gain,
         });
   }
-  return { seconds, notes };
+  return { seconds, sections, notes };
 };
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -199,7 +327,10 @@ const addPad = (out: Float32Array, note: MusicNote, from: number, to: number) =>
  * and out) and one loudness for every mood, with peaks under −1 dBFS.
  * `master: false` gives the bare notes, to check an instrument on its own.
  */
-export const renderMusic = (plan: MusicPlan, { master = true } = {}): Audio => {
+export const renderMusic = (
+  plan: Pick<MusicPlan, "seconds" | "notes">,
+  { master = true } = {},
+): Audio => {
   const n = Math.round(plan.seconds * AUDIO_RATE);
   const out = new Float32Array(n);
   for (const note of plan.notes) {
@@ -282,6 +413,20 @@ const atLoudness = (samples: Float32Array, fades: Fades): Float32Array => {
 };
 
 /**
+ * The plan of a short sample: the intro, then from halfway the full music,
+ * so a few seconds show how the music starts and where it goes.
+ */
+export const samplePlan = ({
+  mood,
+  seed,
+  seconds,
+}: {
+  readonly mood: MusicMood;
+  readonly seed: number;
+  readonly seconds: number;
+}): MusicPlan => musicPlan({ mood, seed, seconds, sections: [0, seconds / 2] });
+
+/**
  * A few seconds of music on their own, to listen to: `volumeDb` below the
  * loudest the sample can play without clipping, so every step of the
  * volume is heard. The mix sets the level against the voice; this only
@@ -298,7 +443,7 @@ export const musicSample = ({
   readonly seconds: number;
   readonly volumeDb: number;
 }): Audio => {
-  const music = renderMusic(musicPlan({ mood, seed, seconds }));
+  const music = renderMusic(samplePlan({ mood, seed, seconds }));
   const peak = music.samples.reduce((top, s) => Math.max(top, Math.abs(s)), 0);
   const gain = dbToGain(volumeDb) / Math.max(peak, 1e-9);
   return { samples: music.samples.map((s) => s * gain), sampleRate: music.sampleRate };
