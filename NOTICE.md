@@ -17,7 +17,23 @@ not permissive (SPEC, Licences; decision 012):
 | x264 (libx264), which FFmpeg links | GPL-2.0-or-later | Debian's `libx264-164` | Debian's `x264` source package |
 | Chromium's headless shell, run as a separate program | BSD-3-Clause and others | `/ms-playwright/` | <https://chromium.googlesource.com/chromium/src>, at the version the image's `playwright-core` pins, built by Playwright |
 
-The Debian packages' exact versions (FFmpeg's source among them) are listed by
-`docker run --rm --entrypoint dpkg ghcr.io/bybash/explain-it -l`; their
-sources are at <https://snapshot.debian.org>. Nothing in the image changes
-any of these parts.
+Which Debian source FFmpeg was built from is in the image, in
+`/usr/local/share/doc/ffmpeg/SOURCE`; its build options are printed by
+`ffmpeg -buildconf` and set in the `Dockerfile`. The other Debian packages'
+exact versions are listed by
+`docker run --rm --entrypoint dpkg ghcr.io/bybash/explain-it -l`, and
+<https://snapshot.debian.org> keeps every version's source. The npm
+packages' exact versions are in the image's `/app/package-lock.json`.
+Nothing in the image changes any of these parts.
+
+## Source offer
+
+The image carries GPL and LGPL software: the parts in the table above, the
+Debian packages it is built on (the base image's and the browser's
+libraries), and the libraries Chromium and `sharp` bundle. For at least
+three years after we last make an image version available, anyone can get
+the complete corresponding source code of that version's GPL and LGPL
+software from us, with the scripts that build it. We send it as a download
+link, or on a medium customarily used for software interchange, for no more
+than what sending it costs us. To ask, open an issue at
+<https://github.com/bybash/explain-it/issues>, naming the image tag or digest.

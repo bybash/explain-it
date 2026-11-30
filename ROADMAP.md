@@ -167,6 +167,7 @@ user works by hand or over MCP.
 | ✅ 6.6 | **A smaller image, built faster**: the image leaves out what Node never loads in it (source maps, browser builds, other systems' binaries); Arm builds on GitHub's Arm runner, not emulated; CI renders an example in the image | CI's image job prints the size and renders the checkout example, voice and all, in the image |
 | ✅ 6.7 | **Docs PRs skip the image**: CI's image job lists what changed and skips its steps when only docs did (`docs/`, a Markdown file at the top, `LICENSE`), still passing the check `main` requires | A docs-only PR's image check passes in seconds; one that touches code runs it all |
 | ✅ 6.8 | **Chrome's headless shell and a minimal ffmpeg** in the image: the Chromium `playwright-core` pins, unhinted text; ffmpeg built from Debian's source with only what is used, each part checked at build time | Every test in the image passes, the golden stills that differ differ only in glyph edges and are made again, and the image is smaller |
+| ✅ 6.9 | **Source offer**: `NOTICE.md` offers the source of the image's GPL and LGPL software for three years, and the image records which Debian source its FFmpeg was built from, checked at build time against the FFmpeg built | CI's image job reads the record in the image |
 
 ## Milestone 7: share outputs
 

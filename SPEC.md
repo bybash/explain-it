@@ -1025,4 +1025,9 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   `phonemizer`, and libvips (LGPL-3.0-or-later), in `sharp`. A build that
   includes them, such as the Docker image, must meet those licences.
   Decision 012 says why.
+- The Docker image also carries FFmpeg and x264 (GPL-2.0-or-later). The
+  image records which Debian source FFmpeg was built from, and `NOTICE.md`
+  makes a written offer of the source of the image's GPL and LGPL software,
+  valid for three years after an image version was last available
+  (decision 056).
 - No GSAP and no MusicGen.

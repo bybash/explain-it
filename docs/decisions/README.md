@@ -65,3 +65,4 @@ later record supersedes an earlier one and says so.
 | [053](053-card.md) | The TL;DR card |
 | [054](054-smaller-image.md) | A smaller image, built faster |
 | [055](055-headless-shell-and-ffmpeg.md) | Chrome's headless shell and a minimal ffmpeg |
+| [056](056-source-offer.md) | A written offer of the image's GPL and LGPL source |
