@@ -454,12 +454,13 @@ publish workflow for the first time), and making the GHCR package public.
 
 ### Found outside a slice
 
-- In the browser test of the preview with its voice, pressing Play just
-  after "The voice and the music are ready" sometimes leaves the audio
-  paused (seen 2026-11-27, under load). It may be a real bug, Play pressed
-  while the player still seeks to a beat, or only the test's timing; the
-  beat's start moving once the measured voice lands, also seen there, was
-  the test's (fixed in 0.1.1).
+- ✅ Pressing Play just after "The voice and the music are ready" could
+  leave the sound paused. The measured voice retimes the beats a moment
+  after the sound is ready; the new length restarted the play loop, whose
+  pause cut the pending play short, and that interrupted play was taken as
+  a refusal, which stopped the player. The loop now reads the length from a
+  ref, and only a real refusal stops it (`stopsPlaying`). The beat's start
+  moving in the same moment was the test's (fixed in 0.1.1).
 - ✅ `explain-it check` ended with "libc++abi: terminating … mutex lock
   failed" (exit code 134, not 1) when it found problems in a project whose
   voice it had just generated (6.2): `process.exit` tore the process down
