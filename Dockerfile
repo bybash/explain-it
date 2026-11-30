@@ -4,28 +4,35 @@
 
 # ffmpeg with only what explAIn-it asks of it (decision 055): PNG frames to
 # H.264 and AAC in MP4, WAV, the GIF's palette, PNG stills, the loudness
-# filters, and ffprobe and raw frames for the tests. Built from Debian's own
-# source package, which apt checks against Debian's keys, with libx264 for
-# H.264 (GPL). Debian's ffmpeg package carries about 140 MB of codecs,
-# devices and libraries none of this uses.
+# filters, and ffprobe, raw frames and a colour source (lavfi) for the tests.
+# Built from Debian's own source package, which apt checks against Debian's
+# keys, with libx264 for H.264 (GPL) and zlib for PNG, both asked for by name
+# since autodetection is off. configure leaves out quietly what it cannot
+# build, so the build checks each part used is there. Debian's ffmpeg package
+# carries about 140 MB of codecs, devices and libraries none of this uses.
 FROM node:24-bookworm-slim AS ffmpeg
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
   && apt-get update \
-  && apt-get install -y --no-install-recommends build-essential nasm pkg-config libx264-dev dpkg-dev \
+  && apt-get install -y --no-install-recommends build-essential nasm pkg-config libx264-dev zlib1g-dev dpkg-dev \
   && mkdir /src && cd /src && apt-get source --only-source ffmpeg \
   && cd ffmpeg-*/ \
   && ./configure --prefix=/opt/ffmpeg \
     --disable-everything --disable-autodetect --disable-network --disable-doc \
     --disable-debug --disable-ffplay --enable-ffprobe \
-    --enable-gpl --enable-libx264 \
-    --enable-protocol=file,pipe \
+    --enable-gpl --enable-libx264 --enable-zlib \
+    --enable-protocol=file,pipe --enable-indev=lavfi \
     --enable-demuxer=image2pipe,png_pipe,wav,mov \
     --enable-muxer=mp4,mov,gif,wav,image2,null,rawvideo \
     --enable-decoder=png,h264,aac,pcm_s16le,pcm_f32le,rawvideo \
     --enable-encoder=libx264,aac,png,gif,pcm_s16le,rawvideo \
     --enable-parser=h264,aac,png \
-    --enable-filter=scale,fps,split,palettegen,paletteuse,alimiter,loudnorm,ebur128,aresample,aformat,format,null,anull,setpts,trim,atrim \
-  && make -j"$(nproc)" && make install
+    --enable-filter=scale,fps,split,palettegen,paletteuse,alimiter,loudnorm,ebur128,aresample,aformat,format,null,anull,setpts,trim,atrim,color \
+  && make -j"$(nproc)" && make install \
+  && f=/opt/ffmpeg/bin/ffmpeg \
+  && for d in png h264 aac pcm_s16le; do $f -hide_banner -decoders | grep -q " $d " || { echo "no decoder $d"; exit 1; }; done \
+  && for e in libx264 aac png gif pcm_s16le rawvideo; do $f -hide_banner -encoders | grep -q " $e " || { echo "no encoder $e"; exit 1; }; done \
+  && for x in scale palettegen paletteuse alimiter loudnorm ebur128 aresample color; do $f -hide_banner -filters | grep -q " $x " || { echo "no filter $x"; exit 1; }; done \
+  && for m in mp4 gif wav image2; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done
 
 # Node with Chrome's headless shell, ffmpeg and tini, shared by the tests and
 # the app, and installed before any source is copied, so a change to the code
