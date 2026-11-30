@@ -1,17 +1,50 @@
-# explAIn-it in one image: the app, the CLI, Chromium and ffmpeg (SPEC, Docker).
+# explAIn-it in one image: the app, the CLI, Chrome's headless shell and ffmpeg (SPEC, Docker).
 # The voice model is not in it: the voice downloads it into /app/cache on first use.
 # How to run it: README, "Or run it with Docker". Licences: NOTICE.md.
 
-# Node with Chromium, ffmpeg and tini, shared by the tests and the app, and
-# installed before any source is copied, so a change to the code keeps the
-# same browser (the golden stills are drawn with it; decision 046). Chromium
-# renders, ffmpeg encodes and measures loudness, and tini passes on signals
-# and reaps the Chrome processes a render leaves behind.
+# ffmpeg with only what explAIn-it asks of it (decision 055): PNG frames to
+# H.264 and AAC in MP4, WAV, the GIF's palette, PNG stills, the loudness
+# filters, and ffprobe and raw frames for the tests. Built from Debian's own
+# source package, which apt checks against Debian's keys, with libx264 for
+# H.264 (GPL). Debian's ffmpeg package carries about 140 MB of codecs,
+# devices and libraries none of this uses.
+FROM node:24-bookworm-slim AS ffmpeg
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends build-essential nasm pkg-config libx264-dev dpkg-dev \
+  && mkdir /src && cd /src && apt-get source --only-source ffmpeg \
+  && cd ffmpeg-*/ \
+  && ./configure --prefix=/opt/ffmpeg \
+    --disable-everything --disable-autodetect --disable-network --disable-doc \
+    --disable-debug --disable-ffplay --enable-ffprobe \
+    --enable-gpl --enable-libx264 \
+    --enable-protocol=file,pipe \
+    --enable-demuxer=image2pipe,png_pipe,wav,mov \
+    --enable-muxer=mp4,mov,gif,wav,image2,null,rawvideo \
+    --enable-decoder=png,h264,aac,pcm_s16le,pcm_f32le,rawvideo \
+    --enable-encoder=libx264,aac,png,gif,pcm_s16le,rawvideo \
+    --enable-parser=h264,aac,png \
+    --enable-filter=scale,fps,split,palettegen,paletteuse,alimiter,loudnorm,ebur128,aresample,aformat,format,null,anull,setpts,trim,atrim \
+  && make -j"$(nproc)" && make install
+
+# Node with Chrome's headless shell, ffmpeg and tini, shared by the tests and
+# the app, and installed before any source is copied, so a change to the code
+# keeps the same browser (the golden stills are drawn with it; decisions 046
+# and 055). The headless shell is the Chromium that playwright-core pins, at
+# the version in package-lock.json (a test checks the two agree), installed
+# with only the libraries it needs. It renders, ffmpeg encodes and measures
+# loudness, and tini passes on signals and reaps the browsers a render leaves.
 FROM node:24-bookworm-slim AS browser
+ARG PLAYWRIGHT_VERSION=1.65.1
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends chromium ffmpeg tini \
-  && rm -rf /var/lib/apt/lists/*
-ENV CHROME_PATH=/usr/bin/chromium
+  && apt-get install -y --no-install-recommends tini libx264-164 \
+  && npx -y "playwright-core@${PLAYWRIGHT_VERSION}" install --with-deps --only-shell chromium \
+  && shell="$(find /ms-playwright -type f -perm -u+x \( -name chrome-headless-shell -o -name headless_shell \) | head -n 1)" \
+  && test -n "$shell" && ln -s "$shell" /usr/local/bin/chrome-headless-shell \
+  && rm -rf /var/lib/apt/lists/* /root/.npm
+COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /usr/local/bin/
+ENV CHROME_PATH=/usr/local/bin/chrome-headless-shell
 
 # The web app and the render page, built with the dev dependencies (Vite).
 FROM node:24-bookworm-slim AS build
