@@ -464,16 +464,18 @@ for frame capture, so what the user approves is what gets rendered.
   arpeggio and a soft pulse on the beat (100 bpm); technical a cool modal
   sequence of short glassy notes over a drone (110 bpm). The music develops
   rather than loops (decision 058): it is made of sections, a new one at
-  each scene of the video, on the bar nearest it, and another when a scene
-  outlasts the mood's section (two bars of calm, eight of upbeat or
-  technical). Each section plays one of the mood's three progressions and
-  one of its three patterns, unlike the section before, at a fullness: the
-  first an intro (half the notes, no pulse), the last full, those between
-  light, full or a break (a few high notes, never at the first scene). In a
-  section, a note of the pattern now and then moves to the chord note beside
-  it or rests, and each four-bar phrase's last bar plays the pattern
-  backwards. The seed makes every choice, and every note's phase and small
-  changes in loudness.
+  each scene of the video, on the bar nearest it. A scene longer than the
+  mood's section (four bars of calm, 32 s; eight of upbeat, about 19 s, or
+  of technical, about 17.5 s) is cut into even parts, none longer. Each
+  section plays one of the mood's three progressions and one of its three
+  patterns, unlike the section before, at a fullness: alone, full; else the
+  first an intro (half the notes, no pulse), the last full, and those
+  between light, full or a break (a few notes an octave higher; never right
+  after the intro, nor two running). Each four-bar phrase starts the pattern
+  a step later and plays it backwards in its last bar, and a note now and
+  then rests (8 %) or moves to the chord note beside it (15 %). The seed
+  makes every choice, and every note's phase and small changes in
+  loudness.
   Music is made at 48 kHz for the video's length with the prototype's
   lowpass and echo, fades in over 3 s and out over 5 s (shorter on short
   music), and every mood sits at −22 dBFS RMS with peaks under −1 dBFS;

@@ -1,6 +1,7 @@
 import type { MusicMood } from "../schema/config.ts";
 import { AUDIO_RATE, dbToGain } from "./level.ts";
 import { type Instrument, MOODS } from "./music-moods.ts";
+import { arrange, FULLNESS_STEPS, type MusicSection, sectionStarts } from "./music-sections.ts";
 import { seededRandom } from "./random.ts";
 import type { Audio } from "./wav.ts";
 
@@ -21,20 +22,6 @@ export type MusicNote = {
   readonly phase: number;
 };
 
-/** How full a section is: what plays in it over the pad or the drone (decision 058). */
-export const LAYERS = ["intro", "light", "full", "break"] as const;
-export type Layers = (typeof LAYERS)[number];
-
-/** A stretch of the music that plays one progression and one pattern, at one fullness. */
-export type MusicSection = {
-  /** Seconds, on a bar. */
-  readonly start: number;
-  /** Which of the mood's progressions, and which of its patterns. */
-  readonly progression: number;
-  readonly pattern: number;
-  readonly layers: Layers;
-};
-
 export type MusicPlan = {
   readonly seconds: number;
   readonly sections: readonly MusicSection[];
@@ -47,108 +34,35 @@ const PAD_OVERLAP = 3;
 const PULSE_LENGTH = 0.35;
 /** Each note's loudness varies by up to this much either way, so repeats do not sound mechanical. */
 const GAIN_SPREAD = 0.1;
-/** How often a note of the pattern moves to the chord note beside it, and how often one rests. */
-const VARIATION = { neighbour: 0.15, rest: 0.08 } as const;
-/** Bars in a phrase: its last bar turns the pattern around, leading into the next. */
+/** How often a note of the pattern rests (never the bar's first), and how often it moves to the chord note beside it. */
+const VARIATION = { rest: 0.08, neighbour: 0.15 } as const;
+/** Bars in a phrase: each phrase starts its pattern a step later, and its last bar plays it backwards. */
 const PHRASE_BARS = 4;
-/** The fewest bars a section has: scenes that start on the same bar share one. */
-const MIN_SECTION_BARS = 1;
-const TAU = 2 * Math.PI;
-
-/** Which of the pattern's steps each fullness plays, and whether the pulse plays every beat or every other. */
-const LAYER_STEPS: Readonly<Record<Layers, { readonly every: number; readonly pulse: number }>> = {
-  intro: { every: 2, pulse: 0 },
-  light: { every: 1, pulse: 2 },
-  full: { every: 1, pulse: 1 },
-  break: { every: 4, pulse: 0 },
-};
 /** A break plays its sparse notes an octave higher, so it sounds like a lift, not a gap. */
 const BREAK_LIFT = 12;
+const TAU = 2 * Math.PI;
 
-/**
- * Where the sections start, in bars: on the bar nearest each time in
- * `starts` (the scenes' starts), or every `sectionBars` without them, with
- * a section that would last longer than that split, so a long scene still
- * moves on. Scenes on the same bar share one; `bars` are the bars heard.
- */
-const sectionBars = (
-  starts: readonly number[] | undefined,
-  bar: number,
-  every: number,
-  bars: number,
-) => {
-  const asked = (starts ?? []).map((t) => Math.round(t / bar));
-  const marks = [...new Set([0, ...asked])].filter((b) => b >= 0 && b < bars).sort((a, b) => a - b);
-  const kept: number[] = [];
-  for (const mark of marks) {
-    const last = kept.at(-1);
-    if (last === undefined || mark - last >= MIN_SECTION_BARS) kept.push(mark);
-  }
-  return kept.flatMap((mark, i) => {
-    const end = kept[i + 1] ?? bars;
-    const split: number[] = [];
-    // A split leaves at least half a section, so one never lasts a bar before the next scene's.
-    for (let b = mark; b < end; b += every)
-      if (b === mark || end - b >= Math.max(MIN_SECTION_BARS, every / 2)) split.push(b);
-    return split;
-  });
-};
-
-/** A choice among `count` that is not `not`, when there is another to choose. */
-const another = (random: () => number, count: number, not: number | undefined): number => {
-  if (not === undefined || count < 2) return Math.floor(random() * count);
-  return (not + 1 + Math.floor(random() * (count - 1))) % count;
-};
-
-/**
- * The sections' plan: the first an intro, the last full, those between
- * light, full or a break (never at the first scene, nor two running), each with a
- * progression and a pattern unlike the section before's.
- */
-const arrange = (
-  random: () => number,
-  starts: readonly number[],
-  spec: (typeof MOODS)[MusicMood],
-): MusicSection[] => {
-  const sections: MusicSection[] = [];
-  for (const [i, bar] of starts.entries()) {
-    const before = sections.at(-1);
-    // No break where the story starts (the first scene after the intro), nor two running.
-    const middle: readonly Layers[] =
-      i === 1 || before?.layers === "break"
-        ? ["light", "full"]
-        : ["light", "full", "full", "break"];
-    const layers: Layers =
-      i === 0
-        ? "intro"
-        : i === starts.length - 1
-          ? "full"
-          : (middle[Math.floor(random() * middle.length)] ?? "full");
-    sections.push({
-      start: bar * spec.bar,
-      progression: another(random, spec.progressions.length, before?.progression),
-      pattern: another(random, spec.arpeggio.patterns.length, before?.pattern),
-      layers,
-    });
-  }
-  return sections;
+/** The chord note beside `index` on `side`, turning back at the chord's top and bottom. */
+const beside = (index: number, side: -1 | 1, size: number): number => {
+  const next = index + side;
+  return next >= 0 && next < size ? next : index - side;
 };
 
 /**
  * The notes of `seconds` of music in a mood (decisions 014 and 058). It is
  * made of sections, starting on the bars nearest `sections` (the scenes'
  * starts) when given: each plays one of the mood's progressions and
- * patterns, unlike the section before, and builds from a sparse intro to a
- * full end. Within a section, notes of the pattern now and then move to the
- * chord note beside them or rest, and each phrase's last bar turns the
- * pattern around, so no two stretches play quite the same. The seed makes
- * every choice: the same inputs always give the same notes.
+ * patterns, unlike the section before, and the music builds from a sparse
+ * intro to a full end. Each phrase starts the pattern a step later and
+ * plays it backwards in its last bar, and now and then a note rests or
+ * moves to the chord note beside it, so no two stretches play the same.
+ * The seed makes every choice: the same inputs always give the same notes.
  */
 export const musicPlan = ({
   mood,
   seed,
   seconds,
-  sections: starts,
+  sections: near,
 }: {
   readonly mood: MusicMood;
   readonly seed: number;
@@ -158,24 +72,24 @@ export const musicPlan = ({
 }): MusicPlan => {
   const spec = MOODS[mood];
   const random = seededRandom(seed);
+  // Notes run a bar past the end, for the pads' tails; the sections count the bars heard.
   const bars = Math.ceil(seconds / spec.bar) + 1;
-  // Sections count only the bars heard, so the last one heard is the full ending.
   const heard = Math.max(1, Math.ceil(seconds / spec.bar - 1e-9));
-  const sections = arrange(random, sectionBars(starts, spec.bar, spec.sectionBars, heard), spec);
+  const starts = sectionStarts(near, { bar: spec.bar, longest: spec.sectionBars, bars: heard });
+  const sections = arrange(random, starts, spec);
   const notes: MusicNote[] = [];
   const add = (note: Omit<MusicNote, "phase">) => {
     if (note.at >= seconds || note.at + note.length <= 0) return;
     const gain = note.gain * (1 - GAIN_SPREAD + 2 * GAIN_SPREAD * random());
     notes.push({ ...note, gain, phase: random() * TAU });
   };
-  let at = 0;
+  let current = 0;
   for (let bar = 0; bar < bars; bar++) {
-    const start = bar * spec.bar;
-    while ((sections[at + 1]?.start ?? Number.POSITIVE_INFINITY) <= start + 1e-9) at++;
-    const section = sections[at];
+    while ((sections[current + 1]?.bar ?? Number.POSITIVE_INFINITY) <= bar) current++;
+    const section = sections[current];
     if (!section) break;
-    const firstBar = Math.round(section.start / spec.bar);
-    const inSection = bar - firstBar;
+    const start = bar * spec.bar;
+    const inSection = bar - section.bar;
     const progression = spec.progressions[section.progression] ?? [];
     const chord = progression[inSection % progression.length] ?? [];
     const root = chord[0] ?? 0;
@@ -195,18 +109,17 @@ export const musicPlan = ({
       });
     const { arpeggio } = spec;
     const pattern = arpeggio.patterns[section.pattern] ?? [0];
+    const phrase = Math.floor(inSection / PHRASE_BARS);
     const turning = inSection % PHRASE_BARS === PHRASE_BARS - 1;
-    const steps = turning ? [...pattern].reverse() : pattern;
-    const { every, pulse } = LAYER_STEPS[section.layers];
-    const lift = section.layers === "break" ? BREAK_LIFT : 0;
-    for (let i = 0; i < arpeggio.perBar; i++) {
-      // Every choice is drawn for every step, played or not, so one change never shifts the rest.
+    const { every, pulseEvery } = FULLNESS_STEPS[section.fullness];
+    const lift = section.fullness === "break" ? BREAK_LIFT : 0;
+    for (let i = 0; i < arpeggio.perBar; i += every) {
       const roll = random();
-      const side = random() < 0.5 ? -1 : 1;
-      if (i % every !== 0 || (i > 0 && roll < VARIATION.rest)) continue;
-      const planned = steps[i % steps.length] ?? 0;
-      const step = roll < VARIATION.rest + VARIATION.neighbour ? planned + side : planned;
-      const index = ((step % chord.length) + chord.length) % chord.length;
+      if (i > 0 && roll < VARIATION.rest) continue;
+      const position = turning ? arpeggio.perBar - 1 - i : i;
+      const planned = (pattern[(position + phrase) % pattern.length] ?? 0) % chord.length;
+      const moves = roll >= VARIATION.rest && roll < VARIATION.rest + VARIATION.neighbour;
+      const index = moves ? beside(planned, random() < 0.5 ? -1 : 1, chord.length) : planned;
       add({
         at: start + (i * spec.bar) / arpeggio.perBar,
         length: arpeggio.length,
@@ -215,8 +128,8 @@ export const musicPlan = ({
         gain: arpeggio.gain,
       });
     }
-    if (spec.pulse && pulse > 0)
-      for (let i = 0; i < spec.pulse.perBar; i += pulse)
+    if (spec.pulse && pulseEvery !== undefined)
+      for (let i = 0; i < spec.pulse.perBar; i += pulseEvery)
         add({
           at: start + (i * spec.bar) / spec.pulse.perBar,
           length: PULSE_LENGTH,

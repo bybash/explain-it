@@ -37,11 +37,15 @@ const voiced = async (config = project.config) => {
 describe("soundtrackMusic", () => {
   it("starts a section of the music at each scene of the video", () => {
     const plan = projectBeats(project);
-    const music = soundtrackMusic(plan, { ...project.config.music, enabled: true });
+    const music = soundtrackMusic(plan, project.config.music);
     const bar = MOODS[project.config.music.mood].bar;
     expect(music.seconds).toBe(plan.duration);
+    // Each scene starts within half a bar of a section, as close as a section on the beat can be.
     for (const scene of plan.scenes)
-      expect(music.sections.map((s) => s.start)).toContain(Math.round(scene.start / bar) * bar);
+      expect(
+        Math.min(...music.sections.map((s) => Math.abs(s.start - scene.start))),
+        `scene at ${scene.start}`,
+      ).toBeLessThanOrEqual(bar / 2);
   });
 });
 

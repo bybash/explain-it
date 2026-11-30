@@ -34,7 +34,7 @@ export type MoodSpec = {
 
 const beats = (bpm: number) => (4 * 60) / bpm;
 
-// The chords more than one progression plays.
+// The moods' chords.
 const CMAJ9: Chord = [48, 55, 59, 62, 64];
 const AM9: Chord = [45, 52, 55, 59, 64];
 const FMAJ9: Chord = [41, 48, 52, 55, 57];
@@ -47,6 +47,10 @@ const DM9: Chord = [50, 53, 57, 60, 64];
 const BBMAJ7: Chord = [46, 53, 57, 62];
 const FMAJ7: Chord = [41, 48, 52, 57];
 const C: Chord = [48, 55, 60, 64];
+const EM7: Chord = [40, 47, 50, 55, 59];
+const FSHARPM: Chord = [42, 49, 54, 57, 61];
+const GM7: Chord = [43, 50, 55, 58, 62];
+const AM7: Chord = [45, 52, 57, 60, 64];
 
 export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
   // The prototype: Cmaj9, Am9, Fmaj9, G6, 8 s a chord, with a high pluck six times a bar.
@@ -54,11 +58,11 @@ export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
   calm: {
     progressions: [
       [CMAJ9, AM9, FMAJ9, G6],
-      [FMAJ9, G6, [40, 47, 50, 55, 59], AM9],
+      [FMAJ9, G6, EM7, AM9],
       [AM9, FMAJ9, CMAJ9, G6],
     ],
     bar: 8,
-    sectionBars: 2,
+    sectionBars: 4,
     padGain: 0.06,
     arpeggio: {
       instrument: "pluck",
@@ -80,7 +84,7 @@ export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
     progressions: [
       [D, A, BM, G],
       [BM, G, D, A],
-      [G, A, [42, 49, 54, 57, 61], BM],
+      [G, A, FSHARPM, BM],
     ],
     bar: beats(100),
     sectionBars: 8,
@@ -104,8 +108,8 @@ export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
   technical: {
     progressions: [
       [DM9, BBMAJ7, FMAJ7, C],
-      [[43, 50, 55, 58, 62], DM9, BBMAJ7, C],
-      [BBMAJ7, C, DM9, [45, 52, 57, 60, 64]],
+      [GM7, DM9, BBMAJ7, C],
+      [BBMAJ7, C, DM9, AM7],
     ],
     bar: beats(110),
     sectionBars: 8,

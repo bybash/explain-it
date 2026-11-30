@@ -13,30 +13,38 @@ calm every 32 s. A one-minute video heard the same loop six times.
 - **Sections that follow the story.** The music is made of sections. A new
   one starts at each scene of the video, on the bar nearest the scene's
   start, so the music moves on when the story does. A scene longer than the
-  mood's section (two bars of calm, 16 s; eight of upbeat or technical,
-  about 19 s) is split, so a long scene moves on too. Scenes that start on
-  the same bar share a section. Without scenes, sections come every section
-  length; the Style gate's 15 s sample plays the intro, then from halfway
-  the full music.
+  mood's section is cut into even parts, none longer, so a long scene moves
+  on too and no part is a leftover bar. A section is four bars of calm
+  (32 s), or eight of upbeat (about 19 s) or technical (about 17.5 s).
+  Scenes that start on the same bar share a section. Without scenes, the
+  sections come every section length. The Style gate's 15 s sample plays
+  the intro, then from halfway the full music.
 - **Each section unlike the one before.** Each mood has three progressions
-  in its key: the first is the old one, the others the same chords and one
-  more, in other orders. Each section plays another progression and another
-  of the mood's three patterns than the section before.
-- **A shape.** The first section is an intro (half the pattern's notes, no
-  pulse), and the last is full. Those between are light (every note, the
-  pulse on every other beat), full, or a break: a few notes an octave
-  higher, never at the first scene and never two running.
-- **Small changes in every bar.** A note of the pattern moves to the chord
-  note beside it (15 %) or rests (8 %, never the first), and each four-bar
-  phrase's last bar plays the pattern backwards. Every choice is drawn for
-  every step, played or not, so one change does not shift the rest.
+  in its key: the first is the old one, and the others mix the same chords
+  with one more. Each section plays a different progression, and a
+  different one of the mood's three patterns, from the section before.
+- **A shape.** A section alone is full. Otherwise the first is an intro
+  (half the pattern's notes, no pulse) and the last is full. Those between
+  are light (every note, the pulse on every other beat), full (twice as
+  often), or a break: a few notes an octave higher. A break never comes
+  right after the intro, where the story starts, and never two in a row.
+- **Phrases.** Each four-bar phrase in a section starts the pattern one step
+  later than the phrase before, and its last bar plays the pattern
+  backwards. So a phrase never replays the one before, even under the same
+  chords.
+- **Small changes.** A note of the pattern rests (8 %, never the bar's
+  first) or moves to the chord note beside it (15 %, turning back at the
+  chord's top and bottom).
 - **Still seeded.** The seed makes every choice, so a project still always
-  gets the same music. The same seed gives other music than before.
-- **Tested for variety, judged by ear.** A test counts the distinct bars over
-  three minutes (more than half for every mood). Others check that sections
-  start at the scenes, that each differs from the one before, and that the
-  intro is sparser than what follows. How it sounds is judged by ear from
-  the PR's samples.
+  gets the same music. The same seed now gives different music than before.
+- **Tested for variety, judged by ear.** The tests check:
+  - that over three minutes more than half the bars are distinct;
+  - that few notes match the note a phrase earlier;
+  - that sections start at the scenes, are never longer than the mood's,
+    differ from the one before, and build from a sparser intro to a full
+    end.
+
+  How it sounds is judged by ear from the PR's samples.
 
 ## Alternatives
 

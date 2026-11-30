@@ -38,7 +38,7 @@ export const linePlacements = (
  */
 export const soundtrackMusic = (
   plan: Pick<BeatPlan, "duration" | "scenes">,
-  music: Config["music"],
+  music: Pick<Config["music"], "mood" | "seed">,
 ): MusicPlan =>
   musicPlan({
     mood: music.mood,

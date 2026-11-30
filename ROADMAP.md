@@ -300,6 +300,8 @@ From watching the examples rendered in 6.2.
   project that liked its old take may want another seed.
 - The Style gate's music sample is 15 s, an intro and then the full music,
   so it does not show the sections' other progressions and breaks.
+- `src/audio/music.ts` is about 360 lines: the plan and the synthesis. The
+  synthesis (instruments, mastering, loudness) could be a file of its own.
 
 ### Not placed yet, from 7.3
 
