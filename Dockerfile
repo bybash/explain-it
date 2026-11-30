@@ -8,10 +8,10 @@
 # Built from Debian's own source package, which apt checks against Debian's
 # keys, with libx264 for H.264 (GPL) and zlib for PNG, both asked for by name
 # since autodetection is off. configure leaves out quietly what it cannot
-# build, so the build checks each part used is there. Which Debian source it
-# was built from is kept in /usr/local/share/doc/ffmpeg/SOURCE, for the GPL's
-# source offer (NOTICE.md; decision 056). Debian's ffmpeg package
+# build, so the build checks each part used is there. Debian's ffmpeg package
 # carries about 140 MB of codecs, devices and libraries none of this uses.
+# Which Debian source it was built from goes in
+# /usr/local/share/doc/ffmpeg/SOURCE, for the source offer (NOTICE.md; 056).
 FROM node:24-bookworm-slim AS ffmpeg
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
   && apt-get update \
@@ -36,12 +36,13 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
   && for e in libx264 aac png gif pcm_s16le rawvideo; do $f -hide_banner -encoders | grep -q " $e " || { echo "no encoder $e"; exit 1; }; done \
   && for x in scale palettegen paletteuse alimiter loudnorm ebur128 aresample color; do $f -hide_banner -filters | grep -q " $x " || { echo "no filter $x"; exit 1; }; done \
   && for m in mp4 gif wav image2 image2pipe; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done \
-  && u="${v#*:}" && u="${u%%-*}" \
+  && u="${v#*:}" && u="${u%%-*}" && test -n "$u" \
   && { $f -version | head -n 1 | grep -qF "$u" || { echo "ffmpeg is not $u"; exit 1; }; } \
   && printf '%s\n' \
     "FFmpeg $u, built from Debian's source package ffmpeg $v." \
-    "Its source: apt-get source ffmpeg=$v, or https://snapshot.debian.org/package/ffmpeg/" \
-    "Its build options: ffmpeg -buildconf. The source offer: /app/NOTICE.md." \
+    "Its source: https://snapshot.debian.org/package/ffmpeg/ keeps every version." \
+    "Its build options: ffmpeg -buildconf, and the Dockerfile at https://github.com/bybash/explain-it." \
+    "The source offer: /app/NOTICE.md." \
     > /opt/ffmpeg/SOURCE
 
 # Node with Chrome's headless shell, ffmpeg and tini, shared by the tests and
