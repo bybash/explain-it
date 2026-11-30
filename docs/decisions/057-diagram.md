@@ -29,9 +29,10 @@ Mermaid 11.6 or later, newer than GitHub's may be.
   colour goes behind it. Chrome reports a `color-mix()` as `color(srgb …)`,
   which many viewers cannot read, so it is written as `rgb()` or `rgba()`
   (`plainColour`). Its text names the video's font, with a system fallback.
-- **The Mermaid is a fenced block** (`src/share/diagram.ts`): the graph's
-  title as front matter, and its edges unnamed, so GitHub and Notion draw it
-  when it is pasted.
+- **The Mermaid is a fenced block** (`src/share/mermaid.ts`): the graph's
+  title as front matter, and its edges unnamed, so GitHub draws it when it
+  is pasted. Notion takes it as a Mermaid code block; the PNG is what pastes
+  into Notion as a picture.
 - **`explain_change` returns both** the Mermaid block and the newest
   render's diagram PNG, so an agent can put the graph in the pull request's
   body.

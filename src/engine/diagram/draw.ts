@@ -10,7 +10,8 @@ import { edgeTarget } from "../edges/flow.ts";
 import { edgeGeometry } from "../edges/geometry.ts";
 import { renderEdges } from "../edges/svg.ts";
 import { fitView } from "../iso/frame.ts";
-import { project, type View } from "../iso/project.ts";
+import { framingPoints, nodePoints } from "../iso/framing.ts";
+import type { View } from "../iso/project.ts";
 import { buildScene } from "../iso/scene.ts";
 import { renderScene } from "../iso/svg.ts";
 import { nodeTarget, zoneTarget } from "../iso/tweens.ts";
@@ -24,7 +25,7 @@ const MARGIN = { stage: 60, cut: 32 } as const;
 
 /**
  * What a drawn element's look is made of, copied from its computed style
- * onto it, with SVG's own defaults, which need not be written.
+ * onto it, with SVG's own defaults, which the file's root starts from.
  */
 const SHAPE_STYLES: Readonly<Record<string, string>> = {
   fill: "rgb(0, 0, 0)",
@@ -36,8 +37,8 @@ const SHAPE_STYLES: Readonly<Record<string, string>> = {
   "stroke-linecap": "butt",
   "stroke-linejoin": "miter",
 };
-/** The same for text, which alone needs them. */
-const TEXT_STYLES: Readonly<Record<string, string>> = { "font-size": "", "font-weight": "" };
+/** Text's own look, written on every text element: few, and they need it. */
+const TEXT_STYLES = ["font-size", "font-weight"] as const;
 const COLOURS: ReadonlySet<string> = new Set(["fill", "stroke"]);
 
 /** A part of the stage, in its pixels. */
@@ -74,29 +75,18 @@ export const drawDiagram = (
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
   const view = {
-    ...fitView(
-      [
-        ...unit.nodes.flatMap((n) => [...n.faces.top, ...n.faces.left, ...n.faces.right]),
-        ...unit.zones.flatMap((z) => z.polygon),
-        ...Object.values(routes).flatMap((route) =>
-          route.map((p) => project({ x: p.x, y: p.y, z: 0 }, unitView)),
-        ),
-      ],
-      {
-        x: MARGIN.stage,
-        y: MARGIN.stage,
-        width: STAGE.width - 2 * MARGIN.stage,
-        height: STAGE.height - 2 * MARGIN.stage,
-      },
-    ),
+    ...fitView(framingPoints(unit, Object.values(routes), unitView), {
+      x: MARGIN.stage,
+      y: MARGIN.stage,
+      width: STAGE.width - 2 * MARGIN.stage,
+      height: STAGE.height - 2 * MARGIN.stage,
+    }),
     elevation,
   };
   const shape = shapeAt(view);
   const applyNodes = renderScene(stage, shape, { node: nodeTarget, zone: zoneTarget });
   const occluders = shape.nodes.flatMap((n) => [n.faces.top, n.faces.left, n.faces.right]);
-  const outlines = new Map(
-    shape.nodes.map((n) => [n.id, convexHull([...n.faces.top, ...n.faces.left, ...n.faces.right])]),
-  );
+  const outlines = new Map(shape.nodes.map((n) => [n.id, convexHull(nodePoints(n))]));
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -118,7 +108,7 @@ export const drawDiagram = (
   applyEdges(state);
 
   const box = drawnBox(stage);
-  return { svg: standalone(stage, box, graph.title), box };
+  return { svg: standaloneSvg(stage, box, graph.title), box };
 };
 
 /** What the graph covers on the stage, with a margin, inside the stage; the floor's dots do not count. */
@@ -141,11 +131,11 @@ const drawnBox = (stage: SVGSVGElement): Box => {
 
 /**
  * The stage as an SVG file that looks the same with no page around it: each
- * shown element's computed look written on it, hidden ones and the dots
- * outside `box` left out, the page's background behind, cut to `box`, and
- * named `title`.
+ * shown element's computed look written on it, unseen ones (an edge's
+ * travelling dot, at rest) and the floor's dots outside `box` left out, the
+ * page's background behind, cut to `box`, and named `title`.
  */
-const standalone = (stage: SVGSVGElement, box: Box, title: string): string => {
+const standaloneSvg = (stage: SVGSVGElement, box: Box, title: string): string => {
   const copy = stage.cloneNode(true) as SVGSVGElement;
   const live = [...stage.querySelectorAll("*")];
   const copies = [...copy.querySelectorAll("*")];
@@ -156,36 +146,47 @@ const standalone = (stage: SVGSVGElement, box: Box, title: string): string => {
     return x < box.x || y < box.y || x > box.x + box.width || y > box.y + box.height;
   };
   live.forEach((el, i) => {
-    const out = copies[i];
-    if (!out) return;
+    const copied = copies[i];
+    if (!copied) return;
     const style = getComputedStyle(el);
-    if (style.visibility === "hidden" || style.display === "none" || outside(el)) {
-      out.remove();
+    // An unseen element goes with all it holds: nothing the engine draws shows inside a hidden group.
+    const unseen =
+      style.visibility === "hidden" || style.display === "none" || style.opacity === "0";
+    if (unseen || outside(el)) {
+      copied.remove();
       return;
     }
-    const styles = el.tagName === "text" ? { ...SHAPE_STYLES, ...TEXT_STYLES } : SHAPE_STYLES;
-    for (const [name, initial] of Object.entries(styles)) {
-      const value = style.getPropertyValue(name);
-      if (value && value !== initial)
-        out.setAttribute(name, COLOURS.has(name) ? plainColour(value) : value);
+    // Each look is written only where it differs from what the element inherits in the file:
+    // its parent's, which is written the same way, or SVG's own default under the root.
+    const up = el.parentNode;
+    const parent = up === stage || !(up instanceof Element) ? undefined : up;
+    const inherited = parent ? getComputedStyle(parent) : undefined;
+    for (const [property, initial] of Object.entries(SHAPE_STYLES)) {
+      const value = style.getPropertyValue(property);
+      if (value && value !== (inherited?.getPropertyValue(property) ?? initial))
+        copied.setAttribute(property, COLOURS.has(property) ? plainColour(value) : value);
     }
-    for (const name of ["class", "style", "data-id", "visibility"]) out.removeAttribute(name);
+    if (el.tagName === "text")
+      for (const property of TEXT_STYLES)
+        copied.setAttribute(property, style.getPropertyValue(property));
+    for (const attribute of ["class", "style", "data-id", "visibility"])
+      copied.removeAttribute(attribute);
   });
   const font = getComputedStyle(stage).fontFamily;
-  for (const name of ["class", "style"]) copy.removeAttribute(name);
+  for (const attribute of ["class", "style"]) copy.removeAttribute(attribute);
   copy.setAttribute("xmlns", SVG_NS);
   copy.setAttribute("viewBox", `${box.x} ${box.y} ${box.width} ${box.height}`);
   copy.setAttribute("width", String(box.width));
   copy.setAttribute("height", String(box.height));
   copy.setAttribute("font-family", font);
-  const background = document.createElementNS(SVG_NS, "rect");
-  for (const [name, value] of Object.entries({ ...box, fill: pageBackground() }))
-    background.setAttribute(name, String(value));
-  // Named by the graph's title, for screen readers and for viewers that show a name.
-  const name = document.createElementNS(SVG_NS, "title");
-  name.textContent = title;
-  copy.prepend(name, background);
   copy.setAttribute("role", "img");
+  const background = document.createElementNS(SVG_NS, "rect");
+  for (const [attribute, value] of Object.entries({ ...box, fill: pageBackground() }))
+    background.setAttribute(attribute, String(value));
+  // Named by the graph's title, for screen readers and for viewers that show a name.
+  const named = document.createElementNS(SVG_NS, "title");
+  named.textContent = title;
+  copy.prepend(named, background);
   return new XMLSerializer().serializeToString(copy);
 };
 

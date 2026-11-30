@@ -40,7 +40,7 @@ const steppedRenderer = () => {
               card: `/out/${request.slug}/card.png`,
               diagramSvg: `/out/${request.slug}/diagram.svg`,
               diagramPng: `/out/${request.slug}/diagram.png`,
-              mermaid: `/out/${request.slug}/diagram.md`,
+              diagramMermaid: `/out/${request.slug}/diagram.md`,
             },
           ]),
         fail: (message) => reject(new Error(message)),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orThrow } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
-import { sharedMermaid } from "./diagram.ts";
+import { sharedMermaid } from "./mermaid.ts";
 
 const graph = orThrow(
   parseGraph({
@@ -21,7 +21,7 @@ const graph = orThrow(
 ) satisfies Graph;
 
 describe("sharedMermaid", () => {
-  it("is a Mermaid block to paste into GitHub or Notion: titled, edges unnamed", () => {
+  it("is a Mermaid block to paste into GitHub: titled, edges unnamed", () => {
     expect(sharedMermaid(graph).split("\n")).toEqual([
       "```mermaid",
       "---",

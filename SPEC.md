@@ -615,8 +615,8 @@ Decision 018 says why.
     colours any viewer reads; its text names the video's font, which a
     viewer without it replaces (decision 057).
   - `diagram.md`: the graph as a fenced Mermaid block, titled, with its
-    edges unnamed (`a -->|"label"| b`), which GitHub and Notion draw when
-    it is pasted.
+    edges unnamed (`a -->|"label"| b`), which GitHub draws when it is
+    pasted; Notion takes it as a Mermaid code block.
 
 ## LLM
 

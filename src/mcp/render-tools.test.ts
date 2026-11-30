@@ -63,7 +63,7 @@ beforeEach(async () => {
         card: join(projectsDir, request.slug, "out", theme, "card.png"),
         diagramSvg: join(projectsDir, request.slug, "out", theme, "diagram.svg"),
         diagramPng: join(projectsDir, request.slug, "out", theme, "diagram.png"),
-        mermaid: join(projectsDir, request.slug, "out", theme, "diagram.md"),
+        diagramMermaid: join(projectsDir, request.slug, "out", theme, "diagram.md"),
       }));
     },
   });

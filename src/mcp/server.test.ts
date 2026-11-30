@@ -20,7 +20,7 @@ import { parseProject } from "../schema/project.ts";
 import { MAX_HOUSE_RULES } from "../schema/story.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { createEvents } from "../server/events.ts";
-import { sharedMermaid } from "../share/diagram.ts";
+import { sharedMermaid } from "../share/mermaid.ts";
 import { createMcpServer } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00.000Z";

@@ -5,7 +5,7 @@ import { ExplainChangeArgsSchema, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
 import { fail, ok } from "../schema/result.ts";
 import { projectDir } from "../server/projects.ts";
-import { sharedMermaid } from "../share/diagram.ts";
+import { sharedMermaid } from "../share/mermaid.ts";
 import { openOrFail, type ToolContext } from "./tools.ts";
 
 type Args = Readonly<Record<string, unknown>>;

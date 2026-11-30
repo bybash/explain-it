@@ -290,7 +290,8 @@ From watching the examples rendered in 6.2.
   exact.
 - The diagram is drawn with every render, as the card is; the graph gate
   has no button for it alone, so a new diagram needs a new render.
-- Pasting into Notion was checked by the maintainer, not by a test.
+- Pasting the diagram into Notion, and Notion's view of the Mermaid block,
+  are checked by hand, not by a test.
 
 ### Not placed yet, from 7.4
 

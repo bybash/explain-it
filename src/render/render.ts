@@ -20,7 +20,7 @@ import {
   type RenderStep,
 } from "../schema/render.ts";
 import { defaultCard } from "../share/card.ts";
-import { sharedMermaid } from "../share/diagram.ts";
+import { sharedMermaid } from "../share/mermaid.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs } from "./encode.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
@@ -164,7 +164,7 @@ const renderTheme = async (
     card: join(dir, RENDER_FILES.card),
     diagramSvg: join(dir, RENDER_FILES.diagramSvg),
     diagramPng: join(dir, RENDER_FILES.diagramPng),
-    mermaid: join(dir, RENDER_FILES.mermaid),
+    diagramMermaid: join(dir, RENDER_FILES.diagramMermaid),
     ...(audio ? { audio: join(dir, RENDER_FILES.audio) } : {}),
   };
   const narrationShown = project.config.captions.narration;
@@ -236,8 +236,9 @@ const renderTheme = async (
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
     await writeCard(browsers[0] as Browser, project, theme, still, files.card);
     // Last: the diagram is drawn over the video on its page.
+    signal?.throwIfAborted();
     await writeDiagram(first, files);
-    await writeFile(files.mermaid, sharedMermaid(project.graph));
+    await writeFile(files.diagramMermaid, sharedMermaid(project.graph));
     return files;
   } finally {
     await closeAll(pages, (page) => page.close());

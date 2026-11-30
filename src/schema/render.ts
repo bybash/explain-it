@@ -45,7 +45,7 @@ export const RENDER_FILES = {
   card: "card.png",
   diagramSvg: "diagram.svg",
   diagramPng: "diagram.png",
-  mermaid: "diagram.md",
+  diagramMermaid: "diagram.md",
 } as const;
 
 /**
@@ -85,7 +85,7 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   card: "image/png",
   diagramSvg: "image/svg+xml",
   diagramPng: "image/png",
-  mermaid: "text/markdown; charset=utf-8",
+  diagramMermaid: "text/markdown; charset=utf-8",
 };
 
 /** Written into `out/<time>/` once every theme is: a folder without it is not a finished render. */
@@ -117,7 +117,7 @@ export const RenderedThemeSchema = z.object({
   /** The whole graph as one drawing, as SVG and PNG, and as a Mermaid block (decision 057). */
   diagramSvg: z.string(),
   diagramPng: z.string(),
-  mermaid: z.string(),
+  diagramMermaid: z.string(),
   /** The soundtrack, when the video has voice or music. */
   audio: z.string().optional(),
 });
