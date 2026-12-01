@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MUSIC_MOODS } from "../schema/config.ts";
 import { AUDIO_RATE } from "./level.ts";
-import { MUSIC_RMS_DB, musicPlan, renderMusic } from "./music.ts";
+import { MUSIC_RMS_DB, musicPlan, renderMusic, samplePlan } from "./music.ts";
+import { MOODS } from "./music-moods.ts";
 
 const db = (x: number) => 20 * Math.log10(x);
 const peak = (samples: Float32Array) => samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
@@ -27,6 +28,124 @@ describe("musicPlan", () => {
       musicPlan({ mood, seed: 1, seconds: 60 }).notes.length / 60;
     expect(rate("upbeat")).toBeGreaterThan(2 * rate("calm"));
     expect(rate("technical")).toBeGreaterThan(rate("upbeat"));
+  });
+
+  it("does not loop: most bars play notes no other bar plays", () => {
+    // Over three minutes, a bar is its notes above the pad (pitch, instrument and where in the bar).
+    for (const mood of MUSIC_MOODS) {
+      const plan = musicPlan({ mood, seed: 4, seconds: 180 });
+      const bar = MOODS[mood].bar;
+      const bars = new Map<number, string[]>();
+      for (const note of plan.notes) {
+        if (note.instrument === "pad" || note.instrument === "drone" || note.at < 0) continue;
+        const index = Math.floor(note.at / bar + 1e-6);
+        const within = (note.at - index * bar).toFixed(3);
+        bars.set(index, [...(bars.get(index) ?? []), `${note.midi}${note.instrument}${within}`]);
+      }
+      const distinct = new Set([...bars.values()].map((notes) => notes.sort().join()));
+      expect(distinct.size / bars.size, mood).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("starts a new section at each scene, on the bar nearest it, unlike the one before, and splits long ones", () => {
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 7, seconds: 120, sections: [0, 4.1 * bar, 9.6 * bar] });
+      const starts = plan.sections.map((s) => s.start);
+      expect(starts, mood).toEqual(expect.arrayContaining([0, 4 * bar, 10 * bar]));
+      // A section longer than the mood's is split, so a long scene moves on too.
+      for (const [i, start] of starts.entries())
+        expect((starts[i + 1] ?? 120) - start, mood).toBeLessThanOrEqual(
+          MOODS[mood].sectionBars * bar + 1e-9,
+        );
+      for (const [i, section] of plan.sections.entries()) {
+        const before = plan.sections[i - 1];
+        if (!before) continue;
+        const same =
+          section.progression === before.progression &&
+          section.pattern === before.pattern &&
+          section.fullness === before.fullness;
+        expect(same, `${mood} section ${i}`).toBe(false);
+      }
+    }
+  });
+
+  it("builds up: the intro plays fewer notes a bar than the full ending", () => {
+    for (const mood of MUSIC_MOODS)
+      for (const seed of [1, 2, 3]) {
+        const bar = MOODS[mood].bar;
+        const plan = musicPlan({ mood, seed, seconds: 12 * bar, sections: [0, 2 * bar] });
+        const [intro, ...rest] = plan.sections;
+        const last = rest.at(-1);
+        if (!intro || !last) throw new Error("expected sections");
+        expect([intro.fullness, last.fullness]).toEqual(["intro", "full"]);
+        const perBar = (from: number, to: number) =>
+          plan.notes.filter((n) => n.instrument !== "pad" && n.at >= from && n.at < to).length /
+          ((to - from) / bar);
+        expect(perBar(0, 2 * bar), `${mood} ${seed}`).toBeLessThan(perBar(last.start, 12 * bar));
+      }
+  });
+
+  it("is full all through when it is one section, as a short video's music is", () => {
+    for (const mood of MUSIC_MOODS)
+      expect(
+        musicPlan({ mood, seed: 1, seconds: MOODS[mood].bar * 1.5 }).sections.map(
+          (s) => s.fullness,
+        ),
+      ).toEqual(["full"]);
+  });
+
+  it("never keeps a section longer than the mood's, whatever is left of a scene", () => {
+    for (const mood of MUSIC_MOODS) {
+      const { bar, sectionBars } = MOODS[mood];
+      // A scene of one section and a bit, then one of one section and a half: remainders either way.
+      const scenes = [0, (sectionBars + 3) * bar];
+      const seconds = (2.5 * sectionBars + 3) * bar;
+      const starts = musicPlan({ mood, seed: 1, seconds, sections: scenes }).sections.map(
+        (s) => s.start,
+      );
+      for (const [i, start] of starts.entries())
+        expect((starts[i + 1] ?? seconds) - start, `${mood} from ${start}`).toBeLessThanOrEqual(
+          sectionBars * bar + 1e-9,
+        );
+    }
+  });
+
+  it("varies its pattern phrase by phrase, not only note by note", () => {
+    // Under the small changes, a phrase must not replay the one before: few notes match the note a phrase earlier.
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 6, seconds: 9 * bar, sections: [0, bar] });
+      const arpeggio = plan.notes.filter(
+        (n) => n.instrument === MOODS[mood].arpeggio.instrument && n.at >= bar,
+      );
+      const at = new Map(arpeggio.map((n) => [n.at.toFixed(4), n.midi]));
+      const later = arpeggio.filter((n) => n.at >= 5 * bar);
+      const same = later.filter((n) => at.get((n.at - 4 * bar).toFixed(4)) === n.midi).length;
+      expect(same / later.length, mood).toBeLessThan(0.45);
+    }
+  });
+
+  it("ends on the full music, in the last section heard", () => {
+    for (const mood of MUSIC_MOODS) {
+      const bar = MOODS[mood].bar;
+      const plan = musicPlan({ mood, seed: 3, seconds: 7.5 * bar, sections: [0, 3 * bar] });
+      expect(plan.sections.at(-1)?.start, mood).toBeLessThan(7.5 * bar);
+      expect(plan.sections.at(-1)?.fullness, mood).toBe("full");
+    }
+  });
+
+  it("makes sections of its own when it is not given any, so a long piece still develops", () => {
+    for (const mood of MUSIC_MOODS)
+      expect(musicPlan({ mood, seed: 1, seconds: 180 }).sections.length, mood).toBeGreaterThan(1);
+  });
+
+  it("gives a sample the intro and then the full music, so a short sample shows both", () => {
+    for (const mood of MUSIC_MOODS)
+      expect(
+        samplePlan({ mood, seed: 1, seconds: 15 }).sections.map((s) => s.fullness),
+        mood,
+      ).toEqual(["intro", "full"]);
   });
 
   it("keeps every note inside the music", () => {

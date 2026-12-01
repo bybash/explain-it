@@ -95,6 +95,7 @@ The goal: the CLI renders a hand-written example to an MP4, with no LLM and no v
 | ✅ 2.6 | **Timing and audio checks**: reading speed, narration fit, loudness | Same as 2.5 |
 | ✅ 2.7 | **Contact sheet**: one still per beat on one image | A contact sheet of the example in the PR |
 | ✅ 2.8 | **Story checks**: pure checks on the script's shape: the first beat is narrated and short (the hook), the last shows the outcome, the video's length is within a target, and no narrated beat does more than one thing. The assistant runs them on its own drafts and repairs what they find before the user sees the script (5.4); the Script gate's editor shows them as hints beside each beat, and `check` reports them. Judgement calls (jargon, tone) stay with the LLM | A broken fixture is caught; the example passes |
+| ✅ 2.9 | **Music that develops**: sections that follow the video's scenes, each with another progression, pattern and fullness, building from an intro; small variations in every bar | No mood loops: over three minutes most bars play notes no other bar does; samples of the three moods in the PR |
 
 ## Milestone 3: web app
 
@@ -281,7 +282,26 @@ From watching the examples rendered in 6.2.
 - The chat reads the model when it opens, so a change in Settings in another
   tab shows there only once the chat opens again.
 
+## Feedback (2026-11-30)
+
+- ✅ The music repeated too much: each mood looped four chords with one
+  pattern, every 9 to 32 s. It develops now, in sections that follow the
+  scenes (2.9).
+
 ## Carried over
+
+### Not placed yet, from 2.9
+
+- The music is judged by ear; the tests check that it varies and follows
+  the scenes, not that it sounds good.
+- A section changes on the bar nearest a scene's start, not on the scene's
+  first frame; a calm bar is 8 s, so the change can be up to 4 s off.
+- Changing the music changed every project's music for the same seed: a
+  project that liked its old take may want another seed.
+- The Style gate's music sample is 15 s, an intro and then the full music,
+  so it does not show the sections' other progressions and breaks.
+- `src/audio/music.ts` is about 360 lines: the plan and the synthesis. The
+  synthesis (instruments, mastering, loudness) could be a file of its own.
 
 ### Not placed yet, from 7.3
 

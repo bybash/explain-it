@@ -1,6 +1,7 @@
 import type { MusicMood } from "../schema/config.ts";
 import { AUDIO_RATE, dbToGain } from "./level.ts";
 import { type Instrument, MOODS } from "./music-moods.ts";
+import { arrange, FULLNESS_STEPS, type MusicSection, sectionStarts } from "./music-sections.ts";
 import { seededRandom } from "./random.ts";
 import type { Audio } from "./wav.ts";
 
@@ -21,7 +22,11 @@ export type MusicNote = {
   readonly phase: number;
 };
 
-export type MusicPlan = { readonly seconds: number; readonly notes: readonly MusicNote[] };
+export type MusicPlan = {
+  readonly seconds: number;
+  readonly sections: readonly MusicSection[];
+  readonly notes: readonly MusicNote[];
+};
 
 /** A pad starts this long before its bar and lasts this much longer, so chords swell into each other. */
 const PAD_LEAD = 1.5;
@@ -29,39 +34,65 @@ const PAD_OVERLAP = 3;
 const PULSE_LENGTH = 0.35;
 /** Each note's loudness varies by up to this much either way, so repeats do not sound mechanical. */
 const GAIN_SPREAD = 0.1;
+/** How often a note of the pattern rests (never the bar's first), and how often it moves to the chord note beside it. */
+const VARIATION = { rest: 0.08, neighbour: 0.15 } as const;
+/** Bars in a phrase: each phrase starts its pattern a step later, and its last bar plays it backwards. */
+const PHRASE_BARS = 4;
+/** A break plays its sparse notes an octave higher, so it sounds like a lift, not a gap. */
+const BREAK_LIFT = 12;
 const TAU = 2 * Math.PI;
 
+/** The chord note beside `index` on `side`, turning back at the chord's top and bottom. */
+const beside = (index: number, side: -1 | 1, size: number): number => {
+  const next = index + side;
+  return next >= 0 && next < size ? next : index - side;
+};
+
 /**
- * The notes of `seconds` of music in a mood. The seed picks the chord the
- * progression starts on, the arpeggio's pattern, each note's phase and a
- * little variation in loudness: the same seed always gives the same notes.
+ * The notes of `seconds` of music in a mood (decisions 014 and 058). It is
+ * made of sections, starting on the bars nearest `sections` (the scenes'
+ * starts) when given: each plays one of the mood's progressions and
+ * patterns, unlike the section before, and the music builds from a sparse
+ * intro to a full end. Each phrase starts the pattern a step later and
+ * plays it backwards in its last bar, and now and then a note rests or
+ * moves to the chord note beside it, so no two stretches play the same.
+ * The seed makes every choice: the same inputs always give the same notes.
  */
 export const musicPlan = ({
   mood,
   seed,
   seconds,
+  sections: near,
 }: {
   readonly mood: MusicMood;
   readonly seed: number;
   readonly seconds: number;
+  /** Times a new section should start near, in seconds: the scenes' starts. */
+  readonly sections?: readonly number[];
 }): MusicPlan => {
   const spec = MOODS[mood];
   const random = seededRandom(seed);
-  const offset = Math.floor(random() * spec.chords.length);
-  const pattern = spec.arpeggio.patterns[Math.floor(random() * spec.arpeggio.patterns.length)] ?? [
-    0,
-  ];
+  // Notes run a bar past the end, for the pads' tails; the sections count the bars heard.
+  const bars = Math.ceil(seconds / spec.bar) + 1;
+  const heard = Math.max(1, Math.ceil(seconds / spec.bar - 1e-9));
+  const starts = sectionStarts(near, { bar: spec.bar, longest: spec.sectionBars, bars: heard });
+  const sections = arrange(random, starts, spec);
   const notes: MusicNote[] = [];
   const add = (note: Omit<MusicNote, "phase">) => {
     if (note.at >= seconds || note.at + note.length <= 0) return;
     const gain = note.gain * (1 - GAIN_SPREAD + 2 * GAIN_SPREAD * random());
     notes.push({ ...note, gain, phase: random() * TAU });
   };
-  const bars = Math.ceil(seconds / spec.bar) + 1;
+  let current = 0;
   for (let bar = 0; bar < bars; bar++) {
-    const chord = spec.chords[(bar + offset) % spec.chords.length] ?? [];
-    const root = chord[0] ?? 0;
+    while ((sections[current + 1]?.bar ?? Number.POSITIVE_INFINITY) <= bar) current++;
+    const section = sections[current];
+    if (!section) break;
     const start = bar * spec.bar;
+    const inSection = bar - section.bar;
+    const progression = spec.progressions[section.progression] ?? [];
+    const chord = progression[inSection % progression.length] ?? [];
+    const root = chord[0] ?? 0;
     if (spec.padGain !== undefined)
       for (const midi of chord) {
         const length = spec.bar + PAD_OVERLAP;
@@ -77,18 +108,28 @@ export const musicPlan = ({
         gain: spec.droneGain,
       });
     const { arpeggio } = spec;
-    for (let i = 0; i < arpeggio.perBar; i++) {
-      const step = pattern[i % pattern.length] ?? 0;
+    const pattern = arpeggio.patterns[section.pattern] ?? [0];
+    const phrase = Math.floor(inSection / PHRASE_BARS);
+    const turning = inSection % PHRASE_BARS === PHRASE_BARS - 1;
+    const { every, pulseEvery } = FULLNESS_STEPS[section.fullness];
+    const lift = section.fullness === "break" ? BREAK_LIFT : 0;
+    for (let i = 0; i < arpeggio.perBar; i += every) {
+      const roll = random();
+      if (i > 0 && roll < VARIATION.rest) continue;
+      const position = turning ? arpeggio.perBar - 1 - i : i;
+      const planned = (pattern[(position + phrase) % pattern.length] ?? 0) % chord.length;
+      const moves = roll >= VARIATION.rest && roll < VARIATION.rest + VARIATION.neighbour;
+      const index = moves ? beside(planned, random() < 0.5 ? -1 : 1, chord.length) : planned;
       add({
         at: start + (i * spec.bar) / arpeggio.perBar,
         length: arpeggio.length,
-        midi: (chord[step % chord.length] ?? root) + arpeggio.octave,
+        midi: (chord[index] ?? root) + arpeggio.octave + lift,
         instrument: arpeggio.instrument,
         gain: arpeggio.gain,
       });
     }
-    if (spec.pulse)
-      for (let i = 0; i < spec.pulse.perBar; i++)
+    if (spec.pulse && pulseEvery !== undefined)
+      for (let i = 0; i < spec.pulse.perBar; i += pulseEvery)
         add({
           at: start + (i * spec.bar) / spec.pulse.perBar,
           length: PULSE_LENGTH,
@@ -97,7 +138,7 @@ export const musicPlan = ({
           gain: spec.pulse.gain,
         });
   }
-  return { seconds, notes };
+  return { seconds, sections, notes };
 };
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -199,7 +240,10 @@ const addPad = (out: Float32Array, note: MusicNote, from: number, to: number) =>
  * and out) and one loudness for every mood, with peaks under −1 dBFS.
  * `master: false` gives the bare notes, to check an instrument on its own.
  */
-export const renderMusic = (plan: MusicPlan, { master = true } = {}): Audio => {
+export const renderMusic = (
+  plan: Pick<MusicPlan, "seconds" | "notes">,
+  { master = true } = {},
+): Audio => {
   const n = Math.round(plan.seconds * AUDIO_RATE);
   const out = new Float32Array(n);
   for (const note of plan.notes) {
@@ -282,6 +326,20 @@ const atLoudness = (samples: Float32Array, fades: Fades): Float32Array => {
 };
 
 /**
+ * The plan of a short sample: the intro, then from halfway the full music,
+ * so a few seconds show how the music starts and where it goes.
+ */
+export const samplePlan = ({
+  mood,
+  seed,
+  seconds,
+}: {
+  readonly mood: MusicMood;
+  readonly seed: number;
+  readonly seconds: number;
+}): MusicPlan => musicPlan({ mood, seed, seconds, sections: [0, seconds / 2] });
+
+/**
  * A few seconds of music on their own, to listen to: `volumeDb` below the
  * loudest the sample can play without clipping, so every step of the
  * volume is heard. The mix sets the level against the voice; this only
@@ -298,7 +356,7 @@ export const musicSample = ({
   readonly seconds: number;
   readonly volumeDb: number;
 }): Audio => {
-  const music = renderMusic(musicPlan({ mood, seed, seconds }));
+  const music = renderMusic(samplePlan({ mood, seed, seconds }));
   const peak = music.samples.reduce((top, s) => Math.max(top, Math.abs(s)), 0);
   const gain = dbToGain(volumeDb) / Math.max(peak, 1e-9);
   return { samples: music.samples.map((s) => s * gain), sampleRate: music.sampleRate };

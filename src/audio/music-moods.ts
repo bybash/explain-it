@@ -3,12 +3,17 @@ import type { MusicMood } from "../schema/config.ts";
 export const INSTRUMENTS = ["pad", "pluck", "bell", "pulse", "drone"] as const;
 export type Instrument = (typeof INSTRUMENTS)[number];
 
-/** A mood as data: its chords, one a bar, and what plays over them (decision 014). */
+/** A chord as MIDI notes, lowest first; its first note is the root. */
+export type Chord = readonly number[];
+
+/** A mood as data: its progressions, a chord a bar, and what plays over them (decisions 014 and 058). */
 export type MoodSpec = {
-  /** MIDI notes; the seed picks which chord the progression starts on. */
-  readonly chords: readonly (readonly number[])[];
+  /** Progressions in one key; each section of the music plays one, and the next plays another. */
+  readonly progressions: readonly (readonly Chord[])[];
   /** Seconds a chord lasts: the tempo. */
   readonly bar: number;
+  /** Bars in a section when the music is not told where its sections start, and the longest a section stays the same. */
+  readonly sectionBars: number;
   /** A sustained chord under everything, at this gain. */
   readonly padGain?: number;
   /** The chord's root held an octave down, at this gain. */
@@ -20,7 +25,7 @@ export type MoodSpec = {
     readonly octave: number;
     readonly length: number;
     readonly gain: number;
-    /** Indexes into the chord; the seed picks one pattern. */
+    /** Indexes into the chord; each section plays one, another than the section before. */
     readonly patterns: readonly (readonly number[])[];
   };
   /** A soft low thump on each beat. */
@@ -29,16 +34,35 @@ export type MoodSpec = {
 
 const beats = (bpm: number) => (4 * 60) / bpm;
 
+// The moods' chords.
+const CMAJ9: Chord = [48, 55, 59, 62, 64];
+const AM9: Chord = [45, 52, 55, 59, 64];
+const FMAJ9: Chord = [41, 48, 52, 55, 57];
+const G6: Chord = [43, 50, 55, 59, 64];
+const D: Chord = [50, 57, 62, 66, 69];
+const A: Chord = [45, 52, 57, 61, 64];
+const BM: Chord = [47, 54, 59, 62, 66];
+const G: Chord = [43, 50, 55, 59, 62];
+const DM9: Chord = [50, 53, 57, 60, 64];
+const BBMAJ7: Chord = [46, 53, 57, 62];
+const FMAJ7: Chord = [41, 48, 52, 57];
+const C: Chord = [48, 55, 60, 64];
+const EM7: Chord = [40, 47, 50, 55, 59];
+const FSHARPM: Chord = [42, 49, 54, 57, 61];
+const GM7: Chord = [43, 50, 55, 58, 62];
+const AM7: Chord = [45, 52, 57, 60, 64];
+
 export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
   // The prototype: Cmaj9, Am9, Fmaj9, G6, 8 s a chord, with a high pluck six times a bar.
+  // Then Fmaj9, G6, Em7, Am9, and Am9, Fmaj9, Cmaj9, G6: the same chords and one more, in other orders.
   calm: {
-    chords: [
-      [48, 55, 59, 62, 64],
-      [45, 52, 55, 59, 64],
-      [41, 48, 52, 55, 57],
-      [43, 50, 55, 59, 64],
+    progressions: [
+      [CMAJ9, AM9, FMAJ9, G6],
+      [FMAJ9, G6, EM7, AM9],
+      [AM9, FMAJ9, CMAJ9, G6],
     ],
     bar: 8,
+    sectionBars: 4,
     padGain: 0.06,
     arpeggio: {
       instrument: "pluck",
@@ -55,14 +79,15 @@ export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
     },
   },
   // D, A, Bm, G (I–V–vi–IV): a light pad, a bouncy eighth-note pluck and a pulse on the beat.
+  // Then Bm, G, D, A (vi–IV–I–V), and G, A, F♯m, Bm (IV–V–iii–vi).
   upbeat: {
-    chords: [
-      [50, 57, 62, 66, 69],
-      [45, 52, 57, 61, 64],
-      [47, 54, 59, 62, 66],
-      [43, 50, 55, 59, 62],
+    progressions: [
+      [D, A, BM, G],
+      [BM, G, D, A],
+      [G, A, FSHARPM, BM],
     ],
     bar: beats(100),
+    sectionBars: 8,
     padGain: 0.035,
     arpeggio: {
       instrument: "pluck",
@@ -79,14 +104,15 @@ export const MOODS: Readonly<Record<MusicMood, MoodSpec>> = {
     pulse: { perBar: 4, gain: 0.12 },
   },
   // Dm9, B♭maj7, Fmaj7, C: sixteenth-note glassy notes over a held drone, no pad.
+  // Then Gm7, Dm9, B♭maj7, C, and B♭maj7, C, Dm9, Am7.
   technical: {
-    chords: [
-      [50, 53, 57, 60, 64],
-      [46, 53, 57, 62],
-      [41, 48, 52, 57],
-      [48, 55, 60, 64],
+    progressions: [
+      [DM9, BBMAJ7, FMAJ7, C],
+      [GM7, DM9, BBMAJ7, C],
+      [BBMAJ7, C, DM9, AM7],
     ],
     bar: beats(110),
+    sectionBars: 8,
     droneGain: 0.05,
     arpeggio: {
       instrument: "bell",

@@ -1,5 +1,8 @@
 # 014: Music moods
 
+Partly superseded by [058](058-music-develops.md): the music develops in
+sections instead of looping one progression and one pattern.
+
 ## Context
 
 Slice 2.3 ports the prototype's music to TypeScript. The prototype had one

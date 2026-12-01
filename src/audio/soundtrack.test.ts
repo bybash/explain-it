@@ -3,12 +3,13 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { beatOptions, buildBeats } from "../engine/beats/build.ts";
+import { beatOptions, buildBeats, projectBeats } from "../engine/beats/build.ts";
 import { LEAD_IN } from "../engine/beats/timing.ts";
 import { loadProject, type ProjectFiles } from "../render/load.ts";
 import { fakeTts } from "./fake-tts.testing.ts";
 import { measureLoudness } from "./master.ts";
-import { linePlacements, makeSoundtrack } from "./soundtrack.ts";
+import { MOODS } from "./music-moods.ts";
+import { linePlacements, makeSoundtrack, soundtrackMusic } from "./soundtrack.ts";
 import { generateVoice, narrationLengths } from "./voice.ts";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
@@ -32,6 +33,21 @@ const voiced = async (config = project.config) => {
   });
   return { ...project, config, narration: narrationLengths(lines), lines };
 };
+
+describe("soundtrackMusic", () => {
+  it("starts a section of the music at each scene of the video", () => {
+    const plan = projectBeats(project);
+    const music = soundtrackMusic(plan, project.config.music);
+    const bar = MOODS[project.config.music.mood].bar;
+    expect(music.seconds).toBe(plan.duration);
+    // Each scene starts within half a bar of a section, as close as a section on the beat can be.
+    for (const scene of plan.scenes)
+      expect(
+        Math.min(...music.sections.map((s) => Math.abs(s.start - scene.start))),
+        `scene at ${scene.start}`,
+      ).toBeLessThanOrEqual(bar / 2);
+  });
+});
 
 describe("linePlacements", () => {
   it("starts each line at its beat's narration, as the video times it", async () => {
