@@ -3,6 +3,22 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.1.3
+
+- **Music that develops.** It changes at each scene: a sparser intro, then
+  sections that each play a different progression and pattern, lighter or
+  fuller, ending full. It no longer loops the same four chords. The same
+  seed now gives different music, so an existing project sounds different
+  when rendered again.
+- **The diagram as a file.** Each render also writes the whole diagram as
+  `diagram.svg`, `diagram.png` and `diagram.md` (a Mermaid block for a pull
+  request or a doc). `explain_change` returns them too.
+- **Play keeps playing** when pressed right after the sound is ready.
+- **A smaller image**: Chrome's headless shell instead of the full browser,
+  and an ffmpeg with only what the app uses.
+- **A source offer** in `NOTICE.md` for the GPL and LGPL software in the
+  image; the image says which Debian source its ffmpeg was built from.
+
 ## 0.1.2
 
 - **A smaller image**: it leaves out what Node never loads in it (source
