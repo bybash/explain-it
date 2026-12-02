@@ -159,7 +159,7 @@ const TOOLS = [
     name: TOOL_NAMES.approveGate,
     schema: ApproveGateArgsSchema,
     run: approveGateTool,
-    description: `Records that the user approved what the project's gate shows, the graph and then the script, and moves the project to the next gate; ${TOOL_NAMES.render} refuses a project until both are approved. Call it only after the user has said, in their own message, that they approve it; never on your own. Asking for a video is not approving its graph or script: show them first. The user can also approve in the web app, at the preview link. Returns the gate approved, the gate the project is at now, and a preview link.`,
+    description: `Records that the user approved what the project's gate shows, the graph and then the script, and moves the project to the next gate; ${TOOL_NAMES.render} refuses a project until both are approved. Call it only after the user has said, in their own message, that they approve it (approving it in advance, in so many words, counts); never on your own. Asking for a video is not approving its graph or script: show them first. The user can also approve in the web app, at the preview link. Returns the gate approved, the gate the project is at now, and a preview link.`,
   },
   {
     name: TOOL_NAMES.setStyle,

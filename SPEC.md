@@ -634,8 +634,9 @@ Decision 018 says why.
 - **The assistant is an agent.** The in-app LLM calls the same tools as an
   MCP agent, in-process, on the chat's own project, reads the same guide with
   the house rules, and stops for the user's approval at each gate. Like an
-  MCP agent (decision 059), it has `approve_gate`, which its instructions
-  allow only when the user approved that gate in their last message (the
+  MCP agent (decision 059), it has `approve_gate`, and the same tools hold
+  it to the gates: no script before the graph is approved, no render before
+  the script is. Its instructions allow `approve_gate` only when the user approved that gate in their last message (the
   model is trusted to follow them; the server checks only that the gate is
   the one reached and its file is valid). It reads the
   conversation as text (not its earlier tool calls), and the project through
@@ -757,9 +758,9 @@ changes are laid out again at once, keeping manual positions, and
 `update_graph` also lists the storyboard lines the new graph breaks. A
 broken `layout.json` or `config.json` that a tool replaces is reported as a
 warning. Changes to one project are made one at a time. Gates only move
-forward, as files arrive (a script moves the project to the script gate,
-then to style once approved) and as the user approves the graph and the
-script (decision 059). Every change is announced over SSE, so an open preview
+forward, and over MCP only when the user approves the graph, then the
+script (decision 059): a script needs the graph approved, and a style moves
+no gate. Every change is announced over SSE, so an open preview
 page follows along. Decision 011 says why.
 
 **Explaining a change.** A second prompt, `explain_change` (with an optional
@@ -803,7 +804,10 @@ results of `create_project`, `update_graph` and `set_storyboard` repeat the
 step (`nextStep`) while a gate waits. The server holds the agent to it:
 `set_storyboard` refuses a project whose graph is not approved, and
 `render` one whose script is not. The agent records the user's approval
-with `approve_gate`, whose description allows it only on the user's word;
+with `approve_gate`, whose description allows it only on the user's word
+(given in advance, in so many words, counts); it takes any gate, like the
+app's Approve button, though only the graph and the script hold anything
+back;
 the user can also approve in the web app, at the preview link. Every tool
 result includes that link. MCP elicitation, the server asking the user
 itself, needs sessions on `/mcp` (decision 011) and comes later.

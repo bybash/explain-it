@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { ApproveSchema } from "./api.ts";
 import { SlugSchema } from "./common.ts";
 import { LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
-import { GATES, ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
+import { ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
 import { JobIdSchema, RenderRequestSchema } from "./render.ts";
 import { isThisMachine } from "./settings.ts";
 
@@ -64,10 +65,7 @@ export const GetGuideArgsSchema = z.strictObject({});
 export const GetProjectArgsSchema = z.strictObject({ slug: SlugSchema });
 
 /** `approve_gate`: the gate the user approved, which must be the one the project is at. */
-export const ApproveGateArgsSchema = z.strictObject({
-  slug: SlugSchema,
-  gate: z.enum(GATES).describe("The gate the user approved: the one the project is at."),
-});
+export const ApproveGateArgsSchema = ApproveSchema.extend({ slug: SlugSchema });
 
 /** An http or https address readers of a posted summary can open: not one of this machine. */
 const publicUrl = (what: string) =>

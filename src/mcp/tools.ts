@@ -214,9 +214,8 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
         { path: "graph.json", message: "missing; call create_project or update_graph first" },
       ]);
     // A script would move the project past the graph's gate, so the user approves the graph first.
-    const waiting = notApproved(before.project.gate);
-    if (before.project.gate === "graph" && waiting)
-      return fail([{ path: "gate", message: waiting }]);
+    const waiting = before.project.gate === "graph" ? notApproved("graph") : undefined;
+    if (waiting) return fail([{ path: "gate", message: waiting }]);
     const next = edited("storyboard", before.storyboard, args.value.storyboard, args.value.patch);
     if (!next.ok) return next;
     const saved = await saveStoryboard(context.projectsDir, before, next.value, context.now());

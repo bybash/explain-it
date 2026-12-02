@@ -223,7 +223,8 @@ place of `mcpServers`.
 job runs in explAIn-it, was made from Claude Code, run headless
 (`claude -p`) with only the explAIn-it tools and read access to this
 repository. No one could reply, so the prompt approved the graph and the
-script in advance:
+script in advance (since 4.6, the agent records that with `approve_gate`,
+as the server renders nothing until both are approved):
 
 > Use explain-it to make a short video explaining how a render job runs in
 > this repository: from an agent calling the render MCP tool, through the

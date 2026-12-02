@@ -20,11 +20,16 @@ object`, did not show the shape either.
   project whose graph the user has not approved (a script would move it
   past the graph's gate), and `render` refuses one whose script is not
   approved. Each refusal says what to show the user and how to record
-  their approval.
+  their approval. A style no longer moves the gate (it moved a project to
+  the style gate, past both approvals); only approving the script reaches
+  it. The in-app assistant calls the same tools, so it is held to the same
+  gates; its steps already waited at them.
 - **`approve_gate` over MCP**, the in-app assistant's tool (decision 034),
-  with a slug. Its description allows it only after the user has said they
-  approve, and says that asking for a video is not approving it. The user
-  can also approve in the web app, at the preview link.
+  with a slug; the assistant's now calls it. Its description allows it only
+  after the user has said they approve, in advance or not, and says that
+  asking for a video is not approving it. Like the app's Approve button it
+  takes any gate; only the graph and the script hold anything back. The
+  user can also approve in the web app, at the preview link.
 - **The next step in the result.** `create_project`, `update_graph` and
   `set_storyboard` return `nextStep` while a gate waits: show the user this,
   wait, then `approve_gate`. Agents follow what a tool returns more closely

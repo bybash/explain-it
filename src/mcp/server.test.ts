@@ -419,7 +419,8 @@ describe("set_style", () => {
     expect(config.logo).toEqual({ light: "logo-light.png", corner: "bottom-right", show: "both" });
     expect(body.config).toEqual(config);
     expect(readFileSync(join(projectsDir, slug, "assets", "logo-light.png"))).toEqual(PNG);
-    expect(readProjectFile(slug, "project.json").gate).toBe("style");
+    // A style moves no gate: the script still waits for the user (decision 059).
+    expect(readProjectFile(slug, "project.json").gate).toBe("script");
 
     // A second call keeps what the first set.
     await succeeds("set_style", { slug, config: { theme: { mode: "dark" } } });

@@ -177,6 +177,19 @@ describe("render before the user approves", () => {
     expect(requests).toEqual([]);
   });
 
+  it("refuses one styled before either approval, as a style moves no gate", async () => {
+    const slug = await project(false, false);
+    await succeeds("set_style", { slug, config: { theme: { mode: "dark" } } });
+    expect((await fails("set_storyboard", { slug, storyboard: storyboardFile }))[0]).toMatch(
+      /^gate: the user has not approved the graph yet/,
+    );
+    expect((await fails("render", { slug }))[0]).toMatch(
+      /^gate: the user has not approved the graph/,
+    );
+    await settle();
+    expect(requests).toEqual([]);
+  });
+
   it("refuses one whose script the user has not approved", async () => {
     const slug = await project(false);
     await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
