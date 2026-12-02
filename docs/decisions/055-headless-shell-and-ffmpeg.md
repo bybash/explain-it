@@ -31,6 +31,12 @@ devices and libraries that a headless render never uses.
   differ by a few pixels on some glyphs (an apostrophe, a `+`), the newer
   Chromium's drawing of them, and are replaced from CI's `golden-out`.
 
+## Measured
+
+The published 0.1.3 image is 431 MB to download for Intel and 427 MB for
+Arm (its compressed layers, from the registry), down from 520 MB for 0.1.2.
+Unpacked on an Arm Mac it is 1.11 GB, down from 1.33 GB.
+
 ## Alternatives
 
 - **Google's own Chrome for Testing headless shell.** It has no Linux Arm
