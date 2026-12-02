@@ -1,13 +1,20 @@
 import { convexHull } from "../checks/geometry.ts";
 import type { Shape } from "../schema/checks.ts";
-import { STAGE } from "../schema/checks.ts";
 import { DEFAULT_CATEGORY } from "../schema/colours.ts";
-import { ANGLE_ELEVATIONS, type Camera, type Config, type LogoImages } from "../schema/config.ts";
+import {
+  ANGLE_ELEVATIONS,
+  type Camera,
+  type Config,
+  drawnAngle,
+  drawnCaptions,
+  type LogoImages,
+} from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
-import type { Storyboard } from "../schema/storyboard.ts";
+import { FOLLOW, type Format, stageOf } from "../schema/stage.ts";
+import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import {
   type BeatPlan,
   beatOptions,
@@ -29,6 +36,15 @@ import { logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
 import { edgeGeometry } from "./edges/geometry.ts";
 import { renderEdges } from "./edges/svg.ts";
+import {
+  beatSubjects,
+  boxAround,
+  followTweens,
+  type Shot,
+  shotOf,
+  shotTarget,
+  WHOLE_SCENE,
+} from "./iso/follow.ts";
 import { fitView, withCamera } from "./iso/frame.ts";
 import { framingPoints, nodePoints } from "./iso/framing.ts";
 import type { View } from "./iso/project.ts";
@@ -36,6 +52,7 @@ import { buildScene, type Scene } from "./iso/scene.ts";
 import { renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
 import { type OverlayDrawing, renderOverlays } from "./overlays/html.ts";
+import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type StageRegions, stageRegions } from "./overlays/regions.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
 import { drawnShapes } from "./shapes.ts";
@@ -43,7 +60,7 @@ import { applyTheme, type FontFiles, loadFont } from "./theme/apply.ts";
 import { fontFor } from "./theme/fonts.ts";
 import type { ThemeMode } from "./theme/palettes.ts";
 import { themeFor } from "./theme/theme.ts";
-import { type State, timeline } from "./timeline.ts";
+import { type State, type TweenSpec, timeline } from "./timeline.ts";
 
 /** A project's files, already validated, and the theme mode to draw it in. */
 export type PlayerInput = {
@@ -84,23 +101,31 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const theme = orThrow(themeFor(config.theme.palette, mode), "theme");
   const font = orThrow(fontFor(config.font), "font");
   applyTheme(document.documentElement, theme, font);
+  const { format } = config.output;
+  applyStage(document.documentElement, format);
   await loadFont(font, input.fonts);
 
   const logo: LogoDrawing | undefined =
     config.logo && input.logo
-      ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show }
+      ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show, format }
       : undefined;
   const onEveryFrame = logo && logoShowsOn(logo.show, "frames") ? logo : undefined;
-  const regions = withStepLines(
-    stageRegions(config.captions, onEveryFrame?.corner),
-    storyboard,
-    font.family,
-    (lines) => stageRegions(config.captions, onEveryFrame?.corner, lines),
-  );
+  const captions = drawnCaptions(config.captions, format);
+  const elevation = ANGLE_ELEVATIONS[drawnAngle(config)];
+  const sized = (lines: number) => stageRegions(captions, onEveryFrame?.corner, lines, format);
+  const regions = withStepLines(sized(1), storyboard, font.family, sized);
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));
   frame.replaceChildren();
-  const posers = plan.scenes.map((scene) =>
+  // A vertical frame is too narrow for a whole scene to read, so its camera follows the beats (decision 064).
+  const follow: Follow | undefined =
+    format === "vertical"
+      ? {
+          beats: new Map(storyboard.scenes.flatMap((s) => s.beats.map((b) => [b.id, b] as const))),
+          edgeEnds: new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const])),
+        }
+      : undefined;
+  const scenes = plan.scenes.map((scene) =>
     drawScene(
       frame,
       {
@@ -110,15 +135,26 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
         plan,
         regions,
         cameras: config.camera ?? {},
-        elevation: ANGLE_ELEVATIONS[config.angle],
+        elevation,
+        ...(follow ? { follow } : {}),
       },
       scene,
     ),
   );
+  const posers = scenes.map((scene) => scene.pose);
+  // Under the cards, which cover it while they show.
+  const progress = regions.progress;
+  if (progress) posers.push(renderProgress(frame, progress, plan.beats.length));
   for (const card of plan.cards) posers.push(drawCard(frame, card.id, config, logo));
   if (onEveryFrame) posers.push(renderLogoLayer(frame, onEveryFrame));
   await Promise.all([...frame.querySelectorAll("img")].map((img) => img.decode()));
-  const tl = plan.tweens.reduce((builder, tween) => builder.add(tween), timeline()).build();
+  const tl = [
+    ...plan.tweens,
+    ...scenes.flatMap((scene) => scene.tweens),
+    ...(progress ? progressTweens(plan.beats) : []),
+  ]
+    .reduce((builder, tween) => builder.add(tween), timeline())
+    .build();
   return {
     seek: (t) => {
       const state = tl.seek(t);
@@ -127,8 +163,19 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     duration: plan.duration,
     cues: plan.cues.map(({ start, end, text }) => ({ start, end, text })),
     plan,
-    shapes: () => drawnShapes(frame, graph),
+    shapes: () => drawnShapes(frame, graph, follow ? regions.content : undefined),
   };
+};
+
+/**
+ * Sizes the stage for the video's format: the CSS reads the frame's size from
+ * these properties, and the cards their layout from `data-format`.
+ */
+const applyStage = (root: HTMLElement, format: Format): void => {
+  const { width, height } = stageOf(format);
+  root.style.setProperty("--stage-width", `${width}px`);
+  root.style.setProperty("--stage-height", `${height}px`);
+  root.dataset.format = format;
 };
 
 /** Draws one of the plan's cards; the plan only has a card the config can fill. */
@@ -147,7 +194,7 @@ const drawCard = (
       return renderTitleCard(frame, id, title, logo);
     case "end":
       if (!end) throw missing();
-      return renderEndCard(frame, end, logo);
+      return renderEndCard(frame, end, logo, config.output.format);
     case "logo":
       if (!logo) throw missing();
       return renderLogoCard(frame, logo.src);
@@ -190,6 +237,14 @@ type Drawing = {
   readonly cameras: Readonly<Record<string, Camera>>;
   /** The degrees the scenes are seen from, for an angle other than isometric (decision 047). */
   readonly elevation: number | undefined;
+  /** What a camera that follows the beats needs, when there is one (decision 064). */
+  readonly follow?: Follow;
+};
+
+/** The script's beats by id, and each edge's ends: what a camera that follows the beats looks at. */
+type Follow = {
+  readonly beats: ReadonlyMap<string, Beat>;
+  readonly edgeEnds: ReadonlyMap<string, readonly [string, string]>;
 };
 
 /** The graph cut down to one scene: its nodes, and the edges it flows. */
@@ -230,21 +285,37 @@ const framed = (
   return { view, shape: shapeAt(view) };
 };
 
-/** Draws one scene on its own layer and returns the function that poses it. */
+/**
+ * Draws one scene on its own layer and returns the function that poses it,
+ * with the tweens of its camera when it follows the beats.
+ */
 const drawScene = (
   frame: HTMLElement,
   drawing: Drawing,
   scene: ScenePlan,
-): ((state: State) => void) => {
+): { readonly pose: (state: State) => void; readonly tweens: readonly TweenSpec[] } => {
   const layer = document.createElement("div");
   layer.className = "scene-layer";
   layer.dataset.scene = scene.id;
   const stage = document.createElementNS(SVG_NS, "svg");
   stage.setAttribute("class", "stage");
-  stage.setAttribute("viewBox", `0 0 ${STAGE.width} ${STAGE.height}`);
+  stage.setAttribute(
+    "viewBox",
+    `0 0 ${drawing.regions.stage.width} ${drawing.regions.stage.height}`,
+  );
   const overlayRoot = document.createElement("div");
   overlayRoot.className = "overlays";
-  layer.append(stage, overlayRoot);
+  // With a camera that follows the beats, the scene and the cards on its nodes move together in a
+  // shot, seen through the content area; the titles and captions stay where they are, above it.
+  const shot = drawing.follow
+    ? shotLayer(drawing.regions.content, drawing.regions.stage)
+    : undefined;
+  const cardRoot = shot ? document.createElement("div") : overlayRoot;
+  if (shot) {
+    cardRoot.className = "overlays";
+    shot.inner.append(stage, cardRoot);
+    layer.append(shot.outer, overlayRoot);
+  } else layer.append(stage, overlayRoot);
   frame.appendChild(layer);
 
   const cut = sceneGraph(drawing.graph, scene);
@@ -330,21 +401,169 @@ const drawScene = (
       { x, y: y + height },
     ];
   });
-  const applyOverlays = renderOverlays(overlayRoot, overlays, drawing.regions, [
-    ...occluders,
-    ...pills,
-  ]);
+  const obstacles = [...occluders, ...pills];
+  const onNodes = (o: OverlayDrawing) => o.kind === "callout" || o.kind === "badge";
+  const applyOverlays = shot
+    ? (() => {
+        const bands = renderOverlays(
+          overlayRoot,
+          overlays.filter((o) => !onNodes(o)),
+          drawing.regions,
+          obstacles,
+        );
+        const cards = renderOverlays(
+          cardRoot,
+          overlays.filter(onNodes),
+          drawing.regions,
+          obstacles,
+        );
+        return (state: State) => {
+          bands(state);
+          cards(state);
+        };
+      })()
+    : renderOverlays(overlayRoot, overlays, drawing.regions, obstacles);
 
-  return (state) => {
-    const opacity = state[sceneTarget(scene.id)]?.opacity ?? 1;
-    layer.style.visibility = opacity > 0 ? "visible" : "hidden";
-    layer.style.opacity = opacity.toFixed(3);
-    if (opacity <= 0) return;
-    applyNodes(state);
-    applyEdges(state);
-    applyOverlays(state);
+  const follow = drawing.follow;
+  const tweens =
+    follow && shot
+      ? followTweens(
+          shotTarget(scene.id),
+          sceneShots({
+            drawing,
+            follow,
+            scene,
+            view,
+            cardRoot,
+            stage,
+            overlays,
+            nodeAt: shapeOf,
+            has: (id) => shapes.has(id),
+          }),
+        )
+      : [];
+
+  return {
+    tweens,
+    pose: (state) => {
+      const opacity = state[sceneTarget(scene.id)]?.opacity ?? 1;
+      layer.style.visibility = opacity > 0 ? "visible" : "hidden";
+      layer.style.opacity = opacity.toFixed(3);
+      if (opacity <= 0) return;
+      if (shot) {
+        const { zoom, x, y } = (state[shotTarget(scene.id)] as Shot | undefined) ?? WHOLE_SCENE;
+        shot.inner.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${zoom.toFixed(4)})`;
+      }
+      applyNodes(state);
+      applyEdges(state);
+      applyOverlays(state);
+    },
   };
 };
+
+/**
+ * The shot's two layers: the outer one shows the scene from the content
+ * area's top, faded in over `FOLLOW.fade` under the words, down to the
+ * frame's bottom, under what Shorts lays over it, where it fades out over
+ * `FOLLOW.tail`; the inner one is what the camera moves.
+ */
+const shotLayer = (content: StageRegions["content"], stage: StageRegions["stage"]) => {
+  const outer = document.createElement("div");
+  outer.className = "shot-window";
+  const top = content.y;
+  const mask = `linear-gradient(to bottom, transparent ${top}px, #000 ${top + FOLLOW.fade}px, #000 ${stage.height - FOLLOW.tail}px, transparent ${stage.height}px)`;
+  outer.style.maskImage = mask;
+  outer.style.setProperty("-webkit-mask-image", mask);
+  const inner = document.createElement("div");
+  inner.className = "shot";
+  outer.append(inner);
+  return { outer, inner };
+};
+
+/**
+ * Each beat's shot (decision 064): what the beat is about, its nodes and
+ * the cards on them while it plays, framed in the
+ * content area; a beat about nothing in particular sees the scene whole. The
+ * first shot holds from the scene's start.
+ */
+const sceneShots = ({
+  drawing,
+  follow,
+  scene,
+  view,
+  cardRoot,
+  stage,
+  overlays,
+  nodeAt,
+  has,
+}: {
+  readonly drawing: Drawing;
+  readonly follow: Follow;
+  readonly scene: ScenePlan;
+  readonly view: View;
+  readonly cardRoot: HTMLElement;
+  readonly stage: SVGSVGElement;
+  readonly overlays: readonly OverlayDrawing[];
+  readonly nodeAt: (id: string) => Scene["nodes"][number];
+  readonly has: (id: string) => boolean;
+}) => {
+  const cardBoxes = new Map(
+    [...cardRoot.querySelectorAll<HTMLElement>("[data-overlay]")].map((el) => [
+      el.dataset.overlay ?? "",
+      [
+        { x: el.offsetLeft, y: el.offsetTop },
+        { x: el.offsetLeft + el.offsetWidth, y: el.offsetTop + el.offsetHeight },
+      ],
+    ]),
+  );
+  const maxZoom = Math.min(FOLLOW.maxZoom, FOLLOW.maxScale / view.scale);
+  return drawing.plan.beats
+    .filter((b) => b.scene === scene.id)
+    .map((b, i) => {
+      const beat = follow.beats.get(b.id);
+      const subjects = new Set((beat ? beatSubjects(beat, follow.edgeEnds) : []).filter(has));
+      // Its nodes and their cards, not the routes it flows: a route that runs round the scene would
+      // frame it whole, and the flow is between nodes the shot already holds. A flow's label is
+      // framed too when it lies by those nodes, so it is not left at the edge of the shot.
+      const nodes = [...subjects].flatMap((id) => nodePoints(nodeAt(id)));
+      const near = nearBox(boxAround(nodes));
+      const labels = (beat?.actions ?? []).flatMap((a) => {
+        if (a.type !== "flow") return [];
+        const pill = stage.querySelector<SVGGElement>(
+          `.edge-label[data-id="${scoped(scene.id, a.edge)}"]`,
+        );
+        const box = pill?.getBBox();
+        if (!box || !near(box.x + box.width / 2, box.y + box.height / 2)) return [];
+        return [
+          { x: box.x, y: box.y },
+          { x: box.x + box.width, y: box.y + box.height },
+        ];
+      });
+      const points = [
+        ...nodes,
+        ...labels,
+        ...overlays.flatMap((o) =>
+          (o.kind === "callout" || o.kind === "badge") &&
+          subjects.has(o.nodeId) &&
+          (o.shown === undefined || (o.shown.at < b.end && o.shown.until > b.start))
+            ? (cardBoxes.get(o.id) ?? [])
+            : [],
+        ),
+      ];
+      const shot = shotOf(boxAround(points), drawing.regions.content, maxZoom);
+      return { at: i === 0 ? scene.start : b.start, until: b.end, shot };
+    });
+};
+
+/** Whether a point lies within a box grown by half its size on every side: near what it frames. */
+const nearBox =
+  (box: { x: number; y: number; width: number; height: number } | undefined) =>
+  (x: number, y: number): boolean =>
+    box !== undefined &&
+    x >= box.x - box.width / 2 &&
+    x <= box.x + box.width * 1.5 &&
+    y >= box.y - box.height / 2 &&
+    y <= box.y + box.height * 1.5;
 
 /**
  * Puts the player on the page as `__seek`, `__duration` and `__cues`, for

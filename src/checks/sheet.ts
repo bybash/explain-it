@@ -1,4 +1,5 @@
-import { type BeatSpan, type BeatWarning, STAGE } from "../schema/checks.ts";
+import type { BeatSpan, BeatWarning } from "../schema/checks.ts";
+import type { Size } from "../schema/stage.ts";
 
 /**
  * The moment a beat is looked at: its midpoint, to the millisecond. The
@@ -44,12 +45,15 @@ export const sheetLayout = ({
   beats,
   warnings,
   tileWidth,
+  stage,
 }: {
   readonly beats: readonly BeatSpan[];
   readonly warnings: readonly BeatWarning[];
   readonly tileWidth: number;
+  /** The video's frame, whose shape each tile takes. */
+  readonly stage: Size;
 }): SheetLayout => {
-  const tile = { width: tileWidth, height: Math.round((tileWidth * STAGE.height) / STAGE.width) };
+  const tile = { width: tileWidth, height: Math.round((tileWidth * stage.height) / stage.width) };
   const columns = Math.min(COLUMNS, Math.max(1, beats.length));
   const rows = Math.ceil(beats.length / columns);
   const tiles = beats.map((beat, i): SheetTile => {

@@ -1,4 +1,3 @@
-import { STAGE } from "../../schema/checks.ts";
 import type { BADGE_TONES } from "../../schema/storyboard.ts";
 import type { NodeShape, Polygon } from "../iso/scene.ts";
 import { dimOpacity } from "../iso/tweens.ts";
@@ -77,7 +76,7 @@ const positionAt = (el: HTMLElement, rect: Rect): void => {
 
 /**
  * Draws overlays as HTML in `root`, which lies over the stage at the same
- * 1920×1080 pixel size, and returns the function that poses them for a
+ * pixel size, and returns the function that poses them for a
  * moment of the timeline. Captions and the title sit in their `regions`;
  * callouts are measured, then placed beside their node inside the content
  * region, away from `obstacles` (every node's faces) and from the badges and
@@ -100,7 +99,7 @@ export const renderOverlays = (
   root.style.setProperty("--step-lines", String(regions.stepLines));
   const lines = document.createElementNS(SVG_NS, "svg");
   lines.setAttribute("class", "callout-lines");
-  lines.setAttribute("viewBox", `0 0 ${STAGE.width} ${STAGE.height}`);
+  lines.setAttribute("viewBox", `0 0 ${regions.stage.width} ${regions.stage.height}`);
   root.appendChild(lines);
 
   // Badges have fixed places, so they go first and callouts move around them.
@@ -241,6 +240,7 @@ const draw = (
     case "badge": {
       const badge = div(`overlay badge tone-${overlay.tone}`, root);
       badge.dataset.node = overlay.nodeId;
+      badge.dataset.overlay = overlay.id;
       badge.style.setProperty("--tone", `var(--tone-${overlay.tone})`);
       // A tag with pointed ends, so a node's state never reads as an edge's label pill: its outline in the tone, a grey fill.
       div("badge-shape", badge);
@@ -255,6 +255,7 @@ const draw = (
     case "callout": {
       const card = div("overlay callout", root);
       card.dataset.node = overlay.nodeId;
+      card.dataset.overlay = overlay.id;
       card.setAttribute("style", categoryStyle(overlay.category));
       if (overlay.title) div("callout-title", card, overlay.title);
       div("callout-text", card, overlay.text);

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { CheckReportSchema } from "../schema/checks.ts";
+import { STAGES } from "../schema/stage.ts";
 import { checkLayout, checkProjectFolder } from "./check.ts";
 import { checkedFilesKey } from "./check-files.ts";
 import { hasChrome } from "./chrome.testing.ts";
@@ -122,6 +123,7 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("checkProjectFolder (Chrome and ffmpeg
       })),
       warnings: [],
       tileWidth: 480,
+      stage: STAGES.landscape,
     });
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size.width, size.height]);
     const jpeg = readFileSync(join(dir, "contact-sheet.jpg"));

@@ -202,6 +202,23 @@ Open questions, settled before the milestone starts:
   the zod schemas, as every other limit does, so the LLM's drafts keep to
   them.
 
+## Milestone 8: vertical video (YouTube Shorts)
+
+The goal: a project renders as a 9:16 video that YouTube shows as a Short,
+with nothing under what Shorts lays over it (decision 063).
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 8.1 | **Vertical format**: `output.format` (landscape or vertical) in the config and the Look tab; one table of the sizes that follow the frame (`src/schema/stage.ts`: the stage, the safe area, the narration's line length); vertical bands with larger captions, the titles at the top, the logo in the vertical safe area; the title card held 2 s and the end card without its QR code; the render, preview, interactive page, contact sheet and checks at the format's size; story targets by format (hook 4 s, 15 to 60 s, the 180 s limit of a Short); H.264 as YouTube asks | The checkout example renders vertical as a 1080×1920 H.264 High MP4 with AAC, and checks with only its content's warnings |
+| ✅ 8.1b | **A camera that follows the beats** (vertical only): each beat framed on its nodes and their cards, moving as the beats start; the scene and its cards seen through the content area, faded under the titles and captions; the checks measure what shows through it (decision 064) | The checkout and ci-pipeline examples, vertical, show their beats close up and check with no off-frame warning; landscape stills are unchanged, byte for byte |
+| ✅ 8.1c | **A vertical column**: the words at the top (a progress bar, the scene title, the step caption as a headline, the narration as its body), the scene under them to the frame's bottom under what Shorts covers; high as the vertical angle when none is set; larger type (decision 065) | The checkout example, vertical, fills the frame top to bottom with no word below the safe area, and checks with only its content's warnings; landscape stills are unchanged, byte for byte |
+| 8.2 | **A test upload**: an unlisted Short of an example, with what Shorts lays over it measured on a phone and the safe area's margins set from it | The margins in `SAFE_INSETS` match the screenshots, which are in the PR |
+| 8.3 | **Vertical golden stills**: `vertical-` stills of oauth-login and checkout, light and dark, scenes and cards | CI compares them |
+| 8.4 | **Shorts in the guide and the assistant**: the vertical targets in the authoring guide and the prompts, from the schema; the LLM fixtures recorded again | An agent makes, checks and renders a vertical project over MCP from recorded fixtures |
+| 8.5 | **Loudness by format**: −14 LUFS when vertical, with the target in the preview soundtrack's key | A vertical render measures −14 ± 1 LUFS |
+| 8.6 | **A layout that fills a vertical frame**: a staircase layout (layers stepping along the grid's diagonal) is drawn as a column with today's projection; tried before any new angle (decision 063) | A vertical scene of the checkout example is drawn at least half as tall again as now, measured |
+| 8.7 | **A Shorts copy**: an action in the app and over MCP that copies a project as vertical, with no cameras and the title card off | The copy checks with no off-frame warning |
+
 ## Feedback (2026-11-24)
 
 From using the app after 5.7, in the user's words where possible. Built
@@ -304,6 +321,25 @@ From a first run of the 0.1.3 image with Claude Code:
   placed yet, below.
 
 ## Carried over
+
+### Not placed yet, from 8.1
+
+- ✅ **The scene is small in a vertical frame.** A layout is drawn wider
+  than tall at every angle, so a vertical scene fitted whole is framed by
+  its width. 8.1b's camera follows the beats instead; a beat about nodes
+  far apart still sees the scene whole (8.6).
+- **Cameras set for landscape** move a scene out of the vertical frame
+  (ci-pipeline's `the_gate`, by 66 px): a camera is kept per project, not
+  per format (8.7 leaves them out of the copy).
+- **The mix is mono**: YouTube asks for stereo. Players play mono on both
+  sides, so nothing is lost, but the upload is marked mono.
+- **The narration's line length is in characters**, not measured in the
+  video's font: a wide font at size L may need a third line, which the band
+  cuts.
+- **The card, the GIF and the diagram of a vertical render are vertical
+  too**: the card's still is cut to 16:9 from the middle of a vertical frame.
+- **The step caption's two lines at the top** are the landscape rule; a
+  vertical frame has the height for three.
 
 ### Not placed yet, from 7.6b
 

@@ -1,21 +1,32 @@
-import { STAGE } from "../schema/checks.ts";
 import type { Resolution } from "../schema/config.ts";
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
+import { type Format, type Size, stageOf } from "../schema/stage.ts";
 
-/** Output frame sizes. The stage is always captured at 1080p and scaled down. */
-export const RESOLUTION_SIZES: Readonly<
-  Record<Resolution, { readonly width: number; readonly height: number }>
-> = {
-  "1080p": STAGE,
-  "720p": { width: 1280, height: 720 },
+/** Each resolution's shorter side, in pixels. The stage is always captured at 1080p and scaled down. */
+const SHORT_SIDES: Readonly<Record<Resolution, number>> = { "1080p": 1080, "720p": 720 };
+
+/** The output frame's size: the format's stage, scaled so its shorter side is the resolution's. */
+export const outputSize = (resolution: Resolution, format: Format): Size => {
+  const stage = stageOf(format);
+  const scale = SHORT_SIDES[resolution] / Math.min(stage.width, stage.height);
+  return { width: Math.round(stage.width * scale), height: Math.round(stage.height * scale) };
 };
 
 /** Scales a 1080p capture to `resolution`, or nothing at 1080p. */
-const scaleTo = (resolution: Resolution): string[] => {
-  const { width, height } = RESOLUTION_SIZES[resolution];
+const scaleTo = (resolution: Resolution, format: Format): string[] => {
+  const { width, height } = outputSize(resolution, format);
   return resolution === "1080p" ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
+
+/**
+ * H.264 as YouTube asks for it: High profile, two B-frames, and a closed GOP
+ * of half the frame rate, which keeps seeking quick in every player.
+ */
+const h264 = (fps: number): string[] => [
+  ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+  ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
+];
 
 /**
  * ffmpeg arguments that read PNG frames from stdin at `fps` and write an
@@ -26,22 +37,24 @@ const scaleTo = (resolution: Resolution): string[] => {
 export const encodeArgs = ({
   fps,
   resolution,
+  format,
   out,
   audio,
 }: {
   readonly fps: number;
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
   /** The mastered soundtrack (`audio.wav`), muxed in as AAC; without it the video is silent. */
   readonly audio?: string;
 }): string[] => {
-  const scale = scaleTo(resolution);
+  const scale = scaleTo(resolution, format);
   return [
     ["-y", "-loglevel", "error"],
     ["-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-"],
     audio ? ["-i", audio, "-map", "0:v", "-map", "1:a"] : [],
     scale,
-    ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+    h264(fps),
     audio ? ["-c:a", "aac", "-b:a", "192k"] : [],
     ["-r", String(fps), "-movflags", "+faststart", out],
   ].flat();
@@ -61,13 +74,15 @@ export const voiceArgs = ({ audio, out }: { readonly audio: string; readonly out
 /** ffmpeg arguments that read one PNG frame from stdin and write it to `out`, scaled like the video. */
 export const posterArgs = ({
   resolution,
+  format,
   out,
 }: {
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
 }): string[] => [
   ...["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-i", "-"],
-  ...scaleTo(resolution),
+  ...scaleTo(resolution, format),
   ...["-frames:v", "1", out],
 ];
 

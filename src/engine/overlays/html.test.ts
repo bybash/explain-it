@@ -5,7 +5,7 @@ import { type OverlayDrawing, renderOverlays } from "./html.ts";
 import { stageRegions } from "./regions.ts";
 import { overlayTarget } from "./tweens.ts";
 
-const regions = stageRegions({ ...DEFAULT_CONFIG.captions, list: true });
+const regions = stageRegions({ ...DEFAULT_CONFIG.captions, list: true }, undefined, 1, "landscape");
 const lines: OverlayDrawing[] = [
   "A user signs in.",
   "The app hands off.",

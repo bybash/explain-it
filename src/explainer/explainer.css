@@ -34,7 +34,7 @@ body {
   min-width: 0;
 }
 
-/* The 1920×1080 stage, scaled to the page's width; the page sets --scale. */
+/* The stage, scaled to the page's width; the page sets --scale, and the aspect ratio of a vertical one. */
 .viewport {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -357,4 +357,10 @@ button.icon:focus-visible,
   .progress span {
     transition: none;
   }
+}
+
+/* A vertical video is played at about a phone's width, so it fits the screen's height (decision 063). */
+.viewport.vertical {
+  max-width: 420px;
+  margin-inline: auto;
 }

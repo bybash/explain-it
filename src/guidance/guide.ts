@@ -140,8 +140,8 @@ A video is watched once, often without sound at first, by someone who did not as
 - **The one thing to remember.** One sentence. Every beat serves it; leave out what does not, however true.
 - **The shape.** One of:
 ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits}.`).join("\n")}
-- **The hook.** The first beat's line says, in under ${HOOK_SECONDS} seconds (about ${Math.floor(HOOK_SECONDS * WORDS_PER_SECOND)} words), the problem or the question the video answers, so the viewer wants the rest.
-- **The length.** Aim for ${TARGET_SECONDS.min} to ${TARGET_SECONDS.max} seconds. Longer is fine for a longer flow, split into scenes.`;
+- **The hook.** The first beat's line says, in under ${HOOK_SECONDS.landscape} seconds (about ${Math.floor(HOOK_SECONDS.landscape * WORDS_PER_SECOND)} words), the problem or the question the video answers, so the viewer wants the rest.
+- **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds. Longer is fine for a longer flow, split into scenes.`;
 
 const BRIEF = `## brief.json: the story brief (\`${T.setBrief}\`)
 

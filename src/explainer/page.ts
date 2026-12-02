@@ -11,6 +11,7 @@ import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../s
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
+import { stageOf } from "../schema/stage.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import {
   explainerSteps,
@@ -26,9 +27,6 @@ import {
   voiceSpan,
 } from "../share/explainer.ts";
 import { Voice } from "./voice.ts";
-
-/** The stage's own size, which the page scales to its width. */
-const STAGE_WIDTH = 1920;
 
 const element = <T extends Element>(selector: string): T => {
   const found = document.querySelector<T>(selector);
@@ -57,6 +55,10 @@ const start = async (): Promise<void> => {
   const frame = element<HTMLElement>(".frame");
   frame.setAttribute("aria-label", `${graph.title}: the diagram, as each step draws it`);
   const viewport = element<HTMLElement>(".viewport");
+  // The stage's own size, which the page scales to its width; a vertical one is kept to a phone's width.
+  const stage = stageOf(config.output.format);
+  viewport.style.aspectRatio = `${stage.width} / ${stage.height}`;
+  if (config.output.format === "vertical") viewport.classList.add("vertical");
   const subtitle = element<HTMLElement>(".subtitle");
   const count = element<HTMLElement>(".count");
   const sceneName = element<HTMLElement>(".scene");
@@ -198,8 +200,8 @@ const start = async (): Promise<void> => {
   });
 
   new ResizeObserver(([entry]) => {
-    const width = entry?.contentRect.width ?? STAGE_WIDTH;
-    viewport.style.setProperty("--scale", String(width / STAGE_WIDTH));
+    const width = entry?.contentRect.width ?? stage.width;
+    viewport.style.setProperty("--scale", String(width / stage.width));
   }).observe(viewport);
 
   /** Opens or closes the transcript beside the player; the stage rescales to what is left. */

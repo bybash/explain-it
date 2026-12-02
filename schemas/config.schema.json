@@ -264,10 +264,20 @@
       "properties": {
         "resolution": {
           "default": "1080p",
+          "description": "The frame's shorter side: 1080p is 1920×1080, or 1080×1920 when vertical.",
           "type": "string",
           "enum": [
             "1080p",
             "720p"
+          ]
+        },
+        "format": {
+          "default": "landscape",
+          "description": "landscape (16:9) or vertical (9:16, for YouTube Shorts and phone feeds). Vertical draws the scene title and the step caption at the top, whatever `captions.list` and `captions.place` say, keeps clear of what Shorts lays over the video, and leaves the QR code off the end card (decision 063).",
+          "type": "string",
+          "enum": [
+            "landscape",
+            "vertical"
           ]
         }
       },
@@ -386,8 +396,7 @@
       ]
     },
     "angle": {
-      "default": "isometric",
-      "description": "How the scenes are drawn: isometric; wide (flatter, so a layout fills a 16:9 frame); or high (deeper, for a tall layout).",
+      "description": "How the scenes are drawn: isometric; wide (flatter, so a layout fills a 16:9 frame); or high (deeper, for a tall layout or a vertical video). When missing, isometric for a landscape video and high for a vertical one (decision 065).",
       "type": "string",
       "enum": [
         "isometric",

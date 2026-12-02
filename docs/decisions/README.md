@@ -71,3 +71,6 @@ later record supersedes an earlier one and says so.
 | [059](059-approval-over-mcp.md) | The user approves over MCP |
 | [060](060-interactive-page.md) | The interactive page |
 | [061](061-voice-in-the-page.md) | The voice in the interactive page |
+| [063](063-vertical-shorts.md) | Vertical video for YouTube Shorts |
+| [064](064-follow-camera.md) | A camera that follows the beats of a vertical video |
+| [065](065-vertical-column.md) | A vertical video as one column: words above, the scene below |

@@ -9,6 +9,7 @@ import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { GIF_LIMITS, GIF_SIZES } from "../schema/render.ts";
+import { STAGES } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
@@ -128,7 +129,12 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     // The contact sheet: the short project's three beats, one tile each, on one row.
     const sheet = readFileSync(light.contactSheet);
     expect(sheet.subarray(1, 4).toString()).toBe("PNG");
-    const layout = sheetLayout({ beats: plan.beats, warnings: [], tileWidth: 480 });
+    const layout = sheetLayout({
+      beats: plan.beats,
+      warnings: [],
+      tileWidth: 480,
+      stage: STAGES.landscape,
+    });
     expect(layout.tiles).toHaveLength(3);
     expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([layout.width, layout.height]);
 

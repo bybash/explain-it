@@ -10,10 +10,11 @@ body {
   background: var(--bg);
 }
 
+/* The frame's size comes from the video's format, which the player sets (decision 063); landscape by default. */
 .stage {
   display: block;
-  width: 1920px;
-  height: 1080px;
+  width: var(--stage-width, 1920px);
+  height: var(--stage-height, 1080px);
   font-family: var(--font), system-ui, sans-serif;
   --cat: var(--cat-accent);
 }
@@ -112,13 +113,13 @@ body {
 }
 
 /*
- * Overlays: HTML over the SVG stage, at the same 1920×1080 pixel size.
+ * Overlays: HTML over the SVG stage, at the same pixel size.
  * `renderOverlays` positions each one and sets the caption sizes.
  */
 .frame {
   position: relative;
-  width: 1920px;
-  height: 1080px;
+  width: var(--stage-width, 1920px);
+  height: var(--stage-height, 1080px);
   overflow: hidden;
 }
 
@@ -444,4 +445,108 @@ body {
 
 .logo-middle {
   object-fit: contain;
+}
+
+/*
+ * A vertical video (decision 063): the frame is 1080 px wide and watched on a
+ * phone, so the narration is as wide as its band, callouts are narrower, and
+ * the cards stack their parts in a narrower column with larger type.
+ */
+[data-format="vertical"] .narration-caption .caption-text {
+  max-width: 100%;
+}
+
+[data-format="vertical"] .callout {
+  max-width: 300px;
+}
+
+[data-format="vertical"] .card-body {
+  max-width: 860px;
+}
+
+[data-format="vertical"] .card-title {
+  font-size: 76px;
+  -webkit-line-clamp: 4;
+}
+
+[data-format="vertical"] .card-headline {
+  font-size: 68px;
+}
+
+[data-format="vertical"] .card-description {
+  max-width: 820px;
+  font-size: 40px;
+  -webkit-line-clamp: 4;
+}
+
+[data-format="vertical"] .card-link {
+  max-width: 820px;
+  font-size: 40px;
+  text-align: center;
+}
+
+[data-format="vertical"] .card-where {
+  font-size: 38px;
+}
+
+[data-format="vertical"] .card-credit {
+  font-size: 30px;
+}
+
+/*
+ * The camera that follows the beats in a vertical video (decision 064): the
+ * scene and the cards on its nodes move in a shot, scaled from the stage's
+ * corner, seen through the content area (the player sets the mask).
+ */
+.shot-window,
+.shot {
+  position: absolute;
+  inset: 0;
+}
+
+.shot {
+  transform-origin: 0 0;
+}
+
+/*
+ * A vertical video's progress bar (decision 065): a segment a beat, filled in
+ * the accent as each beat starts.
+ */
+.progress {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.progress-segment {
+  flex: 1;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/*
+ * Its narration sits under the step caption, which is the headline: read
+ * from the same left edge, from the top of its band, and lighter, so the
+ * headline leads (decision 065).
+ */
+[data-format="vertical"] .narration-caption {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--text) 78%, var(--bg));
+}
+
+[data-format="vertical"] .narration-caption .caption-text {
+  background: transparent;
+  padding: 0;
 }
