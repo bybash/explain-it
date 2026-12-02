@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BeatWarning } from "../schema/checks.ts";
+import { STAGES } from "../schema/stage.ts";
 import { sheetHtml, sheetLayout } from "./sheet.ts";
 
 const beats = Array.from({ length: 10 }, (_, i) => ({
@@ -19,7 +20,7 @@ const overlap = (beat: string): BeatWarning => ({
 
 describe("sheetLayout", () => {
   it("puts one tile per beat, in order, four to a row", () => {
-    const sheet = sheetLayout({ beats, warnings: [], tileWidth: 480 });
+    const sheet = sheetLayout({ beats, warnings: [], tileWidth: 480, stage: STAGES.landscape });
     expect(sheet.tiles).toHaveLength(10);
     expect(sheet.tiles.map((t) => [t.column, t.row])).toEqual([
       [0, 0],
@@ -38,7 +39,12 @@ describe("sheetLayout", () => {
   });
 
   it("labels each tile with its number, scene, beat and the moment shown", () => {
-    const [first, , third] = sheetLayout({ beats, warnings: [], tileWidth: 480 }).tiles;
+    const [first, , third] = sheetLayout({
+      beats,
+      warnings: [],
+      tileWidth: 480,
+      stage: STAGES.landscape,
+    }).tiles;
     expect(first).toMatchObject({ label: "1 · sign_in/beat_1 · 2.0 s", at: 2 });
     expect(third?.label).toBe("3 · sign_in/beat_3 · 10.0 s");
   });
@@ -48,13 +54,14 @@ describe("sheetLayout", () => {
       beats,
       warnings: [overlap("beat_2"), overlap("beat_2"), overlap("beat_7")],
       tileWidth: 480,
+      stage: STAGES.landscape,
     });
     expect(sheet.tiles.map((t) => t.warnings)).toEqual([0, 2, 0, 0, 0, 0, 1, 0, 0, 0]);
   });
 
   it("keeps the stage's shape in every tile, at any width", () => {
     for (const tileWidth of [480, 300]) {
-      const { tile } = sheetLayout({ beats, warnings: [], tileWidth });
+      const { tile } = sheetLayout({ beats, warnings: [], tileWidth, stage: STAGES.landscape });
       expect(tile.width / tile.height).toBeCloseTo(16 / 9);
     }
   });
@@ -66,6 +73,7 @@ describe("sheetHtml", () => {
       beats: beats.slice(0, 2),
       warnings: [overlap("beat_2")],
       tileWidth: 480,
+      stage: STAGES.landscape,
     });
     const html = sheetHtml(sheet, ["data:image/png;base64,AAA", "data:image/png;base64,BBB"]);
     expect(html).toContain('src="data:image/png;base64,AAA"');
@@ -76,7 +84,12 @@ describe("sheetHtml", () => {
   });
 
   it("escapes what it writes into the page", () => {
-    const sheet = sheetLayout({ beats: beats.slice(0, 1), warnings: [], tileWidth: 480 });
+    const sheet = sheetLayout({
+      beats: beats.slice(0, 1),
+      warnings: [],
+      tileWidth: 480,
+      stage: STAGES.landscape,
+    });
     expect(sheetHtml(sheet, ['x" onerror="alert(1)'])).not.toContain('" onerror="');
   });
 });

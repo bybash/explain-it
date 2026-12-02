@@ -18,6 +18,8 @@ const sentences = (text: string) =>
  * more than one thing. Judgement calls (jargon, tone) stay with the LLM.
  */
 export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarning[] => {
+  const hookSeconds = HOOK_SECONDS[plan.format];
+  const target = TARGET_SECONDS[plan.format];
   const beats = storyboard.scenes.flatMap((s) => s.beats);
   const timed = new Map(plan.beats.map((b) => [b.id, b]));
   const warnings: CheckWarning[] = [];
@@ -38,11 +40,11 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
         ...where,
         message: "the first beat has no narration; a hook is said",
       });
-    else if (length > HOOK_SECONDS)
+    else if (length > hookSeconds)
       warnings.push({
         check: "hook",
         ...where,
-        message: `the first beat takes ${tenth(length)} s; a hook lands within ${HOOK_SECONDS} s`,
+        message: `the first beat takes ${tenth(length)} s; a hook lands within ${hookSeconds} s`,
       });
   }
 
@@ -71,10 +73,15 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
       });
   }
 
-  if (plan.duration < TARGET_SECONDS.min || plan.duration > TARGET_SECONDS.max)
+  if (target.limit !== undefined && plan.duration > target.limit)
     warnings.push({
       check: "length",
-      message: `the video runs ${tenth(plan.duration)} s; it is best kept to ${TARGET_SECONDS.min} to ${TARGET_SECONDS.max} s`,
+      message: `the video runs ${tenth(plan.duration)} s; YouTube shows a vertical video as a Short only up to ${target.limit} s, and it is best kept to ${target.min} to ${target.max} s`,
+    });
+  else if (plan.duration < target.min || plan.duration > target.max)
+    warnings.push({
+      check: "length",
+      message: `the video runs ${tenth(plan.duration)} s; it is best kept to ${target.min} to ${target.max} s`,
     });
   return warnings;
 };

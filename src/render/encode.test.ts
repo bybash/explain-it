@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_SIZES } from "../schema/render.ts";
-import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
+import { encodeArgs, gifArgs, outputSize, posterArgs, voiceArgs } from "./encode.ts";
 
 const argAfter = (args: readonly string[], flag: string) => args[args.indexOf(flag) + 1];
 
 describe("encodeArgs", () => {
-  const args = encodeArgs({ fps: 30, resolution: "1080p", out: "/tmp/out/video.mp4" });
+  const args = encodeArgs({
+    fps: 30,
+    resolution: "1080p",
+    format: "landscape",
+    out: "/tmp/out/video.mp4",
+  });
 
   it("reads PNG frames from stdin at the capture rate", () => {
     expect(argAfter(args, "-f")).toBe("image2pipe");
@@ -28,6 +33,7 @@ describe("encodeArgs", () => {
     const voiced = encodeArgs({
       fps: 30,
       resolution: "1080p",
+      format: "landscape",
       out: "v.mp4",
       audio: "/tmp/audio.wav",
     });
@@ -41,19 +47,19 @@ describe("encodeArgs", () => {
 
   it("keeps 1080p frames as they are, and scales them down for 720p", () => {
     expect(args).not.toContain("-vf");
-    const small = encodeArgs({ fps: 30, resolution: "720p", out: "v.mp4" });
+    const small = encodeArgs({ fps: 30, resolution: "720p", format: "landscape", out: "v.mp4" });
     expect(argAfter(small, "-vf")).toMatch(/^scale=1280:720/);
   });
 });
 
 describe("posterArgs", () => {
   it("writes the one PNG frame from stdin, scaled like the video", () => {
-    const big = posterArgs({ resolution: "1080p", out: "poster.png" });
+    const big = posterArgs({ resolution: "1080p", format: "landscape", out: "poster.png" });
     expect(argAfter(big, "-i")).toBe("-");
     expect(argAfter(big, "-frames:v")).toBe("1");
     expect(big).not.toContain("-vf");
     expect(big.at(-1)).toBe("poster.png");
-    const small = posterArgs({ resolution: "720p", out: "poster.png" });
+    const small = posterArgs({ resolution: "720p", format: "landscape", out: "poster.png" });
     expect(argAfter(small, "-vf")).toMatch(/^scale=1280:720/);
   });
 });
@@ -104,5 +110,22 @@ describe("voiceArgs", () => {
     expect(argAfter(args, "-f")).toBe("mp4");
     expect(args).toContain("-vn");
     expect(args.at(-1)).toBe("/tmp/voice.mp4");
+  });
+});
+
+describe("outputSize and a vertical encode (decision 063)", () => {
+  it("names the frame by its shorter side in both formats", () => {
+    expect(outputSize("1080p", "landscape")).toEqual({ width: 1920, height: 1080 });
+    expect(outputSize("720p", "landscape")).toEqual({ width: 1280, height: 720 });
+    expect(outputSize("1080p", "vertical")).toEqual({ width: 1080, height: 1920 });
+    expect(outputSize("720p", "vertical")).toEqual({ width: 720, height: 1280 });
+  });
+
+  it("scales a vertical 720p down to 720 × 1280, and encodes H.264 as YouTube asks", () => {
+    const args = encodeArgs({ fps: 30, resolution: "720p", format: "vertical", out: "v.mp4" });
+    expect(args[args.indexOf("-vf") + 1]).toBe("scale=720:1280:flags=lanczos");
+    expect(args[args.indexOf("-profile:v") + 1]).toBe("high");
+    expect(args[args.indexOf("-g") + 1]).toBe("15");
+    expect(args[args.indexOf("-bf") + 1]).toBe("2");
   });
 });

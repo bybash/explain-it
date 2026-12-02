@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, parseConfig } from "./config.ts";
+import { DEFAULT_CONFIG, drawnAngle, drawnCaptions, parseConfig } from "./config.ts";
 import { formatErrors } from "./errors.ts";
 import { VOICE_IDS } from "./voices.ts";
 
@@ -10,13 +10,32 @@ const errorsFor = (data: unknown) => {
 };
 
 describe("parseConfig: the angle", () => {
-  it("is isometric unless set, and takes only the angles there are", () => {
+  it("is isometric unless set, high for a vertical video, and takes only the angles there are", () => {
     const fresh = parseConfig({});
-    expect(fresh.ok && fresh.value.angle).toBe("isometric");
+    expect(fresh.ok && drawnAngle(fresh.value)).toBe("isometric");
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && drawnAngle(tall.value)).toBe("high");
+    const set = parseConfig({ angle: "isometric", output: { format: "vertical" } });
+    expect(set.ok && drawnAngle(set.value)).toBe("isometric");
     const wide = parseConfig({ angle: "wide" });
     expect(wide.ok && wide.value.angle).toBe("wide");
     const odd = parseConfig({ angle: "fisheye" });
     expect(odd.ok ? [] : formatErrors(odd.errors)[0]).toMatch(/^angle: /);
+  });
+});
+
+describe("parseConfig: the output format (decision 063)", () => {
+  it("is landscape unless set, and takes only the formats there are", () => {
+    expect(DEFAULT_CONFIG.output).toEqual({ resolution: "1080p", format: "landscape" });
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && tall.value.output).toEqual({ resolution: "1080p", format: "vertical" });
+    expect(errorsFor({ output: { format: "square" } })[0]).toMatch(/^output\.format: /);
+  });
+
+  it("draws the titles at the top when vertical, and keeps the settings for landscape", () => {
+    const set = { ...DEFAULT_CONFIG.captions, list: true, place: "bottom" as const };
+    expect(drawnCaptions(set, "vertical")).toEqual({ ...set, list: false, place: "top" });
+    expect(drawnCaptions(set, "landscape")).toBe(set);
   });
 });
 

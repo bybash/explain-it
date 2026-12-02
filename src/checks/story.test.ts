@@ -85,3 +85,26 @@ describe("storyWarnings", () => {
     expect(warnings(short)).toContainEqual(expect.objectContaining({ check: "length" }));
   });
 });
+
+describe("storyWarnings: a vertical video (decision 063)", () => {
+  const vertical = { ...config, output: { ...config.output, format: "vertical" as const } };
+  const verticalWarnings = (storyboard: Storyboard) =>
+    storyWarnings(projectBeats({ storyboard, graph, config: vertical }), storyboard);
+
+  it("holds a vertical video to the Shorts length, not the landscape one", () => {
+    const length = verticalWarnings(example).find((w) => w.check === "length");
+    const plan = projectBeats({ storyboard: example, graph, config: vertical });
+    expect(plan.format).toBe("vertical");
+    expect(length?.message).toBe(
+      `the video runs ${Math.round(plan.duration * 10) / 10} s; it is best kept to 15 to 60 s`,
+    );
+  });
+
+  it("says past 180 s that YouTube will not show it as a Short", () => {
+    const long = changed((b) => ({ ...b, say: `${b.say ?? b.caption} `.repeat(4).trim() }));
+    const plan = projectBeats({ storyboard: long, graph, config: vertical });
+    expect(plan.duration).toBeGreaterThan(180);
+    const length = verticalWarnings(long).find((w) => w.check === "length");
+    expect(length?.message).toContain("YouTube shows a vertical video as a Short only up to 180 s");
+  });
+});

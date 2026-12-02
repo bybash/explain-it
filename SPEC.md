@@ -34,7 +34,9 @@ in a pull request that edits this file.
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Voices in languages other than English (captions can be any language).
-- Flat 2D style, camera moves within a scene, 9:16 vertical, GIF output.
+- Flat 2D style, camera moves within a landscape scene, GIF output. (9:16
+  vertical video left this list with decision 063, and a camera that
+  follows the beats of a vertical one with decision 064.)
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
 
@@ -249,7 +251,8 @@ type Config = {
                                         // list: the step captions down the left side (off by default)
                                         // place: the scene title and step captions at the top (default) or bottom left
   music: { enabled: boolean; mood: "calm" | "upbeat" | "technical"; seed: number; volumeDb: number }; // volumeDb: under the voice, −12 by default
-  output: { resolution: "1080p" | "720p" };
+  output: { resolution: "1080p" | "720p"; format: "landscape" | "vertical" };
+                                        // resolution: the frame's shorter side; format: 16:9 (default) or 9:16 (decision 063)
   cards?: {
     title?: { title: string; description?: string; seconds?: number }; // ≤ 100 and ≤ 160 characters, wrapped; seconds: 2–10
     end?: {
@@ -352,6 +355,47 @@ for frame capture, so what the user approves is what gets rendered.
   Where the layout dropped a route (an end was overridden), the engine draws
   a simple orthogonal one: straight between boxes that share enough of a
   side, otherwise with one bend.
+- **Output format** (decision 063). `output.format` sets the frame: landscape,
+  1920×1080 (the default), or vertical, 1080×1920, for YouTube Shorts and
+  other phone feeds. Every size that depends on the frame comes from one
+  table (`src/schema/stage.ts`): the stage, the safe area's margins, and the
+  characters a narration line holds. A vertical safe area keeps clear of what
+  Shorts lays over a video: 11% at the top, 21% at the bottom, 12% on the
+  right (its buttons) and 6% on the left. Its captions are larger (step 48,
+  58 or 66 px; narration 42, 48 or 54 px; the title 32 px) and its narration
+  lines shorter (28 characters, against 42), so a cue is at most 56
+  characters. A vertical frame has no room for the beat list's column or the
+  bottom-left corner, so it ignores `captions.list` and `captions.place`;
+  the config keeps them for landscape. It is laid out as one column
+  (decision 065): the words at the top of the safe area, in reading order
+  (a progress bar with a segment a beat, filled in the accent as each
+  starts; the scene title; the step caption as a headline, up to three
+  lines; the narration under it, left-aligned and lighter), and the scene
+  under them in the rest of the safe area's height, drawn on to the
+  frame's bottom under what Shorts lays over it there, where no word is
+  drawn. Its angle, when the config sets none, is high: a vertical frame is
+  seen from higher up, which draws a layout deeper. Its title card holds 2 s unless its `seconds` are set, so the
+  hook comes sooner, and its end card shows the link without the QR code:
+  the phone that would read it is the one playing the video. The isometric
+  drawing is the same in both, but a layout is wider than tall at every
+  angle, so a vertical scene fitted whole is framed by its width and drawn
+  small.
+- **The camera that follows the beats** (vertical only; decision 064). Each
+  beat has a shot: what the beat is about (both ends of each edge it flows,
+  and each node it raises, highlights, labels, badges or keeps in a dim),
+  with the callouts and badges on those nodes while it plays, framed in the
+  content area to fill 86% of it, no closer than 3× the scene fitted whole
+  nor than 120 px a grid unit. A beat that names no node sees the scene
+  whole. The camera holds the first shot from the scene's start and moves
+  to each next one as its beat starts, over 0.8 s or half the beat, eased.
+  A flow's label is framed too when it lies by the beat's nodes; routes are
+  not, as one that runs round the scene would frame it whole. The camera
+  moves the scene and the cards on its nodes together, seen from the
+  content area's top, where it fades in over 48 px under the words, to the
+  frame's bottom, where it fades out over 240 px; the words stay where they
+  are. The checks measure what shows through the content area: a shape is
+  cut at its edges, and one past them is not counted, as what is below it
+  lies under what Shorts lays over the video.
 - **Overlays.** HTML on top of the SVG: callout cards, badges, step caption,
   narration caption, scene title. Anchored to projected node positions. The
   stage is split into bands inside the safe area: the scene title at the top
@@ -541,14 +585,14 @@ than hiding it. Decision 027 says why.
 | Check | Measured | Warns when |
 |---|---|---|
 | Overlap | Projected node-top polygons and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
-| Off frame | The same shapes | Anything leaves the 1920×1080 safe area (5% margin) |
+| Off frame | The same shapes | Anything leaves the safe area: a 5% margin at landscape; when vertical, the margins Shorts covers (see Output format) |
 | Reading speed | Caption characters ÷ seconds on screen | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard) |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
-| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s |
+| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s when vertical) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
 | One thing (story) | Each narrated beat | More than two flows, or more than two sentences |
-| Length (story) | The whole video | Outside 45 to 90 s |
+| Length (story) | The whole video | Outside 45 to 90 s; when vertical, outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's
@@ -580,7 +624,10 @@ Decision 018 says why.
   and the render page share one player, so what is previewed is what is
   rendered.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
-  captured at 1080p and scaled down.
+  captured at 1080p and scaled down (1280×720, or 720×1280 when vertical).
+  The H.264 is as YouTube asks: High profile, two B-frames, a closed GOP of
+  half the frame rate. The page opens at the format's stage size; a
+  vertical render writes the same files, each vertical.
 - The poster is the title card when there is one. Otherwise it is the
   frame in the middle of the first scene's last beat, when that scene is
   fully drawn. Outputs go in `out/<timestamp>/<theme>/`.

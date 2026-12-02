@@ -21,7 +21,8 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
       ...["-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"],
     ]);
   });
-  const args = (file: string) => encodeArgs({ fps: FPS, resolution: "1080p", out: file });
+  const args = (file: string) =>
+    encodeArgs({ fps: FPS, resolution: "1080p", format: "landscape", out: file });
 
   it("encodes the frames it is fed", async () => {
     const video = join(out, "ok.mp4");

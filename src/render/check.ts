@@ -20,6 +20,7 @@ import {
   type SkippedChecks,
 } from "../schema/checks.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
+import { type Size, stageOf } from "../schema/stage.ts";
 import { CHECK_REPORT, checkedFilesKey } from "./check-files.ts";
 import type { MissingTool } from "./environment.ts";
 import type { ProjectFiles } from "./load.ts";
@@ -84,7 +85,13 @@ export const checkLayout = async ({
         throw new Error(
           `the render page reported shapes it should not:\n${formatErrors(shapes.errors).join("\n")}`,
         );
-      warnings.push(...layoutWarnings(shapes.value, { scene: beat.scene, beat: beat.id, at }));
+      warnings.push(
+        ...layoutWarnings(
+          shapes.value,
+          { scene: beat.scene, beat: beat.id, at },
+          project.config.output.format,
+        ),
+      );
       stills.push(await page.screenshot({ type: "png" }));
       onProgress?.(stills.length, beats.length);
     }
@@ -161,17 +168,19 @@ const writeSheets = async (
     beats,
     stills,
     warnings,
+    stage,
   }: {
     readonly beats: readonly BeatSpan[];
     readonly stills: readonly Buffer[];
     readonly warnings: readonly CheckWarning[];
+    readonly stage: Size;
   },
 ) => {
   const atBeats = warnings.filter((w): w is BeatWarning => "beat" in w);
   const browser = await launchBrowser();
   try {
     for (const size of ["full", "small"] as const) {
-      const image = await drawSheet(browser, { beats, stills, warnings: atBeats, size });
+      const image = await drawSheet(browser, { beats, stills, warnings: atBeats, size, stage });
       await writeWhole(join(dir, CONTACT_SHEET[size]), image);
     }
     return CONTACT_SHEET;
@@ -255,7 +264,12 @@ export const checkProjectFolder = async ({
   if (signal?.aborted) throw new Error(STOPPED);
   const contactSheet =
     layout.stills.length > 0
-      ? await writeSheets(dir, { beats: layout.spans, stills: layout.stills, warnings })
+      ? await writeSheets(dir, {
+          beats: layout.spans,
+          stills: layout.stills,
+          warnings,
+          stage: stageOf(project.config.output.format),
+        })
       : undefined;
   // Without stills there is no sheet, and an older one would show a project that has changed.
   if (!contactSheet)

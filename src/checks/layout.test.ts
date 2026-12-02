@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { safeArea } from "../engine/overlays/regions.ts";
 import type { Shape } from "../schema/checks.ts";
-import { layoutWarnings, SAFE_AREA } from "./layout.ts";
+import { layoutWarnings } from "./layout.ts";
 
 const rect = (x: number, y: number, w: number, h: number) => [
   { x, y },
@@ -15,11 +16,16 @@ const node = (id: string, x: number, y: number, zone?: string): Shape => ({
   ...(zone ? { zone } : {}),
   faces: [rect(x, y, 200, 120)],
 });
-const messages = (shapes: Shape[]) => layoutWarnings(shapes, where).map((w) => w.message);
+const messages = (shapes: Shape[]) =>
+  layoutWarnings(shapes, where, "landscape").map((w) => w.message);
 
 describe("layoutWarnings: overlaps", () => {
   it("names two boxes on top of each other, with the depth", () => {
-    const warnings = layoutWarnings([node("app", 500, 400), node("idp", 650, 400)], where);
+    const warnings = layoutWarnings(
+      [node("app", 500, 400), node("idp", 650, 400)],
+      where,
+      "landscape",
+    );
     expect(warnings).toEqual([
       {
         check: "overlap",
@@ -90,7 +96,7 @@ describe("layoutWarnings: overlaps", () => {
 
 describe("layoutWarnings: off frame", () => {
   it("is the 1920 × 1080 stage less a 5 % margin", () => {
-    expect(SAFE_AREA).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
+    expect(safeArea("landscape")).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
   });
 
   it("names anything that leaves the safe area, and by how much", () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
+import { FORMATS, type Format } from "./stage.ts";
 import { VOICE_IDS } from "./voices.ts";
 
 export const MAX_CATEGORY_COLOURS = 6;
@@ -299,7 +300,16 @@ export const ConfigSchema = z
     music: MusicSchema.prefault({}),
     output: z
       .strictObject({
-        resolution: z.enum(RESOLUTIONS).default("1080p"),
+        resolution: z
+          .enum(RESOLUTIONS)
+          .default("1080p")
+          .describe("The frame's shorter side: 1080p is 1920×1080, or 1080×1920 when vertical."),
+        format: z
+          .enum(FORMATS)
+          .default("landscape")
+          .describe(
+            "landscape (16:9) or vertical (9:16, for YouTube Shorts and phone feeds). Vertical draws the scene title and the step caption at the top, whatever `captions.list` and `captions.place` say, keeps clear of what Shorts lays over the video, and leaves the QR code off the end card (decision 063).",
+          ),
       })
       .prefault({}),
     cards: z
@@ -309,9 +319,9 @@ export const ConfigSchema = z
     logo: LogoSchema.optional(),
     angle: z
       .enum(ANGLES)
-      .default("isometric")
+      .optional()
       .describe(
-        "How the scenes are drawn: isometric; wide (flatter, so a layout fills a 16:9 frame); or high (deeper, for a tall layout).",
+        "How the scenes are drawn: isometric; wide (flatter, so a layout fills a 16:9 frame); or high (deeper, for a tall layout or a vertical video). When missing, isometric for a landscape video and high for a vertical one (decision 065).",
       ),
     camera: z
       .record(z.string(), CameraSchema)
@@ -322,8 +332,24 @@ export const ConfigSchema = z
 
 export type Config = z.output<typeof ConfigSchema>;
 
+/**
+ * The angle the scenes are drawn at: as set, else by the frame. A vertical
+ * frame is tall, so it is seen from higher up, which draws a layout deeper
+ * and fills more of it (decision 065).
+ */
+export const drawnAngle = (config: Pick<Config, "angle" | "output">): Angle =>
+  config.angle ?? (config.output.format === "vertical" ? "high" : "isometric");
+
 /** Whether the step captions are drawn as the beat list: only when they are drawn at all (decision 048). */
 export const listsSteps = (captions: Config["captions"]): boolean => captions.step && captions.list;
+/**
+ * The captions as a format draws them: a vertical frame has no room for the
+ * beat list's column or the bottom-left corner, so it keeps the titles at the
+ * top (decision 063). The config itself is left as set, so turning back to
+ * landscape brings them back.
+ */
+export const drawnCaptions = (captions: Config["captions"], format: Format): Config["captions"] =>
+  format === "vertical" ? { ...captions, list: false, place: "top" } : captions;
 /** How the narration is spoken: whether, with which voice, how fast. */
 export type VoiceConfig = Config["voice"];
 export type CustomPalette = z.output<typeof CustomPaletteSchema>;
