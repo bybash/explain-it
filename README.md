@@ -19,6 +19,35 @@ a palette, font and voice, shows a live preview, and renders an MP4.
 voice and music), one of the three in [`examples/`](examples/), made from
 the assistant's own draft.
 
+## What you get
+
+Every render writes, in a light theme, a dark one or both:
+
+- **The video**: an MP4 with voice, music and captions, a copy without the
+  burned-in captions, and the captions as `.srt`.
+- **An interactive page** (new in 0.2.0): `explainer.html`, one file
+  that opens offline and fetches nothing. Readers go through the flow at
+  their own pace: Next plays a step and stops on it, Back goes back, Play
+  runs to the end, and the arrow keys and Space do the same. The narration
+  shows as text under the diagram. A transcript beside it jumps to any
+  step, and a link can open on one (`explainer.html#step=4`). The voice
+  is in the file too, off until the reader turns it on. Put the file on
+  any static host and embed it in a page with an `<iframe>`.
+- **For a pull request or a chat**: a GIF of one scene, a TL;DR card, the
+  diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
+  short summary in Markdown.
+- **A contact sheet** of every beat, and the checks: overlaps, reading
+  speed, narration fit and loudness.
+
+![The interactive page of the OAuth example, on its sixth step: the browser hands the code to the app](docs/screenshots/readme-explainer.png)
+
+**You approve what it explains** (new in 0.2.0). The chat in the app, or
+the agent in your IDE, shows you the graph and then the script, and waits
+for your yes before anything is rendered. Asking for a video is not a yes:
+the server holds a render back until you have approved both, so an IDE
+agent cannot skip them. You approve in the chat, or with the Approve
+button in the app's preview.
+
 ## Try it
 
 The quickest way is Docker. You need Docker with at least 4 GB of memory,
@@ -28,7 +57,7 @@ paste a key in the app's Settings later, or make a video by hand with none):
 ```sh
 docker run -p 127.0.0.1:3000:3000 \
   -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.1.3
+  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
 ```
 
 Open <http://127.0.0.1:3000>, create a project and describe a flow in the
@@ -41,10 +70,11 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.1.3. In the web app, a chat with your own LLM key
+Released: v0.2.0. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
-the same over MCP, and explain a code change as before, after and what to
-review, with a GIF, a TL;DR card and a summary to post on the pull request.
+the same over MCP, waiting for your approval at each step, and explain a
+code change as before, after and what to review, with a GIF, a TL;DR card
+and a summary to post on the pull request.
 Either way the result is an MP4 with voice, music and captions, in a light
 or dark theme, and an interactive page (`explainer.html`, one file that
 opens offline) where readers step through it at their own pace, made on your machine with `npm` or Docker. The design is in [`SPEC.md`](SPEC.md), how it is built in
@@ -110,7 +140,7 @@ Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once:
 ```sh
 docker run -p 127.0.0.1:3000:3000 \
   -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.1.3
+  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
 ```
 
 Or build it from this repository: `docker build -t explain-it .`, then run
@@ -121,7 +151,7 @@ four Chrome browsers. The voice model downloads into `cache/` the
 first time; a key saved in Settings is kept in `config/.env`. On Linux, add
 `--user "$(id -u):$(id -g)"` when the folders you mount belong to another
 user than uid 1000. Render from the command line with
-`docker run --rm -v ./projects:/app/projects -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.1.3 explain-it render projects/<name>`.
+`docker run --rm -v ./projects:/app/projects -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it render projects/<name>`.
 To reach an LLM on your own machine (Ollama, LM Studio), use
 `http://host.docker.internal:<port>` as its base URL (on Linux, also pass
 `--add-host=host.docker.internal:host-gateway`).
