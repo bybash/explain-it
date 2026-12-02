@@ -187,7 +187,7 @@ renderer), so the outputs and the video always agree.
 | ✅ 7.5 | **Change explainer over MCP**: an `explain_change` prompt and tool. The agent, which already has the diff, drafts the components a change touches as the graph, then before, after and what to review as the script, and gets the summary and the video back (the GIF and the card are 7.5b) | A pull request in this repository gets its explainer posted by the agent: #105 |
 | ✅ 7.5b | **The GIF and the card in the change explainer**: `explain_change` also returns the GIF (7.2) and the TL;DR card (7.4) | A pull request gets the GIF and the card with its summary |
 | ✅ 7.6 | **Interactive page**: one self-contained HTML file a render (`explainer.html`) with the player, stepped by the reader: Next, Back, Play, the arrow keys and Space; the narration as text below the stage; a transcript by scene, clicking a step to play it; a link to a step (`#step=n`); both themes; reduced motion; silent (decision 060) | The file opens offline in a browser and plays the example: a browser test opens it from a file with the network blocked and steps it by button, key, transcript and link |
-| 7.6b | **Voice in the interactive page**: the narration as a compressed track in the file, off by default, playing each step's lines with it; a size limit in the schema | Stepping plays only that step's lines, and the example's file stays under the limit |
+| ✅ 7.6b | **Voice in the interactive page**: the narration alone (no music) as mono AAC in the file, off by default, saying what plays and stopping with it, and the step shown drawn with reduced motion; a size limit in the schema (decision 061) | Stepping plays only that step's lines, and the example's file stays under the limit: a browser test turns the voice on and Next plays it from the step before's rest to the step's own; the example's voice is 0.24 MB of the 4 MiB limit |
 | 7.6c | **Embedding the interactive page**: an `<iframe>` snippet in the outputs and from `explain_change`, a local route in the app to preview it, and the README's how-to; what Notion and Confluence do with it, tried and written down | It plays in an iframe on a test page, and the README says what works in Notion and Confluence |
 
 Open questions, settled before the milestone starts:
@@ -304,6 +304,11 @@ From a first run of the 0.1.3 image with Claude Code:
   placed yet, below.
 
 ## Carried over
+
+### Not placed yet, from 7.6b
+
+- **Why a page has no voice**: a voice past the limit is left out without
+  a word. A check warning, or a line in the render's output, would say so.
 
 ### Not placed yet, from 7.6
 

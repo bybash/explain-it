@@ -107,6 +107,27 @@ export const moved = (state: Playback, move: Move, playing: Playing): Playback =
   }
 };
 
+/** A stretch of the video the voice says, in seconds. */
+export type VoiceSpan = { readonly from: number; readonly to: number };
+
+/**
+ * What the voice says after `move` (decision 061): what the clock plays, or,
+ * with less motion, the step a move shows drawn, from where the step before
+ * rests; nothing at rest, on Back, or when the step on screen stays.
+ */
+export const voiceSpan = (
+  before: Playback,
+  after: Playback,
+  move: Move,
+  playing: Playing,
+): VoiceSpan | undefined => {
+  if (after.playing) return { from: after.t, to: after.until };
+  const shown = move.type === "next" || move.type === "jump" || move.type === "play";
+  if (!playing.reducedMotion || !shown || after.t === before.t) return undefined;
+  const here = stepIndex(playing.steps, after.t);
+  return { from: playing.steps[here - 1]?.end ?? 0, to: after.t };
+};
+
 /**
  * The subtitle at `t`: the line being said, or, between lines and at rest,
  * every line the step has said so far, so a step read without sound reads

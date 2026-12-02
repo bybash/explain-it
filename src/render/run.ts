@@ -114,6 +114,18 @@ export const renderProjectFolder = async ({
       });
     }
     control.signal?.throwIfAborted();
+    // The voice alone, for the interactive page (decision 061): the same mix with the music off.
+    const voiceMix = join(outDir, VOICE_MIX);
+    const voice =
+      lines.length > 0
+        ? await mix({
+            project: { ...project, config: withoutMusic(project.config) },
+            lines,
+            out: voiceMix,
+            ...(control.signal ? { signal: control.signal } : {}),
+          })
+        : undefined;
+    control.signal?.throwIfAborted();
     try {
       const rendered = await renderPages({
         project,
@@ -121,6 +133,7 @@ export const renderProjectFolder = async ({
         outDir,
         ...control,
         ...(audio ? { audio } : {}),
+        ...(voice ? { voice } : {}),
       });
       control.signal?.throwIfAborted();
       await writeManifest(outDir, {
@@ -134,13 +147,21 @@ export const renderProjectFolder = async ({
       control.signal?.throwIfAborted();
       return rendered;
     } finally {
-      await rm(soundtrack, { force: true });
+      await Promise.all([rm(soundtrack, { force: true }), rm(voiceMix, { force: true })]);
     }
   } catch (error) {
     await rm(outDir, { recursive: true, force: true });
     throw error;
   }
 };
+
+/** Where the voice-only mix waits while the pages render; removed with the soundtrack. */
+const VOICE_MIX = "voice.wav";
+
+const withoutMusic = (config: ProjectFiles["config"]): ProjectFiles["config"] => ({
+  ...config,
+  music: { ...config.music, enabled: false },
+});
 
 /** The manifest, written whole and then renamed: a render is listed only once it is complete. */
 const writeManifest = (outDir: string, manifest: RenderManifest) =>

@@ -220,9 +220,13 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       pageUrl: server.url,
       explainerPage,
       audio,
+      // The same tone stands in for the voice alone, which the interactive page carries as AAC.
+      voice: audio,
     });
     if (!light?.audio) throw new Error("no soundtrack in the result");
     expect(existsSync(light.audio)).toBe(true);
+    expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
+    expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
     const streams = (file: string) =>
       execFileSync("ffprobe", [
         ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],

@@ -646,8 +646,14 @@ Decision 018 says why.
     opens in its folder's theme, with a button for the other; with reduced
     motion, each step is shown drawn, and Play shows one step at a time.
     The app serves it sandboxed (`Content-Security-Policy: sandbox
-    allow-scripts`), so its script never runs as the app. Silent for now:
-    no voice, no music (decision 060).
+    allow-scripts`), so its script never runs as the app. It carries the
+    voice when the video has one: the narration alone, mixed as the
+    soundtrack is but without music, as mono AAC at 48 kbps (about 0.36 MB
+    a minute), up to 4 MiB of audio (about 11 minutes; a third more once
+    in the page as base64), past which it is left out. The voice is off
+    until the reader turns it on; then it says what plays (a step, or the
+    rest of the video) and stops where that stops; with reduced motion it
+    says the step shown drawn, except on Back. No music (decisions 060 and 061).
 
 ## LLM
 

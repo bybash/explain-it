@@ -3,14 +3,24 @@ import { join } from "node:path";
 import { fontFor } from "../engine/theme/fonts.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { orThrow } from "../schema/errors.ts";
-import { EXPLAINER_DATA_ID, type ExplainerData } from "../schema/explainer.ts";
+import {
+  EXPLAINER_DATA_ID,
+  EXPLAINER_LIMITS,
+  type ExplainerData,
+  VOICE_PREFIX,
+} from "../schema/explainer.ts";
 import type { ProjectFiles } from "./load.ts";
 import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
-/** The data the page is written with: the project, the theme it opens in, and its font's files. */
+/**
+ * The data the page is written with: the project, the theme it opens in, its
+ * font's files, and the voice when there is one (decision 061), left out past
+ * `EXPLAINER_LIMITS.voiceBytes`.
+ */
 export const explainerData = async (
   project: ProjectFiles,
   mode: ThemeMode,
+  voice?: Buffer,
 ): Promise<ExplainerData> => {
   const font = orThrow(fontFor(project.config.font), "font");
   const files = await Promise.all(
@@ -19,7 +29,13 @@ export const explainerData = async (
       return [file, `data:font/woff2;base64,${bytes.toString("base64")}`] as const;
     }),
   );
-  return { ...project, mode, fonts: Object.fromEntries(files) };
+  const carried = voice && voice.length <= EXPLAINER_LIMITS.voiceBytes;
+  return {
+    ...project,
+    mode,
+    fonts: Object.fromEntries(files),
+    ...(carried ? { voice: `${VOICE_PREFIX}${voice.toString("base64")}` } : {}),
+  };
 };
 
 /**

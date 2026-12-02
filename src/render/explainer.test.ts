@@ -1,15 +1,25 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AUDIO_RATE } from "../audio/level.ts";
+import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
-import { formatErrors } from "../schema/errors.ts";
-import { EXPLAINER_DATA_ID, type ExplainerData } from "../schema/explainer.ts";
+import { formatErrors, parseWith } from "../schema/errors.ts";
+import {
+  EXPLAINER_DATA_ID,
+  EXPLAINER_LIMITS,
+  type ExplainerData,
+  ExplainerDataSchema,
+} from "../schema/explainer.ts";
 import { explainerSteps, subtitleAt } from "../share/explainer.ts";
 import { hasChrome } from "./chrome.testing.ts";
+import { voiceArgs } from "./encode.ts";
 import { explainerData, explainerHtml } from "./explainer.ts";
+import { runFfmpeg } from "./ffmpeg.ts";
 import { loadProject, type ProjectFiles } from "./load.ts";
 import { buildExplainerPage, type ExplainerPage } from "./page.ts";
 import { launchBrowser } from "./render.ts";
@@ -44,6 +54,22 @@ describe("the interactive page as one file", () => {
     expect(dataIn(html)).toEqual(JSON.parse(JSON.stringify(data)));
     expect(Object.keys(data.fonts).length).toBeGreaterThan(0);
     for (const font of Object.values(data.fonts)) expect(font).toMatch(/^data:font\/woff2;base64,/);
+  });
+
+  it("carries the voice as a data URL, or none past the size limit", async () => {
+    const project = await example();
+    const voice = Buffer.from("not really AAC, but bytes all the same");
+    const voiced = await explainerData(project, "light", voice);
+    expect(voiced.voice).toBe(`data:audio/mp4;base64,${voice.toString("base64")}`);
+    expect((await explainerData(project, "light")).voice).toBeUndefined();
+    const big = Buffer.alloc(EXPLAINER_LIMITS.voiceBytes + 1);
+    expect((await explainerData(project, "light", big)).voice).toBeUndefined();
+    // The schema holds the limit too, for a page written by anything else.
+    const atLimit = `data:audio/mp4;base64,${Buffer.alloc(EXPLAINER_LIMITS.voiceBytes).toString("base64")}`;
+    const over = `data:audio/mp4;base64,${big.toString("base64")}`;
+    const parsed = (voice: string) => parseWith(ExplainerDataSchema, { ...voiced, voice }).ok;
+    expect(parsed(atLimit)).toBe(true);
+    expect(parsed(over)).toBe(false);
   });
 
   it("keeps text that looks like markup inside its element", async () => {
@@ -119,6 +145,8 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const page = await open();
     expect(await text(page, ".count")).toBe(`1 / ${steps().length}`);
     expect(await page.title()).toBe(project.graph.title);
+    // A page without a voice has no voice button.
+    expect(await page.locator(".sound").isVisible()).toBe(false);
     expect(await page.locator(".transcript li").count()).toBe(steps().length);
     expect(await page.locator(".progress span").count()).toBe(steps().length);
     expect(await page.locator(".progress span.here").count()).toBe(1);
@@ -177,6 +205,70 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     ).toBe("true");
     expect(await text(page, ".count")).toBe(`1 / ${steps().length}`);
     expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+});
+
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+
+describe.skipIf(!hasChrome || !hasFfmpeg)("the interactive page's voice (Chrome, ffmpeg)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "explain-it-explainer-voice-"));
+  const file = join(dir, "explainer.html");
+  let browser: Browser;
+  let project: ProjectFiles;
+
+  beforeAll(async () => {
+    project = await example();
+    // Silence as long as the video, encoded the way a render encodes the voice.
+    const seconds = Math.ceil(projectBeats(project).duration) + 1;
+    const wav = join(dir, "voice.wav");
+    const aac = join(dir, "voice.mp4");
+    writeFileSync(
+      wav,
+      encodeWav({ samples: new Float32Array(seconds * AUDIO_RATE), sampleRate: AUDIO_RATE }),
+    );
+    await runFfmpeg(voiceArgs({ audio: wav, out: aac }));
+    const page = await buildExplainerPage();
+    writeFileSync(
+      file,
+      explainerHtml(page, await explainerData(project, "light", readFileSync(aac))),
+    );
+    browser = await launchBrowser();
+  }, 120_000);
+  afterAll(async () => {
+    await browser?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }, 60_000);
+
+  const audio = (page: Page) =>
+    page.locator("audio.voice").evaluate((a: HTMLAudioElement) => ({
+      paused: a.paused,
+      at: a.currentTime,
+    }));
+
+  it("is off until turned on, then says the step that plays and stops with it", async () => {
+    const steps = explainerSteps(projectBeats(project));
+    const [first, second] = steps;
+    if (!first || !second) throw new Error("the example has two steps");
+    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    await page.goto(pathToFileURL(file).href);
+    await page.waitForSelector("body[data-ready]");
+    const sound = page.getByRole("button", { name: "Voice" });
+    expect(await sound.getAttribute("aria-pressed")).toBe("false");
+
+    // Off: a step plays in silence.
+    await page.getByRole("button", { name: "Next step" }).click();
+    expect((await audio(page)).paused).toBe(true);
+    await page.getByRole("button", { name: "Previous step" }).click();
+
+    await sound.click();
+    expect(await sound.getAttribute("aria-pressed")).toBe("true");
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect.poll(async () => (await audio(page)).paused).toBe(false);
+    expect((await audio(page)).at).toBeGreaterThanOrEqual(first.end - 0.05);
+    // The step ends, and the voice with it, where the step rests.
+    await expect.poll(async () => (await audio(page)).paused, { timeout: 30_000 }).toBe(true);
+    expect((await audio(page)).at).toBeCloseTo(second.end, 0);
     await page.close();
   }, 60_000);
 });

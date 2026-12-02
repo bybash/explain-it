@@ -1,4 +1,4 @@
-import { copyFile, mkdir, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type Browser, chromium, type Page } from "playwright-core";
 import { z } from "zod";
@@ -22,7 +22,7 @@ import {
 import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
 import { drawCard } from "./card.ts";
-import { encodeArgs, gifArgs, posterArgs } from "./encode.ts";
+import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
 import { explainerData, explainerHtml } from "./explainer.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
 import { FPS, frameTimes, gifClip, posterTime } from "./frames.ts";
@@ -63,6 +63,8 @@ export type RenderOptions = RenderControl & {
   readonly pages?: number;
   /** The mastered soundtrack, muxed into both videos and copied beside them; none for a silent video. */
   readonly audio?: string;
+  /** The voice alone, mastered, for the interactive page (decision 061); none without a voice. */
+  readonly voice?: string;
 };
 
 const PAGES = 4;
@@ -113,12 +115,14 @@ export const renderProject = async (options: RenderOptions): Promise<RenderedThe
     (browser) => browser.close(),
   );
   try {
+    // Encoded once, for every theme's interactive page.
+    const voice = options.voice ? await encodedVoice(options.voice, options.outDir) : undefined;
     const rendered: RenderedTheme[] = [];
     const { themes } = options.settings;
     for (const [themeIndex, theme] of themes.entries()) {
       options.signal?.throwIfAborted();
       rendered.push(
-        await renderTheme(browsers, { theme, themeIndex, themes: themes.length }, options),
+        await renderTheme(browsers, { theme, themeIndex, themes: themes.length, voice }, options),
       );
     }
     return rendered;
@@ -152,7 +156,12 @@ const closeAll = async <T>(items: readonly T[], close: (item: T) => Promise<void
 
 const renderTheme = async (
   browsers: readonly Browser[],
-  { theme, themeIndex, themes }: { theme: ThemeMode; themeIndex: number; themes: number },
+  {
+    theme,
+    themeIndex,
+    themes,
+    voice,
+  }: { theme: ThemeMode; themeIndex: number; themes: number; voice: Buffer | undefined },
   {
     project,
     settings,
@@ -256,11 +265,26 @@ const renderTheme = async (
     await writeFile(files.diagramMermaid, sharedMermaid(project.graph));
     await writeFile(
       files.explainer,
-      explainerHtml(explainerPage, await explainerData(project, theme)),
+      explainerHtml(explainerPage, await explainerData(project, theme, voice)),
     );
     return files;
   } finally {
     await closeAll(pages, (page) => page.close());
+  }
+};
+
+/** Where the voice is encoded for the pages, removed once read. */
+const VOICE_AAC = "voice.mp4";
+
+/** The voice-only mix as the interactive page carries it: mono AAC, read back and the file removed. */
+const encodedVoice = async (voice: string, outDir: string): Promise<Buffer> => {
+  const out = join(outDir, VOICE_AAC);
+  await mkdir(outDir, { recursive: true });
+  try {
+    await runFfmpeg(voiceArgs({ audio: voice, out }));
+    return await readFile(out);
+  } finally {
+    await rm(out, { force: true });
   }
 };
 

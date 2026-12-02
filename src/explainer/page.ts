@@ -23,7 +23,9 @@ import {
   stepIndex,
   subtitleAt,
   transcriptOf,
+  voiceSpan,
 } from "../share/explainer.ts";
+import { Voice } from "./voice.ts";
 
 /** The stage's own size, which the page scales to its width. */
 const STAGE_WIDTH = 1920;
@@ -63,6 +65,7 @@ const start = async (): Promise<void> => {
     play: element<HTMLButtonElement>(".play"),
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
+    sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
   };
@@ -131,21 +134,35 @@ const start = async (): Promise<void> => {
     if (!state.playing) history.replaceState(null, "", `#step=${here + 1}`);
   };
 
+  const audio = document.createElement("audio");
+  audio.className = "voice";
+  audio.preload = "auto";
+  main.append(audio);
+  const voice = new Voice(audio, data.voice);
   let last: number | undefined;
   const tick = (now: number) => {
     const seconds = last === undefined ? 0 : (now - last) / 1000;
     last = now;
     state = moved(state, { type: "tick", seconds }, playing());
+    if (state.playing) voice.follow(state.t);
     draw();
     if (state.playing) requestAnimationFrame(tick);
     else last = undefined;
   };
   const go = (move: Move) => {
-    const was = state.playing;
+    const before = state;
     state = moved(state, move, playing());
+    voice.say(voiceSpan(before, state, move, playing()));
     draw();
-    if (state.playing && !was) requestAnimationFrame(tick);
+    if (state.playing && !before.playing) requestAnimationFrame(tick);
   };
+
+  buttons.sound.hidden = !voice.carried;
+  buttons.sound.addEventListener("click", () => {
+    // Turned on while a step plays, the voice joins it from here: what the clock still plays.
+    const on = voice.toggle(voiceSpan(state, state, { type: "pause" }, playing()));
+    buttons.sound.setAttribute("aria-pressed", String(on));
+  });
 
   buttons.prev.addEventListener("click", () => go({ type: "prev" }));
   buttons.next.addEventListener("click", () => go({ type: "next" }));

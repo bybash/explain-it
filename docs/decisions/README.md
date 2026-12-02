@@ -70,3 +70,4 @@ later record supersedes an earlier one and says so.
 | [058](058-music-develops.md) | Music that develops |
 | [059](059-approval-over-mcp.md) | The user approves over MCP |
 | [060](060-interactive-page.md) | The interactive page |
+| [061](061-voice-in-the-page.md) | The voice in the interactive page |
