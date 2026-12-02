@@ -33,7 +33,8 @@ in a pull request that edits this file.
 - explAIn-it cloning or exploring a Git repository itself. The web app takes
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
-- Voices in languages other than English (captions can be any language).
+- Bundled voices in languages other than English (captions can be any language).
+  Voice models for other languages are installed by the user (decision 062).
 - Flat 2D style, camera moves within a scene, 9:16 vertical, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
@@ -244,7 +245,8 @@ type Config = {
   theme: { palette: string | CustomPalette; mode: "light" | "dark" | "both" };
   font: string;                         // a bundled font id or an uploaded font file
   pacing: "relaxed" | "normal" | "brisk";                   // how unhurried the video is; "relaxed" by default
-  voice: { enabled: boolean; id: string; speed: number };   // a kokoro voice, e.g. "af_heart"
+  voice: { enabled: boolean; id: string; speed: number;      // a kokoro voice, e.g. "af_heart"
+           model?: { repo: string; revision: string; voice?: string; language?: string } };   // an installed voice model (decision 062)
   captions: { narration: boolean; step: boolean; list: boolean; size: "S" | "M" | "L"; place: "top" | "bottom" };
                                         // list: the step captions down the left side (off by default)
                                         // place: the scene title and step captions at the top (default) or bottom left
@@ -292,7 +294,7 @@ projects/<slug>/
   card.json           the TL;DR card (optional)
   config.json
   assets/             the logo, referred to from config.json
-  cache/tts/          <hash of model + voice + speed + text>.wav (decision 012)
+  cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 062)
   out/<timestamp>/    rendered outputs
 ```
 
@@ -458,6 +460,14 @@ for frame capture, so what the user approves is what gets rendered.
   when a project enters it. A render cannot go on without its voice: when
   the voice fails, turning it off renders without it. Decisions 012 and
   013 say why.
+- **Voice models.** `config.voice.model` names a voice model from Hugging
+  Face, pinned to a commit, that speaks instead of Kokoro: a Supertonic
+  model (through transformers.js) or an EMA Lightning ONNX export (through
+  onnxruntime-node). The user installs it first with `explain-it voice add`,
+  into `cache/voices/`; speaking never downloads, and a model that is not
+  installed fails its line with the command to run. Its lines are keyed by
+  the model, its voice and language, the speed and the text. Decision 062
+  says why.
 - **Music.** Procedural, ported from the prototype's numpy code: three moods,
   each seeded, so a project always gets the same music. calm is a warm pad
   with sparse plucks (about 60 bpm); upbeat a brighter major with a bouncy
@@ -977,6 +987,8 @@ comes later.
 ```text
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
+explain-it voice add <owner/name>[@revision]   install a voice model (decision 062)
+explain-it voice list
 ```
 
 Creating and editing projects happens in the web UI.
@@ -1086,6 +1098,10 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   `phonemizer`, and libvips (LGPL-3.0-or-later), in `sharp`. A build that
   includes them, such as the Docker image, must meet those licences.
   Decision 012 says why.
+- Voice models are downloaded by the user from Hugging Face, under their
+  own licences, which `explain-it voice add` shows; none ships with
+  explAIn-it. EMA Lightning's text handling follows the ema-lightning
+  package and its ONNX export (both Apache-2.0). Decision 062.
 - The Docker image also carries FFmpeg and x264 (GPL-2.0-or-later). The
   image records which Debian source FFmpeg was built from, and `NOTICE.md`
   makes a written offer of the source of the image's GPL and LGPL software,

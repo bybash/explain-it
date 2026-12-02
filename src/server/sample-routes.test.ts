@@ -47,6 +47,13 @@ describe("GET /api/projects/:slug/samples/voice", () => {
     expect(voices.asked).toEqual([{ text: FIRST_LINE, voice: "bm_george", speed: 1.2 }]);
   });
 
+  it("speaks in the project's voice model when it names one", async () => {
+    const model = { repo: "owner/voice", revision: "0".repeat(40), language: "tr" };
+    writeFileSync(join(projectsDir, "oauth", "config.json"), JSON.stringify({ voice: { model } }));
+    await wav(await app.request("/api/projects/oauth/samples/voice?voice=af_heart&speed=1"));
+    expect(voices.asked).toEqual([{ text: FIRST_LINE, voice: "af_heart", speed: 1, model }]);
+  });
+
   it("speaks a sentence of its own for a project with no narration yet", async () => {
     await app.request("/api/projects", {
       method: "POST",

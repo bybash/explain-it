@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
+import { VoiceModelSchema } from "./voice-model.ts";
 import { VOICE_IDS } from "./voices.ts";
 
 export const MAX_CATEGORY_COLOURS = 6;
@@ -239,6 +240,7 @@ export const VoiceSchema = z.strictObject({
     .default("af_heart")
     .describe("A Kokoro voice: a = American, b = British English; f = female, m = male."),
   speed: z.number().min(VOICE_SPEEDS.min).max(VOICE_SPEEDS.max).default(1),
+  model: VoiceModelSchema.optional(),
 });
 
 /** The music under the voice: whether, its mood, which take of it, how loud. */

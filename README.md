@@ -179,6 +179,33 @@ Schema); they have not been recorded yet. To test one, set it in Settings
 model's answers. A model that cannot keep to the schemas shows up there,
 as a call that ran out of repairs.
 
+## Voices in other languages
+
+Kokoro speaks English. For another language, install a voice model from
+Hugging Face and name it in a project's `config.json`. Two kinds work:
+Supertonic models for transformers.js (31 languages in Supertonic 3) and
+EMA Lightning ONNX exports (Turkish).
+
+```sh
+npx explain-it voice add ozcancelik/ema-lightning-onnx
+npx explain-it voice list
+```
+
+`voice add` downloads only the files the model needs into `cache/voices/`,
+pinned to the model's current commit, and prints what to put in
+`config.json`, for example:
+
+```json
+{ "voice": { "model": { "repo": "ozcancelik/ema-lightning-onnx", "revision": "13c431db0356b2f7fafb1247cd823ec0d777c820" } } }
+```
+
+A model with several voices or languages also needs `voice` (such as `F1`)
+and `language` (such as `tr`). Speaking never downloads: a project that
+names a model that is not installed says what to run. Each model has its
+own licence, shown by `voice add`; check it before you publish what it
+says. In Docker, run it as
+`docker run --rm -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it voice add <owner/name>`.
+
 ## Use it from your IDE
 
 The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once.

@@ -45,7 +45,7 @@ shell (input and output, behind small interfaces)
   server/    Hono: the projects API, SSE events, settings, the assistant's turns
   mcp/       the MCP endpoint and its tools
   render/    Chrome (Playwright), frame capture, ffmpeg, the render queue, the checks run
-  audio/     Kokoro TTS, generated music, the mix and loudness
+  audio/     Kokoro TTS and voice models from Hugging Face, generated music, the mix and loudness
   llm/       the LLM client, structured calls with a repair loop, prompts, fixtures
   web/       the React app
   cli/       `explain-it render` and `explain-it check`
