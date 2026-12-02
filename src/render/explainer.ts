@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { fontFor } from "../engine/theme/fonts.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { orThrow } from "../schema/errors.ts";
-import { EXPLAINER_DATA_ID, EXPLAINER_LIMITS, type ExplainerData } from "../schema/explainer.ts";
+import {
+  EXPLAINER_DATA_ID,
+  EXPLAINER_LIMITS,
+  type ExplainerData,
+  VOICE_PREFIX,
+} from "../schema/explainer.ts";
 import type { ProjectFiles } from "./load.ts";
 import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
@@ -29,7 +34,7 @@ export const explainerData = async (
     ...project,
     mode,
     fonts: Object.fromEntries(files),
-    ...(carried ? { voice: `data:audio/mp4;base64,${voice.toString("base64")}` } : {}),
+    ...(carried ? { voice: `${VOICE_PREFIX}${voice.toString("base64")}` } : {}),
   };
 };
 

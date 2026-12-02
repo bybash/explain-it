@@ -20,6 +20,13 @@ export const EXPLAINER_LIMITS = {
  * the page opens), the theme it opens in, and the font's files as data
  * URLs, so the page needs nothing else.
  */
+/** The bytes a base64 text decodes to: three for every four characters, less its padding. */
+const base64Bytes = (text: string): number =>
+  (text.length / 4) * 3 - (text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0);
+
+/** How the voice starts, as a data URL. */
+export const VOICE_PREFIX = "data:audio/mp4;base64,";
+
 export const ExplainerDataSchema = z.object({
   graph: z.unknown(),
   storyboard: z.unknown(),
@@ -33,6 +40,9 @@ export const ExplainerDataSchema = z.object({
     .string()
     .regex(/^data:audio\/mp4;base64,[A-Za-z0-9+/]+=*$/, {
       error: "must be AAC in MP4 as a base64 data URL",
+    })
+    .refine((url) => base64Bytes(url.slice(VOICE_PREFIX.length)) <= EXPLAINER_LIMITS.voiceBytes, {
+      error: `must be at most ${EXPLAINER_LIMITS.voiceBytes} bytes of audio`,
     })
     .optional(),
   fonts: z.record(

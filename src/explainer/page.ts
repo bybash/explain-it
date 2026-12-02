@@ -25,6 +25,7 @@ import {
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
+import { Voice } from "./voice.ts";
 
 /** The stage's own size, which the page scales to its width. */
 const STAGE_WIDTH = 1920;
@@ -151,17 +152,16 @@ const start = async (): Promise<void> => {
   const go = (move: Move) => {
     const before = state;
     state = moved(state, move, playing());
-    voice.say(voiceSpan(before, state, playing()));
+    voice.say(voiceSpan(before, state, move, playing()));
     draw();
     if (state.playing && !before.playing) requestAnimationFrame(tick);
   };
 
   buttons.sound.hidden = !voice.carried;
   buttons.sound.addEventListener("click", () => {
-    voice.on = !voice.on;
-    buttons.sound.setAttribute("aria-pressed", String(voice.on));
-    // Turned on while a step plays: the voice joins it from here.
-    voice.say(state.playing ? { from: state.t, to: state.until } : undefined);
+    // Turned on while a step plays, the voice joins it from here: what the clock still plays.
+    const on = voice.toggle(voiceSpan(state, state, { type: "pause" }, playing()));
+    buttons.sound.setAttribute("aria-pressed", String(on));
   });
 
   buttons.prev.addEventListener("click", () => go({ type: "prev" }));
@@ -263,59 +263,6 @@ const transcript = (
     return button;
   });
 };
-
-/** How far the voice may drift from the clock before it is put back, in seconds. */
-const DRIFT = 0.2;
-
-/**
- * The page's voice (decision 061): off until the reader turns it on, then
- * saying what each move asks for and stopping where that ends. The clock
- * stays the page's; the voice follows it.
- */
-class Voice {
-  on = false;
-  readonly carried: boolean;
-  private readonly audio: HTMLAudioElement;
-  private stopAt: number | undefined;
-
-  /** The voice in `audio`, when the page carries one; the subtitles show what it says. */
-  constructor(audio: HTMLAudioElement, src: string | undefined) {
-    this.audio = audio;
-    this.carried = src !== undefined;
-    if (src) audio.src = src;
-  }
-
-  /** Says `span` when the voice is on, or falls silent. */
-  say(span: { readonly from: number; readonly to: number } | undefined): void {
-    if (!this.carried || !this.on || !span) {
-      this.audio.pause();
-      this.stopAt = undefined;
-      return;
-    }
-    this.audio.currentTime = span.from;
-    this.stopAt = span.to;
-    // A browser that refuses to play leaves the page silent, never broken.
-    this.audio.play().catch(() => {});
-    requestAnimationFrame(this.watch);
-  }
-
-  /** Keeps the voice with the clock while the page plays. */
-  follow(t: number): void {
-    if (this.on && !this.audio.paused && Math.abs(this.audio.currentTime - t) > DRIFT)
-      this.audio.currentTime = t;
-  }
-
-  /** Stops the voice where its span ends, checked every frame while it plays. */
-  private readonly watch = (): void => {
-    if (this.audio.paused || this.stopAt === undefined) return;
-    if (this.audio.currentTime >= this.stopAt) {
-      this.audio.pause();
-      this.stopAt = undefined;
-      return;
-    }
-    requestAnimationFrame(this.watch);
-  };
-}
 
 start().catch((error: unknown) => {
   const shown = document.querySelector<HTMLElement>(".error");

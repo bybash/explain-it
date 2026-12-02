@@ -184,8 +184,12 @@ describe("the transcript", () => {
 });
 
 describe("the voice", () => {
-  const span = (before: Playback, after: Playback, reducedMotion = false) =>
-    voiceSpan(before, after, { steps: STEPS, duration: DURATION, reducedMotion });
+  const span = (
+    before: Playback,
+    after: Playback,
+    reducedMotion = false,
+    m: Parameters<typeof moved>[1] = { type: "next" },
+  ) => voiceSpan(before, after, m, { steps: STEPS, duration: DURATION, reducedMotion });
 
   it("plays what the clock plays, and nothing at rest", () => {
     expect(span(at(2), at(2, true, 5))).toEqual({ from: 2, to: 5 });
@@ -194,11 +198,13 @@ describe("the voice", () => {
     expect(span(at(6, true, 8), at(6, false, 8))).toBeUndefined();
   });
 
-  it("says a step shown drawn, with less motion, but not one gone back to", () => {
+  it("says a step shown drawn, with less motion, wherever it is, but not on Back", () => {
     expect(span(at(2), at(5), true)).toEqual({ from: 2, to: 5 });
     // Through the crossfade, as the step plays from where the one before rests.
     expect(span(at(5), at(12), true)).toEqual({ from: 8, to: 12 });
-    expect(span(at(8), at(5), true)).toBeUndefined();
+    // A step chosen in the transcript, before the one on screen, is said too.
+    expect(span(at(12), at(5), true, { type: "jump", to: 1 })).toEqual({ from: 2, to: 5 });
+    expect(span(at(8), at(5), true, { type: "prev" })).toBeUndefined();
     expect(span(at(5), at(5), true)).toBeUndefined();
   });
 });

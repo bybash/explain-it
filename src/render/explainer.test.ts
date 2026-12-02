@@ -5,10 +5,16 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AUDIO_RATE } from "../audio/level.ts";
 import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
-import { formatErrors } from "../schema/errors.ts";
-import { EXPLAINER_DATA_ID, EXPLAINER_LIMITS, type ExplainerData } from "../schema/explainer.ts";
+import { formatErrors, parseWith } from "../schema/errors.ts";
+import {
+  EXPLAINER_DATA_ID,
+  EXPLAINER_LIMITS,
+  type ExplainerData,
+  ExplainerDataSchema,
+} from "../schema/explainer.ts";
 import { explainerSteps, subtitleAt } from "../share/explainer.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { voiceArgs } from "./encode.ts";
@@ -58,6 +64,12 @@ describe("the interactive page as one file", () => {
     expect((await explainerData(project, "light")).voice).toBeUndefined();
     const big = Buffer.alloc(EXPLAINER_LIMITS.voiceBytes + 1);
     expect((await explainerData(project, "light", big)).voice).toBeUndefined();
+    // The schema holds the limit too, for a page written by anything else.
+    const atLimit = `data:audio/mp4;base64,${Buffer.alloc(EXPLAINER_LIMITS.voiceBytes).toString("base64")}`;
+    const over = `data:audio/mp4;base64,${big.toString("base64")}`;
+    const parsed = (voice: string) => parseWith(ExplainerDataSchema, { ...voiced, voice }).ok;
+    expect(parsed(atLimit)).toBe(true);
+    expect(parsed(over)).toBe(false);
   });
 
   it("keeps text that looks like markup inside its element", async () => {
@@ -213,7 +225,7 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("the interactive page's voice (Chrome,
     const m4a = join(dir, "voice.m4a");
     writeFileSync(
       wav,
-      encodeWav({ samples: new Float32Array(seconds * 48_000), sampleRate: 48_000 }),
+      encodeWav({ samples: new Float32Array(seconds * AUDIO_RATE), sampleRate: AUDIO_RATE }),
     );
     await runFfmpeg(voiceArgs({ audio: wav, out: m4a }));
     const page = await buildExplainerPage();
