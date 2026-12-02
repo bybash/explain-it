@@ -68,5 +68,6 @@ later record supersedes an earlier one and says so.
 | [056](056-source-offer.md) | A written offer of the image's GPL and LGPL source |
 | [057](057-diagram.md) | The diagram export |
 | [058](058-music-develops.md) | Music that develops |
+| [059](059-approval-over-mcp.md) | The user approves over MCP |
 | [060](060-interactive-page.md) | The interactive page |
 | [061](061-voice-in-the-page.md) | The voice in the interactive page |

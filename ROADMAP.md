@@ -136,6 +136,7 @@ The goal: make a video end to end from an IDE, with no LLM in explAIn-it.
 | ✅ 4.3 | **Check and render tools**: `check` (voice, checks, contact sheet returned as an image), `render`, `render_status` | A test project goes from `create_project` to an MP4 through tools alone |
 | ✅ 4.4 | **IDE setup**: README configuration for Claude Code, Cursor and VS Code; a walkthrough explaining a feature of this repository | A video of an explAIn-it feature made from Claude Code, attached to the PR |
 | ✅ 4.5 | **Storytelling guidance**: how to shape the whole story, not only a beat, in `src/guidance/`: who it is for, the one takeaway, a hook in the first few seconds, and a few story shapes to pick from (problem, how it works, outcome; before and after; the happy path, then what goes wrong; the whole system, then one part). The agent agrees the story with the user before writing the beats; served in `get_guide` and the `explain_flow` prompt, and reused by 5.4 | The prompt shows the shapes and the brief step; the example's script follows one shape |
+| ✅ 4.6 | **The user approves over MCP**: `set_storyboard` refuses before the graph is approved and `render` before the script is; `approve_gate` over MCP, on the user's word only; `nextStep` in the results of `create_project`, `update_graph` and `set_storyboard`; the guide asks who the video is for and what to remember first; `sources` shows its shape (decision 059) | An agent cannot render a project whose graph and script the user has not approved; tests call each step through an in-memory MCP client, and the render end to end approves first |
 
 ## Milestone 5: the assistant
 
@@ -290,6 +291,18 @@ From watching the examples rendered in 6.2.
   pattern, every 9 to 32 s. It develops now, in sections that follow the
   scenes (2.9).
 
+## Feedback (2026-12-02)
+
+From a first run of the 0.1.3 image with Claude Code:
+
+- ✅ Asked for a video, the agent asked nothing and went straight from the
+  graph to the render, though the guide says to wait. The server now holds
+  it to the graph and script gates (4.6).
+- ✅ `sources` came as one object with a list of files; the error did not
+  show the shape. It does now (4.6).
+- The first scene was mostly empty grid: one zone held every node. Not
+  placed yet, below.
+
 ## Carried over
 
 ### Not placed yet, from 7.6b
@@ -305,6 +318,21 @@ From watching the examples rendered in 6.2.
   others would change the SPEC's local-only rule.
 - **The file's size**: about 0.7 MB, most of it the full icon set. Carrying
   only the icons the graph uses would halve it.
+
+### Not placed yet, from 4.6
+
+- **MCP elicitation**: the server asks the user to approve, in a dialog
+  the agent cannot skip. Claude Code supports it, but `/mcp` is stateless
+  (decision 011), so it needs sessions first.
+- **Edits after approval**: changing the graph or the script after the user
+  approved it keeps the approval. Asking again for a big change would need
+  a measure of what counts as big.
+- **One zone around everything**: a zone that holds every node frames the
+  first scene with mostly empty grid. A check, or guidance against it.
+- **Which server made it**: the user had two explAIn-it servers in Claude
+  Code (the dev app and the image) and the agent used the dev app while
+  saying it used the image. The tool results could name the server's
+  projects folder or version.
 
 ### Not placed yet, from 2.9
 

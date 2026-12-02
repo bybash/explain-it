@@ -11,6 +11,7 @@ import { CheckArgsSchema, RenderArgsSchema, RenderJobArgsSchema } from "../schem
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { openProject, projectDir } from "../server/projects.ts";
+import { notApproved } from "./approval.ts";
 import { timingOf } from "./edits.ts";
 import type { ToolContext } from "./tools.ts";
 
@@ -166,9 +167,16 @@ export const renderTool = async (context: ToolContext, input: Args) => {
   const args = parseWith(RenderArgsSchema, input);
   if (!args.ok) return args;
   const { slug } = args.value;
-  if (!(await openProject(context.projectsDir, slug))) return noProject(slug);
+  const opened = await openProject(context.projectsDir, slug);
+  if (!opened) return noProject(slug);
+  // The user approves the graph and the script first (decision 059); the files' problems come after.
+  const waiting = opened.ok ? notApproved(opened.value.project.gate) : undefined;
   const loaded = await loadProject(projectDir(context.projectsDir, slug));
-  if (!loaded.ok) return loaded;
+  if (waiting || !loaded.ok)
+    return fail([
+      ...(waiting ? [{ path: "gate", message: waiting }] : []),
+      ...(loaded.ok ? [] : loaded.errors),
+    ]);
   const job = context.renders.add(args.value);
   return ok({ job, preview: context.previewUrl(slug) });
 };

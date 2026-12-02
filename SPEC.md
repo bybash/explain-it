@@ -659,11 +659,12 @@ Decision 018 says why.
 
 - **The assistant is an agent.** The in-app LLM calls the same tools as an
   MCP agent, in-process, on the chat's own project, reads the same guide with
-  the house rules, and stops for the user's approval at each gate. It has
-  one tool MCP agents do not, `approve_gate`, which its instructions allow
-  only when the user approved that gate in their last message (the model is
-  trusted to follow them; the server checks only that the gate is the one
-  reached and its file is valid). It reads the
+  the house rules, and stops for the user's approval at each gate. Like an
+  MCP agent (decision 059), it has `approve_gate`, and the same tools hold
+  it to the gates: no script before the graph is approved, no render before
+  the script is. Its instructions allow `approve_gate` only when the user approved that gate in their last message (the
+  model is trusted to follow them; the server checks only that the gate is
+  the one reached and its file is valid). It reads the
   conversation as text (not its earlier tool calls), and the project through
   `get_project`. Its tool results leave out links and times, so a recorded
   conversation replays exactly. A turn stops at `MAX_AGENT_STEPS` steps (16). It has every MCP project
@@ -756,14 +757,15 @@ server validates, lays out, checks, previews and renders.
 | `get_guide` | Reads the authoring guide | The guide as text, with the house rules, the same as `explain_flow` |
 | `list_projects` | Lists projects | Names, gates, last update |
 | `get_project` | Reads one project | Its files, the current gate, the house rules, and what each colour category looks like in its palette (`colours`) |
-| `create_project` | Creates a project from a graph, with optional `sources` | Validation errors or the Mermaid, and a preview link |
-| `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats |
+| `create_project` | Creates a project from a graph, with optional `sources` (a list of `{ path, commit }`) | Validation errors or the Mermaid, the next step, and a preview link |
+| `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step while the graph waits for approval |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
-| `set_storyboard` | Replaces the storyboard or applies a JSON Patch | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings |
+| `set_storyboard` | Replaces the storyboard or applies a JSON Patch, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step while the script waits for approval |
+| `approve_gate` | Records that the user approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached, or why not |
 | `set_style` | Updates `config.json` | The config, a preview link |
 | `check` | Generates the voice if needed and runs the checks | The report (readiness, the voice, every check by beat, the timing) and the contact sheet as an image |
-| `render` | Queues a render | A job id |
+| `render` | Queues a render of a project whose graph and script the user approved | A job id, or why not |
 | `render_status` | Reads a render job | Progress, then the output paths |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card and diagram paths |
@@ -782,8 +784,9 @@ changes are laid out again at once, keeping manual positions, and
 `update_graph` also lists the storyboard lines the new graph breaks. A
 broken `layout.json` or `config.json` that a tool replaces is reported as a
 warning. Changes to one project are made one at a time. Gates only move
-forward as files arrive (graph, then script, then style); approval happens
-in the IDE's chat. Every change is announced over SSE, so an open preview
+forward, and over MCP only when the user approves the graph, then the
+script (decision 059): a script needs the graph approved, and a style moves
+no gate. Every change is announced over SSE, so an open preview
 page follows along. Decision 011 says why.
 
 **Explaining a change.** A second prompt, `explain_change` (with an optional
@@ -818,12 +821,22 @@ format that points at it.
 pastes the graph or the script; it says what it made and asks. Its tools leave
 out the Mermaid too. Everything after the steps is the same text.
 
-**Approval** over MCP. The prompt tells the agent to show the user the Mermaid, then
-agree the story with them and save it with `set_brief`, then show the
-script, in the IDE chat and to wait for approval before moving on. Every
-tool result includes a link to the project in the web app for a visual
-preview. The server never blocks a render on approval. MCP elicitation may
-replace this once clients support it widely.
+**Approval** over MCP (decision 059). The prompt tells the agent to ask who
+the video is for and what to remember when the user has not said, to show
+the user the Mermaid, then agree the story with them and save it with
+`set_brief`, then show the script, in the IDE chat, and to wait for
+approval before moving on: asking for a video is not approving it. The
+results of `create_project`, `update_graph` and `set_storyboard` repeat the
+step (`nextStep`) while a gate waits. The server holds the agent to it:
+`set_storyboard` refuses a project whose graph is not approved, and
+`render` one whose script is not. The agent records the user's approval
+with `approve_gate`, whose description allows it only on the user's word
+(given in advance, in so many words, counts); it takes any gate, like the
+app's Approve button, though only the graph and the script hold anything
+back;
+the user can also approve in the web app, at the preview link. Every tool
+result includes that link. MCP elicitation, the server asking the user
+itself, needs sessions on `/mcp` (decision 011) and comes later.
 
 **Projects** created over MCP live in the server's `projects/` folder, like any
 other. Exporting a project into the user's repository comes later.

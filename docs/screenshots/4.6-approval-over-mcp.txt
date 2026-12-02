@@ -1,0 +1,37 @@
+Slice 4.6: the MCP endpoint of the app (npm start, from source), called
+step by step with the oauth-login example, as an IDE agent would call it.
+Each step names its tool and arguments; below it, the result's key fields
+or its errors as the agent reads them.
+
+> create_project (sources as one object)
+  ERROR sources: must be a list of { path, commit }, one per file, such as [{"path":"src/auth/login.ts","commit":"abc1234"}]
+
+> create_project
+  slug: signing-in-with-oauth
+  nextStep: Show the user the graph (its Mermaid and the preview link), and wait for them. Asking for a video is not approving the graph: when they say it is right, call approve_gate with gate "graph", or change it as they ask. render refuses until then.
+
+> set_storyboard (before the user approves the graph)
+  ERROR gate: the user has not approved the graph yet: show them the graph (its Mermaid and the preview link), and wait; when they say it is right, call approve_gate with gate "graph" (or they approve it in the web app, at the preview link)
+        preview: http://127.0.0.1:3457/#/projects/signing-in-with-oauth
+
+> render (before any approval)
+  ERROR gate: the user has not approved the graph yet: show them the graph (its Mermaid and the preview link), and wait; when they say it is right, call approve_gate with gate "graph" (or they approve it in the web app, at the preview link)
+        storyboard.json: missing
+        preview: http://127.0.0.1:3457/#/projects/signing-in-with-oauth
+
+> approve_gate (the user said: "the graph looks right")
+  approved: graph
+  gate: script
+
+> set_storyboard
+  nextStep: Show the user the script (each scene's title, then each beat's caption and narration, with the timing), and wait for them. Asking for a video is not approving the script: when they say it is right, call approve_gate with gate "script", or change it as they ask. render refuses until then.
+
+> render (before the user approves the script)
+  ERROR gate: the user has not approved the script yet: show them the script (each scene's title, then each beat's caption and narration, with the timing), and wait; when they say it is right, call approve_gate with gate "script" (or they approve it in the web app, at the preview link)
+        preview: http://127.0.0.1:3457/#/projects/signing-in-with-oauth
+
+> approve_gate (the user said: "go ahead with this script")
+  approved: script
+  gate: style
+
+> render, from here on, queues the job as before.
