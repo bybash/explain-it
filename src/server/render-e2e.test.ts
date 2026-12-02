@@ -85,7 +85,10 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
 
     it("renders the video, its captions and its poster", async () => {
       const { slug } = await tool("create_project", { graph });
+      // The user approves the graph, then the script (decision 059).
+      await tool("approve_gate", { slug, gate: "graph" });
       await tool("set_storyboard", { slug, storyboard: storyboard(3) });
+      await tool("approve_gate", { slug, gate: "script" });
       await tool("set_style", { slug, config: { output: { resolution: "720p" } } });
       expect((await tool("check", { slug })).ready).toBe(true);
 
@@ -108,7 +111,9 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
 
     it("cancels a running render and leaves none of its files behind", async () => {
       const { slug } = await tool("create_project", { name: "Long", graph });
+      await tool("approve_gate", { slug, gate: "graph" });
       await tool("set_storyboard", { slug, storyboard: storyboard(10) });
+      await tool("approve_gate", { slug, gate: "script" });
       // Both themes, cancelled in the second: the first theme's finished files must go too.
       const { job } = await tool("render", { slug, theme: "both", resolution: "720p" });
       await follow(

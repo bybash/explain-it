@@ -7,6 +7,8 @@ export const ORIGINS = ["web", "mcp"] as const;
 export const MAX_PROJECT_NAME = 80;
 /** The most source files one video records. */
 export const MAX_SOURCES = 100;
+/** How `sources` looks, for its description and its error. */
+export const SOURCES_EXAMPLE = '[{"path":"src/auth/login.ts","commit":"abc1234"}]';
 
 export const SourceSchema = z.strictObject({
   path: z.string().min(1).max(300).describe("A file path in the explained repository."),

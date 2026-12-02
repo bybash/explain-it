@@ -206,9 +206,13 @@ place of `mcpServers`.
    gets a summary to post with it.
 3. The agent reads the guide (`get_guide`), then your code, and drafts the
    flow as a graph with `create_project`. It shows you the graph as Mermaid
-   and a link to the preview. Ask for changes, or approve it.
-4. It writes the script, beat by beat, with `set_storyboard` and shows it
-   to you with the estimated timing. Approve it, or ask for changes.
+   and a link to the preview. Ask for changes, or approve it: the agent
+   records your approval with `approve_gate`, or you click Approve in the
+   preview. Asking for a video does not approve it, and the server renders
+   nothing until you have approved the graph and the script.
+4. It agrees the story with you, then writes the script, beat by beat, with
+   `set_storyboard` and shows it to you with the estimated timing. Approve
+   it, or ask for changes.
 5. It sets the style with `set_style`: light, dark or both, a palette,
    your logo, the title and end cards.
 6. It checks the project with `check`, renders it with `render`, and
@@ -219,7 +223,8 @@ place of `mcpServers`.
 job runs in explAIn-it, was made from Claude Code, run headless
 (`claude -p`) with only the explAIn-it tools and read access to this
 repository. No one could reply, so the prompt approved the graph and the
-script in advance:
+script in advance (since 4.6, the agent records that with `approve_gate`,
+as the server renders nothing until both are approved):
 
 > Use explain-it to make a short video explaining how a render job runs in
 > this repository: from an agent calling the render MCP tool, through the

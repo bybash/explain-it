@@ -17,6 +17,7 @@ import {
   ZoneSchema,
 } from "../schema/graph.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
+import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
@@ -75,16 +76,18 @@ const FIELDS_RULE =
 /** The steps for an agent in an IDE, whose user reads everything in its chat. */
 const IDE_STEPS = `## Steps
 
-1. Read the code or the description the user gave you, and find the flow: who and what takes part, and what passes between them.
-2. Write graph.json and call \`${T.createProject}\` (pass \`sources\`: the files you read, with the commit). Show the user the Mermaid from the result and the preview link, then wait for them to approve or ask for changes. Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch).
+The user makes the decisions: stop at each step that says wait, even when they asked for the finished video. Asking for a video is not approving its graph or its script, and \`${T.render}\` refuses a project until the user has approved both.
+
+1. Read the code or the description the user gave you, and find the flow: who and what takes part, and what passes between them. If the user has not said who the video is for and the one thing they should remember, ask them now, in one short message, with your suggestion for each.
+2. Write graph.json and call \`${T.createProject}\`. Pass \`sources\`, the files you read: a list with one \`{ path, commit }\` per file, such as \`${SOURCES_EXAMPLE}\`. Show the user the Mermaid from the result and the preview link, then wait for them to approve or ask for changes. Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch). When they say it is right, call \`${T.approveGate}\` with gate "graph".
 3. Agree the story with the user before writing any beat: who the video is for, the one thing they should remember, the shape it takes and its hook (see Shaping the story). Wait for their approval, then call \`${T.setBrief}\` with it as brief.json, so the story is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
-4. Write storyboard.json and call \`${T.setStoryboard}\`. Show the user the script: each scene's title, then each beat's caption and narration, with the timing from the result (estimated until the voice is generated). Wait for their approval; change it with \`${T.setStoryboard}\` again.
+4. Write storyboard.json and call \`${T.setStoryboard}\`. Show the user the script: each scene's title, then each beat's caption and narration, with the timing from the result (estimated until the voice is generated). Wait for their approval; change it with \`${T.setStoryboard}\` again. When they say it is right, call \`${T.approveGate}\` with gate "script".
 5. Optionally call \`${T.setStyle}\`: a palette, a title card that names the video, an end card with a link, a logo; and \`${T.setCard}\` for the TL;DR card every render draws, a headline and up to three points (made from the script otherwise).
 6. Point the user at the preview link to watch it.
 7. When the user wants the video, call \`${T.check}\` to see that the project is ready (${CHECK_NOTE}), then \`${T.render}\`. Follow the job with \`${T.renderStatus}\` until it is done, and give the user the paths of the files it wrote; \`${T.cancelRender}\` stops it. ${RENDER_NOTE}
 8. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
 
-Every tool result carries a preview link to the project in the web app. When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before.
+Every tool result carries a preview link to the project in the web app, and the results of \`${T.createProject}\`, \`${T.updateGraph}\` and \`${T.setStoryboard}\` say what to do next while a gate waits for the user (\`nextStep\`). The user can also approve a gate in the web app. When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before.
 
 ${FIELDS_RULE}`;
 

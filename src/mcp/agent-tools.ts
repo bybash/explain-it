@@ -13,18 +13,19 @@ import {
   SetBriefArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
+  TOOL_NAMES,
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
 import { GATES } from "../schema/project.ts";
 import { BriefSchema } from "../schema/story.ts";
 import { StoryboardSchema } from "../schema/storyboard.ts";
 import { readContext } from "../server/context.ts";
-import { approveGate } from "../server/gates.ts";
 import { projectDir } from "../server/projects.ts";
 import { inputOf, output } from "./agent-results.ts";
 import { draftTools } from "./draft-tools.ts";
 import { cancelRenderTool, checkTool, renderStatusTool, renderTool } from "./render-tools.ts";
 import {
+  approveGateTool,
   getProjectTool,
   setBriefTool,
   setStoryboardTool,
@@ -40,7 +41,7 @@ export const AGENT_TOOL_NAMES = {
   setBrief: "set_brief",
   setStoryboard: "set_storyboard",
   setStyle: "set_style",
-  approveGate: "approve_gate",
+  approveGate: TOOL_NAMES.approveGate,
   check: "check",
   render: "render",
   renderStatus: "render_status",
@@ -72,8 +73,7 @@ const withSlug = (slug: string, input: unknown) => ({ ...argsOf(input), slug });
  * The in-app assistant's tools (SPEC, LLM: the assistant): the MCP tools,
  * called in-process on the project the chat belongs to, so the app and an
  * IDE's agent do the same things, plus a few only
- * the app has: `approve_gate` (in the IDE, approval stays in its chat),
- * `read_context` (an IDE's agent reads the repository itself), and the
+ * the app has: `read_context` (an IDE's agent reads the repository itself), and the
  * drafting tools, `draft_graph`, `draft_script`, `edit_graph` and
  * `edit_script`, which draft or edit in one checked call with `client` (an
  * IDE's agent is the LLM, and drafts itself). Results leave out links and
@@ -122,19 +122,7 @@ export const agentTools = (context: ToolContext, slug: string, client: LlmClient
     name: T.approveGate,
     description: `Approves the gate the project is at (${GATES.join(", ")}) and moves it to the next. Call it only after the user has said, in their last message, that they approve what that gate shows; never on your own.`,
     inputSchema: inputOf(ApproveSchema),
-    run: async (input) => {
-      const asked = parseWith(ApproveSchema, input);
-      if (!asked.ok) return { errors: formatErrors(asked.errors) };
-      const { gate } = asked.value;
-      const approval = await approveGate(context.projectsDir, slug, gate, context.now());
-      if (approval.kind === "approved") {
-        context.events.publish({ type: "project-updated", slug });
-        return { approved: gate, gate: approval.project.gate };
-      }
-      return approval.kind === "missing"
-        ? { errors: [`slug: no project "${slug}"`] }
-        : { errors: formatErrors(approval.errors) };
-    },
+    run: async (input) => output(await approveGateTool(context, withSlug(slug, input))),
   },
   {
     name: T.readContext,

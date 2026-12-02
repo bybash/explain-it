@@ -8,10 +8,11 @@ import type { MissingTool } from "../render/environment.ts";
 import type { RenderQueue } from "../render/queue.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { type Config, DEFAULT_CONFIG } from "../schema/config.ts";
-import { parseWith, under, type Validated } from "../schema/errors.ts";
+import { parseWith, under, type Validated, type ValidationError } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import {
+  ApproveGateArgsSchema,
   CreateProjectArgsSchema,
   GetProjectArgsSchema,
   ListProjectsArgsSchema,
@@ -22,9 +23,11 @@ import {
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
 import type { Narration } from "../schema/narration.ts";
+import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import type { Events } from "../server/events.ts";
+import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
 import {
   listProjects,
@@ -36,6 +39,7 @@ import {
 import { readHouseRules, saveBrief, saveCard } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";
+import { nextStep, notApproved } from "./approval.ts";
 import { allOf, timingOf } from "./edits.ts";
 
 /** What the tools work with: the projects folder, the clock, the event hub and preview links. */
@@ -132,11 +136,23 @@ export const setCardTool = async (context: ToolContext, input: Args) => {
   });
 };
 
+/**
+ * An agent with one commit for many files may send `sources` as one
+ * object: when they are not a list, the error shows the shape they take.
+ */
+const sourcesShown = (error: ValidationError): ValidationError =>
+  error.path === "sources" && error.message.startsWith("expected array")
+    ? {
+        ...error,
+        message: `must be a list of { path, commit }, one per file, such as ${SOURCES_EXAMPLE}`,
+      }
+    : error;
+
 export const createProjectTool = async (context: ToolContext, input: Args) => {
   const args = parseWith(CreateProjectArgsSchema, input);
   const graph = input.graph === undefined ? undefined : parseGraph(input.graph);
   const graphErrors = graph && !graph.ok ? under("graph", graph.errors) : [];
-  if (!args.ok || !graph?.ok) return fail([...allOf(args), ...graphErrors]);
+  if (!args.ok || !graph?.ok) return fail([...allOf(args).map(sourcesShown), ...graphErrors]);
   const layout = await laidOut(graph.value, null);
   if (!layout.ok) return layout;
   const { slug } = await makeProject(
@@ -150,7 +166,12 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
     { "graph.json": graph.value, "layout.json": layout.value },
   );
   context.events.publish({ type: "project-created", slug });
-  return ok({ slug, mermaid: graphToMermaid(graph.value), preview: context.previewUrl(slug) });
+  return ok({
+    slug,
+    mermaid: graphToMermaid(graph.value),
+    nextStep: nextStep("graph"),
+    preview: context.previewUrl(slug),
+  });
 };
 
 export const updateGraphTool = async (context: ToolContext, input: Args) => {
@@ -174,6 +195,7 @@ export const updateGraphTool = async (context: ToolContext, input: Args) => {
       staleBeats: staleNow,
       storyboardProblems,
       warnings,
+      nextStep: nextStep(before.project.gate),
       preview: context.previewUrl(slug),
     });
   });
@@ -191,6 +213,9 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
       return fail([
         { path: "graph.json", message: "missing; call create_project or update_graph first" },
       ]);
+    // A script would move the project past the graph's gate, so the user approves the graph first.
+    const waiting = before.project.gate === "graph" ? notApproved("graph") : undefined;
+    if (waiting) return fail([{ path: "gate", message: waiting }]);
     const next = edited("storyboard", before.storyboard, args.value.storyboard, args.value.patch);
     if (!next.ok) return next;
     const saved = await saveStoryboard(context.projectsDir, before, next.value, context.now());
@@ -205,6 +230,7 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
         await cachedNarration(context, slug, storyboard, before.config ?? DEFAULT_CONFIG),
       ),
       staleBeats,
+      nextStep: nextStep(before.project.gate),
       preview: context.previewUrl(slug),
     });
   });
@@ -247,4 +273,19 @@ export const setStyleTool = async (context: ToolContext, input: Args) => {
     context.events.publish({ type: "project-updated", slug });
     return ok({ ...saved.value, preview: context.previewUrl(slug) });
   });
+};
+
+/**
+ * Records that the user approved the gate the project is at, moving it to
+ * the next (decision 059); the agent calls it only on the user's word.
+ */
+export const approveGateTool = async (context: ToolContext, input: Args) => {
+  const args = parseWith(ApproveGateArgsSchema, input);
+  if (!args.ok) return args;
+  const { slug, gate } = args.value;
+  const approval = await approveGate(context.projectsDir, slug, gate, context.now());
+  if (approval.kind === "missing") return fail([{ path: "slug", message: `no project "${slug}"` }]);
+  if (approval.kind !== "approved") return fail(approval.errors);
+  context.events.publish({ type: "project-updated", slug });
+  return ok({ approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) });
 };

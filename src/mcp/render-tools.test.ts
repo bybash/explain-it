@@ -120,10 +120,15 @@ const fails = async (name: string, args: Record<string, unknown>) => {
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-/** A project with a graph and a storyboard, ready to render; or with a graph only. */
-const project = async (withStoryboard = true) => {
+/**
+ * A project with a graph and a storyboard, both approved, ready to render; or
+ * with a graph only, approved; or, unapproved, as an agent leaves it alone.
+ */
+const project = async (withStoryboard = true, approved = true) => {
   const { slug } = await succeeds("create_project", { graph: graphFile });
+  if (approved) await succeeds("approve_gate", { slug, gate: "graph" });
   if (withStoryboard) await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+  if (approved && withStoryboard) await succeeds("approve_gate", { slug, gate: "script" });
   return slug as string;
 };
 
@@ -156,6 +161,41 @@ describe("render", () => {
     expect(await fails("render", { slug, theme: "sepia" })).toEqual(
       expect.arrayContaining(['theme: must be one of "light", "dark", "both"']),
     );
+    await settle();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe("render before the user approves", () => {
+  it("refuses a project whose graph the user has not approved, and says how to go on", async () => {
+    const slug = await project(false, false);
+    const lines = await fails("render", { slug });
+    expect(lines[0]).toMatch(/^gate: the user has not approved the graph yet: show them/);
+    expect(lines[0]).toContain('approve_gate with gate "graph"');
+    expect(lines[0]).toMatch(/web app/);
+    await settle();
+    expect(requests).toEqual([]);
+  });
+
+  it("refuses one styled before either approval, as a style moves no gate", async () => {
+    const slug = await project(false, false);
+    await succeeds("set_style", { slug, config: { theme: { mode: "dark" } } });
+    expect((await fails("set_storyboard", { slug, storyboard: storyboardFile }))[0]).toMatch(
+      /^gate: the user has not approved the graph yet/,
+    );
+    expect((await fails("render", { slug }))[0]).toMatch(
+      /^gate: the user has not approved the graph/,
+    );
+    await settle();
+    expect(requests).toEqual([]);
+  });
+
+  it("refuses one whose script the user has not approved", async () => {
+    const slug = await project(false);
+    await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    const lines = await fails("render", { slug });
+    expect(lines[0]).toMatch(/^gate: the user has not approved the script yet: show them/);
+    expect(lines[0]).toContain('approve_gate with gate "script"');
     await settle();
     expect(requests).toEqual([]);
   });
