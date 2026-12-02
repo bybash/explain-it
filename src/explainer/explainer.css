@@ -1,0 +1,126 @@
+/*
+ * The interactive page around the stage (decision 060). Its colours are the
+ * theme's own tokens, which `applyTheme` sets, so the page matches the video.
+ */
+html,
+body {
+  margin: 0;
+  background: var(--bg, #fff);
+  color: var(--text, #111);
+  font-family: var(--font), system-ui, sans-serif;
+}
+
+.explainer {
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+/* The 1920×1080 stage, scaled to the page's width; the page sets --scale. */
+.viewport {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.viewport .frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--scale, 0.5));
+  transform-origin: 0 0;
+}
+
+.subtitle {
+  min-height: 3em;
+  margin: 10px 0 6px;
+  font-size: clamp(15px, 2.2vw, 20px);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls button {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid color-mix(in srgb, var(--text, #111) 25%, transparent);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  font: inherit;
+  cursor: pointer;
+}
+
+.controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.controls button:focus-visible,
+.transcript button:focus-visible,
+.transcript summary:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+
+.where {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted, #555);
+  font-size: 15px;
+}
+
+.transcript {
+  margin-top: 12px;
+}
+
+.transcript summary {
+  cursor: pointer;
+  color: var(--muted, #555);
+}
+
+.transcript ol {
+  padding-left: 0;
+  list-style: none;
+}
+
+.transcript h3 {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+
+.transcript button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.transcript button[aria-current="step"] {
+  background: color-mix(in srgb, var(--accent, #2563eb) 20%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent, #2563eb);
+}
+
+.transcript .say {
+  display: block;
+  color: var(--muted, #555);
+  font-size: 14px;
+}
+
+.error {
+  color: #b91c1c;
+}

@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.md", "!schemas", "!examples/**/layout.json", "!src/llm/fixtures"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!schemas",
+      "!examples/**/layout.json",
+      "!src/llm/fixtures",
+      "!docs/screenshots/**/*.html"
+    ]
   },
   "formatter": {
     "enabled": true,

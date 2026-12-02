@@ -41,6 +41,7 @@ const steppedRenderer = () => {
               diagramSvg: `/out/${request.slug}/diagram.svg`,
               diagramPng: `/out/${request.slug}/diagram.png`,
               diagramMermaid: `/out/${request.slug}/diagram.md`,
+              explainer: `/out/${request.slug}/explainer.html`,
             },
           ]),
         fail: (message) => reject(new Error(message)),

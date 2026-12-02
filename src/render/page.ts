@@ -13,7 +13,12 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const DIST = join(ROOT, "dist", "render");
 /** Where each render builds a page of its own, so renders at the same time never share one. */
 const BUILDS = join(ROOT, "dist", "render-builds");
-const FONTS = join(ROOT, "assets", "fonts");
+/** The bundled fonts, which the render page is served and the interactive page carries. */
+export const FONTS = join(ROOT, "assets", "fonts");
+/** Where `npm run build:engine` writes the interactive page (decision 060). */
+const DIST_EXPLAINER = join(ROOT, "dist", "explainer");
+/** The interactive page's path inside its build. */
+const EXPLAINER_PAGE = "src/explainer/explainer.html";
 /** The page's path inside the build, which keeps the source layout. */
 const PAGE = "src/engine/page/render.html";
 const VITE = join(ROOT, "node_modules", ".bin", "vite");
@@ -47,6 +52,55 @@ export const buildRenderPage = async (): Promise<RenderPageBuild> => {
     { cwd: ROOT },
   );
   return { dir, remove: () => rm(dir, { recursive: true, force: true }) };
+};
+
+/**
+ * Builds the interactive page the same way, into a folder of its own, and
+ * returns it read: the page, its one script and its one stylesheet, which
+ * each render writes into a single file with the project (decision 060).
+ */
+export const buildExplainerPage = async (): Promise<ExplainerPage> => {
+  if (!existsSync(VITE)) {
+    if (!existsSync(join(DIST_EXPLAINER, EXPLAINER_PAGE)))
+      throw new Error(
+        `the interactive page is not built: run \`npm run build:engine\` (${DIST_EXPLAINER})`,
+      );
+    return readExplainerPage(DIST_EXPLAINER);
+  }
+  const dir = join(BUILDS, `explainer-${randomUUID()}`);
+  try {
+    await promisify(execFile)(
+      VITE,
+      ["build", "--config", "vite.explainer.config.ts", "--logLevel", "error", "--outDir", dir],
+      { cwd: ROOT },
+    );
+    return await readExplainerPage(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+};
+
+/** The interactive page as built: the page, and the script and stylesheet it names. */
+export type ExplainerPage = {
+  readonly html: string;
+  readonly script: string;
+  readonly style: string;
+};
+
+/** Reads a built interactive page and the one script and one stylesheet it links. */
+const readExplainerPage = async (dir: string): Promise<ExplainerPage> => {
+  const page = join(dir, EXPLAINER_PAGE);
+  const html = await readFile(page, "utf8");
+  const linked = (pattern: RegExp, what: string) => {
+    const found = pattern.exec(html)?.[1];
+    if (!found) throw new Error(`the interactive page links no ${what}`);
+    return readFile(join(page, "..", found), "utf8");
+  };
+  const [script, style] = await Promise.all([
+    linked(/<script type="module" crossorigin src="([^"]+)"><\/script>/, "script"),
+    linked(/<link rel="stylesheet" crossorigin href="([^"]+)">/, "stylesheet"),
+  ]);
+  return { html, script, style };
 };
 
 /** A built render page: its folder, and how to remove it once the render is over. */

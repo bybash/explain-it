@@ -46,6 +46,7 @@ export const RENDER_FILES = {
   diagramSvg: "diagram.svg",
   diagramPng: "diagram.png",
   diagramMermaid: "diagram.md",
+  explainer: "explainer.html",
 } as const;
 
 /**
@@ -86,6 +87,7 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   diagramSvg: "image/svg+xml",
   diagramPng: "image/png",
   diagramMermaid: "text/markdown; charset=utf-8",
+  explainer: "text/html; charset=utf-8",
 };
 
 /** Written into `out/<time>/` once every theme is: a folder without it is not a finished render. */
@@ -118,6 +120,8 @@ export const RenderedThemeSchema = z.object({
   diagramSvg: z.string(),
   diagramPng: z.string(),
   diagramMermaid: z.string(),
+  /** The interactive page: the video stepped by the reader, as one HTML file (decision 060). */
+  explainer: z.string(),
   /** The soundtrack, when the video has voice or music. */
   audio: z.string().optional(),
 });

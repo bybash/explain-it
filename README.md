@@ -46,7 +46,8 @@ drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, and explain a code change as before, after and what to
 review, with a GIF, a TL;DR card and a summary to post on the pull request.
 Either way the result is an MP4 with voice, music and captions, in a light
-or dark theme, made on your machine with `npm` or Docker. The design is in [`SPEC.md`](SPEC.md), how it is built in
+or dark theme, and an interactive page (`explainer.html`, one file that
+opens offline) where readers step through it at their own pace, made on your machine with `npm` or Docker. The design is in [`SPEC.md`](SPEC.md), how it is built in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and the plan, one pull
 request at a time, in [`ROADMAP.md`](ROADMAP.md).
 

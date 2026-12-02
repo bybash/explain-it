@@ -64,7 +64,7 @@ npm run clip -- dev/iso.html out.mp4               # a clip of a dev page (needs
 npm run shots -- shots/before                      # every web app page, light and dark, as PNGs (needs Chrome); a name after the folder takes only the shots starting with it
 npm run shots:compare -- shots/before shots/after shots/diff   # pixel differences between two sets of shots
 npm run llm:record                                 # record the LLM fixtures in src/llm/fixtures/ with the model in .env (costs a few calls)
-npm run build:engine                               # build the render page into dist/render
+npm run build:engine                               # build the render page into dist/render, and the interactive page into dist/explainer
 npx explain-it render examples/oauth-login         # render a project to out/ (needs Chrome and ffmpeg)
 npx explain-it check examples/oauth-login          # all checks into checks.json, and contact-sheet.png (needs Chrome and ffmpeg)
 docker build -t explain-it .                       # the image: the app and the CLI with Chromium and ffmpeg (README, Docker)

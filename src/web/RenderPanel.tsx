@@ -25,6 +25,7 @@ const FILE_LABELS: Readonly<Record<RenderFile, string>> = {
   diagramSvg: "Diagram (.svg)",
   diagramPng: "Diagram (.png)",
   diagramMermaid: "Diagram as Mermaid (.md)",
+  explainer: "Interactive page (.html)",
 };
 
 const CARD = "rounded-box border border-line bg-surface p-4";

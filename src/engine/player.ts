@@ -39,7 +39,7 @@ import { type OverlayDrawing, renderOverlays } from "./overlays/html.ts";
 import { type StageRegions, stageRegions } from "./overlays/regions.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
 import { drawnShapes } from "./shapes.ts";
-import { applyTheme, loadFont } from "./theme/apply.ts";
+import { applyTheme, type FontFiles, loadFont } from "./theme/apply.ts";
 import { fontFor } from "./theme/fonts.ts";
 import type { ThemeMode } from "./theme/palettes.ts";
 import { themeFor } from "./theme/theme.ts";
@@ -52,8 +52,8 @@ export type PlayerInput = {
   readonly layout: Layout;
   readonly config: Config;
   readonly mode: ThemeMode;
-  /** Where the bundled fonts are served: the URL of `assets/fonts/`. */
-  readonly fonts: URL;
+  /** Where the bundled fonts are: the URL of `assets/fonts/`, or the files as data URLs. */
+  readonly fonts: FontFiles;
   /** The logo's images, when the config has a logo. */
   readonly logo?: LogoImages;
   /** Measured narration by beat; lines without it are estimated. */

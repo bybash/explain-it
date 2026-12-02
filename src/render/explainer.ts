@@ -1,0 +1,56 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fontFor } from "../engine/theme/fonts.ts";
+import type { ThemeMode } from "../engine/theme/palettes.ts";
+import { EXPLAINER_DATA_ID, type ExplainerData } from "../explainer/data.ts";
+import { orThrow } from "../schema/errors.ts";
+import type { ProjectFiles } from "./load.ts";
+import { type ExplainerPage, FONTS } from "./page.ts";
+
+/** The data the page is written with: the project, the theme it opens in, and its font's files. */
+export const explainerData = async (
+  project: ProjectFiles,
+  mode: ThemeMode,
+): Promise<ExplainerData> => {
+  const font = orThrow(fontFor(project.config.font), "font");
+  const files = await Promise.all(
+    font.files.map(async ({ file }) => {
+      const bytes = await readFile(join(FONTS, file));
+      return [file, `data:font/woff2;base64,${bytes.toString("base64")}`] as const;
+    }),
+  );
+  return { ...project, mode, fonts: Object.fromEntries(files) };
+};
+
+/**
+ * The interactive page as one HTML file (decision 060): the built page with
+ * its script and stylesheet inlined and the project in it as JSON, so it
+ * opens from a file, offline, and fetches nothing.
+ */
+export const explainerHtml = (page: ExplainerPage, data: ExplainerData): string => {
+  const slot = `<script type="application/json" id="${EXPLAINER_DATA_ID}"></script>`;
+  const parts = page.html.split(slot);
+  if (parts.length !== 2) throw new Error("the interactive page has no place for the project");
+  const [head = "", tail = ""] = parts;
+  // Functions as replacements: a `$` in the script or the data must stay as it is.
+  const inlined = (html: string) =>
+    html
+      .replace(
+        /<script type="module" crossorigin src="[^"]+"><\/script>/,
+        () => `<script type="module">${inScript(page.script)}</script>`,
+      )
+      .replace(
+        /<link rel="stylesheet" crossorigin href="[^"]+">/,
+        () => `<style>${page.style.replaceAll("</style", "<\\/style")}</style>`,
+      );
+  return `${inlined(head)}<script type="application/json" id="${EXPLAINER_DATA_ID}">${inJson(data)}</script>${inlined(tail)}`;
+};
+
+/**
+ * JSON that can sit inside a script element: no `<` can end it early, and
+ * the JSON reads the same, since `<` is `<`.
+ */
+const inJson = (data: unknown): string => JSON.stringify(data).replaceAll("<", "\\u003c");
+
+/** Script text that cannot end its element early: `<\/script` reads as `</script` in JavaScript. */
+const inScript = (script: string): string => script.replace(/<\/(script)/gi, "<\\/$1");

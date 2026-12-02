@@ -85,6 +85,7 @@ const render = async (argv: readonly string[]): Promise<void> => {
             r.diagramSvg,
             r.diagramPng,
             r.diagramMermaid,
+            r.explainer,
             ...(r.audio ? [r.audio] : []),
           ].join("\n       "),
         );

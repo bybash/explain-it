@@ -1,0 +1,216 @@
+// The interactive page (decision 060): the player, stepped by the reader
+// instead of a clock. The project is in the page, as JSON; the steps, the
+// subtitle and the moves are pure (share/explainer.ts), and this file keeps
+// the clock, draws, and listens.
+
+import { mountPlayer, type Player } from "../engine/player.ts";
+import type { ThemeMode } from "../engine/theme/palettes.ts";
+import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { orThrow } from "../schema/errors.ts";
+import { parseGraph } from "../schema/graph.ts";
+import { parseLayout } from "../schema/layout.ts";
+import { parseNarration } from "../schema/narration.ts";
+import { parseStoryboard } from "../schema/storyboard.ts";
+import {
+  explainerSteps,
+  type Move,
+  moved,
+  type Playback,
+  startOf,
+  stepFromHash,
+  stepIndex,
+  subtitleAt,
+  transcriptOf,
+} from "../share/explainer.ts";
+import { EXPLAINER_DATA_ID, type ExplainerData } from "./data.ts";
+
+/** The stage's own size, which the page scales to its width. */
+const STAGE_WIDTH = 1920;
+
+const element = <T extends Element>(selector: string): T => {
+  const found = document.querySelector<T>(selector);
+  if (!found) throw new Error(`missing ${selector}`);
+  return found;
+};
+
+const readData = (): ExplainerData => {
+  const text = document.getElementById(EXPLAINER_DATA_ID)?.textContent?.trim();
+  if (!text) throw new Error("no project in this page");
+  return JSON.parse(text) as ExplainerData;
+};
+
+const start = async (): Promise<void> => {
+  const data = readData();
+  const graph = orThrow(parseGraph(data.graph), "graph.json");
+  const storyboard = orThrow(parseStoryboard(data.storyboard, graph), "storyboard.json");
+  const layout = orThrow(parseLayout(data.layout, graph), "layout.json");
+  const config = orThrow(parseConfig(data.config), "config.json");
+  const logo = data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo");
+  const narration =
+    data.narration === undefined ? undefined : orThrow(parseNarration(data.narration), "narration");
+  document.title = graph.title;
+
+  const main = element<HTMLElement>(".explainer");
+  const frame = element<HTMLElement>(".frame");
+  frame.setAttribute("aria-label", `${graph.title}: the diagram, as each step draws it`);
+  const viewport = element<HTMLElement>(".viewport");
+  const subtitle = element<HTMLElement>(".subtitle");
+  const count = element<HTMLElement>(".count");
+  const sceneName = element<HTMLElement>(".scene");
+  const buttons = {
+    prev: element<HTMLButtonElement>(".prev"),
+    play: element<HTMLButtonElement>(".play"),
+    next: element<HTMLButtonElement>(".next"),
+    mode: element<HTMLButtonElement>(".mode"),
+  };
+
+  let mode: ThemeMode = data.mode;
+  const mount = (): Promise<Player> =>
+    mountPlayer(frame, {
+      graph,
+      storyboard,
+      layout,
+      config,
+      mode,
+      fonts: data.fonts,
+      ...(logo ? { logo } : {}),
+      ...(narration ? { narration } : {}),
+    });
+  let player = await mount();
+  const steps = explainerSteps(player.plan);
+  const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const playing = () => ({
+    steps,
+    duration: player.duration,
+    reducedMotion: reducedMotion.matches,
+  });
+
+  // A link to a step opens on it, drawn; otherwise the page opens on the first step.
+  const linked = steps[stepFromHash(location.hash, steps) ?? -1];
+  let state: Playback = linked
+    ? { t: linked.end, playing: false, until: linked.end }
+    : startOf(steps);
+
+  const items = transcript(steps, storyboard, config, (to) => go({ type: "jump", to }));
+
+  const draw = () => {
+    player.seek(state.t);
+    const here = stepIndex(steps, state.t);
+    const step = steps[here];
+    count.textContent = `${here + 1} / ${steps.length}`;
+    const scene = step?.scene ? scenes.get(step.scene) : undefined;
+    sceneName.textContent = scene ? `· ${scene}` : "";
+    subtitle.textContent = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    buttons.play.textContent = state.playing ? "❚❚ Pause" : "▶ Play";
+    buttons.prev.disabled = here === 0 && !state.playing;
+    buttons.next.disabled = here === steps.length - 1;
+    items.forEach((item, i) => {
+      if (i === here) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    // At rest, the address names the step, so a link opens here.
+    if (!state.playing) history.replaceState(null, "", `#step=${here + 1}`);
+  };
+
+  let last: number | undefined;
+  const tick = (now: number) => {
+    const seconds = last === undefined ? 0 : (now - last) / 1000;
+    last = now;
+    state = moved(state, { type: "tick", seconds }, playing());
+    draw();
+    if (state.playing) requestAnimationFrame(tick);
+    else last = undefined;
+  };
+  const go = (move: Move) => {
+    const was = state.playing;
+    state = moved(state, move, playing());
+    draw();
+    if (state.playing && !was) requestAnimationFrame(tick);
+  };
+
+  buttons.prev.addEventListener("click", () => go({ type: "prev" }));
+  buttons.next.addEventListener("click", () => go({ type: "next" }));
+  buttons.play.addEventListener("click", () => go({ type: state.playing ? "pause" : "play" }));
+  buttons.mode.addEventListener("click", async () => {
+    mode = mode === "light" ? "dark" : "light";
+    player = await mount();
+    showMode();
+    draw();
+  });
+  const showMode = () => {
+    buttons.mode.textContent = mode === "light" ? "Dark" : "Light";
+    buttons.mode.setAttribute("aria-pressed", String(mode === "dark"));
+  };
+  document.addEventListener("keydown", (event) => {
+    // A focused button or link answers Space and Enter itself.
+    if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
+      if (event.key === " " || event.key === "Enter") return;
+    const move: Move | undefined =
+      event.key === "ArrowRight"
+        ? { type: "next" }
+        : event.key === "ArrowLeft"
+          ? { type: "prev" }
+          : event.key === " "
+            ? { type: state.playing ? "pause" : "play" }
+            : undefined;
+    if (!move) return;
+    event.preventDefault();
+    go(move);
+  });
+  window.addEventListener("hashchange", () => {
+    const to = stepFromHash(location.hash, steps);
+    if (to !== undefined && to !== stepIndex(steps, state.t)) go({ type: "jump", to });
+  });
+
+  new ResizeObserver(([entry]) => {
+    const width = entry?.contentRect.width ?? STAGE_WIDTH;
+    viewport.style.setProperty("--scale", String(width / STAGE_WIDTH));
+  }).observe(viewport);
+
+  showMode();
+  draw();
+  main.removeAttribute("aria-busy");
+  document.body.dataset.ready = "true";
+};
+
+/** The transcript's list: a button a step, under its scene's title where a scene starts. */
+const transcript = (
+  steps: ReturnType<typeof explainerSteps>,
+  storyboard: Parameters<typeof transcriptOf>[1],
+  config: { readonly cards?: Parameters<typeof transcriptOf>[2] },
+  jump: (to: number) => void,
+): HTMLButtonElement[] => {
+  const list = element<HTMLOListElement>(".transcript ol");
+  return transcriptOf(steps, storyboard, config.cards).map((line, i) => {
+    const item = document.createElement("li");
+    if (line.scene) {
+      const heading = document.createElement("h3");
+      heading.textContent = line.scene;
+      item.append(heading);
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = line.caption;
+    if (line.say) {
+      const say = document.createElement("span");
+      say.className = "say";
+      say.textContent = line.say;
+      button.append(say);
+    }
+    button.addEventListener("click", () => jump(i));
+    item.append(button);
+    list.append(item);
+    return button;
+  });
+};
+
+start().catch((error: unknown) => {
+  const shown = document.querySelector<HTMLElement>(".error");
+  const message = error instanceof Error ? error.message : String(error);
+  if (shown) {
+    shown.textContent = `This explainer could not open: ${message}`;
+    shown.hidden = false;
+  }
+  document.body.dataset.error = message;
+});
