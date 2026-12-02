@@ -35,6 +35,7 @@ devices and libraries that a headless render never uses.
 
 The published 0.1.3 image is 431 MB to download for Intel and 427 MB for
 Arm (its compressed layers, from the registry), down from 520 MB for 0.1.2.
+Unpacked on an Arm Mac it is 1.11 GB, down from 1.33 GB.
 
 ## Alternatives
 
