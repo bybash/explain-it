@@ -95,13 +95,14 @@ describe("gifArgs", () => {
 
 describe("voiceArgs", () => {
   it("encodes the voice as mono AAC at the interactive page's rate, ready to stream", () => {
-    const args = voiceArgs({ audio: "/tmp/voice.wav", out: "/tmp/voice.m4a" });
+    const args = voiceArgs({ audio: "/tmp/voice.wav", out: "/tmp/voice.mp4" });
     expect(argAfter(args, "-i")).toBe("/tmp/voice.wav");
     expect(argAfter(args, "-ac")).toBe("1");
     expect(argAfter(args, "-c:a")).toBe("aac");
     expect(argAfter(args, "-b:a")).toBe(`${EXPLAINER_LIMITS.voiceKbps}k`);
     expect(argAfter(args, "-movflags")).toBe("+faststart");
+    expect(argAfter(args, "-f")).toBe("mp4");
     expect(args).toContain("-vn");
-    expect(args.at(-1)).toBe("/tmp/voice.m4a");
+    expect(args.at(-1)).toBe("/tmp/voice.mp4");
   });
 });

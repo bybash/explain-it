@@ -222,16 +222,16 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("the interactive page's voice (Chrome,
     // Silence as long as the video, encoded the way a render encodes the voice.
     const seconds = Math.ceil(projectBeats(project).duration) + 1;
     const wav = join(dir, "voice.wav");
-    const m4a = join(dir, "voice.m4a");
+    const aac = join(dir, "voice.mp4");
     writeFileSync(
       wav,
       encodeWav({ samples: new Float32Array(seconds * AUDIO_RATE), sampleRate: AUDIO_RATE }),
     );
-    await runFfmpeg(voiceArgs({ audio: wav, out: m4a }));
+    await runFfmpeg(voiceArgs({ audio: wav, out: aac }));
     const page = await buildExplainerPage();
     writeFileSync(
       file,
-      explainerHtml(page, await explainerData(project, "light", readFileSync(m4a))),
+      explainerHtml(page, await explainerData(project, "light", readFileSync(aac))),
     );
     browser = await launchBrowser();
   }, 120_000);

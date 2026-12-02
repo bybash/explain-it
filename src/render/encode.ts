@@ -53,7 +53,9 @@ export const encodeArgs = ({
  */
 export const voiceArgs = ({ audio, out }: { readonly audio: string; readonly out: string }) => [
   ...["-y", "-loglevel", "error", "-i", audio, "-vn", "-ac", "1"],
-  ...["-c:a", "aac", "-b:a", `${EXPLAINER_LIMITS.voiceKbps}k`, "-movflags", "+faststart", out],
+  ...["-c:a", "aac", "-b:a", `${EXPLAINER_LIMITS.voiceKbps}k`, "-movflags", "+faststart"],
+  // Named, not guessed from the file: the image's ffmpeg carries the mp4 muxer only (decision 055).
+  ...["-f", "mp4", out],
 ];
 
 /** ffmpeg arguments that read one PNG frame from stdin and write it to `out`, scaled like the video. */

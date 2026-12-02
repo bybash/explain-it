@@ -226,7 +226,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     if (!light?.audio) throw new Error("no soundtrack in the result");
     expect(existsSync(light.audio)).toBe(true);
     expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
-    expect(existsSync(join(out, "with-audio", "voice.m4a"))).toBe(false);
+    expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
     const streams = (file: string) =>
       execFileSync("ffprobe", [
         ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],

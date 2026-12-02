@@ -274,7 +274,7 @@ const renderTheme = async (
 };
 
 /** Where the voice is encoded for the pages, removed once read. */
-const VOICE_AAC = "voice.m4a";
+const VOICE_AAC = "voice.mp4";
 
 /** The voice-only mix as the interactive page carries it: mono AAC, read back and the file removed. */
 const encodedVoice = async (voice: string, outDir: string): Promise<Buffer> => {
