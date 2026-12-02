@@ -209,6 +209,7 @@ describe("agentTools", () => {
       [script, script, script],
       [
         { text: "", toolCalls: [call("g", T.updateGraph, { graph })] },
+        { text: "", toolCalls: [call("a", T.approveGate, { gate: "graph" })] },
         { text: "", toolCalls: [call("early", T.draftScript, { request: "Write it." })] },
         {
           text: "",

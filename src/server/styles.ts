@@ -5,7 +5,6 @@ import { type Config, LOGO_MODES, parseConfig } from "../schema/config.ts";
 import { under, type Validated, type ValidationError } from "../schema/errors.ts";
 import type { SetStyleArgsSchema } from "../schema/mcp.ts";
 import { asObject, merged } from "../schema/merge-patch.ts";
-import { laterGate } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import { type CheckedLogo, checkLogo, saveLogo } from "./logo.ts";
 import { projectDir, writeProjectFile } from "./projects.ts";
@@ -66,9 +65,9 @@ export const saveStyle = async (
 
   for (const checked of logos) await saveLogo(dir, checked);
   await writeProjectFile(projectsDir, slug, "config.json", next);
+  // A style never moves the gate: only approving the script reaches it (decision 059).
   await writeProjectFile(projectsDir, slug, "project.json", {
     ...before.project,
-    gate: laterGate(before.project.gate, "style"),
     updatedAt: now.toISOString(),
   });
   return ok({ config: config.value, warnings });

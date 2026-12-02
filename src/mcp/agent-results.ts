@@ -8,9 +8,10 @@ import type { ToolContext } from "./tools.ts";
 
 /**
  * Fields the in-app agent never needs: links into the app it is in, the
- * Mermaid the panel already draws, and times that change on every run.
+ * Mermaid the panel already draws, times that change on every run, and the
+ * next step an IDE's agent is told (the app's steps are in its instructions).
  */
-const NOT_FOR_THE_AGENT = new Set(["preview", "mermaid", "createdAt", "updatedAt"]);
+const NOT_FOR_THE_AGENT = new Set(["preview", "mermaid", "createdAt", "updatedAt", "nextStep"]);
 
 /** A tool's result with those fields taken out, at any depth. */
 export const forTheAgent = (value: unknown): unknown => {
