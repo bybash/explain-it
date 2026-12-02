@@ -1,5 +1,8 @@
 # 011: MCP endpoint and project tools
 
+Partly superseded by [059](059-approval-over-mcp.md): the server now holds
+a script and a render back until the user approves.
+
 ## Context
 
 Slice 4.1 lets an IDE's agent make a project end to end over MCP (decision

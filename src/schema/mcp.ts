@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SlugSchema } from "./common.ts";
 import { LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
-import { ProjectSchema } from "./project.ts";
+import { GATES, ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
 import { JobIdSchema, RenderRequestSchema } from "./render.ts";
 import { isThisMachine } from "./settings.ts";
 
@@ -36,6 +36,7 @@ export const TOOL_NAMES = {
   renderStatus: "render_status",
   cancelRender: "cancel_render",
   explainChange: "explain_change",
+  approveGate: "approve_gate",
 } as const;
 
 /** A document argument: anything here, checked by its schema in the tool; but it must be there. */
@@ -61,6 +62,13 @@ export const ListProjectsArgsSchema = z.strictObject({});
 export const GetGuideArgsSchema = z.strictObject({});
 
 export const GetProjectArgsSchema = z.strictObject({ slug: SlugSchema });
+
+/** `approve_gate`: the gate the user approved, which must be the one the project is at. */
+export const ApproveGateArgsSchema = z.strictObject({
+  slug: SlugSchema,
+  gate: z.enum(GATES).describe("The gate the user approved: the one the project is at."),
+});
+
 /** An http or https address readers of a posted summary can open: not one of this machine. */
 const publicUrl = (what: string) =>
   z
@@ -87,7 +95,7 @@ export const CreateProjectArgsSchema = z.strictObject({
     .describe("The project's name; the graph's title by default."),
   graph: document("The whole graph.json."),
   sources: ProjectSchema.shape.sources.describe(
-    "Files in your repository that the video explains, with their commit.",
+    `Files in your repository that the video explains: a list with one { path, commit } per file, such as ${SOURCES_EXAMPLE}.`,
   ),
 });
 

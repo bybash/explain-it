@@ -206,9 +206,13 @@ place of `mcpServers`.
    gets a summary to post with it.
 3. The agent reads the guide (`get_guide`), then your code, and drafts the
    flow as a graph with `create_project`. It shows you the graph as Mermaid
-   and a link to the preview. Ask for changes, or approve it.
-4. It writes the script, beat by beat, with `set_storyboard` and shows it
-   to you with the estimated timing. Approve it, or ask for changes.
+   and a link to the preview. Ask for changes, or approve it: the agent
+   records your approval with `approve_gate`, or you click Approve in the
+   preview. Asking for a video does not approve it, and the server renders
+   nothing until you have approved the graph and the script.
+4. It agrees the story with you, then writes the script, beat by beat, with
+   `set_storyboard` and shows it to you with the estimated timing. Approve
+   it, or ask for changes.
 5. It sets the style with `set_style`: light, dark or both, a palette,
    your logo, the title and end cards.
 6. It checks the project with `check`, renders it with `render`, and

@@ -8,6 +8,7 @@ import { CARD_LIMITS } from "../schema/card.ts";
 import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
 import {
+  ApproveGateArgsSchema,
   CheckArgsSchema,
   CreateProjectArgsSchema,
   ExplainChangeArgsSchema,
@@ -36,6 +37,7 @@ import {
   renderTool,
 } from "./render-tools.ts";
 import {
+  approveGateTool,
   createProjectTool,
   getProjectTool,
   guideTool,
@@ -121,7 +123,7 @@ const TOOLS = [
     schema: CreateProjectArgsSchema,
     run: createProjectTool,
     description:
-      "Creates a project from a graph.json (nodes, edges, zones), lays it out, and returns its slug, the graph as Mermaid and a preview link. Show the user the Mermaid and wait for their approval before writing the storyboard. Pass `sources` to record which files of the repository the video explains. " +
+      `Creates a project from a graph.json (nodes, edges, zones), lays it out, and returns its slug, the graph as Mermaid, the next step and a preview link. Show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}) before writing the storyboard. Pass \`sources\` to record which files of the repository the video explains. ` +
       graphSummary(),
   },
   {
@@ -150,8 +152,14 @@ const TOOLS = [
     schema: SetStoryboardArgsSchema,
     run: setStoryboardTool,
     description:
-      "Replaces a project's storyboard.json with `storyboard`, or applies an RFC 6902 JSON Patch with `patch`. The storyboard is checked against the graph. Returns the length of each scene and of the video (measured from the voice for lines already generated, else estimated; the result says how many of each), the beats still stale, and a preview link. Show the user the script and wait for their approval. " +
+      `Replaces a project's storyboard.json with \`storyboard\`, or applies an RFC 6902 JSON Patch with \`patch\`. The storyboard is checked against the graph. Returns the length of each scene and of the video (measured from the voice for lines already generated, else estimated; the result says how many of each), the beats still stale, the next step and a preview link. Show the user the script and wait for their approval (then ${TOOL_NAMES.approveGate}). ` +
       storyboardSummary(),
+  },
+  {
+    name: TOOL_NAMES.approveGate,
+    schema: ApproveGateArgsSchema,
+    run: approveGateTool,
+    description: `Records that the user approved what the project's gate shows, the graph and then the script, and moves the project to the next gate; ${TOOL_NAMES.render} refuses a project until both are approved. Call it only after the user has said, in their own message, that they approve it; never on your own. Asking for a video is not approving its graph or script: show them first. The user can also approve in the web app, at the preview link. Returns the gate approved, the gate the project is at now, and a preview link.`,
   },
   {
     name: TOOL_NAMES.setStyle,
@@ -172,7 +180,7 @@ const TOOLS = [
     name: TOOL_NAMES.render,
     schema: RenderArgsSchema,
     run: renderTool,
-    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav) and a poster, into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}.`,
+    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav) and a poster, into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}).`,
   },
   {
     name: TOOL_NAMES.renderStatus,

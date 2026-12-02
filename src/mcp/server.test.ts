@@ -86,9 +86,16 @@ const fails = async (name: string, args: Record<string, unknown>) => {
 const readProjectFile = (slug: string, file: string) =>
   JSON.parse(readFileSync(join(projectsDir, slug, file), "utf8"));
 
-/** The example's graph and storyboard, as an agent would send them. */
+/** A project with the example's graph, which the user approved, as an agent would make it. */
+const approvedGraph = async (args: Record<string, unknown> = { graph: graphFile }) => {
+  const created = await succeeds("create_project", args);
+  await succeeds("approve_gate", { slug: created.slug, gate: "graph" });
+  return created;
+};
+
+/** The example's graph and storyboard, as an agent would send them once the user approves the graph. */
 const exampleProject = async () => {
-  const created = await succeeds("create_project", { graph: graphFile });
+  const created = await approvedGraph();
   await succeeds("set_storyboard", { slug: created.slug, storyboard: storyboardFile });
   return created.slug as string;
 };
@@ -97,6 +104,7 @@ describe("tools", () => {
   it("lists the project tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "approve_gate",
       "cancel_render",
       "check",
       "create_project",
@@ -126,6 +134,9 @@ describe("create_project", () => {
     expect(body.preview).toBe(preview("signing-in-with-oauth"));
     expect(body.mermaid).toMatch(/^flowchart LR\n/);
     expect(body.mermaid).toContain('idp{{"Identity provider"}}');
+    // What to do next, in the result itself: show the graph and wait.
+    expect(body.nextStep).toMatch(/^Show the user the graph \(its Mermaid/);
+    expect(body.nextStep).toMatch(/approve_gate/);
 
     const project = orThrow(parseProject(readProjectFile(body.slug, "project.json")), "project");
     expect(project).toMatchObject({
@@ -140,6 +151,15 @@ describe("create_project", () => {
     const layout = parseLayout(readProjectFile(body.slug, "layout.json"), graph);
     expect(layout.ok).toBe(true);
     expect(published).toEqual([{ type: "project-created", slug: body.slug }]);
+  });
+
+  it("shows the shape of sources when they come in another", async () => {
+    const lines = await fails("create_project", {
+      graph: graphFile,
+      sources: { commit: "abc1234", files: ["src/auth/login.ts"] },
+    });
+    expect(lines[0]).toMatch(/^sources: must be a list of \{ path, commit \}, one per file/);
+    expect(lines[0]).toContain('[{"path":"src/auth/login.ts","commit":"abc1234"}]');
   });
 
   it("takes a name when one is given", async () => {
@@ -161,6 +181,53 @@ describe("create_project", () => {
       ]),
     );
     expect((await succeeds("list_projects", {})).projects).toEqual([]);
+  });
+});
+
+describe("approve_gate", () => {
+  it("approves the graph, then the script, when the user says so", async () => {
+    const { slug } = await succeeds("create_project", { graph: graphFile });
+    expect(await succeeds("approve_gate", { slug, gate: "graph" })).toEqual({
+      approved: "graph",
+      gate: "script",
+      preview: preview(slug),
+    });
+    const written = await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    expect(written.nextStep).toMatch(/^Show the user the script/);
+    expect(written.nextStep).toMatch(/approve_gate/);
+    expect(await succeeds("approve_gate", { slug, gate: "script" })).toMatchObject({
+      approved: "script",
+      gate: "style",
+    });
+    expect(published).toContainEqual({ type: "project-updated", slug });
+  });
+
+  it("approves only the gate the project is at, and a script only once there is one", async () => {
+    const { slug } = await succeeds("create_project", { graph: graphFile });
+    expect(await fails("approve_gate", { slug, gate: "script" })).toContain(
+      "gate: the project is at the graph gate, not script",
+    );
+    await succeeds("approve_gate", { slug, gate: "graph" });
+    expect(await fails("approve_gate", { slug, gate: "script" })).toContain(
+      "storyboard.json: missing or broken: make the script before approving it",
+    );
+    expect(await fails("approve_gate", { slug: "nothing-here", gate: "graph" })).toContain(
+      'slug: no project "nothing-here"',
+    );
+  });
+
+  it("refuses a script before the user approves the graph", async () => {
+    const { slug } = await succeeds("create_project", { graph: graphFile });
+    const lines = await fails("set_storyboard", { slug, storyboard: storyboardFile });
+    expect(lines[0]).toMatch(/^gate: the user has not approved the graph yet/);
+    expect(readProjectFile(slug, "project.json")).toMatchObject({ gate: "graph" });
+  });
+
+  it("says in its description that only the user approves", async () => {
+    const { tools } = await client.listTools();
+    const approve = tools.find((t) => t.name === "approve_gate");
+    expect(approve?.description).toMatch(/only after the user has said/);
+    expect(approve?.description).toMatch(/asking for a video is not approving/i);
   });
 });
 
@@ -255,7 +322,7 @@ describe("update_graph", () => {
 
 describe("set_storyboard", () => {
   it("saves a storyboard that fits the graph and returns its estimated timing", async () => {
-    const created = await succeeds("create_project", { graph: graphFile });
+    const created = await approvedGraph({ graph: graphFile });
     const body = await succeeds("set_storyboard", {
       slug: created.slug,
       storyboard: storyboardFile,
@@ -269,7 +336,7 @@ describe("set_storyboard", () => {
   });
 
   it("names what does not fit the graph", async () => {
-    const created = await succeeds("create_project", { graph: graphFile });
+    const created = await approvedGraph({ graph: graphFile });
     const broken = structuredClone(storyboardFile);
     const [first] = broken.scenes;
     if (!first) throw new Error("the example has scenes");
@@ -564,7 +631,7 @@ describe("house rules over the limit", () => {
 describe("explaining a change", () => {
   it("sums up a change's video from its script, with the files it covers", async () => {
     const sources = [{ path: "src/auth/login.ts", commit: "9a4df3c2b1" }];
-    const created = await succeeds("create_project", { graph: graphFile, sources });
+    const created = await approvedGraph({ graph: graphFile, sources });
     await succeeds("set_storyboard", { slug: created.slug, storyboard: storyboardFile });
     const body = await succeeds("explain_change", { slug: created.slug });
     expect(body).toEqual({
@@ -645,7 +712,7 @@ describe("explaining a change", () => {
   });
 
   it("asks for the script first, as the summary is made from it", async () => {
-    const created = await succeeds("create_project", { graph: graphFile });
+    const created = await approvedGraph({ graph: graphFile });
     expect(await fails("explain_change", { slug: created.slug })).toContain(
       "storyboard: there is no script yet: write it with set_storyboard first",
     );
