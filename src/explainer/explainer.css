@@ -1,6 +1,8 @@
 /*
  * The interactive page around the stage (decision 060). Its colours are the
- * theme's own tokens, which `applyTheme` sets, so the page matches the video.
+ * theme's own tokens, which `applyTheme` sets, so the page matches the video:
+ * the accent fills Play and marks where the reader is, as it marks the scene
+ * chip on the stage.
  */
 html,
 body {
@@ -11,6 +13,8 @@ body {
 }
 
 .explainer {
+  --line: color-mix(in srgb, var(--text, #111) 12%, transparent);
+  --tint: color-mix(in srgb, var(--accent, #2563eb) 12%, var(--surface, #fff));
   box-sizing: border-box;
   max-width: 1280px;
   margin: 0 auto;
@@ -22,7 +26,8 @@ body {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 .viewport .frame {
@@ -33,9 +38,33 @@ body {
   transform-origin: 0 0;
 }
 
+/* A segment a step: played ones in the accent, the one on screen full. */
+.progress {
+  display: flex;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.progress span.played {
+  background: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
+}
+
+.progress span.here {
+  background: var(--accent, #2563eb);
+}
+
 .subtitle {
   min-height: 3em;
-  margin: 10px 0 6px;
+  margin: 12px 0 10px;
   font-size: clamp(15px, 2.2vw, 20px);
   line-height: 1.5;
   text-align: center;
@@ -43,48 +72,166 @@ body {
 
 .controls {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.controls button {
-  min-width: 44px;
-  min-height: 40px;
-  border: 1px solid color-mix(in srgb, var(--text, #111) 25%, transparent);
-  border-radius: 8px;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
   background: var(--surface, #fff);
-  color: var(--text, #111);
-  font: inherit;
-  cursor: pointer;
 }
 
-.controls button:disabled {
-  opacity: 0.4;
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, #111);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+button.icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.icon:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--accent, #2563eb);
+}
+
+button.icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+button.icon:disabled {
+  opacity: 0.35;
   cursor: default;
 }
 
-.controls button:focus-visible,
+/* Play is the one filled button, in the accent, as the app's buttons are. */
+button.play {
+  width: 48px;
+  height: 48px;
+  background: var(--accent, #2563eb);
+  color: var(--surface, #fff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+}
+
+button.play svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+button.play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #2563eb) 85%, var(--text, #111));
+  color: var(--surface, #fff);
+}
+
+button.play .when-playing,
+button.play[aria-label="Pause"] .when-paused {
+  display: none;
+}
+
+button.play[aria-label="Pause"] .when-playing {
+  display: block;
+}
+
+.mode .sun,
+.mode[aria-pressed="true"] .moon {
+  display: none;
+}
+
+.mode[aria-pressed="true"] .sun {
+  display: block;
+}
+
+.where {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The step's number, as a chip like the scene's on the stage. */
+.count {
+  flex: none;
+  padding: 3px 12px;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--accent, #2563eb);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene {
+  overflow: hidden;
+  color: var(--muted, #555);
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+button.icon:focus-visible,
 .transcript button:focus-visible,
 .transcript summary:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
 }
 
-.where {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted, #555);
-  font-size: 15px;
-}
-
 .transcript {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .transcript summary {
-  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 2px;
   color: var(--muted, #555);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.transcript summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The same chevron as Next, turned down while the transcript is open. */
+.transcript summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.transcript[open] summary::before {
+  transform: rotate(45deg);
 }
 
 .transcript ol {
@@ -93,16 +240,19 @@ body {
 }
 
 .transcript h3 {
-  margin: 14px 0 4px;
-  font-size: 15px;
+  margin: 16px 0 4px;
+  color: var(--accent, #2563eb);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .transcript button {
   display: block;
   width: 100%;
-  padding: 6px 8px;
+  padding: 8px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: none;
   color: inherit;
   font: inherit;
@@ -110,8 +260,12 @@ body {
   cursor: pointer;
 }
 
+.transcript button:hover {
+  background: color-mix(in srgb, var(--text, #111) 5%, transparent);
+}
+
 .transcript button[aria-current="step"] {
-  background: color-mix(in srgb, var(--accent, #2563eb) 20%, transparent);
+  background: var(--tint);
   box-shadow: inset 3px 0 0 var(--accent, #2563eb);
 }
 
@@ -123,4 +277,23 @@ body {
 
 .error {
   color: #b91c1c;
+}
+
+@media (max-width: 480px) {
+  .controls {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .scene {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.icon,
+  .progress span,
+  .transcript summary::before {
+    transition: none;
+  }
 }

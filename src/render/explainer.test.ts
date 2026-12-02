@@ -84,10 +84,11 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     writeFileSync(file, explainerHtml(page, data));
     browser = await launchBrowser();
   }, 120_000);
+  // Closing Chrome can take a while on a busy machine.
   afterAll(async () => {
     await browser?.close();
     rmSync(dir, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   const open = async (hash = "", reducedMotion: "reduce" | "no-preference" = "reduce") => {
     const page = await browser.newPage({ viewport: { width: 900, height: 900 }, reducedMotion });
@@ -119,6 +120,8 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     expect(await text(page, ".count")).toBe(`1 / ${steps().length}`);
     expect(await page.title()).toBe(project.graph.title);
     expect(await page.locator(".transcript li").count()).toBe(steps().length);
+    expect(await page.locator(".progress span").count()).toBe(steps().length);
+    expect(await page.locator(".progress span.here").count()).toBe(1);
     expect(fetched).toEqual([]);
     expect(errors).toEqual([]);
     await page.close();
@@ -126,12 +129,14 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
 
   it("plays the next step and stops on it, with its subtitle; Back goes to the one before", async () => {
     const page = await open("", "no-preference");
-    await page.getByRole("button", { name: "Next ›" }).click();
-    await expect.poll(() => text(page, ".play"), { timeout: 20_000 }).toBe("▶ Play");
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect
+      .poll(() => page.locator(".play").getAttribute("aria-label"), { timeout: 20_000 })
+      .toBe("Play");
     expect(await text(page, ".count")).toBe(`2 / ${steps().length}`);
     expect(await text(page, ".subtitle")).toBe(subtitleOf(1));
     expect(page.url()).toMatch(/#step=2$/);
-    await page.getByRole("button", { name: "‹ Back" }).click();
+    await page.getByRole("button", { name: "Previous step" }).click();
     expect(await text(page, ".count")).toBe(`1 / ${steps().length}`);
     await page.close();
   }, 60_000);
@@ -160,8 +165,11 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const page = await open();
     const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
     expect(await mode()).toBe("light");
-    await page.getByRole("button", { name: "Dark" }).click();
+    await page.getByRole("button", { name: "Dark theme" }).click();
     await expect.poll(mode).toBe("dark");
+    expect(
+      await page.getByRole("button", { name: "Dark theme" }).getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(await text(page, ".count")).toBe(`1 / ${steps().length}`);
     expect(errors).toEqual([]);
     await page.close();

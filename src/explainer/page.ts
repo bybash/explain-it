@@ -93,7 +93,15 @@ const start = async (): Promise<void> => {
     ? { t: linked.end, playing: false, until: linked.end }
     : startOf(steps);
 
-  const items = transcript(steps, storyboard, config.cards, (to) => go({ type: "jump", to }));
+  const jump = (to: number) => go({ type: "jump", to });
+  const items = transcript(steps, storyboard, config.cards, jump);
+  // The progress row, for the pointer only: the transcript is the way to a step by keyboard.
+  const segments = steps.map((_, i) => {
+    const segment = document.createElement("span");
+    segment.addEventListener("click", () => jump(i));
+    return segment;
+  });
+  element<HTMLElement>(".progress").append(...segments);
 
   const draw = () => {
     player.seek(state.t);
@@ -101,11 +109,15 @@ const start = async (): Promise<void> => {
     const step = steps[here];
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
-    sceneName.textContent = scene ? `· ${scene}` : "";
+    sceneName.textContent = scene ?? "";
     subtitle.textContent = subtitleAt(player.plan.cues, steps, state.t) ?? "";
-    buttons.play.textContent = state.playing ? "❚❚ Pause" : "▶ Play";
+    buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
     buttons.prev.disabled = here === 0 && !state.playing;
     buttons.next.disabled = here === steps.length - 1;
+    segments.forEach((segment, i) => {
+      segment.classList.toggle("played", i < here);
+      segment.classList.toggle("here", i === here);
+    });
     items.forEach((item, i) => {
       if (i === here) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
@@ -147,7 +159,6 @@ const start = async (): Promise<void> => {
     draw();
   });
   const showMode = () => {
-    buttons.mode.textContent = mode === "light" ? "Dark" : "Light";
     buttons.mode.setAttribute("aria-pressed", String(mode === "dark"));
   };
   document.addEventListener("keydown", (event) => {
