@@ -147,12 +147,17 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.keyboard.press("ArrowRight");
     expect(await text(page, ".count")).toBe(`3 / ${steps().length}`);
     expect(await text(page, ".subtitle")).toBe(subtitleOf(2));
-    await page.locator("summary").click();
-    await page.locator(".transcript button").nth(4).click();
+    const toggle = page.getByRole("button", { name: "Transcript", exact: true });
+    expect(await page.locator(".transcript").isVisible()).toBe(false);
+    await toggle.click();
+    expect(await toggle.getAttribute("aria-expanded")).toBe("true");
+    await page.locator(".transcript li button").nth(4).click();
     expect(await text(page, ".count")).toBe(`5 / ${steps().length}`);
-    expect(await page.locator(".transcript button").nth(4).getAttribute("aria-current")).toBe(
+    expect(await page.locator(".transcript li button").nth(4).getAttribute("aria-current")).toBe(
       "step",
     );
+    await page.getByRole("button", { name: "Close the transcript" }).click();
+    expect(await page.locator(".transcript").isVisible()).toBe(false);
     await page.close();
 
     const linked = await open("#step=4");

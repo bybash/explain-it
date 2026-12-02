@@ -30,7 +30,8 @@ same as the video by construction.
   narration shows below the stage, line by line while a step plays and
   whole once it rests, so a step reads without sound. Screen readers hear
   it (a polite live region). The transcript lists each step's caption and
-  narration by scene.
+  narration by scene, in a drawer that opens on the right from the control
+  bar, so the stage and its controls fit the first screen.
 - **A link to a step.** At rest the address is `#step=n`, and a page opened
   on one starts there, so a doc can point at a moment.
 - **Themes and motion.** It opens in its folder's theme with a button for

@@ -63,7 +63,10 @@ const start = async (): Promise<void> => {
     play: element<HTMLButtonElement>(".play"),
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
+    openTranscript: element<HTMLButtonElement>(".open-transcript"),
+    closeTranscript: element<HTMLButtonElement>(".close-transcript"),
   };
+  const drawer = element<HTMLElement>(".transcript");
 
   let mode: ThemeMode = data.mode;
   const mount = (): Promise<Player> =>
@@ -122,6 +125,8 @@ const start = async (): Promise<void> => {
       if (i === here) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
+    if (main.classList.contains("with-transcript"))
+      items[here]?.scrollIntoView({ block: "nearest" });
     // At rest, the address names the step, so a link opens here.
     if (!state.playing) history.replaceState(null, "", `#step=${here + 1}`);
   };
@@ -179,6 +184,24 @@ const start = async (): Promise<void> => {
     const width = entry?.contentRect.width ?? STAGE_WIDTH;
     viewport.style.setProperty("--scale", String(width / STAGE_WIDTH));
   }).observe(viewport);
+
+  /** Opens or closes the transcript beside the player; the stage rescales to what is left. */
+  const showTranscript = (open: boolean) => {
+    drawer.hidden = !open;
+    main.classList.toggle("with-transcript", open);
+    buttons.openTranscript.setAttribute("aria-expanded", String(open));
+    if (open) {
+      items[stepIndex(steps, state.t)]?.scrollIntoView({ block: "nearest" });
+      buttons.closeTranscript.focus();
+    } else buttons.openTranscript.focus();
+  };
+  buttons.openTranscript.addEventListener("click", () =>
+    showTranscript(!main.classList.contains("with-transcript")),
+  );
+  buttons.closeTranscript.addEventListener("click", () => showTranscript(false));
+  drawer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") showTranscript(false);
+  });
 
   showMode();
   draw();

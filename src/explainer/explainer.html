@@ -9,6 +9,7 @@
   </head>
   <body class="without-narration">
     <main class="explainer" aria-busy="true">
+      <div class="player">
       <div class="viewport">
         <div class="frame" role="img"></div>
       </div>
@@ -32,16 +33,25 @@
           <span class="count"></span>
           <span class="scene"></span>
         </div>
+        <button type="button" class="icon open-transcript" aria-label="Transcript" aria-controls="transcript" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" /></svg>
+        </button>
         <button type="button" class="icon mode" aria-label="Dark theme" aria-pressed="false">
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
         </button>
       </div>
-      <details class="transcript">
-        <summary>Transcript</summary>
-        <ol></ol>
-      </details>
       <p class="error" hidden></p>
+      </div>
+      <aside class="transcript" id="transcript" aria-label="Transcript" hidden>
+        <header>
+          <h2>Transcript</h2>
+          <button type="button" class="icon close-transcript" aria-label="Close the transcript">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </header>
+        <ol></ol>
+      </aside>
     </main>
     <!-- The project, filled in when the page is written into a render (decision 060). -->
     <script type="application/json" id="explainer-project"></script>
