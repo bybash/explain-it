@@ -69,3 +69,4 @@ later record supersedes an earlier one and says so.
 | [057](057-diagram.md) | The diagram export |
 | [058](058-music-develops.md) | Music that develops |
 | [059](059-approval-over-mcp.md) | The user approves over MCP |
+| [060](060-interactive-page.md) | The interactive page |

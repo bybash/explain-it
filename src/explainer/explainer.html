@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>explAIn-it</title>
+    <link rel="stylesheet" href="../engine/stage.css" />
+    <link rel="stylesheet" href="./explainer.css" />
+  </head>
+  <body class="without-narration">
+    <main class="explainer" aria-busy="true">
+      <div class="player">
+      <div class="viewport">
+        <div class="frame" role="img"></div>
+      </div>
+      <div class="progress" aria-hidden="true"></div>
+      <p class="subtitle" aria-live="polite"></p>
+      <!-- Lucide's icons (ISC), drawn in the text's colour. -->
+      <div class="controls">
+        <div class="transport">
+          <button type="button" class="icon prev" aria-label="Previous step" aria-keyshortcuts="ArrowLeft">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <button type="button" class="icon play" aria-label="Play" aria-keyshortcuts="Space">
+            <svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" /></svg>
+            <svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+          </button>
+          <button type="button" class="icon next" aria-label="Next step" aria-keyshortcuts="ArrowRight">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+        </div>
+        <div class="where">
+          <span class="count"></span>
+          <span class="scene"></span>
+        </div>
+        <button type="button" class="icon open-transcript" aria-label="Transcript" aria-controls="transcript" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" /></svg>
+        </button>
+        <button type="button" class="icon mode" aria-label="Dark theme" aria-pressed="false">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        </button>
+      </div>
+      <p class="error" hidden></p>
+      </div>
+      <aside class="transcript" id="transcript" aria-label="Transcript" hidden>
+        <header>
+          <h2>Transcript</h2>
+          <button type="button" class="icon close-transcript" aria-label="Close the transcript">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </header>
+        <ol></ol>
+      </aside>
+    </main>
+    <!-- The project, filled in when the page is written into a render (decision 060). -->
+    <script type="application/json" id="explainer-project"></script>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

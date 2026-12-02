@@ -99,6 +99,7 @@ const fakePages = ({ failWith }: { failWith?: string } = {}) => {
         diagramSvg: join(folder, "diagram.svg"),
         diagramPng: join(folder, "diagram.png"),
         diagramMermaid: join(folder, "diagram.md"),
+        explainer: join(folder, "explainer.html"),
         contactSheet: join(folder, "contact-sheet.png"),
       };
     });

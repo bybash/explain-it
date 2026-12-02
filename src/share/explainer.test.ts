@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import exampleConfig from "../../examples/oauth-login/config.json" with { type: "json" };
+import exampleGraph from "../../examples/oauth-login/graph.json" with { type: "json" };
+import exampleStoryboard from "../../examples/oauth-login/storyboard.json" with { type: "json" };
+import { projectBeats } from "../engine/beats/build.ts";
+import { parseConfig } from "../schema/config.ts";
+import { orThrow } from "../schema/errors.ts";
+import { parseGraph } from "../schema/graph.ts";
+import { parseStoryboard } from "../schema/storyboard.ts";
+import {
+  explainerSteps,
+  moved,
+  type Playback,
+  type Step,
+  startOf,
+  stepFromHash,
+  stepIndex,
+  subtitleAt,
+  transcriptOf,
+} from "./explainer.ts";
+
+/** A title card, two beats in one scene, a crossfade, and a beat in the next. */
+const STEPS: readonly Step[] = [
+  { id: "title", kind: "card", start: 0, end: 2 },
+  { id: "a", kind: "beat", scene: "one", start: 2, end: 5 },
+  { id: "b", kind: "beat", scene: "one", start: 5, end: 8 },
+  { id: "c", kind: "beat", scene: "two", start: 9, end: 12 },
+];
+const DURATION = 13;
+const at = (t: number, playing = false, until = t): Playback => ({ t, playing, until });
+const move = (state: Playback, m: Parameters<typeof moved>[1], reducedMotion = false) =>
+  moved(state, m, { steps: STEPS, duration: DURATION, reducedMotion });
+
+describe("the steps", () => {
+  it("are the cards and the beats, in the order they play", () => {
+    const graph = orThrow(parseGraph(exampleGraph), "graph");
+    const plan = projectBeats({
+      graph,
+      storyboard: orThrow(parseStoryboard(exampleStoryboard, graph), "storyboard"),
+      config: orThrow(parseConfig(exampleConfig), "config"),
+    });
+    const steps = explainerSteps(plan);
+    expect(steps.map((s) => s.id)).toEqual([
+      ...plan.cards.filter((c) => c.start === 0).map((c) => c.id),
+      ...plan.beats.map((b) => b.id),
+      ...plan.cards.filter((c) => c.start > 0).map((c) => c.id),
+    ]);
+    expect(steps.filter((s) => s.kind === "beat").map((s) => s.scene)).toEqual(
+      plan.beats.map((b) => b.scene),
+    );
+    for (const [i, step] of steps.entries())
+      expect(step.start).toBeGreaterThanOrEqual(steps[i - 1]?.start ?? 0);
+  });
+
+  it("names the step at a time: the one playing, or the last one played", () => {
+    expect(stepIndex(STEPS, 0)).toBe(0);
+    expect(stepIndex(STEPS, 3)).toBe(1);
+    // Resting at a step's end, where the next one starts, is still that step.
+    expect(stepIndex(STEPS, 5)).toBe(1);
+    expect(stepIndex(STEPS, 8.5)).toBe(2);
+    expect(stepIndex(STEPS, 13)).toBe(3);
+  });
+
+  it("opens on the first step, drawn", () => {
+    expect(startOf(STEPS)).toEqual(at(2));
+  });
+});
+
+describe("moving through them", () => {
+  it("plays the next step from where the last one rests, then stops", () => {
+    expect(move(at(2), { type: "next" })).toEqual(at(2, true, 5));
+    // Paused partway through a step: Next finishes it at once and plays the next.
+    expect(move(at(3), { type: "next" })).toEqual(at(5, true, 8));
+    // Through the crossfade to the next scene's first beat.
+    expect(move(at(8), { type: "next" })).toEqual(at(8, true, 12));
+    expect(move(at(12), { type: "next" })).toEqual(at(12));
+  });
+
+  it("skips the rest of a step that is playing when Next is pressed again", () => {
+    expect(move(at(3, true, 5), { type: "next" })).toEqual(at(5, true, 8));
+  });
+
+  it("goes back to the step before, drawn, and stops", () => {
+    expect(move(at(8), { type: "prev" })).toEqual(at(5));
+    expect(move(at(6, true, 8), { type: "prev" })).toEqual(at(5));
+    expect(move(at(2), { type: "prev" })).toEqual(at(2));
+  });
+
+  it("jumps to a step by playing it from the step before", () => {
+    expect(move(at(12), { type: "jump", to: 2 })).toEqual(at(5, true, 8));
+    expect(move(at(12), { type: "jump", to: 0 })).toEqual(at(0, true, 2));
+  });
+
+  it("plays to the end, from the start again once there, and pauses", () => {
+    expect(move(at(5), { type: "play" })).toEqual(at(5, true, DURATION));
+    expect(move(at(DURATION), { type: "play" })).toEqual(at(0, true, DURATION));
+    expect(move(at(6, true, 8), { type: "pause" })).toEqual(at(6, false, 8));
+  });
+
+  it("moves time on while playing, and stops where it was going", () => {
+    expect(move(at(2, true, 5), { type: "tick", seconds: 1 })).toEqual(at(3, true, 5));
+    expect(move(at(4.5, true, 5), { type: "tick", seconds: 1 })).toEqual(at(5));
+    expect(move(at(4), { type: "tick", seconds: 1 })).toEqual(at(4));
+  });
+
+  it("goes straight to each step's end when motion is reduced, Play too", () => {
+    expect(move(at(2), { type: "next" }, true)).toEqual(at(5));
+    expect(move(at(12), { type: "jump", to: 1 }, true)).toEqual(at(5));
+    expect(move(at(5), { type: "play" }, true)).toEqual(at(8));
+  });
+
+  it("steps from the step on screen while the whole video plays", () => {
+    // Playing to the end, partway through the second beat.
+    expect(move(at(6, true, DURATION), { type: "next" })).toEqual(at(8, true, 12));
+    expect(move(at(6, true, DURATION), { type: "prev" })).toEqual(at(5));
+  });
+
+  it("plays from the start again once the last step has played, before the video's very end", () => {
+    expect(move(at(12), { type: "play" })).toEqual(at(0, true, DURATION));
+  });
+});
+
+describe("the subtitle", () => {
+  const cues = [
+    { beat: "a", text: "First line.", start: 2.2, end: 3.5 },
+    { beat: "a", text: "Second line.", start: 3.6, end: 4.8 },
+    { beat: "c", text: "Next scene.", start: 9.2, end: 11 },
+  ];
+
+  it("is the line being said", () => {
+    expect(subtitleAt(cues, STEPS, 3)).toBe("First line.");
+    expect(subtitleAt(cues, STEPS, 10)).toBe("Next scene.");
+  });
+
+  it("shows every line the step has said once it rests, and nothing for a step with none", () => {
+    expect(subtitleAt(cues, STEPS, 3.55)).toBe("First line.");
+    expect(subtitleAt(cues, STEPS, 5)).toBe("First line. Second line.");
+    expect(subtitleAt(cues, STEPS, 12)).toBe("Next scene.");
+    expect(subtitleAt(cues, STEPS, 8)).toBeUndefined();
+    expect(subtitleAt(cues, STEPS, 2)).toBeUndefined();
+  });
+});
+
+describe("a link to a step", () => {
+  it("names it from 1 in the address's hash", () => {
+    expect(stepFromHash("#step=2", STEPS)).toBe(1);
+    expect(stepFromHash("#step=4", STEPS)).toBe(3);
+    for (const hash of ["", "#step=0", "#step=5", "#step=two", "#other=1"])
+      expect(stepFromHash(hash, STEPS)).toBeUndefined();
+  });
+});
+
+describe("the transcript", () => {
+  it("lists each step with its scene's title where a scene starts, its caption and what is said", () => {
+    const storyboard = {
+      version: 1 as const,
+      scenes: [
+        {
+          id: "one",
+          title: "Sign in",
+          nodes: [],
+          beats: [
+            { id: "a", caption: "The user signs in", say: "First line.", actions: [] },
+            { id: "b", caption: "The app checks", actions: [] },
+          ],
+        },
+        {
+          id: "two",
+          title: "Tokens",
+          nodes: [],
+          beats: [{ id: "c", caption: "A token comes back", actions: [] }],
+        },
+      ],
+    };
+    const cards = { title: { title: "Signing in" } };
+    expect(transcriptOf(STEPS, storyboard, cards)).toEqual([
+      { caption: "Signing in" },
+      { scene: "Sign in", caption: "The user signs in", say: "First line." },
+      { caption: "The app checks" },
+      { scene: "Tokens", caption: "A token comes back" },
+    ]);
+  });
+});

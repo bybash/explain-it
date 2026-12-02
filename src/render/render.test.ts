@@ -15,7 +15,12 @@ import { sharedMermaid } from "../share/mermaid.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { FPS, frameTimes } from "./frames.ts";
 import { loadProject } from "./load.ts";
-import { buildRenderPage, serveRenderPage } from "./page.ts";
+import {
+  buildExplainerPage,
+  buildRenderPage,
+  type ExplainerPage,
+  serveRenderPage,
+} from "./page.ts";
 import { renderProject } from "./render.ts";
 
 // A real render needs Chrome and ffmpeg; without them the test is skipped, not failed.
@@ -76,11 +81,12 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
   const out = mkdtempSync(join(tmpdir(), "explain-it-render-"));
   let page: Awaited<ReturnType<typeof buildRenderPage>>;
   let server: Awaited<ReturnType<typeof serveRenderPage>>;
+  let explainerPage: ExplainerPage;
 
   beforeAll(async () => {
-    page = await buildRenderPage();
+    [page, explainerPage] = await Promise.all([buildRenderPage(), buildExplainerPage()]);
     server = await serveRenderPage(page.dir);
-  }, 60_000);
+  }, 120_000);
   afterAll(async () => {
     await server?.close();
     await page?.remove();
@@ -94,6 +100,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       settings: { themes: ["light"], resolution: "720p" },
       outDir: out,
       pageUrl: server.url,
+      explainerPage,
     });
     expect(results.map((r) => r.theme)).toEqual(["light"]);
     const [light] = results;
@@ -156,6 +163,10 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       Number(height),
     ]);
     expect(readFileSync(light.diagramMermaid, "utf8")).toBe(sharedMermaid(project.graph));
+    // The interactive page: one file that names no other (its stepping is tested in explainer.test.ts).
+    const explainer = readFileSync(light.explainer, "utf8");
+    expect(explainer).toContain(`"title":"${project.graph.title}"`);
+    expect(explainer).not.toMatch(/<script[^>]* src=|<link[^>]* href=/);
   }, 120_000);
 
   it("times the video and its captions by the measured narration", async () => {
@@ -167,6 +178,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       settings: { themes: ["light"], resolution: "720p" },
       outDir: join(out, "measured"),
       pageUrl: server.url,
+      explainerPage,
     });
     if (!light) throw new Error("no result");
     expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:08,600\nGo.\n");
@@ -206,6 +218,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       settings: { themes: ["light"], resolution: "720p" },
       outDir: join(out, "with-audio"),
       pageUrl: server.url,
+      explainerPage,
       audio,
     });
     if (!light?.audio) throw new Error("no soundtrack in the result");
@@ -255,6 +268,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
         settings: { themes: ["dark"], resolution: "720p" },
         outDir: join(out, `pages-${pages}`),
         pageUrl: server.url,
+        explainerPage,
         pages,
       });
     const [[one], [four]] = [await render(1), await render(4)];

@@ -23,9 +23,11 @@ import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs } from "./encode.ts";
+import { explainerData, explainerHtml } from "./explainer.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
 import { FPS, frameTimes, gifClip, posterTime } from "./frames.ts";
 import type { ProjectFiles } from "./load.ts";
+import type { ExplainerPage } from "./page.ts";
 import { captureInOrder } from "./parallel.ts";
 import { drawSheet } from "./sheet.ts";
 import { type SrtCue, toSrt } from "./srt.ts";
@@ -55,6 +57,8 @@ export type RenderOptions = RenderControl & {
   readonly outDir: string;
   /** The served render page (see `page.ts`). */
   readonly pageUrl: string;
+  /** The interactive page as built, written into each theme's explainer.html (decision 060). */
+  readonly explainerPage: ExplainerPage;
   /** How many pages capture frames at once; 4 by default (SPEC, Rendering). */
   readonly pages?: number;
   /** The mastered soundtrack, muxed into both videos and copied beside them; none for a silent video. */
@@ -149,7 +153,17 @@ const closeAll = async <T>(items: readonly T[], close: (item: T) => Promise<void
 const renderTheme = async (
   browsers: readonly Browser[],
   { theme, themeIndex, themes }: { theme: ThemeMode; themeIndex: number; themes: number },
-  { project, settings, outDir, pageUrl, onProgress, onStep, signal, audio }: RenderOptions,
+  {
+    project,
+    settings,
+    outDir,
+    pageUrl,
+    explainerPage,
+    onProgress,
+    onStep,
+    signal,
+    audio,
+  }: RenderOptions,
 ): Promise<RenderedTheme> => {
   const dir = join(outDir, theme);
   await mkdir(dir, { recursive: true });
@@ -165,6 +179,7 @@ const renderTheme = async (
     diagramSvg: join(dir, RENDER_FILES.diagramSvg),
     diagramPng: join(dir, RENDER_FILES.diagramPng),
     diagramMermaid: join(dir, RENDER_FILES.diagramMermaid),
+    explainer: join(dir, RENDER_FILES.explainer),
     ...(audio ? { audio: join(dir, RENDER_FILES.audio) } : {}),
   };
   const narrationShown = project.config.captions.narration;
@@ -239,6 +254,10 @@ const renderTheme = async (
     signal?.throwIfAborted();
     await writeDiagram(first, files);
     await writeFile(files.diagramMermaid, sharedMermaid(project.graph));
+    await writeFile(
+      files.explainer,
+      explainerHtml(explainerPage, await explainerData(project, theme)),
+    );
     return files;
   } finally {
     await closeAll(pages, (page) => page.close());

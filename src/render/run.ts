@@ -13,7 +13,7 @@ import {
   renderStamp,
 } from "../schema/render.ts";
 import { loadProject, type ProjectFiles } from "./load.ts";
-import { buildRenderPage, serveRenderPage } from "./page.ts";
+import { buildExplainerPage, buildRenderPage, serveRenderPage } from "./page.ts";
 import type { RenderRun } from "./queue.ts";
 import {
   type RenderControl,
@@ -25,16 +25,18 @@ import { renderSettings } from "./settings.ts";
 import { writeWhole } from "./write-whole.ts";
 
 /** Renders the served page's frames into each theme's folder: Chrome and ffmpeg in the app, a fake in tests. */
-export type RenderPages = (options: Omit<RenderOptions, "pageUrl">) => Promise<RenderedTheme[]>;
+export type RenderPages = (
+  options: Omit<RenderOptions, "pageUrl" | "explainerPage">,
+) => Promise<RenderedTheme[]>;
 
 /** The render page built and served for the length of the render, and every theme rendered on it. */
 const onRenderPage: RenderPages = async (options) => {
-  const page = await buildRenderPage();
+  const [page, explainerPage] = await Promise.all([buildRenderPage(), buildExplainerPage()]);
   try {
     options.signal?.throwIfAborted();
     const server = await serveRenderPage(page.dir);
     try {
-      return await renderProject({ ...options, pageUrl: server.url });
+      return await renderProject({ ...options, pageUrl: server.url, explainerPage });
     } finally {
       await server.close();
     }

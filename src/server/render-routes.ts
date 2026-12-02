@@ -45,6 +45,10 @@ const fileResponse = async (c: Context, path: string, download: string | undefin
     // A render's folder is never written again once it is finished.
     "cache-control": "private, max-age=31536000, immutable",
     ...(download ? { "content-disposition": `attachment; filename="${download}"` } : {}),
+    // The interactive page runs its own script: sandboxed, in an origin of its own, never as the app (decision 060).
+    ...(typeOf(basename(path)).startsWith("text/html")
+      ? { "content-security-policy": "sandbox allow-scripts" }
+      : {}),
   };
   const header = c.req.header("range");
   const asked = header ? rangeOf(header, size) : undefined;

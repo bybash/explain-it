@@ -1,0 +1,346 @@
+/*
+ * The interactive page around the stage (decision 060). Its colours are the
+ * theme's own tokens, which `applyTheme` sets, so the page matches the video:
+ * the accent fills Play and marks where the reader is, as it marks the scene
+ * chip on the stage.
+ */
+html,
+body {
+  margin: 0;
+  background: var(--bg, #fff);
+  color: var(--text, #111);
+  font-family: var(--font), system-ui, sans-serif;
+}
+
+.explainer {
+  --line: color-mix(in srgb, var(--text, #111) 12%, transparent);
+  --tint: color-mix(in srgb, var(--accent, #2563eb) 12%, var(--surface, #fff));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+/* The transcript opens beside the player, which narrows to make room. */
+.explainer.with-transcript {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  max-width: 1600px;
+}
+
+.player {
+  min-width: 0;
+}
+
+/* The 1920×1080 stage, scaled to the page's width; the page sets --scale. */
+.viewport {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.viewport .frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--scale, 0.5));
+  transform-origin: 0 0;
+}
+
+/* A segment a step: played ones in the accent, the one on screen full. */
+.progress {
+  display: flex;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.progress span.played {
+  background: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
+}
+
+.progress span.here {
+  background: var(--accent, #2563eb);
+}
+
+.subtitle {
+  min-height: 3em;
+  margin: 12px 0 10px;
+  font-size: clamp(15px, 2.2vw, 20px);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, #111);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+button.icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.icon:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--accent, #2563eb);
+}
+
+button.icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+button.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Play is the one filled button, in the accent, as the app's buttons are. */
+button.play {
+  width: 48px;
+  height: 48px;
+  background: var(--accent, #2563eb);
+  color: var(--surface, #fff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+}
+
+button.play svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+button.play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #2563eb) 85%, var(--text, #111));
+  color: var(--surface, #fff);
+}
+
+button.play .when-playing,
+button.play[aria-label="Pause"] .when-paused {
+  display: none;
+}
+
+button.play[aria-label="Pause"] .when-playing {
+  display: block;
+}
+
+.mode .sun,
+.mode[aria-pressed="true"] .moon {
+  display: none;
+}
+
+.mode[aria-pressed="true"] .sun {
+  display: block;
+}
+
+.where {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The step's number, as a chip like the scene's on the stage. */
+.count {
+  flex: none;
+  padding: 3px 12px;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--accent, #2563eb);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene {
+  overflow: hidden;
+  color: var(--muted, #555);
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+button.icon:focus-visible,
+.transcript li button:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+
+.transcript {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  box-sizing: border-box;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 6px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  font-size: 14px;
+}
+
+.transcript[hidden] {
+  display: none;
+}
+
+.transcript header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8px;
+}
+
+.transcript h2 {
+  margin: 0;
+  color: var(--muted, #555);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.transcript header button.icon {
+  width: 32px;
+  height: 32px;
+}
+
+.transcript header button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.transcript ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.transcript h3 {
+  margin: 12px 8px 2px;
+  color: var(--accent, #2563eb);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.transcript li button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.transcript li button:hover {
+  background: color-mix(in srgb, var(--text, #111) 5%, transparent);
+}
+
+.transcript li button[aria-current="step"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 0 var(--accent, #2563eb);
+}
+
+.transcript .say {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted, #555);
+  font-size: 12.5px;
+}
+
+.open-transcript[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent, #2563eb);
+}
+
+/* Too narrow to share: the transcript slides over the page from the right. */
+@media (max-width: 760px) {
+  .explainer.with-transcript {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .transcript {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: min(86vw, 340px);
+    max-height: none;
+    border-radius: 14px 0 0 14px;
+    box-shadow: -8px 0 24px color-mix(in srgb, #000 25%, transparent);
+  }
+}
+
+.error {
+  color: #b91c1c;
+}
+
+@media (max-width: 480px) {
+  .controls {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .scene {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.icon,
+  .progress span {
+    transition: none;
+  }
+}

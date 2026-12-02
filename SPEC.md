@@ -628,6 +628,26 @@ Decision 018 says why.
   - `diagram.md`: the graph as a fenced Mermaid block, titled, with its
     edges unnamed (`a -->|"label"| b`), which GitHub draws when it is
     pasted; Notion takes it as a Mermaid code block.
+  - `explainer.html`: the interactive page, one HTML file that opens from
+    a file, offline, and fetches nothing: the video's own player, script
+    and stylesheet inlined, the project in it as JSON, and its font as data
+    URLs, about 0.7 MB. The reader steps through it: Next plays the next
+    step (a card or a beat) and stops on it, Back shows the one before,
+    Play runs to the end; the arrow keys and Space do the same. The
+    narration shows below the stage as text, line by line while a step
+    plays and whole once it rests, in place of the burned-in captions. A
+    transcript, behind a button beside the theme's, opens as a drawer on the
+    right, where the stage narrows to make room (over the page on a phone);
+    it lists every step by scene, and clicking one plays it; a row
+    of segments under the stage, one a step, shows how far the reader is.
+    The controls are drawn in the video's palette: Play filled in its
+    accent, the step's number as a chip like the scene's. The
+    address names the step at rest (`#step=3`), so a link opens on it. It
+    opens in its folder's theme, with a button for the other; with reduced
+    motion, each step is shown drawn, and Play shows one step at a time.
+    The app serves it sandboxed (`Content-Security-Policy: sandbox
+    allow-scripts`), so its script never runs as the app. Silent for now:
+    no voice, no music (decision 060).
 
 ## LLM
 
@@ -994,6 +1014,8 @@ src/
   audio/       tts providers, music, mix
   checks/      overlap, frame, reading speed, narration fit, loudness, contact sheet
   render/      capture, encode, outputs, job queue
+  share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
+  explainer/   the interactive page (browser), written into each render
   mermaid/     parse and generate
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures

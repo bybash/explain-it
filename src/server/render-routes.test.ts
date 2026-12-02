@@ -146,6 +146,16 @@ describe("a render's files", () => {
     );
   });
 
+  it("serves the interactive page sandboxed, so its script never runs as the app", async () => {
+    finishedRender("oauth");
+    const folder = join(projectsDir, "oauth", "out", STAMP, "light");
+    writeFileSync(join(folder, "explainer.html"), "<!doctype html><p>Steps</p>");
+    const page = await file("explainer.html");
+    expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(page.headers.get("content-security-policy")).toBe("sandbox allow-scripts");
+    expect((await file("video.mp4")).headers.get("content-security-policy")).toBeNull();
+  });
+
   it("serves a part of a video, so a player can seek", async () => {
     finishedRender("oauth");
     const part = await file("video.mp4", { headers: { range: "bytes=100-199" } });

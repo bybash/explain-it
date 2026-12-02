@@ -180,7 +180,7 @@ const TOOLS = [
     name: TOOL_NAMES.render,
     schema: RenderArgsSchema,
     run: renderTool,
-    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav) and a poster, into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}).`,
+    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav), a poster, and an interactive page (explainer.html: one HTML file that opens offline, where a reader steps through the video with its subtitles), into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}).`,
   },
   {
     name: TOOL_NAMES.renderStatus,
