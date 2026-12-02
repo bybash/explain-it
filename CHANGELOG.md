@@ -3,6 +3,32 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.2.0
+
+- **An interactive page.** Every render also writes `explainer.html`:
+  one file that opens offline, where readers step through the flow at
+  their own pace. Next plays a step and stops on it, Back goes back, Play
+  runs to the end. The narration shows as text, a transcript opens beside
+  the diagram, and a link can open on a step (`#step=4`). It opens in the
+  render's theme, with a switch for the other, and respects reduced
+  motion. Put it on any static host and embed it with an `<iframe>`.
+- **The voice in the interactive page**, off until the reader turns it on:
+  the narration without the music, about 0.36 MB a minute.
+- **You approve over MCP too.** An IDE agent now has to show you the graph
+  and the script and wait for your yes: the server refuses a script
+  before you approve the graph, and a render before you approve the
+  script. The agent records your yes with `approve_gate`, or you click
+  Approve in the app's preview. Projects made over MCP before this need
+  your approval before their next script or render.
+- **The agent asks first.** Without being told who the video is for and
+  what to remember, it asks you.
+- **`sources` explains itself**: the tool and its error show the shape, a
+  list of `{ path, commit }`.
+- **Setting a style no longer moves a project past the graph and script
+  gates.**
+- The README gives the 0.1.3 image's measured size: about 430 MB to
+  download, 1.1 GB unpacked.
+
 ## 0.1.3
 
 - **Music that develops.** It changes at each scene: a sparser intro, then
