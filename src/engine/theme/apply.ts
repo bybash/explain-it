@@ -20,8 +20,20 @@ export const loadFont = async (font: BundledFont, files: FontFiles): Promise<voi
   const faces = font.files.map(({ file, weight }) => {
     const src = files instanceof URL ? new URL(file, files).href : files[file];
     if (src === undefined) throw new Error(`no file for the font ${font.family}: ${file}`);
-    return new FontFace(font.family, `url(${src}) format("woff2")`, { weight });
+    return faceOf(font.family, src, weight);
   });
-  for (const face of faces) document.fonts.add(face);
   await Promise.all(faces.map((face) => face.load()));
+};
+
+/** Each font face made, by family, weight and file: a page that draws again loads it once. */
+const FACES = new Map<string, FontFace>();
+
+const faceOf = (family: string, src: string, weight: string): FontFace => {
+  const key = `${family}|${weight}|${src}`;
+  const made = FACES.get(key);
+  if (made) return made;
+  const face = new FontFace(family, `url(${src}) format("woff2")`, { weight });
+  document.fonts.add(face);
+  FACES.set(key, face);
+  return face;
 };

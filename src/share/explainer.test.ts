@@ -103,9 +103,20 @@ describe("moving through them", () => {
     expect(move(at(4), { type: "tick", seconds: 1 })).toEqual(at(4));
   });
 
-  it("goes straight to each step's end when motion is reduced", () => {
+  it("goes straight to each step's end when motion is reduced, Play too", () => {
     expect(move(at(2), { type: "next" }, true)).toEqual(at(5));
     expect(move(at(12), { type: "jump", to: 1 }, true)).toEqual(at(5));
+    expect(move(at(5), { type: "play" }, true)).toEqual(at(8));
+  });
+
+  it("steps from the step on screen while the whole video plays", () => {
+    // Playing to the end, partway through the second beat.
+    expect(move(at(6, true, DURATION), { type: "next" })).toEqual(at(8, true, 12));
+    expect(move(at(6, true, DURATION), { type: "prev" })).toEqual(at(5));
+  });
+
+  it("plays from the start again once the last step has played, before the video's very end", () => {
+    expect(move(at(12), { type: "play" })).toEqual(at(0, true, DURATION));
   });
 });
 

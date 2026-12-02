@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fontFor } from "../engine/theme/fonts.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
-import { EXPLAINER_DATA_ID, type ExplainerData } from "../explainer/data.ts";
 import { orThrow } from "../schema/errors.ts";
+import { EXPLAINER_DATA_ID, type ExplainerData } from "../schema/explainer.ts";
 import type { ProjectFiles } from "./load.ts";
-import { type ExplainerPage, FONTS } from "./page.ts";
+import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
 /** The data the page is written with: the project, the theme it opens in, and its font's files. */
 export const explainerData = async (
@@ -35,14 +35,8 @@ export const explainerHtml = (page: ExplainerPage, data: ExplainerData): string 
   // Functions as replacements: a `$` in the script or the data must stay as it is.
   const inlined = (html: string) =>
     html
-      .replace(
-        /<script type="module" crossorigin src="[^"]+"><\/script>/,
-        () => `<script type="module">${inScript(page.script)}</script>`,
-      )
-      .replace(
-        /<link rel="stylesheet" crossorigin href="[^"]+">/,
-        () => `<style>${page.style.replaceAll("</style", "<\\/style")}</style>`,
-      );
+      .replace(VITE_TAGS.script, () => `<script type="module">${inScript(page.script)}</script>`)
+      .replace(VITE_TAGS.stylesheet, () => `<style>${inStyle(page.style)}</style>`);
   return `${inlined(head)}<script type="application/json" id="${EXPLAINER_DATA_ID}">${inJson(data)}</script>${inlined(tail)}`;
 };
 
@@ -54,3 +48,6 @@ const inJson = (data: unknown): string => JSON.stringify(data).replaceAll("<", "
 
 /** Script text that cannot end its element early: `<\/script` reads as `</script` in JavaScript. */
 const inScript = (script: string): string => script.replace(/<\/(script)/gi, "<\\/$1");
+
+/** A stylesheet that cannot end its element early: `<\/style` is the same in CSS. */
+const inStyle = (style: string): string => style.replace(/<\/(style)/gi, "<\\/$1");

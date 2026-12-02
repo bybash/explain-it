@@ -80,6 +80,12 @@ export const buildExplainerPage = async (): Promise<ExplainerPage> => {
   }
 };
 
+/** The tags Vite links the interactive page's one script and one stylesheet with, by its address. */
+export const VITE_TAGS = {
+  script: /<script type="module" crossorigin src="([^"]+)"><\/script>/,
+  stylesheet: /<link rel="stylesheet" crossorigin href="([^"]+)">/,
+} as const;
+
 /** The interactive page as built: the page, and the script and stylesheet it names. */
 export type ExplainerPage = {
   readonly html: string;
@@ -97,8 +103,8 @@ const readExplainerPage = async (dir: string): Promise<ExplainerPage> => {
     return readFile(join(page, "..", found), "utf8");
   };
   const [script, style] = await Promise.all([
-    linked(/<script type="module" crossorigin src="([^"]+)"><\/script>/, "script"),
-    linked(/<link rel="stylesheet" crossorigin href="([^"]+)">/, "stylesheet"),
+    linked(VITE_TAGS.script, "script"),
+    linked(VITE_TAGS.stylesheet, "stylesheet"),
   ]);
   return { html, script, style };
 };

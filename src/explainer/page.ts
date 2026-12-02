@@ -5,24 +5,25 @@
 
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
-import { parseConfig, parseLogoImages } from "../schema/config.ts";
-import { orThrow } from "../schema/errors.ts";
+import { type Config, parseConfig, parseLogoImages } from "../schema/config.ts";
+import { orThrow, parseWith } from "../schema/errors.ts";
+import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
-import { parseStoryboard } from "../schema/storyboard.ts";
+import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import {
   explainerSteps,
   type Move,
   moved,
   type Playback,
+  type Step,
   startOf,
   stepFromHash,
   stepIndex,
   subtitleAt,
   transcriptOf,
 } from "../share/explainer.ts";
-import { EXPLAINER_DATA_ID, type ExplainerData } from "./data.ts";
 
 /** The stage's own size, which the page scales to its width. */
 const STAGE_WIDTH = 1920;
@@ -36,7 +37,7 @@ const element = <T extends Element>(selector: string): T => {
 const readData = (): ExplainerData => {
   const text = document.getElementById(EXPLAINER_DATA_ID)?.textContent?.trim();
   if (!text) throw new Error("no project in this page");
-  return JSON.parse(text) as ExplainerData;
+  return orThrow(parseWith(ExplainerDataSchema, JSON.parse(text)), "the page's data");
 };
 
 const start = async (): Promise<void> => {
@@ -92,7 +93,7 @@ const start = async (): Promise<void> => {
     ? { t: linked.end, playing: false, until: linked.end }
     : startOf(steps);
 
-  const items = transcript(steps, storyboard, config, (to) => go({ type: "jump", to }));
+  const items = transcript(steps, storyboard, config.cards, (to) => go({ type: "jump", to }));
 
   const draw = () => {
     player.seek(state.t);
@@ -132,9 +133,16 @@ const start = async (): Promise<void> => {
   buttons.prev.addEventListener("click", () => go({ type: "prev" }));
   buttons.next.addEventListener("click", () => go({ type: "next" }));
   buttons.play.addEventListener("click", () => go({ type: state.playing ? "pause" : "play" }));
+  // Redrawing takes a moment: the clock stops and the button waits, so one stage is drawn at a time.
   buttons.mode.addEventListener("click", async () => {
+    go({ type: "pause" });
+    buttons.mode.disabled = true;
     mode = mode === "light" ? "dark" : "light";
-    player = await mount();
+    try {
+      player = await mount();
+    } finally {
+      buttons.mode.disabled = false;
+    }
     showMode();
     draw();
   });
@@ -146,14 +154,7 @@ const start = async (): Promise<void> => {
     // A focused button or link answers Space and Enter itself.
     if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
       if (event.key === " " || event.key === "Enter") return;
-    const move: Move | undefined =
-      event.key === "ArrowRight"
-        ? { type: "next" }
-        : event.key === "ArrowLeft"
-          ? { type: "prev" }
-          : event.key === " "
-            ? { type: state.playing ? "pause" : "play" }
-            : undefined;
+    const move = KEYS[event.key]?.(state);
     if (!move) return;
     event.preventDefault();
     go(move);
@@ -174,15 +175,22 @@ const start = async (): Promise<void> => {
   document.body.dataset.ready = "true";
 };
 
+/** What each key does: the arrows step, Space plays and pauses. */
+const KEYS: Readonly<Record<string, (state: Playback) => Move>> = {
+  ArrowRight: () => ({ type: "next" }),
+  ArrowLeft: () => ({ type: "prev" }),
+  " ": (state) => ({ type: state.playing ? "pause" : "play" }),
+};
+
 /** The transcript's list: a button a step, under its scene's title where a scene starts. */
 const transcript = (
-  steps: ReturnType<typeof explainerSteps>,
-  storyboard: Parameters<typeof transcriptOf>[1],
-  config: { readonly cards?: Parameters<typeof transcriptOf>[2] },
+  steps: readonly Step[],
+  storyboard: Storyboard,
+  cards: Config["cards"],
   jump: (to: number) => void,
 ): HTMLButtonElement[] => {
   const list = element<HTMLOListElement>(".transcript ol");
-  return transcriptOf(steps, storyboard, config.cards).map((line, i) => {
+  return transcriptOf(steps, storyboard, cards).map((line, i) => {
     const item = document.createElement("li");
     if (line.scene) {
       const heading = document.createElement("h3");

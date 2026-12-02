@@ -75,20 +75,28 @@ const playStep = (steps: readonly Step[], from: number, to: number, reduced: boo
 /** Where a move takes the clock. */
 export const moved = (state: Playback, move: Move, playing: Playing): Playback => {
   const { steps, duration, reducedMotion } = playing;
-  // A step that is playing counts as played: Next and Prev go on from its end.
-  const here = stepIndex(steps, state.playing ? state.until : state.t);
+  const last = steps.length - 1;
   const endOf = (i: number) => steps[i]?.end ?? 0;
+  // A step played on its own counts as played: Next and Prev go on from its end. Playing
+  // the whole video, they go on from the step on screen.
+  const one = state.playing && state.until < duration;
+  const here = stepIndex(steps, one ? state.until : state.t);
+  const next = () =>
+    here < last ? playStep(steps, endOf(here), here + 1, reducedMotion) : rest(endOf(here));
   switch (move.type) {
     case "next":
-      return here + 1 < steps.length
-        ? playStep(steps, endOf(here), here + 1, reducedMotion)
-        : rest(endOf(here));
+      return next();
     case "prev":
       return rest(endOf(Math.max(0, here - 1)));
     case "jump":
       return playStep(steps, move.to > 0 ? endOf(move.to - 1) : 0, move.to, reducedMotion);
-    case "play":
-      return { t: state.t >= duration ? 0 : state.t, playing: true, until: duration };
+    case "play": {
+      // With less motion, Play shows one step at a time, as Next does.
+      if (reducedMotion) return next();
+      // Once the last step has played, Play starts over: what follows it is only the fade out.
+      const over = state.t >= Math.min(duration, endOf(last));
+      return { t: over ? 0 : state.t, playing: true, until: duration };
+    }
     case "pause":
       return { ...state, playing: false };
     case "tick": {

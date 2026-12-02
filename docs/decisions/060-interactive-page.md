@@ -35,7 +35,12 @@ same as the video by construction.
   on one starts there, so a doc can point at a moment.
 - **Themes and motion.** It opens in its folder's theme with a button for
   the other, which redraws the stage. With reduced motion, each step is
-  shown drawn instead of played.
+  shown drawn instead of played, and Play shows one step at a time.
+- **Sandboxed in the app.** The Render gate serves HTML with
+  `Content-Security-Policy: sandbox allow-scripts`: the page's script runs
+  in an origin of its own, so a project's page can never act as the app.
+- **The data is checked** when the page opens: the page's own fields by
+  `ExplainerDataSchema`, the project's files by their own schemas.
 - **Silent.** No voice and no music in this slice. Voice, optional and off
   by default, is 7.6b. Music would cut out at every stop and add weight;
   it is not planned.

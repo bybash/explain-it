@@ -639,8 +639,10 @@ Decision 018 says why.
     transcript lists every step by scene, and clicking one plays it. The
     address names the step at rest (`#step=3`), so a link opens on it. It
     opens in its folder's theme, with a button for the other; with reduced
-    motion, each step is shown drawn. Silent for now: no voice, no music
-    (decision 060).
+    motion, each step is shown drawn, and Play shows one step at a time.
+    The app serves it sandboxed (`Content-Security-Policy: sandbox
+    allow-scripts`), so its script never runs as the app. Silent for now:
+    no voice, no music (decision 060).
 
 ## LLM
 
