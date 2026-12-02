@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_SIZES } from "../schema/render.ts";
-import { encodeArgs, gifArgs, posterArgs } from "./encode.ts";
+import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
 
 const argAfter = (args: readonly string[], flag: string) => args[args.indexOf(flag) + 1];
 
@@ -89,5 +90,18 @@ describe("gifArgs", () => {
     expect(GIF_SIZES.length).toBeGreaterThan(1);
     for (const [a, b] of GIF_SIZES.slice(1).map((s, i) => [GIF_SIZES[i], s] as const))
       expect((b?.width ?? 0) * (b?.fps ?? 0)).toBeLessThan((a?.width ?? 0) * (a?.fps ?? 0));
+  });
+});
+
+describe("voiceArgs", () => {
+  it("encodes the voice as mono AAC at the interactive page's rate, ready to stream", () => {
+    const args = voiceArgs({ audio: "/tmp/voice.wav", out: "/tmp/voice.m4a" });
+    expect(argAfter(args, "-i")).toBe("/tmp/voice.wav");
+    expect(argAfter(args, "-ac")).toBe("1");
+    expect(argAfter(args, "-c:a")).toBe("aac");
+    expect(argAfter(args, "-b:a")).toBe(`${EXPLAINER_LIMITS.voiceKbps}k`);
+    expect(argAfter(args, "-movflags")).toBe("+faststart");
+    expect(args).toContain("-vn");
+    expect(args.at(-1)).toBe("/tmp/voice.m4a");
   });
 });

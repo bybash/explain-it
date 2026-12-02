@@ -43,7 +43,7 @@ same as the video by construction.
 - **The data is checked** when the page opens: the page's own fields by
   `ExplainerDataSchema`, the project's files by their own schemas.
 - **Silent.** No voice and no music in this slice. Voice, optional and off
-  by default, is 7.6b. Music would cut out at every stop and add weight;
+  by default, is 7.6b (decision 061). Music would cut out at every stop and add weight;
   it is not planned.
 - **The page is shell code** in `src/explainer/`, like the web app: it
   reads the DOM and runs a clock. The fonts can come as data URLs now

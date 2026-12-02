@@ -23,6 +23,7 @@ import {
   stepIndex,
   subtitleAt,
   transcriptOf,
+  voiceSpan,
 } from "../share/explainer.ts";
 
 /** The stage's own size, which the page scales to its width. */
@@ -63,6 +64,7 @@ const start = async (): Promise<void> => {
     play: element<HTMLButtonElement>(".play"),
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
+    sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
   };
@@ -131,21 +133,36 @@ const start = async (): Promise<void> => {
     if (!state.playing) history.replaceState(null, "", `#step=${here + 1}`);
   };
 
+  const audio = document.createElement("audio");
+  audio.className = "voice";
+  audio.preload = "auto";
+  main.append(audio);
+  const voice = new Voice(audio, data.voice);
   let last: number | undefined;
   const tick = (now: number) => {
     const seconds = last === undefined ? 0 : (now - last) / 1000;
     last = now;
     state = moved(state, { type: "tick", seconds }, playing());
+    if (state.playing) voice.follow(state.t);
     draw();
     if (state.playing) requestAnimationFrame(tick);
     else last = undefined;
   };
   const go = (move: Move) => {
-    const was = state.playing;
+    const before = state;
     state = moved(state, move, playing());
+    voice.say(voiceSpan(before, state, playing()));
     draw();
-    if (state.playing && !was) requestAnimationFrame(tick);
+    if (state.playing && !before.playing) requestAnimationFrame(tick);
   };
+
+  buttons.sound.hidden = !voice.carried;
+  buttons.sound.addEventListener("click", () => {
+    voice.on = !voice.on;
+    buttons.sound.setAttribute("aria-pressed", String(voice.on));
+    // Turned on while a step plays: the voice joins it from here.
+    voice.say(state.playing ? { from: state.t, to: state.until } : undefined);
+  });
 
   buttons.prev.addEventListener("click", () => go({ type: "prev" }));
   buttons.next.addEventListener("click", () => go({ type: "next" }));
@@ -246,6 +263,59 @@ const transcript = (
     return button;
   });
 };
+
+/** How far the voice may drift from the clock before it is put back, in seconds. */
+const DRIFT = 0.2;
+
+/**
+ * The page's voice (decision 061): off until the reader turns it on, then
+ * saying what each move asks for and stopping where that ends. The clock
+ * stays the page's; the voice follows it.
+ */
+class Voice {
+  on = false;
+  readonly carried: boolean;
+  private readonly audio: HTMLAudioElement;
+  private stopAt: number | undefined;
+
+  /** The voice in `audio`, when the page carries one; the subtitles show what it says. */
+  constructor(audio: HTMLAudioElement, src: string | undefined) {
+    this.audio = audio;
+    this.carried = src !== undefined;
+    if (src) audio.src = src;
+  }
+
+  /** Says `span` when the voice is on, or falls silent. */
+  say(span: { readonly from: number; readonly to: number } | undefined): void {
+    if (!this.carried || !this.on || !span) {
+      this.audio.pause();
+      this.stopAt = undefined;
+      return;
+    }
+    this.audio.currentTime = span.from;
+    this.stopAt = span.to;
+    // A browser that refuses to play leaves the page silent, never broken.
+    this.audio.play().catch(() => {});
+    requestAnimationFrame(this.watch);
+  }
+
+  /** Keeps the voice with the clock while the page plays. */
+  follow(t: number): void {
+    if (this.on && !this.audio.paused && Math.abs(this.audio.currentTime - t) > DRIFT)
+      this.audio.currentTime = t;
+  }
+
+  /** Stops the voice where its span ends, checked every frame while it plays. */
+  private readonly watch = (): void => {
+    if (this.audio.paused || this.stopAt === undefined) return;
+    if (this.audio.currentTime >= this.stopAt) {
+      this.audio.pause();
+      this.stopAt = undefined;
+      return;
+    }
+    requestAnimationFrame(this.watch);
+  };
+}
 
 start().catch((error: unknown) => {
   const shown = document.querySelector<HTMLElement>(".error");

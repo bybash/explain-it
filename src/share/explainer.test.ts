@@ -17,6 +17,7 @@ import {
   stepIndex,
   subtitleAt,
   transcriptOf,
+  voiceSpan,
 } from "./explainer.ts";
 
 /** A title card, two beats in one scene, a crossfade, and a beat in the next. */
@@ -179,5 +180,25 @@ describe("the transcript", () => {
       { caption: "The app checks" },
       { scene: "Tokens", caption: "A token comes back" },
     ]);
+  });
+});
+
+describe("the voice", () => {
+  const span = (before: Playback, after: Playback, reducedMotion = false) =>
+    voiceSpan(before, after, { steps: STEPS, duration: DURATION, reducedMotion });
+
+  it("plays what the clock plays, and nothing at rest", () => {
+    expect(span(at(2), at(2, true, 5))).toEqual({ from: 2, to: 5 });
+    expect(span(at(5), at(5, true, DURATION))).toEqual({ from: 5, to: DURATION });
+    expect(span(at(8), at(5))).toBeUndefined();
+    expect(span(at(6, true, 8), at(6, false, 8))).toBeUndefined();
+  });
+
+  it("says a step shown drawn, with less motion, but not one gone back to", () => {
+    expect(span(at(2), at(5), true)).toEqual({ from: 2, to: 5 });
+    // Through the crossfade, as the step plays from where the one before rests.
+    expect(span(at(5), at(12), true)).toEqual({ from: 8, to: 12 });
+    expect(span(at(8), at(5), true)).toBeUndefined();
+    expect(span(at(5), at(5), true)).toBeUndefined();
   });
 });

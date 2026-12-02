@@ -69,3 +69,4 @@ later record supersedes an earlier one and says so.
 | [057](057-diagram.md) | The diagram export |
 | [058](058-music-develops.md) | Music that develops |
 | [060](060-interactive-page.md) | The interactive page |
+| [061](061-voice-in-the-page.md) | The voice in the interactive page |

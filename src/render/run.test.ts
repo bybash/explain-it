@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeMix } from "../audio/fake-mix.testing.ts";
 import { fakeTts } from "../audio/fake-tts.testing.ts";
+import { encodeWav } from "../audio/wav.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import type { RenderedTheme, RenderProgress, RenderStep } from "../schema/render.ts";
 import { copyExample } from "../server/example.testing.ts";
@@ -75,10 +76,24 @@ describe("withNarration", () => {
  * the render's manifest was there before it finished.
  */
 const fakePages = ({ failWith }: { failWith?: string } = {}) => {
-  const seen: { audio?: string; audioBytes?: string; manifestEarly: boolean }[] = [];
-  const renderPages: RenderPages = async ({ settings, outDir, audio, onProgress, onStep }) => {
+  const seen: {
+    audio?: string;
+    audioBytes?: string;
+    voice?: string;
+    voiceThere?: boolean;
+    manifestEarly: boolean;
+  }[] = [];
+  const renderPages: RenderPages = async ({
+    settings,
+    outDir,
+    audio,
+    voice,
+    onProgress,
+    onStep,
+  }) => {
     seen.push({
       ...(audio ? { audio, audioBytes: readFileSync(audio, "latin1") } : {}),
+      ...(voice ? { voice, voiceThere: existsSync(voice) } : {}),
       manifestEarly: existsSync(join(outDir, "render.json")),
     });
     if (failWith) throw new Error(failWith);
@@ -110,6 +125,46 @@ const fakePages = ({ failWith }: { failWith?: string } = {}) => {
 const NOW = new Date("2026-11-23T10:30:00.000Z");
 
 describe("renderProjectFolder", () => {
+  it("mixes the voice alone too, for the interactive page, and removes it once rendered", async () => {
+    const project = await example();
+    const [scene] = project.storyboard.scenes;
+    const [beat] = scene?.beats ?? [];
+    if (!scene || !beat) throw new Error("the example has a beat");
+    const line = join(dir, "line.wav");
+    writeFileSync(line, encodeWav({ samples: new Float32Array(4800), sampleRate: 48_000 }));
+    const { mix, mixes } = fakeMix();
+    const pages = fakePages();
+    await renderProjectFolder({
+      dir,
+      project,
+      lines: [{ scene: scene.id, beat: beat.id, file: line, seconds: 0.1, cached: true }],
+      settings: { themes: ["light"], resolution: "720p" },
+      now: NOW,
+      mix,
+      renderPages: pages.renderPages,
+    });
+    expect(mixes).toHaveLength(2);
+    const [seen] = pages.seen;
+    expect(seen?.voice).toBe(mixes[1]);
+    expect(seen?.voiceThere).toBe(true);
+    expect(existsSync(seen?.voice ?? "")).toBe(false);
+  });
+
+  it("mixes no voice for a video without one", async () => {
+    const { mix, mixes } = fakeMix();
+    const pages = fakePages();
+    await renderProjectFolder({
+      dir,
+      project: await example(),
+      settings: { themes: ["light"], resolution: "720p" },
+      now: NOW,
+      mix,
+      renderPages: pages.renderPages,
+    });
+    expect(mixes).toHaveLength(1);
+    expect(pages.seen[0]?.voice).toBeUndefined();
+  });
+
   it("mixes the soundtrack, renders every theme, then writes the manifest that lists it", async () => {
     const project = await example();
     const { mix, mixes } = fakeMix();
@@ -271,7 +326,8 @@ describe("renderFromFolder", () => {
         },
       );
       expect(asked).toEqual(["oauth:2"]);
-      expect(mixes).toEqual([]);
+      // The soundtrack is the preview's; only the voice alone, for the interactive page, is mixed.
+      expect(mixes.map((m) => basename(m))).toEqual(["voice.wav"]);
       expect(pages.seen[0]?.audioBytes).toBe("the preview's mix");
     } finally {
       rmSync(projectsDir, { recursive: true, force: true });

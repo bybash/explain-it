@@ -108,6 +108,22 @@ export const moved = (state: Playback, move: Move, playing: Playing): Playback =
 };
 
 /**
+ * What the voice says after a move (decision 061): what the clock plays, or,
+ * with less motion, the step a move forward shows drawn, from where the step
+ * before rests; nothing at rest or going back.
+ */
+export const voiceSpan = (
+  before: Playback,
+  after: Playback,
+  playing: Playing,
+): { readonly from: number; readonly to: number } | undefined => {
+  if (after.playing) return { from: after.t, to: after.until };
+  if (!playing.reducedMotion || after.t <= before.t) return undefined;
+  const here = stepIndex(playing.steps, after.t);
+  return { from: playing.steps[here - 1]?.end ?? 0, to: after.t };
+};
+
+/**
  * The subtitle at `t`: the line being said, or, between lines and at rest,
  * every line the step has said so far, so a step read without sound reads
  * whole; none for a step with nothing said yet.

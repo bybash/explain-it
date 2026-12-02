@@ -5,6 +5,16 @@ import { RenderedThemeModeSchema } from "./render.ts";
 export const EXPLAINER_DATA_ID = "explainer-project";
 
 /**
+ * The interactive page's voice (decision 061): mono AAC at a rate that keeps
+ * speech clear, about 0.36 MB a minute, and the most it may weigh; past it
+ * the page is written without a voice.
+ */
+export const EXPLAINER_LIMITS = {
+  voiceKbps: 48,
+  voiceBytes: 4 * 1024 * 1024,
+} as const;
+
+/**
  * What the interactive page is written with (decision 060): the project's
  * files as the render page gets them (each checked by its own schema when
  * the page opens), the theme it opens in, and the font's files as data
@@ -18,6 +28,13 @@ export const ExplainerDataSchema = z.object({
   logo: z.unknown().optional(),
   narration: z.unknown().optional(),
   mode: RenderedThemeModeSchema,
+  /** The narration alone, no music, timed as the video's; none when the video has no voice. */
+  voice: z
+    .string()
+    .regex(/^data:audio\/mp4;base64,[A-Za-z0-9+/]+=*$/, {
+      error: "must be AAC in MP4 as a base64 data URL",
+    })
+    .optional(),
   fonts: z.record(
     z.string().min(1),
     z.string().regex(/^data:font\/woff2;base64,[A-Za-z0-9+/]+=*$/, {

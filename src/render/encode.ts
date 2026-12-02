@@ -1,5 +1,6 @@
 import { STAGE } from "../schema/checks.ts";
 import type { Resolution } from "../schema/config.ts";
+import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
 
 /** Output frame sizes. The stage is always captured at 1080p and scaled down. */
@@ -45,6 +46,15 @@ export const encodeArgs = ({
     ["-r", String(fps), "-movflags", "+faststart", out],
   ].flat();
 };
+
+/**
+ * ffmpeg arguments that encode the voice-only mix for the interactive page:
+ * mono AAC at `EXPLAINER_LIMITS.voiceKbps`, ready to play while it loads.
+ */
+export const voiceArgs = ({ audio, out }: { readonly audio: string; readonly out: string }) => [
+  ...["-y", "-loglevel", "error", "-i", audio, "-vn", "-ac", "1"],
+  ...["-c:a", "aac", "-b:a", `${EXPLAINER_LIMITS.voiceKbps}k`, "-movflags", "+faststart", out],
+];
 
 /** ffmpeg arguments that read one PNG frame from stdin and write it to `out`, scaled like the video. */
 export const posterArgs = ({

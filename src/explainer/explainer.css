@@ -168,7 +168,21 @@ button.play[aria-label="Pause"] .when-playing {
 }
 
 .mode .sun,
-.mode[aria-pressed="true"] .moon {
+.mode[aria-pressed="true"] .moon,
+.sound .on,
+.sound[aria-pressed="true"] .off {
+  display: none;
+}
+
+.sound[aria-pressed="true"] .on {
+  display: block;
+}
+
+.sound[aria-pressed="true"] {
+  color: var(--accent, #2563eb);
+}
+
+button.icon[hidden] {
   display: none;
 }
 
