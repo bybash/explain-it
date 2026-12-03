@@ -42,6 +42,8 @@ jobs:
       - name: Install the compilers (Debian)
         if: matrix.container
         run: |
+          # Debian 11's security updates moved to the archive when its long-term support ended.
+          sed -i 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|' /etc/apt/sources.list
           apt-get update
           apt-get install -y --no-install-recommends build-essential nasm pkg-config curl ca-certificates xz-utils
       - name: Install pkg-config, and nasm on Intel (macOS)

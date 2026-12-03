@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FFMPEG_TARGETS, ffmpegPackage, findFfmpeg } from "./ffmpeg-path.ts";
 
@@ -49,11 +49,10 @@ describe("which ffmpeg runs", () => {
     expect(ffmpegPackage("darwin-arm64")).toBe("@explain-it/ffmpeg-darwin-arm64");
   });
 
-  it("is built and tested in CI for each of those machines", () => {
-    const workflow = readFileSync(
-      new URL("../../.github/workflows/ffmpeg.yml", import.meta.url),
-      "utf8",
-    );
+  // The Docker image has no .github folder; the repository's own runs check it.
+  const ciFile = new URL("../../.github/workflows/ffmpeg.yml", import.meta.url);
+  it.skipIf(!existsSync(ciFile))("is built and tested in CI for each of those machines", () => {
+    const workflow = readFileSync(ciFile, "utf8");
     const listed = (job: string) => {
       const part = workflow.slice(workflow.indexOf(`  ${job}:`));
       const matrix = part.slice(0, part.indexOf("steps:"));
