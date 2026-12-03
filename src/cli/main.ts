@@ -147,6 +147,8 @@ try {
   else if (command === "voice")
     process.exitCode = await voiceCommand(rest, {
       cacheDir: resolve(process.env.CACHE_DIR ?? "cache"),
+      fetch,
+      now: () => new Date(),
       log: (line) => console.log(line),
       error: (line) => console.error(line),
     });

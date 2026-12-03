@@ -182,21 +182,20 @@ as a call that ran out of repairs.
 ## Voices in other languages
 
 Kokoro speaks English. For another language, install a voice model from
-Hugging Face and name it in a project's `config.json`. Two kinds work:
-Supertonic models for transformers.js (31 languages in Supertonic 3) and
-EMA Lightning ONNX exports (Turkish).
+Hugging Face and name it in a project's `config.json`. Supertonic models
+for transformers.js work; Supertonic 3 speaks 31 languages in ten voices.
 
 ```sh
-npx explain-it voice add ozcancelik/ema-lightning-onnx
+npx explain-it voice add open-world-group/Supertonic-3-ONNX
 npx explain-it voice list
 ```
 
 `voice add` downloads only the files the model needs into `cache/voices/`,
-pinned to the model's current commit, and prints what to put in
-`config.json`, for example:
+pinned to the model's current commit and checked against the hashes
+Hugging Face lists, and prints what to put in `config.json`, for example:
 
 ```json
-{ "voice": { "model": { "repo": "ozcancelik/ema-lightning-onnx", "revision": "13c431db0356b2f7fafb1247cd823ec0d777c820" } } }
+{ "voice": { "model": { "repo": "open-world-group/Supertonic-3-ONNX", "revision": "0642207fc25f1a390cde0d7a4536de477d372b4a", "voice": "F1", "language": "tr" } } }
 ```
 
 A model with several voices or languages also needs `voice` (such as `F1`)

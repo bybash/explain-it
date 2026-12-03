@@ -1,4 +1,5 @@
-import type { VoiceModel } from "../schema/voice-model.ts";
+import type { Validated } from "../schema/errors.ts";
+import type { InstalledVoiceModel, VoiceModel } from "../schema/voice-model.ts";
 import type { VoiceId } from "../schema/voices.ts";
 import type { Audio } from "./wav.ts";
 
@@ -29,4 +30,33 @@ export type LoadedVoiceModel = {
     options: { readonly speed: number; readonly voice?: string; readonly language?: string },
   ) => Promise<Audio>;
   readonly dispose: () => Promise<void>;
+};
+
+/**
+ * One family of voice models (decision 062): which of a model's files to
+ * download, how to check them once downloaded, and how to load it. The
+ * families are listed in `voice-families.ts`.
+ */
+export type VoiceFamily = {
+  /** Its name, for people. */
+  readonly name: string;
+  /** What a model of the family has, for the error when a model is of no family. */
+  readonly looksLike: string;
+  /**
+   * From the paths a model lists: the files to download and its voices,
+   * or undefined when it is not of this family. Pure.
+   */
+  readonly pick: (
+    listed: readonly string[],
+  ) =>
+    | Validated<{ readonly files: readonly string[]; readonly voices: readonly string[] }>
+    | undefined;
+  /** Checks the files downloaded into `dir`; errors name the file. */
+  readonly check: (dir: string) => Promise<Validated<unknown>>;
+  /** Loads an installed model from `dir`, never downloading. */
+  readonly load: (options: {
+    readonly voicesDir: string;
+    readonly dir: string;
+    readonly installed: InstalledVoiceModel;
+  }) => Promise<LoadedVoiceModel>;
 };

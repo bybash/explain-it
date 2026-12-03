@@ -462,12 +462,14 @@ for frame capture, so what the user approves is what gets rendered.
   013 say why.
 - **Voice models.** `config.voice.model` names a voice model from Hugging
   Face, pinned to a commit, that speaks instead of Kokoro: a Supertonic
-  model (through transformers.js) or an EMA Lightning ONNX export (through
-  onnxruntime-node). The user installs it first with `explain-it voice add`,
-  into `cache/voices/`; speaking never downloads, and a model that is not
-  installed fails its line with the command to run. Its lines are keyed by
-  the model, its voice and language, the speed and the text. Decision 062
-  says why.
+  model, through transformers.js (Supertonic 3 speaks 31 languages, in ten
+  voices). The user installs it first with `explain-it voice add`, into
+  `cache/voices/`: only the files its family needs, each checked against
+  the size and hash the Hub lists while it downloads, at most
+  `MAX_VOICE_MODEL_BYTES` (2 GB) in all. Speaking never downloads, and a
+  model that is not installed fails its line with the command to run. Its
+  lines are keyed by the model, its voice and language, the speed and the
+  text. Decision 062 says why.
 - **Music.** Procedural, ported from the prototype's numpy code: three moods,
   each seeded, so a project always gets the same music. calm is a warm pad
   with sparse plucks (about 60 bpm); upbeat a brighter major with a bouncy
@@ -497,7 +499,8 @@ for frame capture, so what the user approves is what gets rendered.
   and dips 6 dB further while the voice speaks: it starts to dip about
   0.17 s before a line and is fully down 0.05 s before it (the prototype's
   envelope). Without a voice the music is the whole mix, so `volumeDb` has
-  no effect. Kokoro's 24 kHz lines are resampled to 48 kHz by windowed sinc.
+  no effect. Voice lines (Kokoro's at 24 kHz, a voice model's at its own rate)
+  are resampled to 48 kHz by windowed sinc.
   The mix
   is normalised to −16 LUFS integrated with a true peak at or below −1 dBTP
   (its spikes limited, then ffmpeg's loudnorm in two passes), written as
@@ -905,7 +908,8 @@ comes later.
   `graph.json`, with nothing laid out again and no beat stale (decision 043).
   Its sound has samples: the voice speaks the script's first line (a
   sentence of its own when there is no narration yet) in the chosen voice
-  and speed, cached with the video's lines, and the music plays 15 s of the
+  and speed (or in the voice model `config.json` names, which the panel
+  shows in place of the Kokoro voices; it is set in the file or over MCP), cached with the video's lines, and the music plays 15 s of the
   chosen mood and take at the chosen volume (decision 025).
 - The preview gate's panel plays the video with its sound. Opening it
   speaks every line not cached yet, with progress ("line 4 of 10") over the
@@ -1000,7 +1004,9 @@ with only what explAIn-it uses, for Intel and Arm machines, published to
 GHCR from CI when a release is tagged (decisions 041 and 055). The headless
 shell is the Chromium the app's `playwright-core` pins, so the image draws
 with the browser the tests use; text is not hinted (`--font-render-hinting=none`). The voice model is not in the image: it downloads into the cache
-volume the first time a voice is generated.
+volume the first time a voice is generated. Nor are voice models from
+Hugging Face: `docker run … ghcr.io/bybash/explain-it explain-it voice add
+<owner/name>`, with the same cache volume, installs one there.
 
 ```sh
 docker run -p 127.0.0.1:3000:3000 \
@@ -1099,9 +1105,14 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   includes them, such as the Docker image, must meet those licences.
   Decision 012 says why.
 - Voice models are downloaded by the user from Hugging Face, under their
-  own licences, which `explain-it voice add` shows; none ships with
-  explAIn-it. EMA Lightning's text handling follows the ema-lightning
-  package and its ONNX export (both Apache-2.0). Decision 062.
+  own licences; none ships with explAIn-it. Supertonic 3's weights are
+  under the OpenRAIL-M licence, which allows commercial use but forbids
+  some uses, and those restrictions pass on to whoever uses its speech.
+  `explain-it voice add` does not judge a licence: before it downloads, it
+  prints the licence the model card names, or says it names none and that
+  the user must find out the terms, and `voice list` shows it again. It
+  installs a model with a restrictive licence or none all the same; using
+  it within its terms is the user's part. Decision 062.
 - The Docker image also carries FFmpeg and x264 (GPL-2.0-or-later). The
   image records which Debian source FFmpeg was built from, and `NOTICE.md`
   makes a written offer of the source of the image's GPL and LGPL software,

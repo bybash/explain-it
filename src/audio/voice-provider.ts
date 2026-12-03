@@ -1,9 +1,9 @@
 import type { InstalledVoiceModel, VoiceModel } from "../schema/voice-model.ts";
-import { loadEma } from "./ema.ts";
 import { kokoroProvider } from "./kokoro.ts";
-import { loadSupertonic } from "./supertonic.ts";
 import type { LoadedVoiceModel, TtsProvider } from "./tts.ts";
-import { chooseVoice, readVoiceModel, voiceModelDir, voicesDir } from "./voice-models.ts";
+import { VOICE_FAMILIES } from "./voice-families.ts";
+import { chooseVoice } from "./voice-model-plan.ts";
+import { readVoiceModel, voiceModelDir, voicesDir } from "./voice-models.ts";
 
 /**
  * The app's voice: Kokoro, or the installed voice model a project names
@@ -27,11 +27,11 @@ export const voiceProvider = ({ cacheDir }: { readonly cacheDir: string }): TtsP
         throw new Error(
           `the voice model ${key} is not installed in ${voicesDir(cacheDir)}; run \`explain-it voice add ${key}\``,
         );
-      const dir = voiceModelDir(cacheDir, installed);
-      const ready =
-        installed.family === "ema"
-          ? await loadEma(dir)
-          : await loadSupertonic(voicesDir(cacheDir), dir, installed);
+      const ready = await VOICE_FAMILIES[installed.family].load({
+        voicesDir: voicesDir(cacheDir),
+        dir: voiceModelDir(cacheDir, installed),
+        installed,
+      });
       return { installed, model: ready };
     })();
     // A load that fails is tried again on the next line.

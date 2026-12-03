@@ -17,6 +17,8 @@ afterEach(() => rmSync(cacheDir, { recursive: true, force: true }));
 const run = (...argv: string[]) =>
   voiceCommand(argv, {
     cacheDir,
+    fetch: () => Promise.reject(new Error("no network in tests")),
+    now: () => new Date("2026-01-01T00:00:00Z"),
     log: (line) => out.push(line),
     error: (line) => errors.push(line),
   });

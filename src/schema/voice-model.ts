@@ -8,6 +8,15 @@ const REVISION_PATTERN = /^[0-9a-f]{40}$/;
 const VOICE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 /** A language code as model cards give it, such as tr. */
 const LANGUAGE_PATTERN = /^[a-z]{2,3}$/;
+/** What `explain-it voice add` takes after the `@`: a branch, tag or commit. */
+const REVISION_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,100}$/;
+
+/** The most one voice model may download (decision 062). */
+export const MAX_VOICE_MODEL_BYTES = 2 * 1024 ** 3;
+/** The most of a model card's licence name that is kept. */
+export const MAX_LICENSE_LENGTH = 200;
+/** A voice of a model with a file per voice, such as `voices/F1.bin`: the name is the match. */
+export const VOICE_FILE_PATTERN = /^voices\/([A-Za-z0-9][A-Za-z0-9_-]{0,39})\.bin$/;
 
 export const VoiceModelRepoSchema = z
   .string()
@@ -18,12 +27,16 @@ export const VoiceModelRevisionSchema = z
 export const VoiceNameSchema = z
   .string()
   .regex(VOICE_NAME_PATTERN, { error: "must be a voice name such as F1" });
+/** The revision `explain-it voice add` is given, resolved to a commit by the Hub. */
+export const RevisionNameSchema = z
+  .string()
+  .regex(REVISION_NAME_PATTERN, { error: "must be a branch, tag or commit" });
 export const LanguageSchema = z
   .string()
   .regex(LANGUAGE_PATTERN, { error: "must be a language code such as tr" });
 
 /** The model families explAIn-it can speak with (decision 062). */
-export const VOICE_MODEL_FAMILIES = ["supertonic", "ema"] as const;
+export const VOICE_MODEL_FAMILIES = ["supertonic"] as const;
 export type VoiceModelFamily = (typeof VOICE_MODEL_FAMILIES)[number];
 
 /** A project's voice model: which one, at which commit, and which of its voices and languages. */
@@ -66,7 +79,7 @@ export const InstalledVoiceModelSchema = z.strictObject({
   languages: z.array(LanguageSchema),
   files: z.array(ModelFileSchema).min(1),
   /** The licence its model card names, if it names one. */
-  license: z.string().max(200).optional(),
+  license: z.string().max(MAX_LICENSE_LENGTH).optional(),
   installedAt: z.string(),
 });
 export type InstalledVoiceModel = z.output<typeof InstalledVoiceModelSchema>;
@@ -77,7 +90,22 @@ export const HubModelSchema = z.object({
   private: z.boolean().optional(),
   gated: z.union([z.boolean(), z.string()]).optional(),
   siblings: z.array(
-    z.object({ rfilename: z.string(), size: z.number().int().nonnegative().optional() }),
+    z.object({
+      rfilename: z.string(),
+      size: z.number().int().nonnegative().optional(),
+      /** The file's git blob id: the SHA-1 of `blob <size>\0` and its bytes. */
+      blobId: z
+        .string()
+        .regex(/^[0-9a-f]{40}$/)
+        .optional(),
+      /** For a file kept in Git LFS, the SHA-256 of its bytes. */
+      lfs: z
+        .object({
+          sha256: z.string().regex(/^[0-9a-f]{64}$/),
+          size: z.number().int().nonnegative(),
+        })
+        .optional(),
+    }),
   ),
   cardData: z
     .object({
@@ -94,13 +122,3 @@ export const SupertonicConfigSchema = z.object({
   style_dim: z.number().int().positive(),
   sampling_rate: z.number().int().positive(),
 });
-
-/** An EMA Lightning ONNX export's `meta.json`. */
-export const EmaMetaSchema = z.object({
-  vocab: z.array(z.string()).min(2),
-  times: z.array(z.number()).min(1),
-  latent_dim: z.number().int().positive(),
-  hop: z.number().int().positive(),
-  sample_rate: z.number().int().positive(),
-});
-export type EmaMeta = z.output<typeof EmaMetaSchema>;

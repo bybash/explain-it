@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import type { InstalledVoiceModel } from "../schema/voice-model.ts";
 import { listVoiceModels } from "./voice-models.ts";
 import { voiceProvider } from "./voice-provider.ts";
 
@@ -25,16 +24,15 @@ describe("voiceProvider", () => {
 });
 
 // Real lines need an installed model. They run where `explain-it voice add`
-// has put one in the cache, and are skipped elsewhere, CI included.
-const installed = await listVoiceModels(resolve(process.env.CACHE_DIR ?? "cache"));
-const of = (family: InstalledVoiceModel["family"]) => installed.find((m) => m.family === family);
+// has put one in the cache, and are skipped elsewhere, CI included. A model
+// loads with `local_files_only`, so transformers.js refuses to download.
+const found = (await listVoiceModels(resolve(process.env.CACHE_DIR ?? "cache"))).find(
+  (m) => m.family === "supertonic",
+);
 
-describe.each([
-  ["EMA Lightning", of("ema")],
-  ["Supertonic", of("supertonic")],
-] as const)("a real line with %s", (_name, found) => {
+describe("a real line with Supertonic", () => {
   it.skipIf(!found)(
-    "speaks Turkish offline, at the speed asked",
+    "speaks Turkish from the cache, at the speed asked",
     { timeout: 120_000 },
     async () => {
       if (!found) return;
@@ -45,8 +43,6 @@ describe.each([
         ...(found.voices.length > 1 ? { voice: found.voices[0] ?? "" } : {}),
         ...(found.languages.length > 1 ? { language: "tr" } : {}),
       };
-      const offline = globalThis.fetch;
-      globalThis.fetch = () => Promise.reject(new Error("no network while speaking"));
       try {
         const a = await tts.generate("Fiyat çok düşerse teminat yetmeyebilir.", {
           voice: "af_heart",
@@ -64,16 +60,7 @@ describe.each([
           model: spoken,
         });
         expect(faster.samples.length).toBeLessThan(a.samples.length);
-        if (found.family === "ema") {
-          const again = await tts.generate("Fiyat çok düşerse teminat yetmeyebilir.", {
-            voice: "af_heart",
-            speed: 1,
-            model: spoken,
-          });
-          expect(again.samples).toEqual(a.samples);
-        }
       } finally {
-        globalThis.fetch = offline;
         await tts.close?.();
       }
     },

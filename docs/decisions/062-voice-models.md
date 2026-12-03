@@ -9,19 +9,12 @@ turn its voice off. SPEC listed other languages as a v1 non-goal and
 ROADMAP had "More voices and languages" under Later.
 
 Open voices for other languages differ in how they turn text into sound,
-so no one adapter runs every text-to-speech model on Hugging Face. Two
-families run on what explAIn-it already installs:
-
-- **Supertonic** (31 languages in Supertonic 3, ten voices), which
-  transformers.js 3.8 runs as `SupertonicForConditionalGeneration`.
-- **EMA Lightning** (Turkish, 8.6M parameters, Apache-2.0), as an ONNX
-  export: three graphs that onnxruntime-node runs, with the bookkeeping
-  between them in TypeScript, and normalizer-tr as WebAssembly to read
-  numbers aloud. With Turkish narration it sounded the most natural of the
-  open voices tried, and it speaks faster than they do at speed 1.
-
-Both were tried on the DeFi script of a test project before this was
-written: the lines spoke offline, in a few seconds each on a laptop's CPU.
+so no one adapter runs every text-to-speech model on Hugging Face. One
+family runs on what explAIn-it already installs: **Supertonic**, which
+transformers.js 3.8 runs as `SupertonicForConditionalGeneration`.
+Supertonic 3 speaks 31 languages in ten voices. It was tried on the DeFi
+script of a Turkish test project before this was written: the lines spoke
+offline, in a few seconds each on a laptop's CPU.
 
 ## Decision
 
@@ -34,39 +27,54 @@ written: the lines spoke offline, in a few seconds each on a laptop's CPU.
   <owner/name>[@revision]` resolves the revision to its commit, downloads
   only the files its family needs (no code, no PyTorch weights) into
   `cache/voices/<owner>/<name>/<commit>/`, checks them, and writes
-  `explain-it-voice.json` last. A model of another family is refused before
-  anything is downloaded; private and gated models are refused. One model
-  may take at most 2 GB. `explain-it voice list` names what is installed.
+  `explain-it-voice.json` last. Before anything is downloaded, it refuses
+  a model of no family, a private or gated one, a file whose name could
+  leave the model's folder, a file the Hub lists without a size or a hash,
+  and a model of more than `MAX_VOICE_MODEL_BYTES` (2 GB). While a file
+  downloads its bytes are counted and hashed: more bytes than listed stop
+  it, and its size and hash (the LFS SHA-256, or the git blob id for a
+  small file) must match, or nothing is installed. A folder left with a
+  broken record is installed again over. `explain-it voice list` names
+  what is installed.
+- **Nothing downloaded runs as code.** The Supertonic family takes ONNX
+  graphs, which onnxruntime runs as data, JSON and voice styles, never a
+  script.
 - **Speaking never downloads.** Supertonic loads with
-  `local_files_only`, EMA from its folder. A project, the MCP tools or the
-  assistant can name a model but not fetch one: a model that is not
-  installed fails its line with the command to run, as a voice that fails
-  does today. There is no install tool over MCP.
+  `local_files_only`. A project, the MCP tools or the assistant can name a
+  model but not fetch one: a model that is not installed fails its line
+  with the command to run, as a voice that fails does today. There is no
+  install tool over MCP.
+- **Licences are the user's to keep.** A model comes under its own
+  licence; Supertonic 3's weights are under OpenRAIL-M, which allows
+  commercial use but forbids some uses. `voice add` does not judge a
+  licence: it prints the one the model card names, or says it names none,
+  before it downloads, and `voice list` shows it again. A model with a
+  restrictive licence or none is installed all the same.
 - **The voice and language** a project names must be the model's; one it
   does not name is the model's only one, or an error that lists them.
 - **A voice model's lines are keyed** by `voice-model-1`, the model (id,
   commit, voice, language), the speed and the text. Bump `voice-model-1`
-  when explAIn-it changes how a model speaks.
-- **EMA speaks with one fixed seed,** so a line is the same each time it
-  is made. Supertonic draws its own noise in transformers.js, so a line
-  made again (after the cache is cleared) can sound slightly different;
-  the cached line is what the video uses.
-- **normalizer.wasm runs with no imports.** A module that asks for any is
-  refused, so it can reach nothing outside its own memory.
-- **onnxruntime-node is listed as a direct dependency**, at the version
-  transformers.js already installs (1.21.0): EMA calls it, and nothing new
-  is installed.
-- **The style gate shows the model** a project names, set in config.json;
-  its sample speaks in it. Installing and choosing models in the web app
-  is left for later.
+  when explAIn-it changes how a model speaks. Supertonic draws its own
+  noise in transformers.js, so a line made again (after the cache is
+  cleared) can sound slightly different; the cached line is what the video
+  uses.
+- **A family is one table entry** (`VoiceFamily` in `src/audio/tts.ts`,
+  listed in `voice-families.ts`): which files to pick, how to check them,
+  how to load the model. The rest of the code does not branch on it.
+- **The style gate shows the model** a project names, set in config.json
+  or over MCP; its sample speaks in it. Installing and choosing models in
+  the web app is left for later.
 
 ## Alternatives
 
 - **Any model, downloaded when a project names it.** One line of config
-  would then make the app download and run native model files that an
-  LLM chose. Installing is kept a separate, explicit step.
-- **The Python ema-lightning package.** It needs PyTorch and Python, which
-  the project leaves out; its text normalizer has no wheel for Linux on Arm.
+  would then make the app download and run model files that an LLM chose.
+  Installing is kept a separate, explicit step.
+- **EMA Lightning** (Turkish, Apache-2.0), as its ONNX export. It sounded
+  the most natural of the open Turkish voices tried, but it brings a
+  TypeScript port of its text handling, a WebAssembly number normalizer
+  that runs downloaded code, and onnxruntime-node as a direct dependency.
+  Proposed as its own slice after this one.
 - **Piper and Meta's MMS for Turkish.** Both trained on data licensed for
   non-commercial use only, and Piper needs eSpeak phonemes.
 - **A Kokoro fine-tune such as Canora Turkish.** Its text-to-phoneme step

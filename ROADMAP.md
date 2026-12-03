@@ -589,9 +589,9 @@ publish workflow for the first time), and making the GHCR package public.
   starts the app, elicitation for approvals, a check that lists `sources`
   changed since the video was made.
 - More voices and languages: installing and choosing voice models in the
-  web app, and more model families such as VITS (decision 062 has the
-  first two families, from the command line); 9:16 vertical, camera moves
-  within a scene.
+  web app, and more model families such as EMA Lightning for Turkish and
+  VITS (decision 062 has the first, Supertonic, from the command line);
+  9:16 vertical, camera moves within a scene.
 - More inputs for Milestone 7's outputs: a ticket or epic as a short idea
   pitch, a release as one card or clip per feature, a module as an
   onboarding walkthrough (as 4.4's walkthrough of this repository).
