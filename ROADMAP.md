@@ -305,6 +305,17 @@ From a first run of the 0.1.3 image with Claude Code:
 - The first scene was mostly empty grid: one zone held every node. Not
   placed yet, below.
 
+## Feedback (2026-12-03)
+
+From the self-explainer's page on the maintainer's site:
+
+- ✅ On a big window the page sat small at the top. It now fills the
+  window, in the middle, and has a full-screen button (and F).
+- ✅ In a narrow card (about 330 px) the step's number ran under the
+  buttons. A narrow or short page now gets the smaller bar.
+- ✅ A phone held sideways hid the controls below the stage. The stage
+  now fits the height too.
+
 ## Carried over
 
 ### Not placed yet, from 7.6c

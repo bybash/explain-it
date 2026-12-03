@@ -15,19 +15,33 @@ body {
 .explainer {
   --line: color-mix(in srgb, var(--text, #111) 12%, transparent);
   --tint: color-mix(in srgb, var(--accent, #2563eb) 12%, var(--surface, #fff));
+  /* The controls' sizes; a chat or a narrow page makes them smaller. */
+  --button: 40px;
+  --play: 48px;
+  --glyph: 20px;
+  /* The height of everything around the stage: the stage takes what is left of the window. */
+  --around-stage: 190px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   box-sizing: border-box;
-  max-width: 1280px;
-  margin: 0 auto;
   padding: 12px;
+}
+
+/* On its own, the page fills the window: the stage as big as both its width and height allow, in the middle. */
+:where(body:not(.in-chat)) .explainer {
+  min-height: 100dvh;
+  align-content: center;
+}
+
+:where(body:not(.in-chat)) .player {
+  justify-self: center;
+  width: min(100%, calc((100dvh - var(--around-stage)) * 16 / 9));
 }
 
 /* The transcript opens beside the player, which narrows to make room. */
 .explainer.with-transcript {
   grid-template-columns: minmax(0, 1fr) 300px;
-  max-width: 1600px;
 }
 
 .player {
@@ -101,9 +115,10 @@ body {
 
 button.icon {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--button);
+  height: var(--button);
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -116,8 +131,8 @@ button.icon {
 }
 
 button.icon svg {
-  width: 20px;
-  height: 20px;
+  width: var(--glyph);
+  height: var(--glyph);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -141,8 +156,8 @@ button.icon:disabled {
 
 /* Play is the one filled button, in the accent, as the app's buttons are. */
 button.play {
-  width: 48px;
-  height: 48px;
+  width: var(--play);
+  height: var(--play);
   background: var(--accent, #2563eb);
   color: var(--surface, #fff);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
@@ -169,6 +184,8 @@ button.play[aria-label="Pause"] .when-playing {
 
 .mode .sun,
 .mode[aria-pressed="true"] .moon,
+.full .shrink,
+.full[aria-pressed="true"] .grow,
 .sound .on,
 .sound[aria-pressed="true"] .off {
   display: none;
@@ -186,7 +203,8 @@ button.icon[hidden] {
   display: none;
 }
 
-.mode[aria-pressed="true"] .sun {
+.mode[aria-pressed="true"] .sun,
+.full[aria-pressed="true"] .shrink {
   display: block;
 }
 
@@ -341,8 +359,11 @@ button.icon:focus-visible,
   color: #b91c1c;
 }
 
-/* In a chat (an MCP App, decision 062) the page sits among messages: a smaller bar. */
+/* In a chat (an MCP App, decision 062), among messages, or on a narrow page: a smaller bar. */
 .in-chat .explainer {
+  --button: 30px;
+  --play: 34px;
+  --glyph: 16px;
   gap: 10px;
   padding: 6px;
 }
@@ -353,29 +374,14 @@ button.icon:focus-visible,
   font-size: 15px;
 }
 
+/* The smaller bar: the same in a chat, on a narrow page and on a phone on its side (a list each, as CSS cannot join a class and a width). */
 .in-chat .controls {
-  gap: 8px;
-  padding: 3px 6px;
+  gap: 4px;
+  padding: 3px 4px;
 }
 
 .in-chat .transport {
-  gap: 2px;
-}
-
-.in-chat .controls button.icon {
-  width: 30px;
-  height: 30px;
-}
-
-.in-chat .controls button.icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.in-chat .controls button.play {
-  width: 34px;
-  height: 34px;
-  box-shadow: none;
+  gap: 0;
 }
 
 .in-chat .count {
@@ -387,12 +393,45 @@ button.icon:focus-visible,
   font-size: 13px;
 }
 
-@media (max-width: 480px) {
-  .controls {
-    gap: 6px;
+@media (max-width: 520px), (max-height: 500px) {
+  .explainer {
+    --button: 30px;
+    --play: 34px;
+    --glyph: 16px;
     padding: 6px;
   }
 
+  .controls {
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .transport {
+    gap: 0;
+  }
+
+  .count {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+}
+
+/* A phone on its side: less around the stage, so the stage keeps more of the height. */
+@media (max-height: 500px) {
+  .explainer {
+    --around-stage: 150px;
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .subtitle {
+    min-height: 2.6em;
+    margin: 6px 0 4px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
   .scene {
     display: none;
   }
