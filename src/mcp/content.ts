@@ -37,6 +37,24 @@ export const asContent = (result: Validated<unknown>, preview: string | undefine
   return { isError: true, content: [{ type: "text" as const, text: lines.join("\n") }] };
 };
 
+/**
+ * `value` with the projects folder named as the user's machine names it, in
+ * every string, so an agent outside the container can open the files a
+ * result names (decision 063). Unchanged when the app runs on the machine itself.
+ */
+export const onHost = <T>(context: ToolContext, value: T): T => {
+  const { projectsDir, hostProjectsDir } = context;
+  if (!hostProjectsDir) return value;
+  const swap = (item: unknown): unknown => {
+    if (typeof item === "string") return item.split(projectsDir).join(hostProjectsDir);
+    if (Array.isArray(item)) return item.map(swap);
+    if (typeof item === "object" && item !== null)
+      return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, swap(inner)]));
+    return item;
+  };
+  return swap(value) as T;
+};
+
 /** The preview link for the project an argument names, when it names one that exists. */
 export const previewOf = (context: ToolContext, args: Readonly<Record<string, unknown>>) => {
   const { slug } = args;

@@ -58,6 +58,11 @@ export type ToolContext = {
   readonly runChecks: RunChecks;
   /** Speaks the narration; Kokoro in the app, a fake in tests. */
   readonly tts: TtsProvider;
+  /**
+   * The projects folder as the user's machine names it, when the app runs in
+   * a container and sees it elsewhere: the paths in results use it (decision 063).
+   */
+  readonly hostProjectsDir?: string;
   /** The interactive page as built (decision 060); built with Vite when left out. */
   readonly explainerPage?: () => Promise<ExplainerPage>;
 };

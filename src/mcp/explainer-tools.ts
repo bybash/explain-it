@@ -17,7 +17,7 @@ import { ShowExplainerArgsSchema, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
 import { ok } from "../schema/result.ts";
 import { projectDir } from "../server/projects.ts";
-import { advertised, asContent, previewOf } from "./content.ts";
+import { advertised, asContent, onHost, previewOf } from "./content.ts";
 import { openOrFail, type ToolContext } from "./tools.ts";
 
 type Args = Readonly<Record<string, unknown>>;
@@ -112,9 +112,9 @@ export const registerExplainerApp = (server: McpServer, context: ToolContext): v
     },
     async (args: Args) => {
       const result = await showExplainerTool(context, args);
-      if (!result.ok) return asContent(result, previewOf(context, args));
+      if (!result.ok) return asContent(onHost(context, result), previewOf(context, args));
       return {
-        ...asContent(ok(result.value.shown), undefined),
+        ...asContent(ok(onHost(context, result.value.shown)), undefined),
         _meta: { [EXPLAINER_APP.metaKey]: result.value.data },
       };
     },

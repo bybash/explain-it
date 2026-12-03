@@ -54,10 +54,19 @@ beforeEach(async () => {
   published = [];
   const events = createEvents();
   events.subscribe((event) => published.push(event));
+  client = await connected({ events });
+});
+afterEach(async () => {
+  await client.close();
+  rmSync(projectsDir, { recursive: true, force: true });
+});
+
+/** A client of a server on the test's projects folder; `more` adds to its context. */
+const connected = async (more: Partial<Parameters<typeof createMcpServer>[0]> = {}) => {
   const server = createMcpServer({
     projectsDir,
     now: () => new Date(NOW),
-    events,
+    events: createEvents(),
     previewUrl: preview,
     missingRenderTools: async () => [],
     runChecks: async () => {
@@ -72,15 +81,13 @@ beforeEach(async () => {
         throw new Error("not rendering in these tests");
       },
     }),
+    ...more,
   });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
-  client = new Client({ name: "test", version: "1.0.0" });
-  await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
-});
-afterEach(async () => {
-  await client.close();
-  rmSync(projectsDir, { recursive: true, force: true });
-});
+  const made = new Client({ name: "test", version: "1.0.0" });
+  await Promise.all([server.connect(serverSide), made.connect(clientSide)]);
+  return made;
+};
 
 const parseWithSchema = (value: unknown) => parseWith(ExplainerDataSchema, value);
 
@@ -810,6 +817,22 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     expect(data.mode).toBe("light");
     expect(data.voice).toBeUndefined();
     expect(Object.keys(data.fonts).length).toBeGreaterThan(0);
+  });
+
+  it("names its files where the user's machine has them, when the app runs in a container", async () => {
+    const slug = await exampleProject();
+    const { result: first } = await show({ slug });
+    const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
+    rendered(slug, "light", data);
+    const inDocker = await connected({ hostProjectsDir: "/Users/someone/explain-it" });
+    const result = await inDocker.callTool({ name: "show_explainer", arguments: { slug } });
+    await inDocker.close();
+    const body = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
+    expect(body.file).toBe(
+      `/Users/someone/explain-it/${slug}/out/2026-11-20T11-00-00.000Z/light/explainer.html`,
+    );
+    // The page's data is the same wherever the files are.
+    expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(data);
   });
 
   it("shows the newest render's page, voice and all, in the theme asked for", async () => {

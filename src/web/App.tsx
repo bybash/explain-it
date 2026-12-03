@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Connect } from "./Connect.tsx";
 import { ProjectList } from "./ProjectList.tsx";
 import { ProjectView } from "./ProjectView.tsx";
 import { route } from "./route.ts";
@@ -19,7 +20,14 @@ export const App = () => {
         <a className="font-bold text-lg" href="#/">
           expl<span className="text-accent">AI</span>n-it
         </a>
-        <nav>
+        <nav className="flex gap-5">
+          <a
+            className="font-semibold text-muted aria-[current=page]:text-accent"
+            href="#/connect"
+            aria-current={current.page === "connect" ? "page" : undefined}
+          >
+            Connect
+          </a>
           <a
             className="font-semibold text-muted aria-[current=page]:text-accent"
             href="#/settings"
@@ -36,6 +44,8 @@ export const App = () => {
           <ProjectView slug={current.slug} gate={current.gate} beat={current.beat} />
         ) : current.page === "settings" ? (
           <Settings />
+        ) : current.page === "connect" ? (
+          <Connect />
         ) : (
           <ProjectList />
         )}

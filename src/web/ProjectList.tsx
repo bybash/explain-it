@@ -68,7 +68,13 @@ export const ProjectList = () => {
       {list === undefined ? (
         loadErrors.length === 0 && <Muted>Loading…</Muted>
       ) : list.projects.length === 0 ? (
-        <Muted>No projects yet. Name one above to start.</Muted>
+        <Muted>
+          No projects yet. Name one above to start, or{" "}
+          <a className="text-accent underline" href="#/connect">
+            connect your coding agent
+          </a>{" "}
+          and ask it for a video.
+        </Muted>
       ) : (
         <BoxList label="Projects">
           {list.projects.map((project) => (

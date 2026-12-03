@@ -55,19 +55,27 @@ button in the app's preview.
 
 ## Try it
 
-The quickest way is Docker. You need Docker with at least 4 GB of memory,
-and an [OpenRouter](https://openrouter.ai) key for the chat (you can also
-paste a key in the app's Settings later, or make a video by hand with none):
+You need [Docker](https://docs.docker.com/get-started/get-docker/), with at
+least 4 GB of memory. One line installs explAIn-it and keeps it running in
+the background, also after a restart:
 
 ```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
-Open <http://127.0.0.1:3000>, create a project and describe a flow in the
-chat. The first time a voice is made, for the preview or a render, the
-voice model downloads (about 100 MB), which takes a minute or two. More on Docker, `npm` and your IDE below.
+Then open <http://127.0.0.1:3000/#/connect> and add it to your coding
+agent: one click for Cursor and VS Code, one line for Claude Code. Ask the
+agent:
+
+> Use explain-it to make a short video explaining how login works in this
+> repository.
+
+It shows you the graph and the script, and renders once you approve them.
+Your projects and videos are in `~/explain-it`. The first voice downloads
+the voice model (about 100 MB), which takes a minute or two. The app's own
+chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
+needs none. On Linux, run `mkdir ~/explain-it` first, so the folder is
+yours and not root's. More on Docker, `npm` and your IDE below.
 
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
@@ -148,6 +156,11 @@ docker run -p 127.0.0.1:3000:3000 \
   -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
 ```
 
+That runs it in this terminal, with the folders here; the line in **Try
+it** runs it in the background. With an IDE's agent, set
+`HOST_PROJECTS_DIR` to the projects folder's path on your machine, so the
+files a tool names are where the agent can open them.
+
 Or build it from this repository: `docker build -t explain-it .`, then run
 `explain-it` in place of the GHCR name.
 
@@ -186,7 +199,10 @@ as a call that ran out of repairs.
 
 ## Use it from your IDE
 
-The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once.
+The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once:
+the app's **Connect** page (<http://127.0.0.1:3000/#/connect>) does it in a
+click for Cursor and VS Code, and gives the line for Claude Code and the
+config for Claude Desktop. Or by hand:
 
 **Claude Code**, for every repository:
 
@@ -228,8 +244,8 @@ place of `mcpServers`.
 
 ## Walkthrough: explain a feature of your repository
 
-1. Start the app (`npm start`) and open your repository in your IDE, with
-   explAIn-it connected.
+1. Start the app (the line in **Try it**, or `npm start`) and open your
+   repository in your IDE, with explAIn-it connected.
 2. Ask the agent for a video. For example:
 
    > Use explain-it to make a short video explaining how a request is
