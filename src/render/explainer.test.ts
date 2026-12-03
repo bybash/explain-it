@@ -215,6 +215,9 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await frame.locator("body[data-ready], body[data-error]").waitFor();
     expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
     expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
+    // Among a chat's messages, the bar is smaller than in the page on its own (48 px).
+    const play = await frame.locator(".play").evaluate((e) => e.getBoundingClientRect().height);
+    expect(play).toBeLessThan(40);
     await frame.getByRole("button", { name: "Next step" }).click();
     expect(await frame.locator(".count").textContent()).toBe(`2 / ${steps().length}`);
     expect(await frame.locator(".subtitle").textContent()).toBe(subtitleOf(1));

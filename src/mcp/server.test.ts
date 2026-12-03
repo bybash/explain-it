@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,10 +8,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import graphJson from "../../examples/oauth-login/graph.json" with { type: "json" };
 import storyboardJson from "../../examples/oauth-login/storyboard.json" with { type: "json" };
 import { fakeTts } from "../audio/fake-tts.testing.ts";
+import { generateVoice } from "../audio/voice.ts";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { changeSummary } from "../guidance/change-summary.ts";
 import { authoringGuide, graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { explainerHtml } from "../render/explainer.ts";
+import { loadProject } from "../render/load.ts";
 import { RenderQueue } from "../render/queue.ts";
 import type { ServerEvent } from "../schema/api.ts";
 import { parseConfig } from "../schema/config.ts";
@@ -31,6 +34,7 @@ import { sharedMermaid } from "../share/mermaid.ts";
 import { createMcpServer } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00.000Z";
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 const graph = orThrow(parseGraph(graphJson), "graph.json");
 const { $schema: _graphSchema, ...graphFile } = graphJson;
 const { $schema: _storyboardSchema, ...storyboardFile } = storyboardJson;
@@ -820,6 +824,32 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     // Asked for a theme the render does not have, it shows the project in that theme.
     expect((await show({ slug, theme: "light" })).body.file).toBeNull();
   });
+
+  it.skipIf(!hasFfmpeg)(
+    "carries the voice before a render, once every line is in the voice cache (ffmpeg)",
+    async () => {
+      const slug = await exampleProject();
+      const project = orThrow(await loadProject(join(projectsDir, slug)), "project");
+      const voice = { projectDir: join(projectsDir, slug), voice: project.config.voice };
+      const silent = await show({ slug });
+      expect(
+        (silent.result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+      ).not.toHaveProperty("voice");
+      await generateVoice({ ...voice, storyboard: project.storyboard, tts: fakeTts().tts });
+      const { result, body } = await show({ slug });
+      expect(body.from).toBe(
+        "the project as it stands, with no rendered page, and the voice from the cache",
+      );
+      const data = orThrow(
+        parseWithSchema((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]),
+        "data",
+      );
+      expect(data.voice).toMatch(/^data:audio\/mp4;base64,/);
+      // Timed by the voice, as the video would be.
+      expect(Object.keys(data.narration as object).length).toBeGreaterThan(0);
+    },
+    60_000,
+  );
 
   it("gives the page its project by a tool of its own, for hosts that drop _meta", async () => {
     const slug = await exampleProject();

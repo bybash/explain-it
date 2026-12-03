@@ -277,7 +277,7 @@ const renderTheme = async (
 const VOICE_AAC = "voice.mp4";
 
 /** The voice-only mix as the interactive page carries it: mono AAC, read back and the file removed. */
-const encodedVoice = async (voice: string, outDir: string): Promise<Buffer> => {
+export const encodedVoice = async (voice: string, outDir: string): Promise<Buffer> => {
   const out = join(outDir, VOICE_AAC);
   await mkdir(outDir, { recursive: true });
   try {

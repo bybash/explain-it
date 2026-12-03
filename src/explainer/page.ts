@@ -41,6 +41,7 @@ const element = <T extends Element>(selector: string): T => {
 const readData = async (): Promise<ExplainerData> => {
   const text = document.getElementById(EXPLAINER_DATA_ID)?.textContent?.trim();
   if (!text && !inHost()) throw new Error("no project in this page");
+  if (!text) document.body.classList.add("in-chat");
   const data = text ? JSON.parse(text) : await projectFromHost();
   return orThrow(parseWith(ExplainerDataSchema, data), "the page's data");
 };
