@@ -581,6 +581,12 @@ Decision 018 says why.
   rendered.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
   captured at 1080p and scaled down.
+- Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
+  machine, when its npm package is installed (`@explain-it/ffmpeg-<platform>-<arch>`,
+  for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own
+  is FFmpeg with x264 and zlib, built from pinned sources with only what the
+  app uses (`scripts/ffmpeg/`: the same options and checks as the Docker
+  image's), linked into one program of about 6 MB (decision 064).
 - The poster is the title card when there is one. Otherwise it is the
   frame in the middle of the first scene's last beat, when that scene is
   fully drawn. Outputs go in `out/<timestamp>/<theme>/`.
@@ -1127,4 +1133,7 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   makes a written offer of the source of the image's GPL and LGPL software,
   valid for three years after an image version was last available
   (decision 056).
+- explAIn-it's own ffmpeg packages on npm are GPL-2.0-or-later too: each
+  carries the licences and a `SOURCE` naming the exact archives it was
+  built from, and the same offer covers them (decision 064).
 - No GSAP and no MusicGen.

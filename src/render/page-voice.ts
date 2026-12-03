@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { TtsProvider } from "../audio/tts.ts";
 import { narrationLengths, readWholeCachedVoice } from "../audio/voice.ts";
+import { FFMPEG } from "./ffmpeg-path.ts";
 import type { ProjectFiles } from "./load.ts";
 import { encodedVoice } from "./render.ts";
 import { withoutMusic } from "./run.ts";
@@ -67,7 +68,7 @@ export class PageVoices {
   }
 
   #hasFfmpeg(): Promise<boolean> {
-    this.#ffmpeg ??= promisify(execFile)(process.env.FFMPEG ?? "ffmpeg", ["-version"]).then(
+    this.#ffmpeg ??= promisify(execFile)(FFMPEG, ["-version"]).then(
       () => true,
       () => false,
     );

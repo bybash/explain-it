@@ -1,0 +1,127 @@
+# explAIn-it's own ffmpeg, as one npm package per machine (decision 064):
+# built from pinned sources for macOS and Linux, Intel and Arm; checked; packed,
+# installed and found by the app; then the repository's ffmpeg tests run with
+# it. A release tag (v1.2.3) publishes the packages as
+# @explain-it/ffmpeg-<target>@1.2.3, when the repository has an NPM_TOKEN.
+name: ffmpeg
+
+on:
+  pull_request:
+    paths:
+      - scripts/ffmpeg/**
+      - src/render/ffmpeg-path.ts
+      - .github/workflows/ffmpeg.yml
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux in Debian 11, so the program runs on glibc 2.31 and later.
+          - { target: linux-x64, runner: ubuntu-latest, container: "debian:bullseye-slim" }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, container: "debian:bullseye-slim" }
+          - { target: darwin-arm64, runner: macos-latest }
+          # GitHub's last Intel macOS image, until about August 2027.
+          - { target: darwin-x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install the compilers (Debian)
+        if: matrix.container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential nasm pkg-config curl ca-certificates xz-utils
+      - name: Install nasm (Intel macOS)
+        if: matrix.target == 'darwin-x64'
+        run: brew install nasm
+      - uses: actions/checkout@v5
+      - run: sh scripts/ffmpeg/build.sh build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+          if-no-files-found: error
+
+  test:
+    name: test ${{ matrix.target }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Chrome renders too where the runner has it (none for Linux on Arm).
+          - { target: linux-x64, runner: ubuntu-latest, chrome: true }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, chrome: false }
+          - { target: darwin-arm64, runner: macos-latest, chrome: true }
+          - { target: darwin-x64, runner: macos-15-intel, chrome: true }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+      - run: npm ci
+      - name: Pack the package and install it, as a user's npm would
+        run: |
+          node scripts/ffmpeg/package.ts ${{ matrix.target }} build package
+          (cd package && npm pack)
+          npm install --no-save package/explain-it-ffmpeg-*.tgz
+      - name: The app finds the installed ffmpeg, and it runs
+        run: |
+          found=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG))')
+          echo "$found"
+          case "$found" in */node_modules/@explain-it/ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+          "$found" -hide_banner -version | head -n 1
+          echo "$(dirname "$found")" >> "$GITHUB_PATH"
+      - name: The ffmpeg tests, with it
+        run: npx vitest run src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
+      - name: The render tests, with it and Chrome
+        if: matrix.chrome
+        run: npx vitest run src/render/render.test.ts src/render/run.test.ts src/render/parallel.test.ts
+
+  publish:
+    name: publish to npm
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds/
+      - name: Publish each machine's package
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          targets=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG_TARGETS.join(" ")))')
+          for target in $targets; do
+            node scripts/ffmpeg/package.ts "$target" "builds/ffmpeg-$target" "packages/$target"
+            npm publish "packages/$target" --access public --provenance
+          done
+      - name: Say why nothing was published
+        if: env.NODE_AUTH_TOKEN == ''
+        run: echo "::warning::No NPM_TOKEN secret, so the ffmpeg packages were built and tested but not published."

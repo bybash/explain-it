@@ -73,3 +73,4 @@ later record supersedes an earlier one and says so.
 | [061](061-voice-in-the-page.md) | The voice in the interactive page |
 | [062](062-page-in-the-chat.md) | The interactive page in the chat (MCP Apps) |
 | [063](063-one-line-install.md) | One line to install, one click to connect |
+| [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
