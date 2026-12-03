@@ -257,7 +257,7 @@ export const createMcpServer = (context: ToolContext): McpServer => {
     },
   );
   server.registerTool(
-    TOOL_NAMES.explainerData,
+    EXPLAINER_APP.dataTool,
     {
       description: `Only for the interactive page that ${TOOL_NAMES.showExplainer} draws: the page's project, which it fetches when the host does not pass it on. Agents never need it; use ${TOOL_NAMES.showExplainer}.`,
       inputSchema: advertised(SHOW_EXPLAINER.schema),

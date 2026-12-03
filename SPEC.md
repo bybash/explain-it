@@ -769,6 +769,7 @@ server validates, lays out, checks, previews and renders.
 | `render_status` | Reads a render job | Progress, then the output paths |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card and diagram paths |
+| `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
 
 The endpoint is stateless: each POST gets a fresh MCP server on the shared
 projects and answers with JSON; GET and DELETE answer 405. It sits behind
@@ -837,6 +838,22 @@ back;
 the user can also approve in the web app, at the preview link. Every tool
 result includes that link. MCP elicitation, the server asking the user
 itself, needs sessions on `/mcp` (decision 011) and comes later.
+
+**In the chat** (decision 062). `show_explainer` names the interactive
+page as an MCP App (`ui://explain-it/explainer.html`, the
+`io.modelcontextprotocol/ui` extension), which Claude, Claude Desktop, VS
+Code and Cursor draw in the chat. The page is the same build as
+`explainer.html` with no project in it; it greets the host and takes the
+project from the tool's result: the newest render's page in the theme
+asked for, or before a render the project as it stands, timed by its
+cached voice and carrying it when every line is cached, else silent. The
+agent's text is a few lines; the data goes in the result's `_meta`. Where a
+host drops `_meta` (Cursor), the page asks for it: the app-only tool
+`explainer_data`, then `show_explainer` itself, then the resource
+`explain-it://explainer/{slug}/{theme}`, and says why when none answers.
+Its fonts load from bytes, so the host's default policy, which allows no
+font source, does not stop them, and in a chat its bar is smaller. Hosts
+that draw no apps show the text alone.
 
 **Projects** created over MCP live in the server's `projects/` folder, like any
 other. Exporting a project into the user's repository comes later.

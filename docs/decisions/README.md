@@ -71,3 +71,4 @@ later record supersedes an earlier one and says so.
 | [059](059-approval-over-mcp.md) | The user approves over MCP |
 | [060](060-interactive-page.md) | The interactive page |
 | [061](061-voice-in-the-page.md) | The voice in the interactive page |
+| [062](062-page-in-the-chat.md) | The interactive page in the chat (MCP Apps) |

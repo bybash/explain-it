@@ -96,8 +96,8 @@ const ask = (method: string, params: unknown): Promise<Message> => {
  */
 const FETCHES = [
   {
-    name: TOOL_NAMES.explainerData,
-    ask: (named: Named) => ask("tools/call", { name: TOOL_NAMES.explainerData, arguments: named }),
+    name: EXPLAINER_APP.dataTool,
+    ask: (named: Named) => ask("tools/call", { name: EXPLAINER_APP.dataTool, arguments: named }),
     read: (answer: Message) => textOf(answer.result),
   },
   {

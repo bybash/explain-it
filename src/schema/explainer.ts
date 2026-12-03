@@ -4,13 +4,15 @@ import { RenderedThemeModeSchema } from "./render.ts";
 /**
  * The interactive page as an MCP App (decision 062): the page a host such as
  * Claude Desktop or Cursor draws in the chat, the type that marks it as one,
- * and the key of the tool result's `_meta` that carries the project to it,
- * out of the agent's context.
+ * the key of the tool result's `_meta` that carries the project to it, out
+ * of the agent's context, and the tool only the page calls, to fetch the
+ * project where a host drops `_meta`.
  */
 export const EXPLAINER_APP = {
   uri: "ui://explain-it/explainer.html",
   mimeType: "text/html;profile=mcp-app",
   metaKey: "explain-it/explainer",
+  dataTool: "explainer_data",
 } as const;
 
 /**
