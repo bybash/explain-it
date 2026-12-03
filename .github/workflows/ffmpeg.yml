@@ -2,7 +2,7 @@
 # built from pinned sources for macOS and Linux, Intel and Arm; checked; packed,
 # installed and found by the app; then the repository's ffmpeg tests run with
 # it. A release tag (v1.2.3) publishes the packages as
-# @explain-it/ffmpeg-<target>@1.2.3, when the repository has an NPM_TOKEN.
+# @bybash/explain-it-ffmpeg-<target>@1.2.3, when the repository has an NPM_TOKEN.
 name: ffmpeg
 
 on:
@@ -91,12 +91,12 @@ jobs:
         run: |
           node scripts/ffmpeg/package.ts ${{ matrix.target }} build package
           (cd package && npm pack)
-          npm install --no-save ./package/explain-it-ffmpeg-*.tgz
+          npm install --no-save ./package/*.tgz
       - name: The app finds the installed ffmpeg, and it runs
         run: |
           found=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG))')
           echo "$found"
-          case "$found" in */node_modules/@explain-it/ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+          case "$found" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
           "$found" -hide_banner -version | head -n 1
           # The tests run ffmpeg and ffprobe by name; ffprobe is built for them alone.
           chmod +x build/bin/ffprobe

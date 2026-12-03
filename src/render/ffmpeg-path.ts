@@ -8,8 +8,12 @@ import { dirname, join } from "node:path";
 export const FFMPEG_TARGETS = ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"] as const;
 export type FfmpegTarget = (typeof FFMPEG_TARGETS)[number];
 
-/** The npm package that carries the ffmpeg built for `target`. */
-export const ffmpegPackage = (target: FfmpegTarget): string => `@explain-it/ffmpeg-${target}`;
+/**
+ * The npm package that carries the ffmpeg built for `target`, under the
+ * maintainer's npm scope: `@explain-it` was taken (decision 064).
+ */
+export const ffmpegPackage = (target: FfmpegTarget): string =>
+  `@bybash/explain-it-ffmpeg-${target}`;
 
 /** Where an ffmpeg package keeps the program, inside its folder. */
 export const FFMPEG_IN_PACKAGE = "bin/ffmpeg";
