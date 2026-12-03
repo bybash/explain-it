@@ -161,6 +161,9 @@ jobs:
       # Outside the repository, so none of its settings (.npmrc) help, as for a user.
       - name: Install both in an empty folder, as npx would
         working-directory: ${{ runner.temp }}
+        # As the README says for Linux on Intel: the voice engine's installer would fetch a GPU build that is gone.
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: ${{ matrix.target == 'linux-x64' && 'skip' || '' }}
         run: |
           mkdir user && cd user
           npm init -y > /dev/null

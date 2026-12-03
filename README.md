@@ -61,6 +61,13 @@ One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
 npx -y explain-it
 ```
 
+On Linux with an Intel or AMD processor, tell the voice engine's installer
+not to fetch a GPU build (it is gone, and the voice runs on the CPU):
+
+```sh
+ONNXRUNTIME_NODE_INSTALL_CUDA=skip npx -y explain-it
+```
+
 Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
 4 GB of memory), in the background and again after a restart:
 

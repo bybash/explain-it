@@ -1047,6 +1047,11 @@ starts it with only Node: `npx -y explain-it` (decision 065).
   checkout, it keeps the repository's `projects/`, `cache/` and `.env`.
   The environment's `PROJECTS_DIR`, `CACHE_DIR` and `ENV_FILE` win.
 - A port in use says so, as explAIn-it is most often running already.
+- On Linux x64, the voice engine's installer (`onnxruntime-node` 1.21.0,
+  which transformers.js pins) fetches a GPU build that is no longer there,
+  and the install fails, unless `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` is set;
+  the README's line for Linux on Intel sets it. A bundled dependency would
+  not help: npm runs its install script too.
 - CI packs it, installs it in an empty folder as `npx` would, renders an
   example and serves its pages, on Linux (Intel and Arm, the Arm one with
   no Chrome) and macOS; a release tag publishes it after the ffmpeg
