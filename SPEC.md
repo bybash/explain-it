@@ -1035,9 +1035,11 @@ starts it with only Node: `npx -y explain-it` (decision 065).
   libraries are built into `dist/web`.
 - ffmpeg comes with it: the packages of decision 064 are its optional
   dependencies, so npm installs the one for the machine (macOS and Linux).
-- The browser: `CHROME_PATH`, else the installed Chrome, else Chrome's
-  headless shell, fetched once into the cache with Playwright's installer
-  (about 100 MB), the same one the image has.
+- The browser: `CHROME_PATH`, else the installed Chrome, else, when there is
+  none, Chrome's headless shell, fetched once into the cache with
+  Playwright's installer (about 100 MB), the same one the image has. On a
+  bare Linux machine it may need system libraries; its error names the
+  command.
 - Installed, it keeps the projects in `~/explain-it`, as the Docker line
   does, and the cache and the settings (`.env`) where the system keeps an
   app's: `~/Library/Caches` and `~/Library/Application Support` on macOS,

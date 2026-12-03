@@ -83,10 +83,12 @@ needs none.
 
 - **With `npx`**, nothing else is needed on macOS or Linux: explAIn-it
   brings its own ffmpeg. It renders with your Chrome, or, with none, fetches
-  Chrome's headless shell the first time (about 100 MB). The first install
-  downloads its dependencies, the voice engine among them, a few hundred
-  MB. It runs while the terminal is open; `npx -y explain-it` again starts
-  it. On Windows, use Docker.
+  Chrome's headless shell the first time it needs a browser (about 100 MB;
+  on a bare Linux machine it may also need
+  `sudo npx playwright-core install-deps chromium-headless-shell`). The
+  first install is large: its dependencies, the voice engine among them,
+  take about 740 MB once unpacked. It runs while the terminal is open;
+  `npx -y explain-it` again starts it. On Windows, use Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
 

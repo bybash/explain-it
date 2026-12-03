@@ -173,8 +173,9 @@ jobs:
           case "$ffmpeg" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
           cp -R "$GITHUB_WORKSPACE/examples/checkout" checkout
           npx explain-it render checkout --theme light --resolution 720p
-          test -s checkout/out/*/light/video.mp4
-          test -s checkout/out/*/light/explainer.html
+          for file in video.mp4 explainer.html; do
+            find checkout/out -path "*/light/$file" -size +0 | grep -q . || { echo "no $file"; exit 1; }
+          done
       - name: The installed app serves the web app and MCP
         working-directory: ${{ runner.temp }}/user
         run: |
@@ -182,10 +183,21 @@ jobs:
           for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3456/ && break; sleep 1; done
           cat server.log
           grep -q "#/connect" server.log
-          curl -fs http://127.0.0.1:3456/ | grep -q "<div id=\"root\">"
+          curl -fs http://127.0.0.1:3456/ > index.html
+          grep -q '<div id="root">' index.html
+          # The web app's own script, so the built files are served, not only the page.
+          script=$(grep -o 'src="/assets/[^"]*\.js"' index.html | head -n 1 | cut -d'"' -f2)
+          curl -fs -o /dev/null "http://127.0.0.1:3456$script"
           curl -fs -X POST http://127.0.0.1:3456/mcp -H 'content-type: application/json' \
             -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q show_explainer
+      # The package this job tested is the one a release publishes.
+      - if: matrix.target == 'linux-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-package
+          path: ${{ runner.temp }}/packs/explain-it-*.tgz
+          if-no-files-found: error
 
   publish:
     name: publish to npm
@@ -206,11 +218,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: builds/
+      - name: The tag is package.json's version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag $GITHUB_REF_NAME is not package.json's version $version"; exit 1; }
       - name: Publish each machine's package
         if: env.NODE_AUTH_TOKEN != ''
         run: |
           version=$(node -p 'require("./package.json").version')
-          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag $GITHUB_REF_NAME is not package.json's version $version"; exit 1; }
           targets=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG_TARGETS.join(" ")))')
           for target in $targets; do
             node scripts/ffmpeg/package.ts "$target" "builds/ffmpeg-$target" "packages/$target"
@@ -226,14 +241,10 @@ jobs:
         if: env.NODE_AUTH_TOKEN != ''
         run: |
           version=$(node -p 'require("./package.json").version')
-          npm ci
-          npm run build
-          npm run build:engine
-          npm run package
           if npm view "explain-it@$version" version >/dev/null 2>&1; then
             echo "explain-it@$version is already published"
           else
-            npm publish ./package-build --access public --provenance
+            npm publish builds/app-package/explain-it-"$version".tgz --access public --provenance
           fi
       - name: Say why nothing was published
         if: env.NODE_AUTH_TOKEN == ''

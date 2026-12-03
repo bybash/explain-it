@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { kokoroProvider } from "../audio/kokoro.ts";
+import { cacheDir } from "../render/cache-dir.ts";
 import { checkProjectFolder, skippedChecks } from "../render/check.ts";
 import { CHECK_REPORT } from "../render/check-files.ts";
 import { missingRenderTools } from "../render/environment.ts";
@@ -69,7 +70,7 @@ const render = async (argv: readonly string[]): Promise<void> => {
     if (!project.ok) fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 1);
     else {
       const settings = renderSettings(args.value, project.value.config);
-      const tts = kokoroProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") });
+      const tts = kokoroProvider({ cacheDir: cacheDir() });
       const voiced = await withNarration(dir, project.value, tts).catch(async (error: unknown) => {
         await tts.close?.();
         return fail([error instanceof Error ? error.message : String(error)], 1);
@@ -131,7 +132,7 @@ const check = async (argv: readonly string[]): Promise<void> => {
   const project = await loadProject(dir);
   if (!project.ok)
     return fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 2);
-  const tts = kokoroProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") });
+  const tts = kokoroProvider({ cacheDir: cacheDir() });
   const voiced = await withNarration(dir, project.value, tts).then(
     (done) => ({ ...done, failed: false }),
     (error: unknown) => {

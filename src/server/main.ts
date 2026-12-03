@@ -7,6 +7,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { kokoroProvider } from "../audio/kokoro.ts";
 import { toneProvider } from "../audio/tone.ts";
 import { fixtureClient } from "../llm/fixtures.ts";
+import { cacheDir } from "../render/cache-dir.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { createApp } from "./app.ts";
 import { listenOptions } from "./listen.ts";
@@ -46,10 +47,7 @@ const settings = settingsStore({
 const app = createApp({
   projectsDir,
   // VOICE=tone speaks each word as a tone, with no model: for the browser test, not for videos.
-  tts:
-    voice === "tone"
-      ? toneProvider()
-      : kokoroProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") }),
+  tts: voice === "tone" ? toneProvider() : kokoroProvider({ cacheDir: cacheDir() }),
   now: () => new Date(),
   hosts: wildcard ? [] : [hostname],
   ...(process.env.PUBLIC_URL ? { publicUrl: process.env.PUBLIC_URL } : {}),

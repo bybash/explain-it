@@ -24,12 +24,10 @@ export const userDirs = ({
   readonly env: Readonly<Record<string, string | undefined>>;
 }): UserDirs => {
   const mac = platform === "darwin";
-  const cache = mac
-    ? join(home, "Library", "Caches")
-    : (env.XDG_CACHE_HOME ?? join(home, ".cache"));
+  const cache = mac ? join(home, "Library", "Caches") : env.XDG_CACHE_HOME || join(home, ".cache");
   const config = mac
     ? join(home, "Library", "Application Support")
-    : (env.XDG_CONFIG_HOME ?? join(home, ".config"));
+    : env.XDG_CONFIG_HOME || join(home, ".config");
   return {
     PROJECTS_DIR: join(home, "explain-it"),
     CACHE_DIR: join(cache, "explain-it"),

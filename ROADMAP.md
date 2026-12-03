@@ -334,6 +334,10 @@ From the self-explainer's page on the maintainer's site:
   an `explain-it` service (launchd, systemd) would too.
 - **Windows** has no ffmpeg package, so `npx` there needs ffmpeg on the
   PATH; the README sends Windows to Docker.
+- **macOS Intel** runs the ffmpeg tests in CI, but not the installed app.
+- **On a bare Linux machine** the headless shell may need system libraries
+  (`playwright-core install-deps`, with sudo); the error names the command,
+  but nothing installs them.
 
 ### Not placed yet, from 6.11
 

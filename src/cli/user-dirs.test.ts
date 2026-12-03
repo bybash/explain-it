@@ -28,5 +28,9 @@ describe("where the app keeps things when started as a command", () => {
         env: { XDG_CACHE_HOME: "/x/cache", XDG_CONFIG_HOME: "/x/config" },
       }),
     ).toMatchObject({ CACHE_DIR: "/x/cache/explain-it", ENV_FILE: "/x/config/explain-it/.env" });
+    // Set but empty is not set: the folder stays absolute.
+    expect(
+      userDirs({ platform: "linux", home: "/home/sam", env: { XDG_CACHE_HOME: "" } }).CACHE_DIR,
+    ).toBe("/home/sam/.cache/explain-it");
   });
 });

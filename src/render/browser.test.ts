@@ -43,6 +43,20 @@ describe("which browser renders", () => {
     expect(asked).toEqual([{ channel: "chrome" }, { executablePath: "/cache/headless-shell" }]);
   });
 
+  it("is not passed over when Chrome is there but fails: its own error says why", async () => {
+    let installed = false;
+    const launch = async (how: How) => {
+      if (isChrome(how)) throw new Error("Target page, context or browser has been closed");
+      return { how };
+    };
+    const shell = async () => {
+      installed = true;
+      return "/cache/headless-shell";
+    };
+    await expect(launchChromium({ launch, shell })).rejects.toThrow(/has been closed/);
+    expect(installed).toBe(false);
+  });
+
   it("says why neither could start", async () => {
     const { launch } = launcher(() => false);
     const shell = async () => {
