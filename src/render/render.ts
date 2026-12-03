@@ -21,11 +21,13 @@ import {
 } from "../schema/render.ts";
 import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
+import { launchChromium } from "./browser.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
 import { explainerData, explainerHtml } from "./explainer.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
 import { FPS, frameTimes, gifClip, posterTime } from "./frames.ts";
+import { headlessShell } from "./headless-shell.ts";
 import type { ProjectFiles } from "./load.ts";
 import type { ExplainerPage } from "./page.ts";
 import { captureInOrder } from "./parallel.ts";
@@ -92,13 +94,15 @@ const DETERMINISTIC_RASTER = [
   "--font-render-hinting=none",
 ];
 
-/** Chrome by default; `CHROME_PATH` points at another Chromium, as in Docker. */
+/**
+ * The Chromium at `CHROME_PATH` (as in Docker), else the installed Chrome,
+ * else Chrome's headless shell, fetched once into the cache (`launchChromium`).
+ */
 export const launchBrowser = (): Promise<Browser> =>
-  chromium.launch({
-    args: DETERMINISTIC_RASTER,
-    ...(process.env.CHROME_PATH
-      ? { executablePath: process.env.CHROME_PATH }
-      : { channel: "chrome" }),
+  launchChromium({
+    ...(process.env.CHROME_PATH ? { chromePath: process.env.CHROME_PATH } : {}),
+    launch: (how) => chromium.launch({ args: DETERMINISTIC_RASTER, ...how }),
+    shell: headlessShell,
   });
 
 /**

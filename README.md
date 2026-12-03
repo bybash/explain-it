@@ -8,7 +8,7 @@ explAIn-it drafts the graph for you to approve, writes a script, lets you pick
 a palette, font and voice, shows a live preview, and renders an MP4.
 
 - **Any flow**: a login, a CI pipeline, an order, a business process.
-- **Runs on your machine**: `npm` or Docker. Nothing is hosted.
+- **Runs on your machine**: `npx -y explain-it`, or Docker. Nothing is hosted.
 - **Your own LLM key**: OpenRouter or any OpenAI-compatible endpoint,
   including local models.
 - **Open source**: MIT. The videos you make are yours.
@@ -55,9 +55,14 @@ button in the app's preview.
 
 ## Try it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/), with at
-least 4 GB of memory. One line installs explAIn-it and keeps it running in
-the background, also after a restart:
+One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
+
+```sh
+npx -y explain-it
+```
+
+Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
+4 GB of memory), in the background and again after a restart:
 
 ```sh
 docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
@@ -74,13 +79,21 @@ It shows you the graph and the script, and renders once you approve them.
 Your projects and videos are in `~/explain-it`. The first voice downloads
 the voice model (about 100 MB), which takes a minute or two. The app's own
 chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
-needs none. On Linux, run `mkdir ~/explain-it` first, so the folder is
-yours and not root's. More on Docker, `npm` and your IDE below.
+needs none.
 
-The Connect page and `HOST_PROJECTS_DIR` come with the release after
-0.2.0. Until then, build the image from this repository
-(`docker build -t explain-it .`) and put `explain-it` in place of
-`ghcr.io/bybash/explain-it` at the end of the line.
+- **With `npx`**, nothing else is needed on macOS or Linux: explAIn-it
+  brings its own ffmpeg. It renders with your Chrome, or, with none, fetches
+  Chrome's headless shell the first time (about 100 MB). The first install
+  downloads its dependencies, the voice engine among them, a few hundred
+  MB. It runs while the terminal is open; `npx -y explain-it` again starts
+  it. On Windows, use Docker.
+- **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
+  is yours and not root's. More on Docker, `npm` and your IDE below.
+
+`npx -y explain-it`, the Connect page and `HOST_PROJECTS_DIR` come with the
+release after 0.2.0. Until then, run it from this repository (below), or
+build the image (`docker build -t explain-it .`) and put `explain-it` in
+place of `ghcr.io/bybash/explain-it` at the end of the line.
 
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
@@ -100,6 +113,8 @@ opens offline) where readers step through it at their own pace, made on your mac
 request at a time, in [`ROADMAP.md`](ROADMAP.md).
 
 ## Requirements
+
+To run explAIn-it from this repository, rather than with `npx` or Docker:
 
 - Node 24 (`nvm use` reads `.nvmrc`).
 - Google Chrome, for rendering. Another Chromium works through `CHROME_PATH`.

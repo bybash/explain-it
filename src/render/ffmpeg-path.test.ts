@@ -50,7 +50,7 @@ describe("which ffmpeg runs", () => {
   });
 
   // The Docker image has no .github folder; the repository's own runs check it.
-  const ciFile = new URL("../../.github/workflows/ffmpeg.yml", import.meta.url);
+  const ciFile = new URL("../../.github/workflows/npm.yml", import.meta.url);
   it.skipIf(!existsSync(ciFile))("is built and tested in CI for each of those machines", () => {
     const workflow = readFileSync(ciFile, "utf8");
     const listed = (job: string) => {

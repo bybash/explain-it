@@ -74,3 +74,4 @@ later record supersedes an earlier one and says so.
 | [062](062-page-in-the-chat.md) | The interactive page in the chat (MCP Apps) |
 | [063](063-one-line-install.md) | One line to install, one click to connect |
 | [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
+| [065](065-npx.md) | `npx -y explain-it` |

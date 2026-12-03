@@ -1015,11 +1015,40 @@ comes later.
 ### CLI
 
 ```text
+explain-it [start]
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
 ```
 
-Creating and editing projects happens in the web UI.
+Creating and editing projects happens in the web UI. `explain-it` alone
+starts the app, as `npm start` does.
+
+### npm
+
+The app is published to npm as `explain-it`, so one line installs and
+starts it with only Node: `npx -y explain-it` (decision 065).
+
+- The package is `src/` as JavaScript in the same layout (Node strips no
+  types under `node_modules`), the pages built into `dist/`, and the
+  assets, examples and prompts as git has them (`npm run package`). It
+  depends only on what its server and command line import; the web app's
+  libraries are built into `dist/web`.
+- ffmpeg comes with it: the packages of decision 064 are its optional
+  dependencies, so npm installs the one for the machine (macOS and Linux).
+- The browser: `CHROME_PATH`, else the installed Chrome, else Chrome's
+  headless shell, fetched once into the cache with Playwright's installer
+  (about 100 MB), the same one the image has.
+- Installed, it keeps the projects in `~/explain-it`, as the Docker line
+  does, and the cache and the settings (`.env`) where the system keeps an
+  app's: `~/Library/Caches` and `~/Library/Application Support` on macOS,
+  `~/.cache` and `~/.config` (or the XDG folders) on Linux. Run from a
+  checkout, it keeps the repository's `projects/`, `cache/` and `.env`.
+  The environment's `PROJECTS_DIR`, `CACHE_DIR` and `ENV_FILE` win.
+- A port in use says so, as explAIn-it is most often running already.
+- CI packs it, installs it in an empty folder as `npx` would, renders an
+  example and serves its pages, on Linux (Intel and Arm, the Arm one with
+  no Chrome) and macOS; a release tag publishes it after the ffmpeg
+  packages.
 
 ### Docker
 

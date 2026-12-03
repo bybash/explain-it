@@ -82,10 +82,18 @@ if (process.env.API_ONLY !== "1") {
     );
 }
 
-serve({ fetch: app.fetch, hostname, port }, () => {
+const server = serve({ fetch: app.fetch, hostname, port }, () => {
   const opened = openUrl(hostname, port);
   console.log(
     `explAIn-it is running: open ${opened} (projects in ${hostProjectsDir ?? projectsDir})`,
   );
   console.log(`Connect your coding agent: ${opened.replace(/\/?$/, "/")}#/connect`);
+});
+// A port in use is most often explAIn-it already running (in Docker, or another terminal).
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.error(
+    `Port ${port} is in use: explAIn-it may be running already (open ${openUrl(hostname, port)}), or start it on another with PORT=<port>.`,
+  );
+  process.exit(1);
 });

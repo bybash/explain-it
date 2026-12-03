@@ -1,9 +1,11 @@
-# explAIn-it's own ffmpeg, as one npm package per machine (decision 064):
+# explAIn-it on npm. Its own ffmpeg, one package per machine (decision 064):
 # built from pinned sources for macOS and Linux, Intel and Arm; checked; packed,
 # installed and found by the app; then the repository's ffmpeg tests run with
-# it. A release tag (v1.2.3) publishes the packages as
-# @bybash/explain-it-ffmpeg-<target>@1.2.3, when the repository has an NPM_TOKEN.
-name: ffmpeg
+# it. The app (decision 065): packed, installed in an empty folder as
+# `npx -y explain-it` would, then it renders an example and serves its pages.
+# A release tag (v1.2.3) publishes @bybash/explain-it-ffmpeg-<target>@1.2.3
+# and explain-it@1.2.3, when the repository has an NPM_TOKEN.
+name: npm
 
 on:
   pull_request:
@@ -12,7 +14,15 @@ on:
       - src/render/ffmpeg-path.ts
       - src/render/ffmpeg.ts
       - src/audio/master.ts
-      - .github/workflows/ffmpeg.yml
+      - scripts/npm/**
+      - src/cli/**
+      - src/render/browser.ts
+      - src/render/headless-shell.ts
+      - src/server/main.ts
+      - tsconfig.package.json
+      - package.json
+      - package-lock.json
+      - .github/workflows/npm.yml
   push:
     tags: ["v*.*.*"]
 
@@ -20,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ffmpeg-${{ github.ref }}
+  group: npm-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -115,9 +125,71 @@ jobs:
           # A test that needs ffmpeg skips without it: here none may.
           node -e 'const r = JSON.parse(require("fs").readFileSync("vitest.json", "utf8")); if (r.numPendingTests > 0) { console.error(`${r.numPendingTests} tests skipped`); process.exit(1); }'
 
+  app:
+    name: app ${{ matrix.target }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux on Arm has no Chrome: there the app fetches the headless shell.
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: linux-x64, runner: ubuntu-latest }
+          - { target: darwin-arm64, runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Make the app's package and this machine's ffmpeg package
+        run: |
+          npm run build
+          npm run build:engine
+          npm run package
+          mkdir -p "$RUNNER_TEMP/packs"
+          npm pack ./package-build --pack-destination "$RUNNER_TEMP/packs"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+      - run: |
+          node scripts/ffmpeg/package.ts ${{ matrix.target }} build ffmpeg-package
+          npm pack ./ffmpeg-package --pack-destination "$RUNNER_TEMP/packs"
+      # Outside the repository, so none of its settings (.npmrc) help, as for a user.
+      - name: Install both in an empty folder, as npx would
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir user && cd user
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP"/packs/*.tgz
+      - name: The installed app renders an example, with its own ffmpeg
+        working-directory: ${{ runner.temp }}/user
+        run: |
+          ffmpeg=$(node -e 'import("explain-it/src/render/ffmpeg-path.js").then((m) => console.log(m.FFMPEG))')
+          echo "$ffmpeg"
+          case "$ffmpeg" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+          cp -R "$GITHUB_WORKSPACE/examples/checkout" checkout
+          npx explain-it render checkout --theme light --resolution 720p
+          test -s checkout/out/*/light/video.mp4
+          test -s checkout/out/*/light/explainer.html
+      - name: The installed app serves the web app and MCP
+        working-directory: ${{ runner.temp }}/user
+        run: |
+          PORT=3456 npx explain-it > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3456/ && break; sleep 1; done
+          cat server.log
+          grep -q "#/connect" server.log
+          curl -fs http://127.0.0.1:3456/ | grep -q "<div id=\"root\">"
+          curl -fs -X POST http://127.0.0.1:3456/mcp -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q show_explainer
+
   publish:
     name: publish to npm
-    needs: test
+    needs: [test, app]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -150,6 +222,19 @@ jobs:
               npm publish "packages/$target" --access public --provenance
             fi
           done
+      - name: Publish the app, after the ffmpeg it depends on
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          npm ci
+          npm run build
+          npm run build:engine
+          npm run package
+          if npm view "explain-it@$version" version >/dev/null 2>&1; then
+            echo "explain-it@$version is already published"
+          else
+            npm publish ./package-build --access public --provenance
+          fi
       - name: Say why nothing was published
         if: env.NODE_AUTH_TOKEN == ''
-        run: echo "::warning::No NPM_TOKEN secret, so the ffmpeg packages were built and tested but not published."
+        run: echo "::warning::No NPM_TOKEN secret, so the packages were built and tested but not published."

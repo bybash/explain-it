@@ -27,7 +27,8 @@ export const missingRenderTools = async (): Promise<MissingTool[]> => {
       : [
           {
             tool: "chrome" as const,
-            message: "not found; install Google Chrome, or set CHROME_PATH to a Chromium",
+            message:
+              "not found, and Chrome's headless shell could not be fetched; install Google Chrome, or set CHROME_PATH to a Chromium",
           },
         ]),
     ...(ffmpeg
