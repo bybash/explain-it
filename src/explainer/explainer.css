@@ -341,6 +341,52 @@ button.icon:focus-visible,
   color: #b91c1c;
 }
 
+/* In a chat (an MCP App, decision 062) the page sits among messages: a smaller bar. */
+.in-chat .explainer {
+  gap: 10px;
+  padding: 6px;
+}
+
+.in-chat .subtitle {
+  min-height: 2.6em;
+  margin: 8px 0 6px;
+  font-size: 15px;
+}
+
+.in-chat .controls {
+  gap: 8px;
+  padding: 3px 6px;
+}
+
+.in-chat .transport {
+  gap: 2px;
+}
+
+.in-chat .controls button.icon {
+  width: 30px;
+  height: 30px;
+}
+
+.in-chat .controls button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.in-chat .controls button.play {
+  width: 34px;
+  height: 34px;
+  box-shadow: none;
+}
+
+.in-chat .count {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+.in-chat .scene {
+  font-size: 13px;
+}
+
 @media (max-width: 480px) {
   .controls {
     gap: 6px;

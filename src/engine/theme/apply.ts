@@ -25,6 +25,12 @@ export const loadFont = async (font: BundledFont, files: FontFiles): Promise<voi
   await Promise.all(faces.map((face) => face.load()));
 };
 
+/** The bytes of a base64 data URL. */
+const bytesOf = (url: string): Uint8Array<ArrayBuffer> => {
+  const text = atob(url.slice(url.indexOf(",") + 1));
+  return Uint8Array.from(text, (c) => c.charCodeAt(0));
+};
+
 /** Each font face made, by family, weight and file: a page that draws again loads it once. */
 const FACES = new Map<string, FontFace>();
 
@@ -32,7 +38,15 @@ const faceOf = (family: string, src: string, weight: string): FontFace => {
   const key = `${family}|${weight}|${src}`;
   const made = FACES.get(key);
   if (made) return made;
-  const face = new FontFace(family, `url(${src}) format("woff2")`, { weight });
+  // A data URL's bytes are read here, not fetched, so a page whose policy allows no font source
+  // (an MCP App, decision 062) still has its font.
+  const face = new FontFace(
+    family,
+    src.startsWith("data:") ? bytesOf(src) : `url(${src}) format("woff2")`,
+    {
+      weight,
+    },
+  );
   document.fonts.add(face);
   FACES.set(key, face);
   return face;

@@ -3,7 +3,7 @@ import { ApproveSchema } from "./api.ts";
 import { SlugSchema } from "./common.ts";
 import { LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
 import { ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
-import { JobIdSchema, RenderRequestSchema } from "./render.ts";
+import { JobIdSchema, RenderedThemeModeSchema, RenderRequestSchema } from "./render.ts";
 import { isThisMachine } from "./settings.ts";
 
 /**
@@ -38,6 +38,7 @@ export const TOOL_NAMES = {
   cancelRender: "cancel_render",
   explainChange: "explain_change",
   approveGate: "approve_gate",
+  showExplainer: "show_explainer",
 } as const;
 
 /** A document argument: anything here, checked by its schema in the tool; but it must be there. */
@@ -145,6 +146,14 @@ export const SetStyleArgsSchema = z.strictObject({
 });
 
 export const CheckArgsSchema = z.strictObject({ slug: SlugSchema });
+
+/** `show_explainer`: the project whose interactive page to show, and in which theme. */
+export const ShowExplainerArgsSchema = z.strictObject({
+  slug: SlugSchema,
+  theme: RenderedThemeModeSchema.optional().describe(
+    "light or dark; the project's theme when left out (light when it has both).",
+  ),
+});
 
 /** \`render\`: what to render (see \`render.ts\`). */
 export const RenderArgsSchema = RenderRequestSchema;

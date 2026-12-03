@@ -33,6 +33,11 @@ Every render writes, in a light theme, a dark one or both:
   step, and a link can open on one (`explainer.html#step=4`). The voice
   is in the file too, off until the reader turns it on. Put the file on
   any static host and embed it in a page with an `<iframe>`.
+- **The page in your chat** (new): where the chat draws MCP Apps (tried in
+  Cursor; VS Code and Claude Desktop draw them too), the agent can show the
+  interactive page right in the chat with `show_explainer`, to step
+  through before you approve the script or after a render, with the voice
+  once it is made. Other chats show a line of text instead.
 - **For a pull request or a chat**: a GIF of one scene, a TL;DR card, the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
   short summary in Markdown.
@@ -246,6 +251,8 @@ place of `mcpServers`.
    it, or ask for changes.
 5. It sets the style with `set_style`: light, dark or both, a palette,
    your logo, the title and end cards.
+   Where your chat draws MCP Apps (Cursor, VS Code), it can show you the
+   interactive page in the chat with `show_explainer`.
 6. It checks the project with `check`, renders it with `render`, and
    follows the job with `render_status` until the files are written. It
    can stop a render with `cancel_render`.

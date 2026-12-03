@@ -1,5 +1,37 @@
 import { z } from "zod";
+import type { THEME_MODES } from "./config.ts";
+import { MCP_APPS } from "./mcp-apps.ts";
 import { RenderedThemeModeSchema } from "./render.ts";
+
+/**
+ * The interactive page as an MCP App (decision 062): the page a host such as
+ * Claude Desktop or Cursor draws in the chat, the type that marks it as one,
+ * the key of the tool result's `_meta` that carries the project to it, out
+ * of the agent's context, and the tool only the page calls, to fetch the
+ * project where a host drops `_meta`.
+ */
+export const EXPLAINER_APP = {
+  uri: "ui://explain-it/explainer.html",
+  mimeType: MCP_APPS.mimeType,
+  metaKey: "explain-it/explainer",
+  dataTool: "explainer_data",
+} as const;
+
+/**
+ * Where a host reads a project's page data as a resource, the last way the
+ * page asks for it (decision 062); without a theme, the project's own.
+ */
+export const EXPLAINER_DATA_TEMPLATES = [
+  "explain-it://explainer/{slug}{?theme}",
+  "explain-it://explainer/{slug}",
+] as const;
+export const explainerDataUri = (slug: string, theme?: string): string =>
+  `explain-it://explainer/${encodeURIComponent(slug)}${theme ? `?theme=${encodeURIComponent(theme)}` : ""}`;
+
+/** The theme a page opens in when none is asked for: the project's, or light when it has both. */
+export const pageTheme = (
+  mode: (typeof THEME_MODES)[number],
+): z.output<typeof RenderedThemeModeSchema> => (mode === "both" ? "light" : mode);
 
 /** The id of the script element that carries the interactive page's data, as JSON. */
 export const EXPLAINER_DATA_ID = "explainer-project";
