@@ -10,6 +10,7 @@ import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import {
+  EXPLAINER_APP,
   EXPLAINER_DATA_ID,
   EXPLAINER_LIMITS,
   type ExplainerData,
@@ -18,7 +19,7 @@ import {
 import { explainerSteps, subtitleAt } from "../share/explainer.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { voiceArgs } from "./encode.ts";
-import { explainerData, explainerHtml } from "./explainer.ts";
+import { dataInPage, explainerData, explainerHtml } from "./explainer.ts";
 import { runFfmpeg } from "./ffmpeg.ts";
 import { loadProject, type ProjectFiles } from "./load.ts";
 import { buildExplainerPage, type ExplainerPage } from "./page.ts";
@@ -30,13 +31,6 @@ const example = async (): Promise<ProjectFiles> => {
   );
   if (!loaded.ok) throw new Error(formatErrors(loaded.errors).join("\n"));
   return loaded.value;
-};
-
-/** The JSON in the page's data element, read back the way the page reads it. */
-const dataIn = (html: string): unknown => {
-  const open = `<script type="application/json" id="${EXPLAINER_DATA_ID}">`;
-  const start = html.indexOf(open) + open.length;
-  return JSON.parse(html.slice(start, html.indexOf("</script>", start)));
 };
 
 describe("the interactive page as one file", () => {
@@ -51,7 +45,7 @@ describe("the interactive page as one file", () => {
     const html = explainerHtml(page, data);
     expect(html).not.toMatch(/<script[^>]* src=|<link[^>]* href=/);
     expect(html).toContain("<style>body{margin:0}</style>");
-    expect(dataIn(html)).toEqual(JSON.parse(JSON.stringify(data)));
+    expect(dataInPage(html)).toEqual(JSON.parse(JSON.stringify(data)));
     expect(Object.keys(data.fonts).length).toBeGreaterThan(0);
     for (const font of Object.values(data.fonts)) expect(font).toMatch(/^data:font\/woff2;base64,/);
   });
@@ -89,7 +83,7 @@ describe("the interactive page as one file", () => {
     // Two elements close: the script, then the data; the caption's own `</script>` is not one of them.
     expect(html.match(/<\/script>/g)).toHaveLength(2);
     expect(html).toContain('console.log("<\\/script>", "$&");');
-    expect(dataIn(html)).toMatchObject({
+    expect(dataInPage(html)).toMatchObject({
       storyboard: { scenes: [{ beats: [{ caption }] }] },
     });
   });
@@ -100,6 +94,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
   const file = join(dir, "explainer.html");
   let browser: Browser;
   let project: ProjectFiles;
+  let built: ExplainerPage;
   /** Requests for anything but the file itself: the page must make none. */
   const fetched: string[] = [];
   const errors: string[] = [];
@@ -107,6 +102,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
   beforeAll(async () => {
     project = await example();
     const [page, data] = await Promise.all([buildExplainerPage(), explainerData(project, "light")]);
+    built = page;
     writeFileSync(file, explainerHtml(page, data));
     browser = await launchBrowser();
   }, 120_000);
@@ -194,6 +190,54 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await linked.close();
   }, 60_000);
 
+  it("opens in a chat as an MCP App, its project from the tool's result, under the host's policy", async () => {
+    const app = explainerHtml(built).replace(
+      "<head>",
+      `<head><meta http-equiv="Content-Security-Policy" content="${HOST_DEFAULT_CSP}">`,
+    );
+    const data = await explainerData(project, "light");
+    const result = {
+      content: [{ type: "text", text: "{}" }],
+      _meta: { [EXPLAINER_APP.metaKey]: data },
+    };
+    const hostFile = join(dir, "host.html");
+    writeFileSync(hostFile, hostPage(app, result));
+    const host = await browser.newPage({
+      viewport: { width: 900, height: 900 },
+      reducedMotion: "reduce",
+    });
+    host.on("pageerror", (error) => errors.push(error.message));
+    host.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await host.goto(pathToFileURL(hostFile).href);
+    const frame = host.frameLocator("iframe");
+    await frame.locator("body[data-ready], body[data-error]").waitFor();
+    expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
+    expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
+    await frame.getByRole("button", { name: "Next step" }).click();
+    expect(await frame.locator(".count").textContent()).toBe(`2 / ${steps().length}`);
+    expect(await frame.locator(".subtitle").textContent()).toBe(subtitleOf(1));
+    // The font is drawn from the page's own bytes, which the policy cannot block.
+    const font = data.fonts && Object.keys(data.fonts).length > 0;
+    expect(font).toBe(true);
+    expect(
+      await frame
+        .locator("body")
+        .evaluate(() => [...document.fonts].some((face) => face.status === "loaded")),
+    ).toBe(true);
+    // The page greeted the host, then told it its height, and the host made room for it.
+    const methods = await host.evaluate(() =>
+      (window as unknown as { received: { method?: string }[] }).received.map((m) => m.method),
+    );
+    expect(methods.slice(0, 2)).toEqual(["ui/initialize", "ui/notifications/initialized"]);
+    expect(methods).toContain("ui/notifications/size-changed");
+    const height = await host.locator("iframe").evaluate((e) => e.getBoundingClientRect().height);
+    expect(height).toBeGreaterThan(300);
+    expect(errors).toEqual([]);
+    await host.close();
+  }, 60_000);
+
   it("switches between the light and the dark theme", async () => {
     const page = await open();
     const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
@@ -208,6 +252,41 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 });
+
+/** The policy an MCP Apps host gives a page that declares no other origins (SEP-1865). */
+const HOST_DEFAULT_CSP =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'none'";
+
+/** Text that can sit in a script element as a JavaScript value. */
+const asScript = (value: unknown): string => JSON.stringify(value).replaceAll("<", "\\u003c");
+
+/**
+ * A page that plays an MCP Apps host (decision 062): it draws `app` in a
+ * sandboxed frame under the host's default policy, answers its greeting,
+ * sends it the tool's result, and keeps every message it gets.
+ */
+const hostPage = (app: string, result: unknown): string => `<!doctype html>
+<body style="margin:0">
+<iframe sandbox="allow-scripts" style="border:0;width:800px;height:150px"></iframe>
+<script>
+const frame = document.querySelector("iframe");
+window.received = [];
+const send = (message) => frame.contentWindow.postMessage({ jsonrpc: "2.0", ...message }, "*");
+window.addEventListener("message", (event) => {
+  if (event.source !== frame.contentWindow) return;
+  const message = event.data;
+  window.received.push(message);
+  if (message.method === "ui/initialize")
+    send({ id: message.id, result: { protocolVersion: "2026-01-26", hostInfo: { name: "test", version: "1" }, hostCapabilities: {}, hostContext: { theme: "light", displayMode: "inline" } } });
+  if (message.method === "ui/notifications/initialized") {
+    send({ method: "ui/notifications/tool-input", params: { arguments: { slug: "oauth-login" } } });
+    send({ method: "ui/notifications/tool-result", params: ${asScript(result)} });
+  }
+  if (message.method === "ui/notifications/size-changed") frame.style.height = message.params.height + "px";
+});
+frame.srcdoc = ${asScript(app)};
+</script>
+</body>`;
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 

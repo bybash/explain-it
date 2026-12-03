@@ -7,6 +7,7 @@ import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
 import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
+import { EXPLAINER_APP } from "../schema/explainer.ts";
 import {
   ApproveGateArgsSchema,
   CheckArgsSchema,
@@ -22,13 +23,15 @@ import {
   SetCardArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
+  ShowExplainerArgsSchema,
   TOOL_NAMES,
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
-import { RENDER_STATES } from "../schema/render.ts";
+import { RENDER_FILES, RENDER_STATES } from "../schema/render.ts";
 import { isSlug } from "../server/projects.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
+import { explainerAppHtml, showExplainerTool } from "./explainer-tools.ts";
 import {
   cancelRenderTool,
   checkImages,
@@ -204,6 +207,17 @@ const TOOLS = [
 ];
 
 /**
+ * `show_explainer` (decision 062): its result is what was shown, for the
+ * agent; the page's data goes in `_meta`, which a host passes to the page
+ * and keeps out of the agent's context.
+ */
+const SHOW_EXPLAINER = {
+  name: TOOL_NAMES.showExplainer,
+  schema: ShowExplainerArgsSchema,
+  description: `Shows a project's interactive page in the chat, where the host can draw it (an MCP App: Claude, Claude Desktop, VS Code and Cursor can): the reader steps through the video with Next, Back and Play, with the narration as subtitles. It is the newest render's page (${RENDER_FILES.explainer}) in that theme, with its voice, or before a render, the project as it stands, silent. Use it to show the user the script before they approve it, or the result after ${TOOL_NAMES.render}. Returns the title, what is shown, the file's path (null before a render) and a preview link; hosts that cannot draw it show only that.`,
+};
+
+/**
  * An MCP server with explAIn-it's project tools, working on `context`'s
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
@@ -224,6 +238,39 @@ export const createMcpServer = (context: ToolContext): McpServer => {
         return { ...content, content: [...content.content, ...(await tool.images(result.value))] };
       },
     );
+  server.registerTool(
+    SHOW_EXPLAINER.name,
+    {
+      description: SHOW_EXPLAINER.description,
+      inputSchema: advertised(SHOW_EXPLAINER.schema),
+      _meta: { ui: { resourceUri: EXPLAINER_APP.uri } },
+    },
+    async (args: Readonly<Record<string, unknown>>) => {
+      const result = await showExplainerTool(context, args);
+      if (!result.ok) return asContent(result, previewOf(context, args));
+      return {
+        ...asContent({ ok: true, value: result.value.shown }, undefined),
+        _meta: { [EXPLAINER_APP.metaKey]: result.value.data },
+      };
+    },
+  );
+  server.registerResource(
+    "explainer",
+    EXPLAINER_APP.uri,
+    {
+      description: "The interactive page, which show_explainer draws in the chat.",
+      mimeType: EXPLAINER_APP.mimeType,
+    },
+    async () => ({
+      contents: [
+        {
+          uri: EXPLAINER_APP.uri,
+          mimeType: EXPLAINER_APP.mimeType,
+          text: await explainerAppHtml(context),
+        },
+      ],
+    }),
+  );
   server.registerPrompt(
     PROMPT_NAMES.explainFlow,
     {

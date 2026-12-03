@@ -1,6 +1,18 @@
 import { z } from "zod";
 import { RenderedThemeModeSchema } from "./render.ts";
 
+/**
+ * The interactive page as an MCP App (decision 062): the page a host such as
+ * Claude Desktop or Cursor draws in the chat, the type that marks it as one,
+ * and the key of the tool result's `_meta` that carries the project to it,
+ * out of the agent's context.
+ */
+export const EXPLAINER_APP = {
+  uri: "ui://explain-it/explainer.html",
+  mimeType: "text/html;profile=mcp-app",
+  metaKey: "explain-it/explainer",
+} as const;
+
 /** The id of the script element that carries the interactive page's data, as JSON. */
 export const EXPLAINER_DATA_ID = "explainer-project";
 
