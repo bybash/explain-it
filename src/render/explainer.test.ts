@@ -238,6 +238,29 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await host.close();
   }, 60_000);
 
+  it("fetches its project with explainer_data where the host drops the result's _meta", async () => {
+    const data = await explainerData(project, "light");
+    const stripped = { content: [{ type: "text", text: "{}" }] };
+    const hostFile = join(dir, "host-without-meta.html");
+    writeFileSync(hostFile, hostPage(explainerHtml(built), stripped, data));
+    const host = await browser.newPage({ reducedMotion: "reduce" });
+    await host.goto(pathToFileURL(hostFile).href);
+    const frame = host.frameLocator("iframe");
+    await frame.locator("body[data-ready], body[data-error]").waitFor();
+    expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
+    expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
+    const calls = await host.evaluate(() =>
+      (window as unknown as { received: { method?: string; params?: unknown }[] }).received.filter(
+        (m) => m.method === "tools/call",
+      ),
+    );
+    // Called with the arguments the host said show_explainer had.
+    expect(calls.map((m) => m.params)).toEqual([
+      { name: "explainer_data", arguments: { slug: "oauth-login" } },
+    ]);
+    await host.close();
+  }, 60_000);
+
   it("switches between the light and the dark theme", async () => {
     const page = await open();
     const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
@@ -263,9 +286,10 @@ const asScript = (value: unknown): string => JSON.stringify(value).replaceAll("<
 /**
  * A page that plays an MCP Apps host (decision 062): it draws `app` in a
  * sandboxed frame under the host's default policy, answers its greeting,
- * sends it the tool's result, and keeps every message it gets.
+ * sends it the tool's result, answers a tool call with `fetched`, and keeps
+ * every message it gets.
  */
-const hostPage = (app: string, result: unknown): string => `<!doctype html>
+const hostPage = (app: string, result: unknown, fetched?: unknown): string => `<!doctype html>
 <body style="margin:0">
 <iframe sandbox="allow-scripts" style="border:0;width:800px;height:150px"></iframe>
 <script>
@@ -282,6 +306,8 @@ window.addEventListener("message", (event) => {
     send({ method: "ui/notifications/tool-input", params: { arguments: { slug: "oauth-login" } } });
     send({ method: "ui/notifications/tool-result", params: ${asScript(result)} });
   }
+  if (message.method === "tools/call")
+    send({ id: message.id, result: { content: [{ type: "text", text: "data" }], structuredContent: ${asScript(fetched ?? null)} } });
   if (message.method === "ui/notifications/size-changed") frame.style.height = message.params.height + "px";
 });
 frame.srcdoc = ${asScript(app)};

@@ -120,6 +120,7 @@ describe("tools", () => {
       "check",
       "create_project",
       "explain_change",
+      "explainer_data",
       "get_guide",
       "get_project",
       "list_projects",
@@ -811,6 +812,25 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(voiced);
     // Asked for a theme the render does not have, it shows the project in that theme.
     expect((await show({ slug, theme: "light" })).body.file).toBeNull();
+  });
+
+  it("gives the page its project by a tool of its own, for hosts that drop _meta", async () => {
+    const slug = await exampleProject();
+    const { tools } = await client.listTools();
+    // Only the page calls it: a host that draws MCP Apps keeps it from the agent.
+    expect(tools.find((t) => t.name === "explainer_data")?._meta).toEqual({
+      ui: { resourceUri: EXPLAINER_APP.uri, visibility: ["app"] },
+    });
+    const { result: shown } = await show({ slug, theme: "dark" });
+    const fetched = await client.callTool({
+      name: "explainer_data",
+      arguments: { slug, theme: "dark" },
+    });
+    expect(fetched.structuredContent).toEqual(
+      (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+    );
+    expect((fetched.content as { text: string }[])[0]?.text.length).toBeLessThan(200);
+    expect(await fails("explainer_data", { slug: "nope" })).toContain('slug: no project "nope"');
   });
 
   it("names what stops a project from showing", async () => {

@@ -209,7 +209,9 @@ const TOOLS = [
 /**
  * `show_explainer` (decision 062): its result is what was shown, for the
  * agent; the page's data goes in `_meta`, which a host passes to the page
- * and keeps out of the agent's context.
+ * and keeps out of the agent's context. A host that drops `_meta` (Cursor)
+ * leaves the page to fetch it with `explainer_data`, which such a host keeps
+ * from the agent.
  */
 const SHOW_EXPLAINER = {
   name: TOOL_NAMES.showExplainer,
@@ -251,6 +253,24 @@ export const createMcpServer = (context: ToolContext): McpServer => {
       return {
         ...asContent({ ok: true, value: result.value.shown }, undefined),
         _meta: { [EXPLAINER_APP.metaKey]: result.value.data },
+      };
+    },
+  );
+  server.registerTool(
+    TOOL_NAMES.explainerData,
+    {
+      description: `Only for the interactive page that ${TOOL_NAMES.showExplainer} draws: the page's project, which it fetches when the host does not pass it on. Agents never need it; use ${TOOL_NAMES.showExplainer}.`,
+      inputSchema: advertised(SHOW_EXPLAINER.schema),
+      _meta: { ui: { resourceUri: EXPLAINER_APP.uri, visibility: ["app"] } },
+    },
+    async (args: Readonly<Record<string, unknown>>) => {
+      const result = await showExplainerTool(context, args);
+      if (!result.ok) return asContent(result, previewOf(context, args));
+      return {
+        content: [
+          { type: "text" as const, text: `The page's data for ${result.value.shown.title}.` },
+        ],
+        structuredContent: result.value.data,
       };
     },
   );

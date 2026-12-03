@@ -4,12 +4,14 @@
 // MCP Apps protocol: JSON-RPC by postMessage with the host.
 
 import { EXPLAINER_APP } from "../schema/explainer.ts";
+import { TOOL_NAMES } from "../schema/mcp.ts";
 
 /** The MCP Apps protocol version the page speaks. */
 const PROTOCOL = "2026-01-26";
 
-/** The id of the page's one request, `ui/initialize`. */
+/** The ids of the page's requests: its greeting, and asking for its project. */
 const INITIALIZE = 1;
+const FETCH = 2;
 
 type Message = {
   readonly jsonrpc?: unknown;
@@ -26,23 +28,27 @@ export const inHost = (): boolean => window.parent !== window;
 const post = (message: Record<string, unknown>): void =>
   window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
 
-/** The project `show_explainer` put in its result's `_meta`, or undefined. */
-const projectIn = (result: unknown): unknown => {
-  if (typeof result !== "object" || result === null || !("_meta" in result)) return undefined;
-  const meta = result._meta;
-  return typeof meta === "object" && meta !== null && EXPLAINER_APP.metaKey in meta
-    ? (meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]
+/** A field of an object, or undefined for anything else. */
+const field = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null && key in value
+    ? (value as Record<string, unknown>)[key]
     : undefined;
-};
+
+/** The project `show_explainer` put in its result's `_meta`, or undefined. */
+const projectIn = (result: unknown): unknown =>
+  field(field(result, "_meta"), EXPLAINER_APP.metaKey);
 
 /**
  * Greets the host, then waits for the tool's result and gives the project in
- * it. While the page is open it answers the host's requests (a ping, or the
+ * it. A host that drops the result's `_meta` (Cursor does) gets asked for it
+ * with `explainer_data`, called with the arguments the host said the tool
+ * had. While the page is open it answers the host's requests (a ping, or the
  * notice before the host removes it) and tells the host its height, so the
  * chat makes room for it.
  */
 export const projectFromHost = (): Promise<unknown> =>
   new Promise((resolve, reject) => {
+    let args: unknown = {};
     window.addEventListener("message", (event: MessageEvent<Message>) => {
       if (event.source !== window.parent) return;
       const message = event.data;
@@ -55,10 +61,26 @@ export const projectFromHost = (): Promise<unknown> =>
         }
         return;
       }
+      if (message.id === FETCH && message.method === undefined) {
+        const project = field(message.result, "structuredContent");
+        if (project === undefined || field(message.result, "isError") === true)
+          reject(new Error("the chat could not fetch the project"));
+        else resolve(project);
+        return;
+      }
+      if (message.method === "ui/notifications/tool-input") {
+        args = field(message.params, "arguments") ?? {};
+        return;
+      }
       if (message.method === "ui/notifications/tool-result") {
         const project = projectIn(message.params);
-        if (project === undefined) reject(new Error("the tool's result has no project"));
-        else resolve(project);
+        if (project !== undefined) resolve(project);
+        else
+          post({
+            id: FETCH,
+            method: "tools/call",
+            params: { name: TOOL_NAMES.explainerData, arguments: args },
+          });
         return;
       }
       if (message.method === "ui/notifications/tool-cancelled")
