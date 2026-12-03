@@ -38,6 +38,43 @@ const field = (value: unknown, key: string): unknown =>
 const projectIn = (result: unknown): unknown =>
   field(field(result, "_meta"), EXPLAINER_APP.metaKey);
 
+/** A tool result's first text as JSON, or undefined. */
+const textOf = (result: unknown): unknown => {
+  const [first] = Array.isArray(field(result, "content"))
+    ? (field(result, "content") as unknown[])
+    : [];
+  const text = field(first, "text");
+  if (typeof text !== "string") return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The arguments to fetch the project with: those the host said the tool had,
+ * or else the slug and theme the tool's own result names.
+ */
+const argumentsFor = (args: unknown, result: unknown): Record<string, unknown> => {
+  const slug = field(args, "slug") ?? field(textOf(result), "slug");
+  const theme = field(args, "theme") ?? field(textOf(result), "theme");
+  return { ...(slug === undefined ? {} : { slug }), ...(theme === undefined ? {} : { theme }) };
+};
+
+/** What went wrong in a host's answer, in words. */
+const failure = (message: Message): string => {
+  const said =
+    field(message.error, "message") ??
+    (typeof message.error === "string" ? message.error : undefined);
+  if (typeof said === "string") return said;
+  const [first] = Array.isArray(field(message.result, "content"))
+    ? (field(message.result, "content") as unknown[])
+    : [];
+  const text = field(first, "text");
+  return typeof text === "string" ? text.slice(0, 300) : "no answer";
+};
+
 /**
  * Greets the host, then waits for the tool's result and gives the project in
  * it. A host that drops the result's `_meta` (Cursor does) gets asked for it
@@ -62,9 +99,12 @@ export const projectFromHost = (): Promise<unknown> =>
         return;
       }
       if (message.id === FETCH && message.method === undefined) {
-        const project = field(message.result, "structuredContent");
-        if (project === undefined || field(message.result, "isError") === true)
-          reject(new Error("the chat could not fetch the project"));
+        const project =
+          message.error === undefined && field(message.result, "isError") !== true
+            ? textOf(message.result)
+            : undefined;
+        if (project === undefined)
+          reject(new Error(`the chat could not fetch the project: ${failure(message)}`));
         else resolve(project);
         return;
       }
@@ -79,7 +119,10 @@ export const projectFromHost = (): Promise<unknown> =>
           post({
             id: FETCH,
             method: "tools/call",
-            params: { name: TOOL_NAMES.explainerData, arguments: args },
+            params: {
+              name: TOOL_NAMES.explainerData,
+              arguments: argumentsFor(args, message.params),
+            },
           });
         return;
       }

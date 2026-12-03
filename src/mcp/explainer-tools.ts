@@ -36,7 +36,13 @@ export const showExplainerTool = async (context: ToolContext, input: Args) => {
   const project = loaded.value;
   const configured = project.config.theme.mode;
   const theme = args.value.theme ?? (configured === "both" ? "light" : configured);
-  const shown = { title: project.graph.title, preview: context.previewUrl(slug) };
+  // The slug and the theme let the page fetch its data when the host does not say the tool's arguments.
+  const shown = {
+    slug,
+    theme,
+    title: project.graph.title,
+    preview: context.previewUrl(slug),
+  };
 
   const [newest] = await rendersIn(dir);
   const file = newest

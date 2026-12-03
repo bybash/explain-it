@@ -240,9 +240,14 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
 
   it("fetches its project with explainer_data where the host drops the result's _meta", async () => {
     const data = await explainerData(project, "light");
-    const stripped = { content: [{ type: "text", text: "{}" }] };
+    // Cursor passes neither the result's _meta nor, at times, the tool's arguments.
+    const shown = { slug: "oauth-login", theme: "light", title: "Signing in with OAuth" };
+    const stripped = { content: [{ type: "text", text: JSON.stringify(shown) }] };
     const hostFile = join(dir, "host-without-meta.html");
-    writeFileSync(hostFile, hostPage(explainerHtml(built), stripped, data));
+    writeFileSync(
+      hostFile,
+      hostPage(explainerHtml(built), stripped, { fetched: data, input: false }),
+    );
     const host = await browser.newPage({ reducedMotion: "reduce" });
     await host.goto(pathToFileURL(hostFile).href);
     const frame = host.frameLocator("iframe");
@@ -254,9 +259,9 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
         (m) => m.method === "tools/call",
       ),
     );
-    // Called with the arguments the host said show_explainer had.
+    // Called with the slug and theme show_explainer's own result names.
     expect(calls.map((m) => m.params)).toEqual([
-      { name: "explainer_data", arguments: { slug: "oauth-login" } },
+      { name: "explainer_data", arguments: { slug: "oauth-login", theme: "light" } },
     ]);
     await host.close();
   }, 60_000);
@@ -289,7 +294,11 @@ const asScript = (value: unknown): string => JSON.stringify(value).replaceAll("<
  * sends it the tool's result, answers a tool call with `fetched`, and keeps
  * every message it gets.
  */
-const hostPage = (app: string, result: unknown, fetched?: unknown): string => `<!doctype html>
+const hostPage = (
+  app: string,
+  result: unknown,
+  { fetched, input = true }: { fetched?: unknown; input?: boolean } = {},
+): string => `<!doctype html>
 <body style="margin:0">
 <iframe sandbox="allow-scripts" style="border:0;width:800px;height:150px"></iframe>
 <script>
@@ -303,11 +312,11 @@ window.addEventListener("message", (event) => {
   if (message.method === "ui/initialize")
     send({ id: message.id, result: { protocolVersion: "2026-01-26", hostInfo: { name: "test", version: "1" }, hostCapabilities: {}, hostContext: { theme: "light", displayMode: "inline" } } });
   if (message.method === "ui/notifications/initialized") {
-    send({ method: "ui/notifications/tool-input", params: { arguments: { slug: "oauth-login" } } });
+    ${input ? `send({ method: "ui/notifications/tool-input", params: { arguments: { slug: "oauth-login" } } });` : ""}
     send({ method: "ui/notifications/tool-result", params: ${asScript(result)} });
   }
   if (message.method === "tools/call")
-    send({ id: message.id, result: { content: [{ type: "text", text: "data" }], structuredContent: ${asScript(fetched ?? null)} } });
+    send({ id: message.id, result: { content: [{ type: "text", text: ${asScript(JSON.stringify(fetched ?? null))} }] } });
   if (message.method === "ui/notifications/size-changed") frame.style.height = message.params.height + "px";
 });
 frame.srcdoc = ${asScript(app)};

@@ -786,6 +786,8 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     const slug = await exampleProject();
     const { result, body } = await show({ slug });
     expect(body).toEqual({
+      slug,
+      theme: "light",
       title: "Signing in with OAuth",
       from: "the project as it stands, with no rendered page: silent, timed by estimate",
       file: null,
@@ -826,10 +828,10 @@ describe("the interactive page in the chat (MCP Apps)", () => {
       name: "explainer_data",
       arguments: { slug, theme: "dark" },
     });
-    expect(fetched.structuredContent).toEqual(
+    // As text: a host may drop structuredContent too, and the agent never sees this tool's result.
+    expect(JSON.parse((fetched.content as { text: string }[])[0]?.text ?? "")).toEqual(
       (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
     );
-    expect((fetched.content as { text: string }[])[0]?.text.length).toBeLessThan(200);
     expect(await fails("explainer_data", { slug: "nope" })).toContain('slug: no project "nope"');
   });
 

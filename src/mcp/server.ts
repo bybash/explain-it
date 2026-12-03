@@ -266,12 +266,8 @@ export const createMcpServer = (context: ToolContext): McpServer => {
     async (args: Readonly<Record<string, unknown>>) => {
       const result = await showExplainerTool(context, args);
       if (!result.ok) return asContent(result, previewOf(context, args));
-      return {
-        content: [
-          { type: "text" as const, text: `The page's data for ${result.value.shown.title}.` },
-        ],
-        structuredContent: result.value.data,
-      };
+      // As text, not structuredContent: some hosts drop that too.
+      return { content: [{ type: "text" as const, text: JSON.stringify(result.value.data) }] };
     },
   );
   server.registerResource(
