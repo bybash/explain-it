@@ -109,6 +109,8 @@ jobs:
           else
             set -- src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
           fi
+          # Not ffmpeg's: the golden stills run in the image, Kokoro's real voice needs its model.
+          set -- "$@" --exclude src/audio/kokoro.test.ts
           npx vitest run "$@" --reporter=default --reporter=json --outputFile=vitest.json
           # A test that needs ffmpeg skips without it: here none may.
           node -e 'const r = JSON.parse(require("fs").readFileSync("vitest.json", "utf8")); if (r.numPendingTests > 0) { console.error(`${r.numPendingTests} tests skipped`); process.exit(1); }'
