@@ -112,8 +112,12 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     rmSync(dir, { recursive: true, force: true });
   }, 60_000);
 
-  const open = async (hash = "", reducedMotion: "reduce" | "no-preference" = "reduce") => {
-    const page = await browser.newPage({ viewport: { width: 900, height: 900 }, reducedMotion });
+  const open = async (
+    hash = "",
+    reducedMotion: "reduce" | "no-preference" = "reduce",
+    viewport = { width: 900, height: 900 },
+  ) => {
+    const page = await browser.newPage({ viewport, reducedMotion });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/*", (route) => {
       const url = route.request().url();
@@ -308,6 +312,62 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       { name: "explainer_data", arguments: { slug: "oauth-login", theme: "light" } },
     ]);
     await host.close();
+  }, 60_000);
+
+  /** Where an element is on the page. */
+  const box = async (page: Page, selector: string) => {
+    const found = await page.locator(selector).boundingBox();
+    if (!found) throw new Error(`${selector} is not shown`);
+    return found;
+  };
+
+  it("fills a big window, in its middle, and keeps the controls on a short one", async () => {
+    const big = await open("", "reduce", { width: 2560, height: 1300 });
+    const player = await box(big, ".player");
+    // Wider than the old cap of 1280 px, and as far from the top as from the bottom.
+    expect(player.width).toBeGreaterThan(1600);
+    const below = 1300 - (player.y + player.height);
+    expect(Math.abs(player.y - below)).toBeLessThan(40);
+    await big.close();
+    // A phone held sideways: the stage shrinks so the controls stay on screen.
+    const short = await open("", "reduce", { width: 956, height: 440 });
+    const controls = await box(short, ".controls");
+    expect(controls.y + controls.height).toBeLessThanOrEqual(440);
+    await short.close();
+  }, 60_000);
+
+  it("keeps every control apart on a narrow page", async () => {
+    const page = await open("", "reduce", { width: 330, height: 700 });
+    const shown = await page.locator(".controls button:visible, .controls .count").all();
+    const boxes = (await Promise.all(shown.map((e) => e.boundingBox()))).filter(
+      (b): b is NonNullable<typeof b> => b !== null,
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(6);
+    const bar = await box(page, ".controls");
+    for (const [i, a] of boxes.entries()) {
+      expect(a.x + a.width, `control ${i} inside the bar`).toBeLessThanOrEqual(
+        bar.x + bar.width + 0.5,
+      );
+      for (const b of boxes.slice(i + 1))
+        expect(
+          a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5,
+          `control ${i} overlaps`,
+        ).toBe(true);
+    }
+    await page.close();
+  }, 60_000);
+
+  it("goes full screen and back, by its button and the F key", async () => {
+    const page = await open();
+    const button = page.getByRole("button", { name: "Full screen" });
+    const full = () => page.evaluate(() => document.fullscreenElement !== null);
+    await button.click();
+    await expect.poll(full).toBe(true);
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+    await page.keyboard.press("f");
+    await expect.poll(full).toBe(false);
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    await page.close();
   }, 60_000);
 
   it("switches between the light and the dark theme", async () => {

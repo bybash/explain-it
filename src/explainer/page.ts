@@ -69,6 +69,7 @@ const start = async (): Promise<void> => {
     play: element<HTMLButtonElement>(".play"),
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
+    full: element<HTMLButtonElement>(".full"),
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
@@ -187,10 +188,25 @@ const start = async (): Promise<void> => {
   const showMode = () => {
     buttons.mode.setAttribute("aria-pressed", String(mode === "dark"));
   };
+  // Full screen where the page may have it: not in a chat's frame, nor on an iPhone.
+  buttons.full.hidden = !document.fullscreenEnabled;
+  const toggleFullScreen = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+  buttons.full.addEventListener("click", () => toggleFullScreen());
+  document.addEventListener("fullscreenchange", () => {
+    buttons.full.setAttribute("aria-pressed", String(document.fullscreenElement !== null));
+  });
   document.addEventListener("keydown", (event) => {
     // A focused button or link answers Space and Enter itself.
     if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
       if (event.key === " " || event.key === "Enter") return;
+    if ((event.key === "f" || event.key === "F") && !buttons.full.hidden) {
+      event.preventDefault();
+      void toggleFullScreen();
+      return;
+    }
     const move = KEYS[event.key]?.(state);
     if (!move) return;
     event.preventDefault();

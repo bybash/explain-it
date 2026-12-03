@@ -641,7 +641,11 @@ Decision 018 says why.
     it lists every step by scene, and clicking one plays it; a row
     of segments under the stage, one a step, shows how far the reader is.
     The controls are drawn in the video's palette: Play filled in its
-    accent, the step's number as a chip like the scene's. The
+    accent, the step's number as a chip like the scene's. On its own the
+    page fills the window: the stage as large as both the width and the
+    height allow, in the middle, so the controls stay on screen on a phone
+    held sideways; on a narrow or short page the bar is smaller, and a
+    button (or F) shows it full screen where the browser allows. The
     address names the step at rest (`#step=3`), so a link opens on it. It
     opens in its folder's theme, with a button for the other; with reduced
     motion, each step is shown drawn, and Play shows one step at a time.
