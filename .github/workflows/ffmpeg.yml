@@ -91,7 +91,7 @@ jobs:
         run: |
           node scripts/ffmpeg/package.ts ${{ matrix.target }} build package
           (cd package && npm pack)
-          npm install --no-save package/explain-it-ffmpeg-*.tgz
+          npm install --no-save ./package/explain-it-ffmpeg-*.tgz
       - name: The app finds the installed ffmpeg, and it runs
         run: |
           found=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG))')
