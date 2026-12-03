@@ -5,9 +5,14 @@
 
 import { EXPLAINER_APP, explainerDataUri } from "../schema/explainer.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
+import { MCP_APPS } from "../schema/mcp-apps.ts";
 
-/** The MCP Apps protocol version the page speaks. */
-const PROTOCOL = "2026-01-26";
+/**
+ * How long the page waits for the host to answer a request. A fetch can mix
+ * the voice first, which takes seconds; a host that never answers gets the
+ * page's error instead of a blank frame.
+ */
+const ANSWER_WITHIN_MS = 30_000;
 
 type Message = {
   readonly jsonrpc?: unknown;
@@ -79,12 +84,19 @@ const failure = (message: Message): string => {
 const waiting = new Map<number, (message: Message) => void>();
 let lastId = 0;
 
-/** Sends a request to the host and waits for its answer. */
+/** Sends a request to the host and waits for its answer, or for the time to run out. */
 const ask = (method: string, params: unknown): Promise<Message> => {
   lastId += 1;
   const id = lastId;
   return new Promise((resolve) => {
-    waiting.set(id, resolve);
+    const late = setTimeout(() => {
+      waiting.delete(id);
+      resolve({ error: { message: `no answer in ${ANSWER_WITHIN_MS / 1000} s` } });
+    }, ANSWER_WITHIN_MS);
+    waiting.set(id, (message) => {
+      clearTimeout(late);
+      resolve(message);
+    });
     post({ id, method, params });
   });
 };
@@ -108,7 +120,7 @@ const FETCHES = [
   {
     name: "resources/read",
     ask: (named: Named) =>
-      ask("resources/read", { uri: explainerDataUri(named.slug ?? "", named.theme ?? "light") }),
+      ask("resources/read", { uri: explainerDataUri(named.slug ?? "", named.theme) }),
     read: (answer: Message) => parsed(field(firstOf(answer.result, "contents"), "text")),
   },
 ] as const;
@@ -145,32 +157,31 @@ export const projectFromHost = (): Promise<unknown> =>
         answered(message);
         return;
       }
-      if (message.method === "ui/notifications/tool-input") {
+      if (message.method === MCP_APPS.toolInput) {
         args = field(message.params, "arguments") ?? {};
         return;
       }
-      if (message.method === "ui/notifications/tool-result") {
+      if (message.method === MCP_APPS.toolResult) {
         const project = projectIn(message.params);
         if (project !== undefined) resolve(project);
         else fetchProject(namedBy(args, message.params)).then(resolve, reject);
         return;
       }
-      if (message.method === "ui/notifications/tool-cancelled")
-        reject(new Error("the tool was cancelled"));
+      if (message.method === MCP_APPS.toolCancelled) reject(new Error("the tool was cancelled"));
       // The host's requests (ping, ui/resource-teardown) need only an answer.
       else if (message.id !== undefined && typeof message.method === "string")
         post({ id: message.id, result: {} });
     });
-    ask("ui/initialize", {
+    ask(MCP_APPS.initialize, {
       appInfo: { name: "explain-it", version: "1" },
       appCapabilities: { availableDisplayModes: ["inline"] },
-      protocolVersion: PROTOCOL,
+      protocolVersion: MCP_APPS.protocolVersion,
     }).then((answer) => {
       if (answer.error !== undefined) {
         reject(new Error(`the chat did not accept the page: ${failure(answer)}`));
         return;
       }
-      post({ method: "ui/notifications/initialized", params: {} });
+      post({ method: MCP_APPS.initialized, params: {} });
       reportHeight();
     });
   });
@@ -184,7 +195,7 @@ const reportHeight = (): void => {
     const key = `${size.width}x${size.height}`;
     if (key === last) return;
     last = key;
-    post({ method: "ui/notifications/size-changed", params: size });
+    post({ method: MCP_APPS.sizeChanged, params: size });
   };
   new ResizeObserver(report).observe(document.documentElement);
   report();

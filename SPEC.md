@@ -841,19 +841,21 @@ itself, needs sessions on `/mcp` (decision 011) and comes later.
 
 **In the chat** (decision 062). `show_explainer` names the interactive
 page as an MCP App (`ui://explain-it/explainer.html`, the
-`io.modelcontextprotocol/ui` extension), which Claude, Claude Desktop, VS
-Code and Cursor draw in the chat. The page is the same build as
-`explainer.html` with no project in it; it greets the host and takes the
-project from the tool's result: the newest render's page in the theme
-asked for, or before a render the project as it stands, timed by its
-cached voice and carrying it when every line is cached, else silent. The
-agent's text is a few lines; the data goes in the result's `_meta`. Where a
-host drops `_meta` (Cursor), the page asks for it: the app-only tool
-`explainer_data`, then `show_explainer` itself, then the resource
-`explain-it://explainer/{slug}/{theme}`, and says why when none answers.
-Its fonts load from bytes, so the host's default policy, which allows no
-font source, does not stop them, and in a chat its bar is smaller. Hosts
-that draw no apps show the text alone.
+`io.modelcontextprotocol/ui` extension), which hosts that draw MCP Apps
+(Cursor, VS Code, Claude Desktop) show in the chat; others show its text.
+The page is the same build as `explainer.html` with no project in it; it
+greets the host and takes the project from the tool's result: the newest
+render's page in the theme asked for (the project's own when none is, light
+when it has both), or before a render, the project as it stands, timed by
+its cached voice and carrying it when every line is cached, else silent.
+The agent's text is a few lines (the slug, the theme, the title, what is
+shown, the file and a preview link); the data goes in the result's
+`_meta`. Where a host drops `_meta` (Cursor), the page asks for it: the
+app-only tool `explainer_data`, then `show_explainer` itself, then the
+resource `explain-it://explainer/{slug}{?theme}`, each within 30 seconds,
+and says why when none answers. Its fonts load from bytes, so the host's
+default policy, which allows no font source, does not stop them, and in a
+chat its bar is smaller.
 
 **Projects** created over MCP live in the server's `projects/` folder, like any
 other. Exporting a project into the user's repository comes later.

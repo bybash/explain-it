@@ -312,9 +312,10 @@ From a first run of the 0.1.3 image with Claude Code:
 - **Cursor drops a tool result's `_meta`** and hides app-only tools from
   the page, so there the page fetches its data as a resource, a second
   round trip. Drop the fallbacks once Cursor follows the spec.
-- **Claude Desktop reaches the local server only through a bridge**
-  (`mcp-remote`), and claude.ai only through a public address; the
-  README's setup covers Claude Code, Cursor and VS Code.
+- **Tried in Cursor only.** VS Code and Claude Desktop draw MCP Apps too,
+  and pass `_meta`, the page's first way; not tried yet. Claude Desktop
+  reaches the local server only through a bridge (`mcp-remote`), and
+  claude.ai only through a public address.
 - **The page takes the theme the agent asks for**, not the chat's, which
   the host gives (`hostContext.theme`).
 - **No full-screen button**: hosts offer `ui/request-display-mode`; the
@@ -329,9 +330,9 @@ From a first run of the 0.1.3 image with Claude Code:
 
 - **Music in the interactive page**: left out (decision 060); a render
   option if someone asks.
-- ✅ **Hosting**: the file is for the user's own host; the app serving it to
-  others would change the SPEC's local-only rule. Slice 7.6d puts it on a
-  host the user chooses.
+- **Hosting**: the file is for the user's own host; the app serving it to
+  others would change the SPEC's local-only rule. For 7.6d, which puts it
+  on a host the user chooses.
 - **The file's size**: about 0.7 MB, most of it the full icon set. Carrying
   only the icons the graph uses would halve it.
 

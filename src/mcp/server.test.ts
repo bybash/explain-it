@@ -755,14 +755,14 @@ describe("explaining a change", () => {
 
 describe("the interactive page in the chat (MCP Apps)", () => {
   /** A finished render with one theme's interactive page, carrying `data`. */
-  const rendered = (slug: string, theme: string, data: unknown) => {
-    const dir = join(projectsDir, slug, "out", "2026-11-20T11-00-00.000Z");
+  const rendered = (slug: string, theme: string, data: unknown, hour = "11") => {
+    const dir = join(projectsDir, slug, "out", `2026-11-20T${hour}-00-00.000Z`);
     mkdirSync(join(dir, theme), { recursive: true });
     writeFileSync(
       join(dir, "render.json"),
       JSON.stringify({
         version: 1,
-        createdAt: "2026-11-20T11:00:00.000Z",
+        createdAt: `2026-11-20T${hour}:00:00.000Z`,
         resolution: "1080p",
         themes: [theme],
         seconds: 60,
@@ -819,10 +819,30 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     const voiced = { ...data, mode: "dark", voice: `${VOICE_PREFIX}AAAA` };
     const file = rendered(slug, "dark", voiced);
     const { result, body } = await show({ slug, theme: "dark" });
-    expect(body).toMatchObject({ from: "the render of 2026-11-20T11:00:00.000Z", file });
+    expect(body).toMatchObject({
+      from: "the render of 2026-11-20T11:00:00.000Z, with its voice",
+      file,
+    });
     expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(voiced);
     // Asked for a theme the render does not have, it shows the project in that theme.
     expect((await show({ slug, theme: "light" })).body.file).toBeNull();
+  });
+
+  it("looks past a newer render without the theme, or whose page does not read, to an older one", async () => {
+    const slug = await exampleProject();
+    const { result: first } = await show({ slug });
+    const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
+    const older = rendered(slug, "light", data, "09");
+    rendered(slug, "dark", { ...data, mode: "dark" }, "11");
+    const { body } = await show({ slug });
+    expect(body).toMatchObject({
+      from: "the render of 2026-11-20T09:00:00.000Z, silent",
+      file: older,
+    });
+    // A page cut short is passed over too.
+    const broken = rendered(slug, "light", data, "10");
+    writeFileSync(broken, readFileSync(broken, "utf8").slice(0, 400));
+    expect((await show({ slug })).body.file).toBe(older);
   });
 
   it.skipIf(!hasFfmpeg)(
@@ -838,7 +858,7 @@ describe("the interactive page in the chat (MCP Apps)", () => {
       await generateVoice({ ...voice, storyboard: project.storyboard, tts: fakeTts().tts });
       const { result, body } = await show({ slug });
       expect(body.from).toBe(
-        "the project as it stands, with no rendered page, and the voice from the cache",
+        "the project as it stands, with no rendered page: with its voice, timed by the voice in the cache",
       );
       const data = orThrow(
         parseWithSchema((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]),
@@ -873,6 +893,9 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     expect(JSON.parse((contents[0] as { text: string }).text)).toEqual(
       (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
     );
+    // Without a theme, in the project's own.
+    const plain = await client.readResource({ uri: explainerDataUri(slug) });
+    expect(JSON.parse((plain.contents[0] as { text: string }).text).mode).toBe("light");
   });
 
   it("names what stops a project from showing", async () => {

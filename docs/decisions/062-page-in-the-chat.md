@@ -23,7 +23,13 @@ load.
   page in that theme, voice and all; before a render, the project as it
   stands, timed by its cached voice and carrying it when every line is
   cached (the preview makes them), else silent and timed by estimate.
-  The voices made this way are kept in memory, the last four.
+  The voices made this way are kept in memory, the last four
+  (`PageVoices`, in `src/render/`, where the mixing is); only a missing
+  ffmpeg makes it silent, any other failure is reported.
+- **The render's page in that theme**: the newest render that has one that
+  reads; a newer render without the theme, or a page cut short, is passed
+  over. The theme left out is the project's, light when it has both
+  (`pageTheme`).
 - **The page as the resource, with no project in it**
   (`ui://explain-it/explainer.html`, `text/html;profile=mcp-app`): the
   same build as `explainer.html`, its data slot empty. An empty slot in a
@@ -37,10 +43,11 @@ load.
 - **Where `_meta` is dropped, the page asks**, each way in turn until one
   answers: `explainer_data` (an app-only tool, the spec's way), then
   `show_explainer` itself (whose direct reply keeps `_meta`), then the
-  resource `explain-it://explainer/{slug}/{theme}`. It names the project
+  resource `explain-it://explainer/{slug}{?theme}`. It names the project
   by the tool's arguments, or by the slug and theme in the result's text,
-  as Cursor may not pass the arguments either. When none answers, the page
-  says why, by each way. In Cursor the resource answers.
+  as Cursor may not pass the arguments either. Each request has 30
+  seconds; when none answers, the page says why, by each way. In Cursor
+  the resource answers.
 - **Fonts from bytes.** A data URL font is decoded and given to `FontFace`
   as bytes, which no content policy governs. The render's fonts, served by
   URL, are unchanged.

@@ -1,13 +1,10 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
 import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
-import { formatErrors, type Validated } from "../schema/errors.ts";
-import { EXPLAINER_APP, EXPLAINER_DATA_TEMPLATE } from "../schema/explainer.ts";
+import { formatErrors } from "../schema/errors.ts";
 import {
   ApproveGateArgsSchema,
   CheckArgsSchema,
@@ -23,15 +20,14 @@ import {
   SetCardArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
-  ShowExplainerArgsSchema,
   TOOL_NAMES,
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
-import { RENDER_FILES, RENDER_STATES } from "../schema/render.ts";
-import { isSlug } from "../server/projects.ts";
+import { RENDER_STATES } from "../schema/render.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
-import { explainerAppHtml, showExplainerTool } from "./explainer-tools.ts";
+import { advertised, asContent, previewOf } from "./content.ts";
+import { registerExplainerApp } from "./explainer-tools.ts";
 import {
   cancelRenderTool,
   checkImages,
@@ -52,48 +48,6 @@ import {
   type ToolContext,
   updateGraphTool,
 } from "./tools.ts";
-
-/**
- * What a tool advertises: its argument names and descriptions, each open to
- * any value. The SDK would otherwise reject bad arguments with messages of
- * its own; the tool checks them with the schemas instead, so every error
- * names its place the same way (`graph.nodes[2].kind: …`). Unknown keys get
- * through too, so the tool can name them.
- */
-const advertised = (schema: z.ZodObject) =>
-  z.looseObject(
-    Object.fromEntries(
-      Object.entries(schema.shape).map(([key, field]) => [
-        key,
-        z
-          .unknown()
-          .optional()
-          .describe((field as z.ZodType).description ?? key),
-      ]),
-    ),
-  );
-
-/**
- * A tool's result as MCP content: its JSON, or its errors one per line. An
- * error about a project ends with its preview link too, so the agent can
- * always point its user at the project (SPEC, MCP: every tool result).
- */
-const asContent = (result: Validated<unknown>, preview: string | undefined) => {
-  if (result.ok)
-    return { content: [{ type: "text" as const, text: JSON.stringify(result.value, null, 2) }] };
-  const lines = [...formatErrors(result.errors), ...(preview ? [`preview: ${preview}`] : [])];
-  return { isError: true, content: [{ type: "text" as const, text: lines.join("\n") }] };
-};
-
-/** The preview link for the project an argument names, when it names one that exists. */
-const previewOf = (context: ToolContext, args: Readonly<Record<string, unknown>>) => {
-  const { slug } = args;
-  return typeof slug === "string" &&
-    isSlug(slug) &&
-    existsSync(join(context.projectsDir, slug, "project.json"))
-    ? context.previewUrl(slug)
-    : undefined;
-};
 
 /** A list of allowed values for a description, from the schema's own list. */
 const oneOf = (values: readonly string[]) => values.join(", ");
@@ -207,19 +161,6 @@ const TOOLS = [
 ];
 
 /**
- * `show_explainer` (decision 062): its result is what was shown, for the
- * agent; the page's data goes in `_meta`, which a host passes to the page
- * and keeps out of the agent's context. A host that drops `_meta` (Cursor)
- * leaves the page to fetch it with `explainer_data`, which such a host keeps
- * from the agent.
- */
-const SHOW_EXPLAINER = {
-  name: TOOL_NAMES.showExplainer,
-  schema: ShowExplainerArgsSchema,
-  description: `Shows a project's interactive page in the chat, where the host can draw it (an MCP App: Claude, Claude Desktop, VS Code and Cursor can): the reader steps through the video with Next, Back and Play, with the narration as subtitles. It is the newest render's page (${RENDER_FILES.explainer}) in that theme, with its voice, or before a render, the project as it stands, silent. Use it to show the user the script before they approve it, or the result after ${TOOL_NAMES.render}. Returns the title, what is shown, the file's path (null before a render) and a preview link; hosts that cannot draw it show only that.`,
-};
-
-/**
  * An MCP server with explAIn-it's project tools, working on `context`'s
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
@@ -240,70 +181,7 @@ export const createMcpServer = (context: ToolContext): McpServer => {
         return { ...content, content: [...content.content, ...(await tool.images(result.value))] };
       },
     );
-  server.registerTool(
-    SHOW_EXPLAINER.name,
-    {
-      description: SHOW_EXPLAINER.description,
-      inputSchema: advertised(SHOW_EXPLAINER.schema),
-      _meta: { ui: { resourceUri: EXPLAINER_APP.uri } },
-    },
-    async (args: Readonly<Record<string, unknown>>) => {
-      const result = await showExplainerTool(context, args);
-      if (!result.ok) return asContent(result, previewOf(context, args));
-      return {
-        ...asContent({ ok: true, value: result.value.shown }, undefined),
-        _meta: { [EXPLAINER_APP.metaKey]: result.value.data },
-      };
-    },
-  );
-  server.registerTool(
-    EXPLAINER_APP.dataTool,
-    {
-      description: `Only for the interactive page that ${TOOL_NAMES.showExplainer} draws: the page's project, which it fetches when the host does not pass it on. Agents never need it; use ${TOOL_NAMES.showExplainer}.`,
-      inputSchema: advertised(SHOW_EXPLAINER.schema),
-      _meta: { ui: { resourceUri: EXPLAINER_APP.uri, visibility: ["app"] } },
-    },
-    async (args: Readonly<Record<string, unknown>>) => {
-      const result = await showExplainerTool(context, args);
-      if (!result.ok) return asContent(result, previewOf(context, args));
-      // As text, not structuredContent: some hosts drop that too.
-      return { content: [{ type: "text" as const, text: JSON.stringify(result.value.data) }] };
-    },
-  );
-  server.registerResource(
-    "explainer",
-    EXPLAINER_APP.uri,
-    {
-      description: "The interactive page, which show_explainer draws in the chat.",
-      mimeType: EXPLAINER_APP.mimeType,
-    },
-    async () => ({
-      contents: [
-        {
-          uri: EXPLAINER_APP.uri,
-          mimeType: EXPLAINER_APP.mimeType,
-          text: await explainerAppHtml(context),
-        },
-      ],
-    }),
-  );
-  server.registerResource(
-    "explainer-data",
-    new ResourceTemplate(EXPLAINER_DATA_TEMPLATE, { list: undefined }),
-    {
-      description: `Only for the interactive page that ${TOOL_NAMES.showExplainer} draws: a project's page data, by slug and theme.`,
-      mimeType: "application/json",
-    },
-    async (uri, { slug, theme }) => {
-      const result = await showExplainerTool(context, { slug, theme });
-      if (!result.ok) throw new Error(formatErrors(result.errors).join("\n"));
-      return {
-        contents: [
-          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(result.value.data) },
-        ],
-      };
-    },
-  );
+  registerExplainerApp(server, context);
   server.registerPrompt(
     PROMPT_NAMES.explainFlow,
     {

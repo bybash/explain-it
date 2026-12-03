@@ -1,0 +1,48 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { formatErrors, type Validated } from "../schema/errors.ts";
+import { isSlug } from "../server/projects.ts";
+import type { ToolContext } from "./tools.ts";
+
+/**
+ * What a tool advertises: its argument names and descriptions, each open to
+ * any value. The SDK would otherwise reject bad arguments with messages of
+ * its own; the tool checks them with the schemas instead, so every error
+ * names its place the same way (`graph.nodes[2].kind: …`). Unknown keys get
+ * through too, so the tool can name them.
+ */
+export const advertised = (schema: z.ZodObject) =>
+  z.looseObject(
+    Object.fromEntries(
+      Object.entries(schema.shape).map(([key, field]) => [
+        key,
+        z
+          .unknown()
+          .optional()
+          .describe((field as z.ZodType).description ?? key),
+      ]),
+    ),
+  );
+
+/**
+ * A tool's result as MCP content: its JSON, or its errors one per line. An
+ * error about a project ends with its preview link too, so the agent can
+ * always point its user at the project (SPEC, MCP: every tool result).
+ */
+export const asContent = (result: Validated<unknown>, preview: string | undefined) => {
+  if (result.ok)
+    return { content: [{ type: "text" as const, text: JSON.stringify(result.value, null, 2) }] };
+  const lines = [...formatErrors(result.errors), ...(preview ? [`preview: ${preview}`] : [])];
+  return { isError: true, content: [{ type: "text" as const, text: lines.join("\n") }] };
+};
+
+/** The preview link for the project an argument names, when it names one that exists. */
+export const previewOf = (context: ToolContext, args: Readonly<Record<string, unknown>>) => {
+  const { slug } = args;
+  return typeof slug === "string" &&
+    isSlug(slug) &&
+    existsSync(join(context.projectsDir, slug, "project.json"))
+    ? context.previewUrl(slug)
+    : undefined;
+};

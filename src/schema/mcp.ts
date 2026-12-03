@@ -151,7 +151,7 @@ export const CheckArgsSchema = z.strictObject({ slug: SlugSchema });
 export const ShowExplainerArgsSchema = z.strictObject({
   slug: SlugSchema,
   theme: RenderedThemeModeSchema.optional().describe(
-    "light or dark; the project's theme when left out (light when it is both).",
+    "light or dark; the project's theme when left out (light when it has both).",
   ),
 });
 

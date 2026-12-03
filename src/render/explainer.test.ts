@@ -275,7 +275,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     expect(asked).toEqual([
       { name: "explainer_data", arguments: named },
       { name: "show_explainer", arguments: named },
-      { uri: "explain-it://explainer/oauth-login/light" },
+      { uri: "explain-it://explainer/oauth-login?theme=light" },
     ]);
     await host.close();
   }, 60_000);
@@ -333,7 +333,8 @@ const HOST_DEFAULT_CSP =
 const asScript = (value: unknown): string => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 /**
- * A page that plays an MCP Apps host (decision 062): it draws `app` in a
+ * A page that plays an MCP Apps host (decision 062), written from the spec
+ * (SEP-1865) rather than the page's own constants: it draws `app` in a
  * sandboxed frame under the host's default policy, answers its greeting,
  * sends it the tool's result, answers the page's requests from `answers`
  * (by method, or `tools/call:<name>`), and keeps every message it gets.
