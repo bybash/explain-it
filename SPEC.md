@@ -756,10 +756,12 @@ The app's **Connect** page (`#/connect`) adds the server to a coding agent
 (decision 063): an install link for Cursor and for VS Code, which ask
 before they add it; the command for Claude Code; the config for Claude
 Desktop, through the `mcp-remote` bridge. The address is the one the page is
-opened at. The empty project list and the server's first lines point to it.
-Under Docker, `HOST_PROJECTS_DIR` names the projects folder as the user's
-machine sees it, and every path in a tool's result names it so, for an
-agent outside the container to open the files.
+opened at. The empty project list points to it, and so does the server's
+start-up line (`docker logs explain-it` under Docker). Under Docker,
+`HOST_PROJECTS_DIR` names the projects folder as the user's machine sees it:
+a path in the projects folder, in a tool's result or error, is given in it,
+for an agent outside the container to open the file. Paths an agent passes
+in, such as a logo's, are still read inside the container.
 
 In MCP mode explAIn-it makes no LLM calls. The IDE's agent reads the user's
 repository, writes the graph and storyboard, and calls the tools below. The

@@ -54,15 +54,15 @@ beforeEach(async () => {
   published = [];
   const events = createEvents();
   events.subscribe((event) => published.push(event));
-  client = await connected({ events });
+  client = await clientWith({ events });
 });
 afterEach(async () => {
   await client.close();
   rmSync(projectsDir, { recursive: true, force: true });
 });
 
-/** A client of a server on the test's projects folder; `more` adds to its context. */
-const connected = async (more: Partial<Parameters<typeof createMcpServer>[0]> = {}) => {
+/** A client of a server on the test's projects folder, with `context` added to its own. */
+const clientWith = async (context: Partial<Parameters<typeof createMcpServer>[0]> = {}) => {
   const server = createMcpServer({
     projectsDir,
     now: () => new Date(NOW),
@@ -81,7 +81,7 @@ const connected = async (more: Partial<Parameters<typeof createMcpServer>[0]> = 
         throw new Error("not rendering in these tests");
       },
     }),
-    ...more,
+    ...context,
   });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
   const made = new Client({ name: "test", version: "1.0.0" });
@@ -824,7 +824,7 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     const { result: first } = await show({ slug });
     const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
     rendered(slug, "light", data);
-    const inDocker = await connected({ hostProjectsDir: "/Users/someone/explain-it" });
+    const inDocker = await clientWith({ hostProjectsDir: "/Users/someone/explain-it/" });
     const result = await inDocker.callTool({ name: "show_explainer", arguments: { slug } });
     await inDocker.close();
     const body = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
@@ -833,6 +833,20 @@ describe("the interactive page in the chat (MCP Apps)", () => {
     );
     // The page's data is the same wherever the files are.
     expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(data);
+  });
+
+  it("leaves alone what only mentions the folder, or names another beside it", async () => {
+    const slug = await exampleProject();
+    const inDocker = await clientWith({ hostProjectsDir: "/Users/someone/explain-it" });
+    const notes = `Not ${projectsDir}/x, nor ${projectsDir}-old.`;
+    const sibling = `${projectsDir}-old/logo.png`;
+    const result = await inDocker.callTool({
+      name: "set_brief",
+      arguments: { slug, brief: { version: 1, notes, takeaway: sibling } },
+    });
+    await inDocker.close();
+    const body = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
+    expect(body.brief).toMatchObject({ notes, takeaway: sibling });
   });
 
   it("shows the newest render's page, voice and all, in the theme asked for", async () => {

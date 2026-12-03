@@ -12,6 +12,9 @@ import { isThisMachine } from "./settings.ts";
  * names the place in the document: `graph.nodes[2].kind: …`.
  */
 
+/** The name the MCP server gives itself, and coding agents list it under. */
+export const MCP_SERVER_NAME = "explain-it";
+
 /** Where the app serves MCP; IDE configs point at it. */
 export const MCP_PATH = "/mcp";
 

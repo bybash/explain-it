@@ -35,6 +35,7 @@ if (voice !== "kokoro" && voice !== "tone") {
   process.exit(2);
 }
 const projectsDir = resolve(process.env.PROJECTS_DIR ?? "projects");
+const hostProjectsDir = process.env.HOST_PROJECTS_DIR || undefined;
 // A specific HOST is a name the app is reached by; a wildcard is not one.
 const wildcard = hostname === "0.0.0.0" || hostname === "::";
 // `.env` is never loaded into the process, so what the environment sets is the user's own.
@@ -52,7 +53,7 @@ const app = createApp({
   now: () => new Date(),
   hosts: wildcard ? [] : [hostname],
   ...(process.env.PUBLIC_URL ? { publicUrl: process.env.PUBLIC_URL } : {}),
-  ...(process.env.HOST_PROJECTS_DIR ? { hostProjectsDir: process.env.HOST_PROJECTS_DIR } : {}),
+  ...(hostProjectsDir ? { hostProjectsDir } : {}),
   settings,
   // LLM_FIXTURES=<dir> answers from recorded fixtures only: for the browser test, with no key.
   ...(process.env.LLM_FIXTURES
@@ -84,7 +85,7 @@ if (process.env.API_ONLY !== "1") {
 serve({ fetch: app.fetch, hostname, port }, () => {
   const opened = openUrl(hostname, port);
   console.log(
-    `explAIn-it is running: open ${opened} (projects in ${process.env.HOST_PROJECTS_DIR || projectsDir})`,
+    `explAIn-it is running: open ${opened} (projects in ${hostProjectsDir ?? projectsDir})`,
   );
   console.log(`Connect your coding agent: ${opened.replace(/\/?$/, "/")}#/connect`);
 });

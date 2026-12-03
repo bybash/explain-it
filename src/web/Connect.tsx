@@ -6,18 +6,22 @@ import { PageTitle, Pill, SectionTitle } from "./ui.tsx";
 /** Text to paste, with a button that copies it. */
 const Pasted = ({ text, label }: { text: string; label: string }) => {
   const [copied, setCopied] = useState(false);
-  const copy = () =>
-    void navigator.clipboard.writeText(text).then(
+  const [failed, setFailed] = useState(false);
+  // No clipboard away from 127.0.0.1 over plain HTTP: then the text is there to select.
+  const copy = () => {
+    const done = navigator.clipboard?.writeText(text) ?? Promise.reject();
+    void done.then(
       () => setCopied(true),
-      () => setCopied(false),
+      () => setFailed(true),
     );
+  };
   return (
     <div className="flex items-start gap-2">
       <pre className="min-w-0 flex-1 overflow-x-auto rounded-box border border-line bg-surface p-3 text-sm">
         {text}
       </pre>
       <Pill onClick={copy} aria-label={`Copy ${label}`}>
-        {copied ? "Copied" : "Copy"}
+        {copied ? "Copied" : failed ? "Select it to copy" : "Copy"}
       </Pill>
     </div>
   );
@@ -26,17 +30,16 @@ const Pasted = ({ text, label }: { text: string; label: string }) => {
 const Agent = ({ connection }: { connection: AgentConnection }) => (
   <section>
     <SectionTitle level={2}>{connection.agent}</SectionTitle>
-    {connection.link ? (
-      <a className="btn inline-block" href={connection.link}>
+    {connection.how.kind === "link" ? (
+      <a className="btn inline-block" href={connection.how.href}>
         Add to {connection.agent}
       </a>
-    ) : null}
-    {connection.command ? (
-      <Pasted text={connection.command} label={`the command for ${connection.agent}`} />
-    ) : null}
-    {connection.config ? (
-      <Pasted text={connection.config} label={`the config for ${connection.agent}`} />
-    ) : null}
+    ) : (
+      <Pasted
+        text={connection.how.text}
+        label={`the ${connection.how.kind} for ${connection.agent}`}
+      />
+    )}
     <p className="mt-2 text-muted text-sm">{connection.note}</p>
   </section>
 );

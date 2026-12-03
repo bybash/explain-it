@@ -128,7 +128,7 @@ export const registerExplainerApp = (server: McpServer, context: ToolContext): v
     },
     async (args: Args) => {
       const result = await showExplainerTool(context, args);
-      if (!result.ok) return asContent(result, previewOf(context, args));
+      if (!result.ok) return asContent(onHost(context, result), previewOf(context, args));
       // As text, not structuredContent: some hosts drop that too.
       return { content: [{ type: "text" as const, text: JSON.stringify(result.value.data) }] };
     },

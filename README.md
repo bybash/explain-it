@@ -77,6 +77,11 @@ chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
 needs none. On Linux, run `mkdir ~/explain-it` first, so the folder is
 yours and not root's. More on Docker, `npm` and your IDE below.
 
+The Connect page and `HOST_PROJECTS_DIR` come with the release after
+0.2.0. Until then, build the image from this repository
+(`docker build -t explain-it .`) and put `explain-it` in place of
+`ghcr.io/bybash/explain-it` at the end of the line.
+
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
 project folder or `checks.json` helps.
@@ -144,32 +149,28 @@ Or render one straight from the terminal; the video goes to
 npx explain-it render examples/checkout
 ```
 
-## Or run it with Docker
+## More on Docker
 
 The image carries Node, Chromium and ffmpeg, so Docker is all you need
 (on Windows, it is the way to run explAIn-it). It is published to GHCR for
-Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once:
-
-```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
-```
-
-That runs it in this terminal, with the folders here; the line in **Try
-it** runs it in the background. With an IDE's agent, set
-`HOST_PROJECTS_DIR` to the projects folder's path on your machine, so the
-files a tool names are where the agent can open them.
-
+Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once.
 Or build it from this repository: `docker build -t explain-it .`, then run
 `explain-it` in place of the GHCR name.
 
-Open <http://127.0.0.1:3000>. Give Docker at least 4 GB of memory: a render runs
-four Chrome browsers. The voice model downloads into `cache/` the
-first time; a key saved in Settings is kept in `config/.env`. On Linux, add
-`--user "$(id -u):$(id -g)"` when the folders you mount belong to another
-user than uid 1000. Render from the command line with
-`docker run --rm -v ./projects:/app/projects -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it render projects/<name>`.
+The line in **Try it** runs it in the background (`-d`) and again after a
+restart. Your projects go to `~/explain-it`; `HOST_PROJECTS_DIR` tells the
+app that path, so the files a tool names are where your agent can open
+them. The voice model and your settings stay in the `explain-it-cache` and
+`explain-it-config` volumes. `docker logs explain-it` shows what it is
+doing; `docker rm -f explain-it` stops and removes it, and keeps your
+projects.
+
+Give Docker at least 4 GB of memory: a render runs four Chrome browsers. A
+key saved in Settings is kept in the config volume; or pass it with
+`-e OPENROUTER_API_KEY=...`. The image runs as uid 1000: on Linux, if
+`id -u` says otherwise, add `--user "$(id -u):$(id -g)"`. Render from the
+command line with
+`docker run --rm -v "$HOME/explain-it:/app/projects" -v explain-it-cache:/app/cache ghcr.io/bybash/explain-it explain-it render projects/<name>`.
 To reach an LLM on your own machine (Ollama, LM Studio), use
 `http://host.docker.internal:<port>` as its base URL (on Linux, also pass
 `--add-host=host.docker.internal:host-gateway`).

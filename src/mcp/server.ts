@@ -13,6 +13,7 @@ import {
   GetGuideArgsSchema,
   GetProjectArgsSchema,
   ListProjectsArgsSchema,
+  MCP_SERVER_NAME,
   PROMPT_NAMES,
   RenderArgsSchema,
   RenderJobArgsSchema,
@@ -165,7 +166,7 @@ const TOOLS = [
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
 export const createMcpServer = (context: ToolContext): McpServer => {
-  const server = new McpServer({ name: "explain-it", version: VERSION });
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION });
   for (const tool of TOOLS)
     server.registerTool(
       tool.name,

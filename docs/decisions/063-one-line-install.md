@@ -17,8 +17,9 @@ the image carries them.
   line starts it in the background (`-d`), again after a restart
   (`--restart unless-stopped`), with the projects in `~/explain-it`, the
   cache and the settings in named volumes, and no key: the agent needs none.
-  The line works as it is in zsh and bash; PowerShell expands `$HOME` the
-  same way, untried. `npm` stays for people who work on explAIn-it.
+  Its parts are the image's own (6.1); the line as a whole is not tried
+  yet, as no published image has this slice. zsh, bash and PowerShell all
+  expand `$HOME` in double quotes. `npm` stays for people who work on explAIn-it.
 - **The Connect page** (`#/connect`, in the header) adds the server to an
   agent from the address the page is opened at:
   - Cursor: its install link (`cursor://anysphere.cursor-deeplink/mcp/install`,
@@ -29,12 +30,13 @@ the image carries them.
     starts its servers itself.
 
   Both editors ask before they add a server. The empty project list and the
-  server's first lines point to the page.
+  server's start-up line point to the page.
 - **`HOST_PROJECTS_DIR`**: the projects folder as the user's machine names
-  it. Every string in an MCP tool's result (and its errors) names the
-  folder that way, so the paths of a render, a GIF or a page open outside
-  the container. The interactive page's data, which holds no paths, is
-  left alone.
+  it. A string in an MCP tool's result or error that is a path in the
+  projects folder is given in it, so the paths of a render, a GIF or a page
+  open outside the container. Text that only mentions such a path, and a
+  folder beside it, stay as they are. The interactive page's data, which
+  holds no paths, is left alone.
 
 ## Alternatives
 

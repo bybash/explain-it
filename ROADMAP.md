@@ -326,8 +326,16 @@ From the self-explainer's page on the maintainer's site:
 - **The install links are tested by their configs, not clicked**: Cursor's
   `config` is the server object alone (`{ "url": … }`), as its docs'
   stdio example is not clear on it; try it in Cursor and VS Code.
-- **PowerShell and Linux**: the line is tried in zsh only. On Linux, a
-  folder Docker makes is root's; the README says to make it first.
+- **The line is not run yet** against an image with this slice (none is
+  published, and a local build is a large download): run it once the
+  next image is out, in zsh, bash and PowerShell.
+- **Linux**: a folder Docker makes is root's, and the image writes as uid
+  1000; the README says to make the folder first, and to pass `--user`
+  otherwise.
+- **Paths going in are not mapped**: a logo's path passed to `set_style`
+  is read inside the container, so under Docker a logo outside the
+  projects folder cannot be read; a tool that throws gets the SDK's own
+  message, with the container's paths.
 - **Claude Desktop needs Node** for `mcp-remote`; a Desktop extension
   (`.mcpb`) would not.
 - **Discovery**: the official MCP Registry, Docker's MCP Catalog, and
