@@ -34,17 +34,17 @@ linked with x264 (GPL-2.0-or-later) and zlib (zlib licence), with their
 licences beside it. Its `SOURCE` file names the exact source archives and
 their SHA-256, and `scripts/ffmpeg/` in this repository builds it from them;
 `ffmpeg -buildconf` prints its options. The source offer below covers these
-packages too, for three years after we last make a version of them
-available.
+packages.
 
 ## Source offer
 
 The image carries GPL and LGPL software: the parts in the table above, the
 Debian packages it is built on (the base image's and the browser's
-libraries), and the libraries Chromium and `sharp` bundle. For at least
-three years after we last make an image version available, anyone can get
-the complete corresponding source code of that version's GPL and LGPL
-software from us, with the scripts that build it. We send it as a download
+libraries), and the libraries Chromium and `sharp` bundle; the ffmpeg
+packages on npm carry FFmpeg and x264. For at least three years after we
+last make an image version or an ffmpeg package version available, anyone
+can get the complete corresponding source code of that version's GPL and
+LGPL software from us, with the scripts that build it. We send it as a download
 link, or on a medium customarily used for software interchange, for no more
 than what sending it costs us. To ask, open an issue at
-<https://github.com/bybash/explain-it/issues>, naming the image tag or digest.
+<https://github.com/bybash/explain-it/issues>, naming the image tag or digest, or the package and its version.

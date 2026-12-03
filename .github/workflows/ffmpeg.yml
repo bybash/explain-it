@@ -10,6 +10,8 @@ on:
     paths:
       - scripts/ffmpeg/**
       - src/render/ffmpeg-path.ts
+      - src/render/ffmpeg.ts
+      - src/audio/master.ts
       - .github/workflows/ffmpeg.yml
   push:
     tags: ["v*.*.*"]
@@ -42,11 +44,17 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends build-essential nasm pkg-config curl ca-certificates xz-utils
-      - name: Install nasm (Intel macOS)
-        if: matrix.target == 'darwin-x64'
-        run: brew install nasm
+      - name: Install pkg-config, and nasm on Intel (macOS)
+        if: "!matrix.container"
+        run: brew install pkgconf ${{ matrix.target == 'darwin-x64' && 'nasm' || '' }}
       - uses: actions/checkout@v5
       - run: sh scripts/ffmpeg/build.sh build
+      - name: Its size, and on macOS the oldest version it runs on
+        run: |
+          ls -l build/bin
+          if [ "$(uname -s)" = Darwin ]; then
+            otool -l build/bin/ffmpeg | grep -A4 LC_BUILD_VERSION | grep -q "minos 11.0"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ffmpeg-${{ matrix.target }}
@@ -88,12 +96,20 @@ jobs:
           echo "$found"
           case "$found" in */node_modules/@explain-it/ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
           "$found" -hide_banner -version | head -n 1
+          # The tests run ffmpeg and ffprobe by name; ffprobe is built for them alone.
+          chmod +x build/bin/ffprobe
           echo "$(dirname "$found")" >> "$GITHUB_PATH"
-      - name: The ffmpeg tests, with it
-        run: npx vitest run src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
-      - name: The render tests, with it and Chrome
-        if: matrix.chrome
-        run: npx vitest run src/render/render.test.ts src/render/run.test.ts src/render/parallel.test.ts
+          echo "$PWD/build/bin" >> "$GITHUB_PATH"
+      - name: The ffmpeg tests, with it (and the renders, where the runner has Chrome)
+        run: |
+          if [ "${{ matrix.chrome }}" = true ]; then
+            set -- src/audio src/render src/mcp/server.test.ts --exclude src/render/golden.test.ts
+          else
+            set -- src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
+          fi
+          npx vitest run "$@" --reporter=default --reporter=json --outputFile=vitest.json
+          # A test that needs ffmpeg skips without it: here none may.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("vitest.json", "utf8")); if (r.numPendingTests > 0) { console.error(`${r.numPendingTests} tests skipped`); process.exit(1); }'
 
   publish:
     name: publish to npm
@@ -117,10 +133,18 @@ jobs:
       - name: Publish each machine's package
         if: env.NODE_AUTH_TOKEN != ''
         run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag $GITHUB_REF_NAME is not package.json's version $version"; exit 1; }
           targets=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG_TARGETS.join(" ")))')
           for target in $targets; do
             node scripts/ffmpeg/package.ts "$target" "builds/ffmpeg-$target" "packages/$target"
-            npm publish "packages/$target" --access public --provenance
+            name=$(node -p "require('./packages/$target/package.json').name")
+            # A run again after a part failed publishes only what is missing.
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish "packages/$target" --access public --provenance
+            fi
           done
       - name: Say why nothing was published
         if: env.NODE_AUTH_TOKEN == ''

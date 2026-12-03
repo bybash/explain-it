@@ -4,7 +4,9 @@
 # only what explAIn-it uses (options.txt), then checked (check.sh).
 # Usage: sh scripts/ffmpeg/build.sh <out-dir>
 # Writes <out-dir>/bin/ffmpeg, <out-dir>/SOURCE (what it was built from)
-# and the three licences. Needs a C compiler, make, curl, and on Intel nasm.
+# and the three licences, and <out-dir>/bin/ffprobe, which only the tests use
+# (the package leaves it out). Needs a C compiler, make, curl, pkg-config,
+# and on Intel nasm.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/sources.sh"
@@ -40,13 +42,15 @@ fetch ffmpeg "$FFMPEG_URL" "$FFMPEG_SHA256"
 # shellcheck disable=SC2046 # one option a line, none with spaces
 (cd "$work/ffmpeg" \
   && PKG_CONFIG_PATH="$prefix/lib/pkgconfig" ./configure --prefix="$prefix" \
-    $(grep -v '^#' "$here/options.txt") --disable-ffprobe \
+    $(grep -v '^#' "$here/options.txt") --enable-ffprobe \
     --pkg-config-flags=--static \
     --extra-cflags="-I$prefix/include" --extra-ldflags="-L$prefix/lib" \
   && make -j"$jobs" && make install)
 
-cp "$prefix/bin/ffmpeg" "$out/bin/ffmpeg"
-strip "$out/bin/ffmpeg"
+for program in ffmpeg ffprobe; do
+  cp "$prefix/bin/$program" "$out/bin/$program"
+  strip "$out/bin/$program"
+done
 sh "$here/check.sh" "$out/bin/ffmpeg"
 cp "$work/ffmpeg/COPYING.GPLv2" "$out/COPYING.GPLv2"
 cp "$work/x264/COPYING" "$out/COPYING.x264"

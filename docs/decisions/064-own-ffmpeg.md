@@ -31,16 +31,22 @@ The Docker image already builds a minimal ffmpeg (decision 055).
 - **The same options and checks as the image**: `scripts/ffmpeg/options.txt`
   and `check.sh`, which the `Dockerfile` now uses too. FFmpeg 6.1 and later
   read and write `-` with the `fd` protocol and decode lavfi's frames with
-  `wrapped_avframe`, so both are enabled; the image's FFmpeg 5.1 only warns
-  of them. The check also writes a frame to stdout and a second of H.264.
+  `wrapped_avframe`, so both are now enabled. That changes the image a
+  little: its FFmpeg 5.1 warns of `fd` and builds `wrapped_avframe`. The
+  check now also writes a frame to stdout and a second of H.264, in the
+  image's build too.
 - **Which ffmpeg runs** (`findFfmpeg`): `FFMPEG` when set, else the installed
   package for this machine, else `ffmpeg` on the PATH. Every place the app
   ran `ffmpeg` by name now runs this one.
-- **CI** (`.github/workflows/ffmpeg.yml`) builds on each machine, then packs
-  the package, installs it as a user's npm would, checks that the app finds
-  it, and runs the repository's ffmpeg tests with it, and the render tests
-  where the runner has Chrome. A release tag publishes the four packages,
-  with npm provenance, when the repository has an `NPM_TOKEN`.
+- **CI** (`.github/workflows/ffmpeg.yml`) builds on each machine (and
+  checks that macOS's runs on 11), then packs the package, installs it as a
+  user's npm would, checks that the app finds it, and runs the repository's
+  ffmpeg tests with it, and the render tests where the runner has Chrome;
+  none may skip. The tests also run `ffprobe`, so the build makes one for
+  them; the package carries only `ffmpeg`. A release tag publishes the four
+  packages, with npm provenance, when the repository has an `NPM_TOKEN` and
+  the tag is `package.json`'s version; a run again publishes only those
+  missing.
 - **Licence**: the packages are GPL-2.0-or-later. `SOURCE` names the
   archives; `NOTICE.md`'s source offer covers them (decision 056).
 

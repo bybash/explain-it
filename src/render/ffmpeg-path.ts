@@ -49,7 +49,12 @@ const installed = (pkg: string): string | undefined => {
   }
 };
 
-/** The ffmpeg every part of the app runs (see `findFfmpeg`), found once. */
+/**
+ * The ffmpeg every part of the app runs (see `findFfmpeg`), found once when
+ * the app starts: a later change to `FFMPEG` takes a restart. A package that
+ * is installed but broken is not passed over for the PATH's; running it fails
+ * and says its path.
+ */
 export const FFMPEG = findFfmpeg({
   env: process.env,
   platform: process.platform,

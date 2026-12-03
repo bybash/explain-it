@@ -35,7 +35,7 @@ export const missingRenderTools = async (): Promise<MissingTool[]> => {
       : [
           {
             tool: "ffmpeg" as const,
-            message: "not found on PATH; install ffmpeg, or set FFMPEG to one",
+            message: "not found; install ffmpeg, or set FFMPEG to one",
           },
         ]),
   ];

@@ -2,7 +2,14 @@
 // scripts/ffmpeg/build.sh wrote: the program, SOURCE and the licences.
 // Usage: node scripts/ffmpeg/package.ts <target> <build-dir> <out-dir>
 // <target> is one of FFMPEG_TARGETS, such as darwin-arm64. The version is the app's.
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   FFMPEG_IN_PACKAGE,
@@ -19,15 +26,25 @@ if (!target || !build || !out || !(FFMPEG_TARGETS as readonly string[]).includes
   process.exit(2);
 }
 const [os, cpu] = target.split("-") as [string, string];
-const app = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+const app: { version: string } = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+);
 const name = ffmpegPackage(target as FfmpegTarget);
-const LICENCES = ["COPYING.GPLv2", "COPYING.x264", "LICENSE.zlib"];
+// SOURCE and the licences: every file build.sh wrote beside bin/.
+const notes = readdirSync(build, { withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => entry.name)
+  .sort();
+if (!notes.includes("SOURCE")) {
+  console.error(`${build} has no SOURCE: run scripts/ffmpeg/build.sh first`);
+  process.exit(2);
+}
 
 mkdirSync(join(out, "bin"), { recursive: true });
 copyFileSync(join(build, FFMPEG_IN_PACKAGE), join(out, FFMPEG_IN_PACKAGE));
 // An artifact loses the program's mode on the way; the package must keep it runnable.
 chmodSync(join(out, FFMPEG_IN_PACKAGE), 0o755);
-for (const file of ["SOURCE", ...LICENCES]) copyFileSync(join(build, file), join(out, file));
+for (const file of notes) copyFileSync(join(build, file), join(out, file));
 
 writeFileSync(
   join(out, "package.json"),
@@ -37,12 +54,14 @@ writeFileSync(
       version: app.version,
       description: `The ffmpeg explAIn-it runs on ${os} ${cpu}: only what it uses, with x264.`,
       license: "GPL-2.0-or-later",
-      repository: app.repository,
+      // In full: npm's provenance checks it against the repository that built it.
+      repository: { type: "git", url: "git+https://github.com/bybash/explain-it.git" },
       os: [os],
       cpu: [cpu],
       // Linked against glibc: on musl (Alpine) the app takes ffmpeg from the PATH.
       ...(os === "linux" ? { libc: ["glibc"] } : {}),
-      files: ["bin/", "SOURCE", ...LICENCES, "README.md"],
+      // Only the program: ffprobe, which build.sh makes for the tests, stays out.
+      files: [FFMPEG_IN_PACKAGE, ...notes, "README.md"],
       // Yarn's Plug'n'Play would keep the program in a zip, where it cannot run.
       preferUnplugged: true,
     },
