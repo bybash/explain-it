@@ -1,17 +1,18 @@
 // Records a dev page to MP4, for PR evidence: seeks the page's `__seek(t)`
 // frame by frame (never real time), then encodes with ffmpeg.
 // Usage: node scripts/dev-clip.ts dev/iso.html docs/clips/edges.mp4 [seconds]
-// Needs ffmpeg on the PATH, or its path in FFMPEG. Slice 1.9 brings the real capture.
+// Needs ffmpeg: FFMPEG, the installed package, or the PATH (src/render/ffmpeg-path.ts). Slice 1.9 brings the real capture.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { FFMPEG } from "../src/render/ffmpeg-path.ts";
 
 const FPS = 30;
 const [page = "dev/iso.html", out = "docs/clips/clip.mp4", limit] = process.argv.slice(2);
-const ffmpeg = process.env.FFMPEG ?? "ffmpeg";
+const ffmpeg = FFMPEG;
 
 type Seekable = { __seek: (t: number) => void; __duration: number };
 

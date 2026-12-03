@@ -10,32 +10,22 @@
 # since autodetection is off. configure leaves out quietly what it cannot
 # build, so the build checks each part used is there. Debian's ffmpeg package
 # carries about 140 MB of codecs, devices and libraries none of this uses.
+# The options and the checks are scripts/ffmpeg/options.txt and check.sh,
+# shared with the ffmpeg of the npm packages (decision 064).
 # Which Debian source it was built from goes in
 # /usr/local/share/doc/ffmpeg/SOURCE, for the source offer (NOTICE.md; 056).
 FROM node:24-bookworm-slim AS ffmpeg
+COPY scripts/ffmpeg/options.txt scripts/ffmpeg/check.sh /tmp/ffmpeg/
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
   && apt-get update \
   && apt-get install -y --no-install-recommends build-essential nasm pkg-config libx264-dev zlib1g-dev dpkg-dev \
   && mkdir /src && cd /src && apt-get source --only-source ffmpeg \
   && cd ffmpeg-*/ \
   && v="$(dpkg-parsechangelog -S Version)" \
-  && ./configure --prefix=/opt/ffmpeg \
-    --disable-everything --disable-autodetect --disable-network --disable-doc \
-    --disable-debug --disable-ffplay --enable-ffprobe \
-    --enable-gpl --enable-libx264 --enable-zlib \
-    --enable-protocol=file,pipe --enable-indev=lavfi \
-    --enable-demuxer=image2pipe,png_pipe,wav,mov \
-    --enable-muxer=mp4,mov,gif,wav,image2,image2pipe,null,rawvideo \
-    --enable-decoder=png,h264,aac,pcm_s16le,pcm_f32le,rawvideo \
-    --enable-encoder=libx264,aac,png,gif,pcm_s16le,rawvideo \
-    --enable-parser=h264,aac,png \
-    --enable-filter=scale,fps,split,palettegen,paletteuse,alimiter,loudnorm,ebur128,aresample,aformat,format,null,anull,setpts,trim,atrim,color \
+  && ./configure --prefix=/opt/ffmpeg $(grep -v '^#' /tmp/ffmpeg/options.txt) --enable-ffprobe \
   && make -j"$(nproc)" && make install \
   && f=/opt/ffmpeg/bin/ffmpeg \
-  && for d in png h264 aac pcm_s16le; do $f -hide_banner -decoders | grep -q " $d " || { echo "no decoder $d"; exit 1; }; done \
-  && for e in libx264 aac png gif pcm_s16le rawvideo; do $f -hide_banner -encoders | grep -q " $e " || { echo "no encoder $e"; exit 1; }; done \
-  && for x in scale palettegen paletteuse alimiter loudnorm ebur128 aresample color; do $f -hide_banner -filters | grep -q " $x " || { echo "no filter $x"; exit 1; }; done \
-  && for m in mp4 gif wav image2 image2pipe; do $f -hide_banner -muxers | grep -q " $m " || { echo "no muxer $m"; exit 1; }; done \
+  && sh /tmp/ffmpeg/check.sh "$f" \
   && u="${v#*:}" && u="${u%%-*}" && test -n "$u" \
   && { $f -version | head -n 1 | grep -qF "$u" || { echo "ffmpeg is not $u"; exit 1; }; } \
   && printf '%s\n' \
