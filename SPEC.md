@@ -752,6 +752,17 @@ The running app serves an MCP endpoint at `http://127.0.0.1:3000/mcp`
 process, project folders, render queue and preview pages with the web app, and
 works the same under Docker. The app must be running for the IDE to connect.
 
+The app's **Connect** page (`#/connect`) adds the server to a coding agent
+(decision 063): an install link for Cursor and for VS Code, which ask
+before they add it; the command for Claude Code; the config for Claude
+Desktop, through the `mcp-remote` bridge. The address is the one the page is
+opened at. The empty project list points to it, and so does the server's
+start-up line (`docker logs explain-it` under Docker). Under Docker,
+`HOST_PROJECTS_DIR` names the projects folder as the user's machine sees it:
+a path in the projects folder, in a tool's result or error, is given in it,
+for an agent outside the container to open the file. Paths an agent passes
+in, such as a logo's, are still read inside the container.
+
 In MCP mode explAIn-it makes no LLM calls. The IDE's agent reads the user's
 repository, writes the graph and storyboard, and calls the tools below. The
 server validates, lays out, checks, previews and renders.
@@ -1013,10 +1024,12 @@ shell is the Chromium the app's `playwright-core` pins, so the image draws
 with the browser the tests use; text is not hinted (`--font-render-hinting=none`). The voice model is not in the image: it downloads into the cache
 volume the first time a voice is generated.
 
+The install is this one line, then the Connect page (decision 063). It runs
+in the background, starts again with Docker, keeps the projects in
+`~/explain-it` and the cache and the settings in named volumes:
+
 ```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
 - Inside the container the app listens on every interface (`HOST=0.0.0.0`);

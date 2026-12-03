@@ -170,6 +170,7 @@ user works by hand or over MCP.
 | ✅ 6.7 | **Docs PRs skip the image**: CI's image job lists what changed and skips its steps when only docs did (`docs/`, a Markdown file at the top, `LICENSE`), still passing the check `main` requires | A docs-only PR's image check passes in seconds; one that touches code runs it all |
 | ✅ 6.8 | **Chrome's headless shell and a minimal ffmpeg** in the image: the Chromium `playwright-core` pins, unhinted text; ffmpeg built from Debian's source with only what is used, each part checked at build time | Every test in the image passes, the golden stills that differ differ only in glyph edges and are made again, and the image is smaller |
 | ✅ 6.9 | **Source offer**: `NOTICE.md` offers the source of the image's GPL and LGPL software for three years, and the image records which Debian source its FFmpeg was built from, checked at build time against the FFmpeg built | CI's image job reads the record in the image |
+| ✅ 6.10 | **One line to install, one click to connect**: the README's `docker run` line keeps the app running in the background with the projects in `~/explain-it`; a Connect page in the app adds it to Cursor and VS Code by their install links, and gives the line for Claude Code and the config for Claude Desktop; `HOST_PROJECTS_DIR` makes the paths in MCP results the user's own (decision 063) | A developer goes from nothing to an agent that makes a video with one line and one click: the links' configs are tested, and an MCP result names a render's file in the host's folder |
 
 ## Milestone 7: share outputs
 
@@ -317,6 +318,28 @@ From the self-explainer's page on the maintainer's site:
   now fits the height too.
 
 ## Carried over
+
+### Not placed yet, from 6.10
+
+- **The released image (0.2.0) has neither the Connect page nor
+  `HOST_PROJECTS_DIR`**: the README's line holds from the next release.
+- **The install links are tested by their configs, not clicked**: Cursor's
+  `config` is the server object alone (`{ "url": … }`), as its docs'
+  stdio example is not clear on it; try it in Cursor and VS Code.
+- **The line is not run yet** against an image with this slice (none is
+  published, and a local build is a large download): run it once the
+  next image is out, in zsh, bash and PowerShell.
+- **Linux**: a folder Docker makes is root's, and the image writes as uid
+  1000; the README says to make the folder first, and to pass `--user`
+  otherwise.
+- **Paths going in are not mapped**: a logo's path passed to `set_style`
+  is read inside the container, so under Docker a logo outside the
+  projects folder cannot be read; a tool that throws gets the SDK's own
+  message, with the container's paths.
+- **Claude Desktop needs Node** for `mcp-remote`; a Desktop extension
+  (`.mcpb`) would not.
+- **Discovery**: the official MCP Registry, Docker's MCP Catalog, and
+  Cursor's directory list servers; not done.
 
 ### Not placed yet, from 7.6c
 
@@ -600,6 +623,20 @@ publish workflow for the first time), and making the GHCR package public.
   back to how they were drawn (`edges/svg.test.ts`, `overlays/html.test.ts`).
 
 ## Later
+
+- **A hosted sharing service, to revisit (2026-12-03).** The user's own
+  host (7.6d) needs a host; a service of ours would give a link and an
+  `<iframe>` from one `share` step, for Notion, Confluence and chats.
+  Storage only, rendering stays local: about $8 a month at 1,000 shares a
+  month kept a year, about $30 at 10,000, about $280 at 100,000 (Cloudflare
+  R2 and Workers, 15 MB a share; free egress, so views cost little), less
+  with links that expire or without the MP4. The real costs are abuse
+  (uploads take the page's data only, and the server builds the page;
+  served from a separate domain), privacy (unguessable links, deletion, a
+  policy, GDPR), accounts and limits, and someone answering takedowns. It
+  changes the SPEC's local-only rule. Monetisation to think through:
+  anonymous links that expire, and a plan for links that live long or for
+  more than N graphs.
 
 - Sequence diagrams; images as input.
 - **explAIn-it in CI**: a GitHub Action that, on a pull request, drafts the

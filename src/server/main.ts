@@ -17,6 +17,8 @@ import { listenOptions } from "./listen.ts";
 //   CACHE_DIR      the cache folder, for the voice model; ./cache by default
 //   PUBLIC_URL     where users open the app, for preview links; the request's own address by default
 //   ENV_FILE       the .env file the settings page reads and writes; ./.env by default
+//   HOST_PROJECTS_DIR  the projects folder as the user's machine names it, when the app
+//                  runs in a container: MCP results name files there (decision 063)
 //   VOICE          kokoro (the default), or tone: a tone a word with no model, for tests
 import { openUrl } from "./open-url.ts";
 import { settingsStore } from "./settings.ts";
@@ -33,6 +35,7 @@ if (voice !== "kokoro" && voice !== "tone") {
   process.exit(2);
 }
 const projectsDir = resolve(process.env.PROJECTS_DIR ?? "projects");
+const hostProjectsDir = process.env.HOST_PROJECTS_DIR || undefined;
 // A specific HOST is a name the app is reached by; a wildcard is not one.
 const wildcard = hostname === "0.0.0.0" || hostname === "::";
 // `.env` is never loaded into the process, so what the environment sets is the user's own.
@@ -50,6 +53,7 @@ const app = createApp({
   now: () => new Date(),
   hosts: wildcard ? [] : [hostname],
   ...(process.env.PUBLIC_URL ? { publicUrl: process.env.PUBLIC_URL } : {}),
+  ...(hostProjectsDir ? { hostProjectsDir } : {}),
   settings,
   // LLM_FIXTURES=<dir> answers from recorded fixtures only: for the browser test, with no key.
   ...(process.env.LLM_FIXTURES
@@ -79,7 +83,9 @@ if (process.env.API_ONLY !== "1") {
 }
 
 serve({ fetch: app.fetch, hostname, port }, () => {
+  const opened = openUrl(hostname, port);
   console.log(
-    `explAIn-it is running: open ${openUrl(hostname, port)} (projects in ${projectsDir})`,
+    `explAIn-it is running: open ${opened} (projects in ${hostProjectsDir ?? projectsDir})`,
   );
+  console.log(`Connect your coding agent: ${opened.replace(/\/?$/, "/")}#/connect`);
 });

@@ -54,6 +54,8 @@ export type AppOptions = {
    * arrive: behind `npm run dev`'s proxy, the API's own port serves no pages.
    */
   readonly publicUrl?: string;
+  /** The projects folder as the user's machine names it, when the app runs in a container (decision 063). */
+  readonly hostProjectsDir?: string;
   /** How a render job runs; the real renderer by default, a fake in tests. */
   readonly renderRun?: RenderRun;
   /** Speaks the narration: Kokoro in the app (see `main.ts`), a fake in tests. */
@@ -100,6 +102,7 @@ export const createApp = ({
   now,
   hosts = [],
   publicUrl,
+  hostProjectsDir,
   tts,
   renderRun,
   missingRenderTools = findMissingRenderTools,
@@ -220,6 +223,7 @@ export const createApp = ({
       runChecks,
       tts,
       previewUrl: (slug) => `${origin}/#/projects/${slug}`,
+      ...(hostProjectsDir ? { hostProjectsDir } : {}),
     });
     // No sessionIdGenerator: the transport is stateless.
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });

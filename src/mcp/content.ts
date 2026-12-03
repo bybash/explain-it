@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { z } from "zod";
 import { formatErrors, type Validated } from "../schema/errors.ts";
 import { isSlug } from "../server/projects.ts";
@@ -35,6 +35,31 @@ export const asContent = (result: Validated<unknown>, preview: string | undefine
     return { content: [{ type: "text" as const, text: JSON.stringify(result.value, null, 2) }] };
   const lines = [...formatErrors(result.errors), ...(preview ? [`preview: ${preview}`] : [])];
   return { isError: true, content: [{ type: "text" as const, text: lines.join("\n") }] };
+};
+
+/**
+ * `value` with every path in the projects folder named as the user's machine
+ * names it, so an agent outside the container can open the files a result
+ * names (decision 063). Only a string that is such a path changes: text that
+ * mentions one, or a folder beside it, stays as it is. Unchanged when the
+ * app runs on the machine itself.
+ */
+export const onHost = <T>(context: ToolContext, value: T): T => {
+  const { projectsDir, hostProjectsDir } = context;
+  if (!hostProjectsDir) return value;
+  const host = hostProjectsDir.replace(/[\\/]+$/, "");
+  const swap = (item: unknown): unknown => {
+    if (typeof item === "string")
+      return item === projectsDir || item.startsWith(`${projectsDir}${sep}`)
+        ? `${host}${item.slice(projectsDir.length)}`
+        : item;
+    if (Array.isArray(item)) return item.map(swap);
+    if (typeof item === "object" && item !== null)
+      return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, swap(inner)]));
+    return item;
+  };
+  // The same shape, with only strings changed.
+  return swap(value) as T;
 };
 
 /** The preview link for the project an argument names, when it names one that exists. */

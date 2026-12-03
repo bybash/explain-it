@@ -13,6 +13,7 @@ import {
   GetGuideArgsSchema,
   GetProjectArgsSchema,
   ListProjectsArgsSchema,
+  MCP_SERVER_NAME,
   PROMPT_NAMES,
   RenderArgsSchema,
   RenderJobArgsSchema,
@@ -26,7 +27,7 @@ import {
 import { RENDER_STATES } from "../schema/render.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
-import { advertised, asContent, previewOf } from "./content.ts";
+import { advertised, asContent, onHost, previewOf } from "./content.ts";
 import { registerExplainerApp } from "./explainer-tools.ts";
 import {
   cancelRenderTool,
@@ -165,13 +166,13 @@ const TOOLS = [
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
 export const createMcpServer = (context: ToolContext): McpServer => {
-  const server = new McpServer({ name: "explain-it", version: VERSION });
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION });
   for (const tool of TOOLS)
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: advertised(tool.schema) },
       async (args: Readonly<Record<string, unknown>>) => {
-        const result = await tool.run(context, args);
+        const result = onHost(context, await tool.run(context, args));
         // The guide is prose for the agent to read, not data, so it goes out as plain text.
         if ("text" in tool && result.ok && typeof result.value === "string")
           return { content: [{ type: "text" as const, text: result.value }] };

@@ -55,19 +55,32 @@ button in the app's preview.
 
 ## Try it
 
-The quickest way is Docker. You need Docker with at least 4 GB of memory,
-and an [OpenRouter](https://openrouter.ai) key for the chat (you can also
-paste a key in the app's Settings later, or make a video by hand with none):
+You need [Docker](https://docs.docker.com/get-started/get-docker/), with at
+least 4 GB of memory. One line installs explAIn-it and keeps it running in
+the background, also after a restart:
 
 ```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
-Open <http://127.0.0.1:3000>, create a project and describe a flow in the
-chat. The first time a voice is made, for the preview or a render, the
-voice model downloads (about 100 MB), which takes a minute or two. More on Docker, `npm` and your IDE below.
+Then open <http://127.0.0.1:3000/#/connect> and add it to your coding
+agent: one click for Cursor and VS Code, one line for Claude Code. Ask the
+agent:
+
+> Use explain-it to make a short video explaining how login works in this
+> repository.
+
+It shows you the graph and the script, and renders once you approve them.
+Your projects and videos are in `~/explain-it`. The first voice downloads
+the voice model (about 100 MB), which takes a minute or two. The app's own
+chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
+needs none. On Linux, run `mkdir ~/explain-it` first, so the folder is
+yours and not root's. More on Docker, `npm` and your IDE below.
+
+The Connect page and `HOST_PROJECTS_DIR` come with the release after
+0.2.0. Until then, build the image from this repository
+(`docker build -t explain-it .`) and put `explain-it` in place of
+`ghcr.io/bybash/explain-it` at the end of the line.
 
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
@@ -136,27 +149,28 @@ Or render one straight from the terminal; the video goes to
 npx explain-it render examples/checkout
 ```
 
-## Or run it with Docker
+## More on Docker
 
 The image carries Node, Chromium and ffmpeg, so Docker is all you need
 (on Windows, it is the way to run explAIn-it). It is published to GHCR for
-Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once:
-
-```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
-```
-
+Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once.
 Or build it from this repository: `docker build -t explain-it .`, then run
 `explain-it` in place of the GHCR name.
 
-Open <http://127.0.0.1:3000>. Give Docker at least 4 GB of memory: a render runs
-four Chrome browsers. The voice model downloads into `cache/` the
-first time; a key saved in Settings is kept in `config/.env`. On Linux, add
-`--user "$(id -u):$(id -g)"` when the folders you mount belong to another
-user than uid 1000. Render from the command line with
-`docker run --rm -v ./projects:/app/projects -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it render projects/<name>`.
+The line in **Try it** runs it in the background (`-d`) and again after a
+restart. Your projects go to `~/explain-it`; `HOST_PROJECTS_DIR` tells the
+app that path, so the files a tool names are where your agent can open
+them. The voice model and your settings stay in the `explain-it-cache` and
+`explain-it-config` volumes. `docker logs explain-it` shows what it is
+doing; `docker rm -f explain-it` stops and removes it, and keeps your
+projects.
+
+Give Docker at least 4 GB of memory: a render runs four Chrome browsers. A
+key saved in Settings is kept in the config volume; or pass it with
+`-e OPENROUTER_API_KEY=...`. The image runs as uid 1000: on Linux, if
+`id -u` says otherwise, add `--user "$(id -u):$(id -g)"`. Render from the
+command line with
+`docker run --rm -v "$HOME/explain-it:/app/projects" -v explain-it-cache:/app/cache ghcr.io/bybash/explain-it explain-it render projects/<name>`.
 To reach an LLM on your own machine (Ollama, LM Studio), use
 `http://host.docker.internal:<port>` as its base URL (on Linux, also pass
 `--add-host=host.docker.internal:host-gateway`).
@@ -186,7 +200,10 @@ as a call that ran out of repairs.
 
 ## Use it from your IDE
 
-The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once.
+The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once:
+the app's **Connect** page (<http://127.0.0.1:3000/#/connect>) does it in a
+click for Cursor and VS Code, and gives the line for Claude Code and the
+config for Claude Desktop. Or by hand:
 
 **Claude Code**, for every repository:
 
@@ -228,8 +245,8 @@ place of `mcpServers`.
 
 ## Walkthrough: explain a feature of your repository
 
-1. Start the app (`npm start`) and open your repository in your IDE, with
-   explAIn-it connected.
+1. Start the app (the line in **Try it**, or `npm start`) and open your
+   repository in your IDE, with explAIn-it connected.
 2. Ask the agent for a video. For example:
 
    > Use explain-it to make a short video explaining how a request is
