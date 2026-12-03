@@ -13,6 +13,17 @@ export const EXPLAINER_APP = {
   metaKey: "explain-it/explainer",
 } as const;
 
+/**
+ * Where a host reads a project's page data as a resource, the last way the
+ * page asks for it (decision 062).
+ */
+export const EXPLAINER_DATA_TEMPLATE = "explain-it://explainer/{slug}/{theme}";
+export const explainerDataUri = (slug: string, theme: string): string =>
+  EXPLAINER_DATA_TEMPLATE.replace("{slug}", encodeURIComponent(slug)).replace(
+    "{theme}",
+    encodeURIComponent(theme),
+  );
+
 /** The id of the script element that carries the interactive page's data, as JSON. */
 export const EXPLAINER_DATA_ID = "explainer-project";
 

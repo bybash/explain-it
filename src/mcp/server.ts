@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
 import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
-import { EXPLAINER_APP } from "../schema/explainer.ts";
+import { EXPLAINER_APP, EXPLAINER_DATA_TEMPLATE } from "../schema/explainer.ts";
 import {
   ApproveGateArgsSchema,
   CheckArgsSchema,
@@ -286,6 +286,23 @@ export const createMcpServer = (context: ToolContext): McpServer => {
         },
       ],
     }),
+  );
+  server.registerResource(
+    "explainer-data",
+    new ResourceTemplate(EXPLAINER_DATA_TEMPLATE, { list: undefined }),
+    {
+      description: `Only for the interactive page that ${TOOL_NAMES.showExplainer} draws: a project's page data, by slug and theme.`,
+      mimeType: "application/json",
+    },
+    async (uri, { slug, theme }) => {
+      const result = await showExplainerTool(context, { slug, theme });
+      if (!result.ok) throw new Error(formatErrors(result.errors).join("\n"));
+      return {
+        contents: [
+          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(result.value.data) },
+        ],
+      };
+    },
   );
   server.registerPrompt(
     PROMPT_NAMES.explainFlow,

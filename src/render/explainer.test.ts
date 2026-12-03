@@ -238,29 +238,70 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await host.close();
   }, 60_000);
 
-  it("fetches its project with explainer_data where the host drops the result's _meta", async () => {
-    const data = await explainerData(project, "light");
-    // Cursor passes neither the result's _meta nor, at times, the tool's arguments.
+  /** Opens the page in a host that drops the result's _meta and the tool's arguments, as Cursor does. */
+  const openStripped = async (answers: Record<string, unknown>) => {
     const shown = { slug: "oauth-login", theme: "light", title: "Signing in with OAuth" };
     const stripped = { content: [{ type: "text", text: JSON.stringify(shown) }] };
     const hostFile = join(dir, "host-without-meta.html");
-    writeFileSync(
-      hostFile,
-      hostPage(explainerHtml(built), stripped, { fetched: data, input: false }),
-    );
+    writeFileSync(hostFile, hostPage(explainerHtml(built), stripped, { answers, input: false }));
     const host = await browser.newPage({ reducedMotion: "reduce" });
     await host.goto(pathToFileURL(hostFile).href);
     const frame = host.frameLocator("iframe");
     await frame.locator("body[data-ready], body[data-error]").waitFor();
+    const asked = await host.evaluate(() =>
+      (window as unknown as { received: { method?: string; params?: unknown }[] }).received
+        .filter((m) => m.method === "tools/call" || m.method === "resources/read")
+        .map((m) => m.params),
+    );
+    return { host, frame, asked };
+  };
+
+  it("fetches its project from a resource where the host keeps every way but that from it", async () => {
+    const data = await explainerData(project, "light");
+    const { host, frame, asked } = await openStripped({
+      "tools/call:explainer_data": {
+        error: { code: -32602, message: "Tool not found: explainer_data" },
+      },
+      "tools/call:show_explainer": { result: { content: [{ type: "text", text: "{}" }] } },
+      "resources/read": { result: { contents: [{ uri: "x", text: JSON.stringify(data) }] } },
+    });
     expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
     expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
-    const calls = await host.evaluate(() =>
-      (window as unknown as { received: { method?: string; params?: unknown }[] }).received.filter(
-        (m) => m.method === "tools/call",
-      ),
+    // Each way in turn, named by the slug and theme in show_explainer's own result.
+    const named = { slug: "oauth-login", theme: "light" };
+    expect(asked).toEqual([
+      { name: "explainer_data", arguments: named },
+      { name: "show_explainer", arguments: named },
+      { uri: "explain-it://explainer/oauth-login/light" },
+    ]);
+    await host.close();
+  }, 60_000);
+
+  it("says why, by each way it asked, when no way gives it its project", async () => {
+    const { host, frame } = await openStripped({
+      "tools/call:explainer_data": {
+        error: { code: -32602, message: "Tool not found: explainer_data" },
+      },
+      "tools/call:show_explainer": { result: { content: [{ type: "text", text: "{}" }] } },
+      "resources/read": { error: { code: -32601, message: "Method not found" } },
+    });
+    expect(await frame.locator("body").getAttribute("data-error")).toBe(
+      "the chat could not fetch the project (explainer_data: Tool not found: explainer_data; show_explainer: {}; resources/read: Method not found)",
     );
+    await host.close();
+  }, 60_000);
+
+  it("fetches its project with explainer_data where the host drops the result's _meta", async () => {
+    const data = await explainerData(project, "light");
+    const { host, frame, asked } = await openStripped({
+      "tools/call:explainer_data": {
+        result: { content: [{ type: "text", text: JSON.stringify(data) }] },
+      },
+    });
+    expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
+    expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
     // Called with the slug and theme show_explainer's own result names.
-    expect(calls.map((m) => m.params)).toEqual([
+    expect(asked).toEqual([
       { name: "explainer_data", arguments: { slug: "oauth-login", theme: "light" } },
     ]);
     await host.close();
@@ -291,13 +332,13 @@ const asScript = (value: unknown): string => JSON.stringify(value).replaceAll("<
 /**
  * A page that plays an MCP Apps host (decision 062): it draws `app` in a
  * sandboxed frame under the host's default policy, answers its greeting,
- * sends it the tool's result, answers a tool call with `fetched`, and keeps
- * every message it gets.
+ * sends it the tool's result, answers the page's requests from `answers`
+ * (by method, or `tools/call:<name>`), and keeps every message it gets.
  */
 const hostPage = (
   app: string,
   result: unknown,
-  { fetched, input = true }: { fetched?: unknown; input?: boolean } = {},
+  { answers = {}, input = true }: { answers?: Record<string, unknown>; input?: boolean } = {},
 ): string => `<!doctype html>
 <body style="margin:0">
 <iframe sandbox="allow-scripts" style="border:0;width:800px;height:150px"></iframe>
@@ -315,8 +356,9 @@ window.addEventListener("message", (event) => {
     ${input ? `send({ method: "ui/notifications/tool-input", params: { arguments: { slug: "oauth-login" } } });` : ""}
     send({ method: "ui/notifications/tool-result", params: ${asScript(result)} });
   }
-  if (message.method === "tools/call")
-    send({ id: message.id, result: { content: [{ type: "text", text: ${asScript(JSON.stringify(fetched ?? null))} }] } });
+  const answers = ${asScript(answers)};
+  const key = message.method === "tools/call" ? "tools/call:" + message.params.name : message.method;
+  if (message.id !== undefined && key in answers) send({ id: message.id, ...answers[key] });
   if (message.method === "ui/notifications/size-changed") frame.style.height = message.params.height + "px";
 });
 frame.srcdoc = ${asScript(app)};

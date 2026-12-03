@@ -15,7 +15,12 @@ import { RenderQueue } from "../render/queue.ts";
 import type { ServerEvent } from "../schema/api.ts";
 import { parseConfig } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
-import { EXPLAINER_APP, ExplainerDataSchema, VOICE_PREFIX } from "../schema/explainer.ts";
+import {
+  EXPLAINER_APP,
+  ExplainerDataSchema,
+  explainerDataUri,
+  VOICE_PREFIX,
+} from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseProject } from "../schema/project.ts";
@@ -833,6 +838,11 @@ describe("the interactive page in the chat (MCP Apps)", () => {
       (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
     );
     expect(await fails("explainer_data", { slug: "nope" })).toContain('slug: no project "nope"');
+    // And as a resource, for hosts that keep app-only tools from the page as well (Cursor).
+    const { contents } = await client.readResource({ uri: explainerDataUri(slug, "dark") });
+    expect(JSON.parse((contents[0] as { text: string }).text)).toEqual(
+      (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+    );
   });
 
   it("names what stops a project from showing", async () => {
