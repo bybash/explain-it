@@ -335,6 +335,13 @@ From the self-explainer's page on the maintainer's site:
 - **The first run's install is npm's own output**, about a minute, with no
   progress of ours beyond one line; an install that fails names npm's error
   and the command to try by hand.
+- **Trusted Publishing after the first release.** The first release
+  publishes with the `NPM_TOKEN` secret, a token that bypasses 2FA and
+  expires soon (2026-12-04). npm sets up Trusted Publishing only on a
+  package that exists, so after it: add GitHub Actions (`bybash/explain-it`,
+  `npm.yml`) as the trusted publisher of all six packages on npmjs.com,
+  publish without `NODE_AUTH_TOKEN` in `npm.yml` (its `id-token: write`
+  is already there), then delete the secret and revoke the token.
 - **An app update needs a new launcher**: `npx -y explain-it` takes the
   latest launcher, which installs the app of its version; there is no
   separate check for updates.
