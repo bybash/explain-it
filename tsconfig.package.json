@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    "outDir": "package-build",
+    "outDir": "package-build/app",
     "rootDir": ".",
     "rewriteRelativeImportExtensions": true,
     "sourceMap": false

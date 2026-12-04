@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appManifest } from "./npm-package.ts";
+import { appManifest, launcherManifest } from "./npm-package.ts";
 
 const app = {
   name: "explain-it",
@@ -31,11 +31,11 @@ describe("the app's npm package", () => {
     });
   });
 
-  it("runs as `explain-it`, is public, and keeps the app's name and version", () => {
+  it("is the app the launcher installs, public, of the app's version", () => {
     expect(manifest).toMatchObject({
-      name: "explain-it",
+      name: "@bybash/explain-it-app",
       version: "1.2.3",
-      bin: { "explain-it": "src/cli/main.js" },
+      bin: { "explain-it-app": "src/cli/main.js" },
       type: "module",
       engines: { node: ">=24" },
     });
@@ -47,5 +47,25 @@ describe("the app's npm package", () => {
     expect(() => appManifest({ app, imported: ["left-pad"], ffmpegPackages: [] })).toThrow(
       /left-pad/,
     );
+  });
+});
+
+describe("the launcher's npm package", () => {
+  const manifest = launcherManifest({ app, imported: ["node:fs", "node:child_process"] });
+
+  it("is `explain-it`, of the app's version, with no dependencies", () => {
+    expect(manifest).toMatchObject({
+      name: "explain-it",
+      version: "1.2.3",
+      bin: { "explain-it": "src/launcher/main.js" },
+      type: "module",
+      engines: { node: ">=24" },
+    });
+    expect(manifest).not.toHaveProperty("dependencies");
+    expect(manifest).not.toHaveProperty("optionalDependencies");
+  });
+
+  it("refuses any import that is not Node's own", () => {
+    expect(() => launcherManifest({ app, imported: ["node:fs", "zod"] })).toThrow(/zod/);
   });
 });

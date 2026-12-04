@@ -61,13 +61,6 @@ One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
 npx -y explain-it
 ```
 
-On Linux with an Intel or AMD processor, tell the voice engine's installer
-not to fetch a GPU build (it is gone, and the voice runs on the CPU):
-
-```sh
-ONNXRUNTIME_NODE_INSTALL_CUDA=skip npx -y explain-it
-```
-
 Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
 4 GB of memory), in the background and again after a restart:
 
@@ -93,9 +86,10 @@ needs none.
   Chrome's headless shell the first time it needs a browser (about 100 MB;
   on a bare Linux machine it may also need
   `sudo npx playwright-core install-deps chromium-headless-shell`). The
-  first install is large: its dependencies, the voice engine among them,
-  take about 740 MB once unpacked. It runs while the terminal is open;
-  `npx -y explain-it` again starts it. On Windows, use Docker.
+  first run installs the app into your cache folder, once for each version:
+  with its dependencies, the voice engine among them, about 740 MB. It runs
+  while the terminal is open; `npx -y explain-it` again starts it. On
+  Windows, use Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
 

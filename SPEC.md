@@ -1026,12 +1026,23 @@ starts the app, as `npm start` does.
 
 ### npm
 
-The app is published to npm as `explain-it`, so one line installs and
-starts it with only Node: `npx -y explain-it` (decision 065).
+One line installs and starts the app with only Node: `npx -y explain-it`
+(decision 065). `explain-it` is a launcher; the app is
+`@bybash/explain-it-app` (decision 066).
+
+- **The launcher** has no dependencies, so npx installs it at once. On its
+  first run it installs the app of its own version with npm into
+  `<cache>/app/<version>`, then runs the app's command with the same
+  arguments, passing on its exit code and stop signals. The install goes
+  into a hidden folder renamed when complete, so a failed one is tried
+  again on the next run; once a version is in, older versions' folders are
+  removed. `EXPLAIN_IT_APP` (a list, separated as `PATH` is) installs other
+  packages in place of the app, such as packed tarballs before a release.
 
 - The package is `src/` as JavaScript in the same layout (Node strips no
   types under `node_modules`), the pages built into `dist/`, and the
-  assets, examples and prompts as git has them (`npm run package`). It
+  assets, examples and prompts as git has them (`npm run package`, which
+  makes the launcher's package too). It
   depends only on what its server and command line import; the web app's
   libraries are built into `dist/web`.
 - ffmpeg comes with it: the packages of decision 064 are its optional
@@ -1050,13 +1061,13 @@ starts it with only Node: `npx -y explain-it` (decision 065).
 - A port in use says so, as explAIn-it is most often running already.
 - On Linux x64, the voice engine's installer (`onnxruntime-node` 1.21.0,
   which transformers.js pins) fetches a GPU build that is no longer there,
-  and the install fails, unless `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` is set;
-  the README's line for Linux on Intel sets it. A bundled dependency would
-  not help: npm runs its install script too.
-- CI packs it, installs it in an empty folder as `npx` would, renders an
-  example and serves its pages, on Linux (Intel and Arm, the Arm one with
-  no Chrome) and macOS; a release tag publishes it after the ffmpeg
-  packages.
+  and the install fails, unless `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` is set.
+  The launcher sets it for the app's install, unless the user set it.
+- CI packs the app, the launcher and the machine's ffmpeg, runs
+  `npx -y` on the launcher from an empty folder, renders an example and
+  serves the pages, on Linux (Intel and Arm, the Arm one with no Chrome)
+  and macOS. A release tag publishes the ffmpeg packages, then the app,
+  then the launcher.
 
 ### Docker
 

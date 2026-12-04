@@ -75,3 +75,4 @@ later record supersedes an earlier one and says so.
 | [063](063-one-line-install.md) | One line to install, one click to connect |
 | [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
 | [065](065-npx.md) | `npx -y explain-it` |
+| [066](066-launcher.md) | `explain-it` is a launcher |

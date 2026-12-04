@@ -173,7 +173,7 @@ user works by hand or over MCP.
 | ✅ 6.10 | **One line to install, one click to connect**: the README's `docker run` line keeps the app running in the background with the projects in `~/explain-it`; a Connect page in the app adds it to Cursor and VS Code by their install links, and gives the line for Claude Code and the config for Claude Desktop; `HOST_PROJECTS_DIR` makes the paths in MCP results the user's own (decision 063) | A developer goes from nothing to an agent that makes a video with one line and one click: the links' configs are tested, and an MCP result names a render's file in the host's folder |
 | ✅ 6.11 | **explAIn-it's own ffmpeg on npm**: one package per machine (`@bybash/explain-it-ffmpeg-<platform>-<arch>`, macOS and Linux, Intel and Arm), built in CI from pinned sources with the image's options and checks, published on release tags; the app runs `FFMPEG`, else the installed package, else the PATH's (decision 064) | CI builds all four, installs each as npm would, and the app finds it and passes the ffmpeg tests with it, the render tests too where the runner has Chrome, none skipped |
 | ✅ 6.12 | **`npx -y explain-it`**: the app as an npm package, built to JavaScript, with the ffmpeg packages as optional dependencies, rendering with the installed Chrome or else Chrome's headless shell fetched on first use; it starts the app and says where to connect; the README gives two lines, Node or Docker (decision 065) | On a machine with only Node, `npx -y explain-it` renders the example, and the Connect page works: CI installs the packed app in an empty folder on Linux (Intel, and Arm with no Chrome) and macOS, renders the checkout example and checks the web app and MCP answer |
-| 6.13 | **One line on every system**: `explain-it` becomes a launcher with no dependencies, which installs the app (`@bybash/explain-it-app`) into the cache on first run, with the voice engine's GPU fetch turned off, then starts it; so Linux x64 needs no setting | `npx -y explain-it` alone installs and renders the example on Linux x64, Linux Arm and macOS in CI |
+| ✅ 6.13 | **One line on every system**: `explain-it` becomes a launcher with no dependencies, which installs the app (`@bybash/explain-it-app`) into the cache on first run, with the voice engine's GPU fetch turned off, then starts it; so Linux x64 needs no setting | `npx -y explain-it` alone installs and renders the example on Linux x64, Linux Arm and macOS in CI |
 
 ## Milestone 7: share outputs
 
@@ -322,10 +322,25 @@ From the self-explainer's page on the maintainer's site:
 
 ## Carried over
 
+### Not placed yet, from 6.13
+
+- **Nothing runs the published packages.** CI runs the launcher on the
+  packed tarballs (`EXPLAIN_IT_APP`), never its default install of
+  `@bybash/explain-it-app@<version>` from the registry; a job after the
+  release, running plain `npx -y explain-it --help`, would. The ffmpeg
+  packages are also packed again from the build at publish time, not taken
+  from the tested tarballs (as since 6.11).
+- **Removing older versions** does not check whether one is still running
+  (two terminals on two versions); its files go from under it.
+- **The first run's install is npm's own output**, about a minute, with no
+  progress of ours beyond one line; an install that fails names npm's error
+  and the command to try by hand.
+- **An app update needs a new launcher**: `npx -y explain-it` takes the
+  latest launcher, which installs the app of its version; there is no
+  separate check for updates.
+
 ### Not placed yet, from 6.12
 
-- **Linux x64 needs `ONNXRUNTIME_NODE_INSTALL_CUDA=skip`** before `npx`:
-  the voice engine's installer fetches a GPU build that is gone (6.13).
 - **The install is large**: about 740 MB in `node_modules`. The voice
   engine (`onnxruntime-node`) carries every system's build (208 MB), and
   transformers.js brings its web build (91 MB). Mermaid (122 MB) and jsdom
