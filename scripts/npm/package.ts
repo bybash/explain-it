@@ -1,11 +1,14 @@
-// Makes the app's npm package in package-build/ (decision 065): src/ as
+// Makes explAIn-it's two npm packages in package-build/.
+// package-build/app, the app (@bybash/explain-it-app, decision 065): src/ as
 // JavaScript in the same layout (Node strips no types under node_modules), the
 // pages built into dist/, and the files the app reads (assets, examples,
 // prompts), each as git has it, so nothing made locally goes in. Its
 // package.json depends on what the JavaScript imports, and on the ffmpeg
 // packages (decision 064).
+// package-build/launcher, `explain-it` (decision 066): the launcher's
+// JavaScript alone, with no dependencies.
 // Usage: npm run build && npm run build:engine && npm run package
-// Then: npm pack ./package-build, or npm publish ./package-build.
+// Then: npm pack ./package-build/app ./package-build/launcher, or npm publish each.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -18,11 +21,15 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type AppPackage, appManifest } from "../../src/cli/npm-package.ts";
+import { type AppPackage, appManifest, launcherManifest } from "../../src/cli/npm-package.ts";
 import { FFMPEG_TARGETS, ffmpegPackage } from "../../src/render/ffmpeg-path.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const out = join(root, "package-build");
+const build = join(root, "package-build");
+const out = join(build, "app");
+const launcher = join(build, "launcher");
+// The launcher's own files, as tsc writes them into the app's folder.
+const LAUNCHER = ["src/launcher/main.js", "src/launcher/launcher.js", "src/cli/user-dirs.js"];
 const BUILT = ["dist/web", "dist/render", "dist/explainer"];
 // What the app reads from disk besides its code: fonts, music, the examples, the LLM's prompts.
 const TRACKED = ["assets", "examples", "src/llm/prompts", "LICENSE", "NOTICE.md", "README.md"];
@@ -33,7 +40,7 @@ if (missing.length > 0) {
   process.exit(2);
 }
 
-rmSync(out, { recursive: true, force: true });
+rmSync(build, { recursive: true, force: true });
 execFileSync(join(root, "node_modules/.bin/tsc"), ["-p", "tsconfig.package.json"], {
   cwd: root,
   stdio: "inherit",
@@ -74,3 +81,11 @@ writeFileSync(join(out, "package.json"), `${JSON.stringify(manifest, null, 2)}\n
 console.log(
   `${manifest.name}@${manifest.version}: ${out}, with ${Object.keys(manifest.dependencies).length} dependencies`,
 );
+
+for (const file of [...LAUNCHER, "LICENSE", "README.md"]) {
+  mkdirSync(dirname(join(launcher, file)), { recursive: true });
+  cpSync(join(out, file), join(launcher, file));
+}
+const launcherJson = launcherManifest({ app, imported: importsIn(join(launcher, "src")) });
+writeFileSync(join(launcher, "package.json"), `${JSON.stringify(launcherJson, null, 2)}\n`);
+console.log(`${launcherJson.name}@${launcherJson.version}: ${launcher}`);

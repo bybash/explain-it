@@ -1,10 +1,11 @@
 # explAIn-it on npm. Its own ffmpeg, one package per machine (decision 064):
 # built from pinned sources for macOS and Linux, Intel and Arm; checked; packed,
 # installed and found by the app; then the repository's ffmpeg tests run with
-# it. The app (decision 065): packed, installed in an empty folder as
-# `npx -y explain-it` would, then it renders an example and serves its pages.
-# A release tag (v1.2.3) publishes @bybash/explain-it-ffmpeg-<target>@1.2.3
-# and explain-it@1.2.3, when the repository has an NPM_TOKEN.
+# it. The app (decision 065) and its launcher (decision 066): packed, and run
+# with `npx -y` from an empty folder, which installs the app as a user's would;
+# then it renders an example and serves its pages. A release tag (v1.2.3)
+# publishes @bybash/explain-it-ffmpeg-<target>@1.2.3, @bybash/explain-it-app@1.2.3
+# and explain-it@1.2.3, in that order, when the repository has an NPM_TOKEN.
 name: npm
 
 on:
@@ -16,6 +17,7 @@ on:
       - src/audio/master.ts
       - scripts/npm/**
       - src/cli/**
+      - src/launcher/**
       - src/render/browser.ts
       - src/render/headless-shell.ts
       - src/server/main.ts
@@ -144,13 +146,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Make the app's package and this machine's ffmpeg package
+      - name: Make the app's and the launcher's packages, and this machine's ffmpeg package
         run: |
           npm run build
           npm run build:engine
           npm run package
           mkdir -p "$RUNNER_TEMP/packs"
-          npm pack ./package-build --pack-destination "$RUNNER_TEMP/packs"
+          npm pack ./package-build/app ./package-build/launcher --pack-destination "$RUNNER_TEMP/packs"
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-${{ matrix.target }}
@@ -158,31 +160,30 @@ jobs:
       - run: |
           node scripts/ffmpeg/package.ts ${{ matrix.target }} build ffmpeg-package
           npm pack ./ffmpeg-package --pack-destination "$RUNNER_TEMP/packs"
-      # Outside the repository, so none of its settings (.npmrc) help, as for a user.
-      - name: Install both in an empty folder, as npx would
+      # From an empty folder outside the repository, so none of its settings (.npmrc)
+      # help, and with no ONNXRUNTIME_NODE_INSTALL_CUDA: the launcher sets it.
+      # EXPLAIN_IT_APP points the launcher at the packs, as they are not published yet.
+      - name: "`npx -y explain-it` installs the app and renders an example, with its own ffmpeg"
         working-directory: ${{ runner.temp }}
-        # As the README says for Linux on Intel: the voice engine's installer would fetch a GPU build that is gone.
-        env:
-          ONNXRUNTIME_NODE_INSTALL_CUDA: ${{ matrix.target == 'linux-x64' && 'skip' || '' }}
         run: |
           mkdir user && cd user
-          npm init -y > /dev/null
-          npm install "$RUNNER_TEMP"/packs/*.tgz
-      - name: The installed app renders an example, with its own ffmpeg
-        working-directory: ${{ runner.temp }}/user
-        run: |
-          ffmpeg=$(node -e 'import("explain-it/src/render/ffmpeg-path.js").then((m) => console.log(m.FFMPEG))')
-          echo "$ffmpeg"
-          case "$ffmpeg" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+          export CACHE_DIR="$RUNNER_TEMP/cache"
+          export EXPLAIN_IT_APP="$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-app-*.tgz):$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-ffmpeg-*.tgz)"
+          launcher=$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)
           cp -R "$GITHUB_WORKSPACE/examples/checkout" checkout
-          npx explain-it render checkout --theme light --resolution 720p
+          npx -y --package "$launcher" explain-it render checkout --theme light --resolution 720p
           for file in video.mp4 explainer.html; do
             find checkout/out -path "*/light/$file" -size +0 | grep -q . || { echo "no $file"; exit 1; }
           done
-      - name: The installed app serves the web app and MCP
+          app=$(find "$CACHE_DIR/app" -path '*/node_modules/@bybash/explain-it-app' -type d)
+          ffmpeg=$(node -e "import('$app/src/render/ffmpeg-path.js').then((m) => console.log(m.FFMPEG))")
+          echo "$ffmpeg"
+          case "$ffmpeg" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+      - name: The app serves the web app and MCP, through the launcher
         working-directory: ${{ runner.temp }}/user
         run: |
-          PORT=3456 npx explain-it > server.log 2>&1 &
+          export CACHE_DIR="$RUNNER_TEMP/cache"
+          PORT=3456 npx -y --package "$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)" explain-it > server.log 2>&1 &
           for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3456/ && break; sleep 1; done
           cat server.log
           grep -q "#/connect" server.log
@@ -194,12 +195,14 @@ jobs:
           curl -fs -X POST http://127.0.0.1:3456/mcp -H 'content-type: application/json' \
             -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q show_explainer
-      # The package this job tested is the one a release publishes.
+      # The packages this job tested are the ones a release publishes.
       - if: matrix.target == 'linux-x64'
         uses: actions/upload-artifact@v4
         with:
           name: app-package
-          path: ${{ runner.temp }}/packs/explain-it-*.tgz
+          path: |
+            ${{ runner.temp }}/packs/bybash-explain-it-app-*.tgz
+            ${{ runner.temp }}/packs/explain-it-*.tgz
           if-no-files-found: error
 
   publish:
@@ -240,15 +243,18 @@ jobs:
               npm publish "packages/$target" --access public --provenance
             fi
           done
-      - name: Publish the app, after the ffmpeg it depends on
+      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it
         if: env.NODE_AUTH_TOKEN != ''
         run: |
           version=$(node -p 'require("./package.json").version')
-          if npm view "explain-it@$version" version >/dev/null 2>&1; then
-            echo "explain-it@$version is already published"
-          else
-            npm publish builds/app-package/explain-it-"$version".tgz --access public --provenance
-          fi
+          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "explain-it:explain-it"; do
+            name=${pack%%:*}
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish "builds/app-package/${pack#*:}-$version.tgz" --access public --provenance
+            fi
+          done
       - name: Say why nothing was published
         if: env.NODE_AUTH_TOKEN == ''
         run: echo "::warning::No NPM_TOKEN secret, so the packages were built and tested but not published."
