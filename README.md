@@ -33,7 +33,7 @@ Every render writes, in a light theme, a dark one or both:
   step, and a link can open on one (`explainer.html#step=4`). The voice
   is in the file too, off until the reader turns it on. Put the file on
   any static host and embed it in a page with an `<iframe>`.
-- **The page in your chat** (new): where the chat draws MCP Apps (tried in
+- **The page in your chat** (new in 0.3.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step
   through before you approve the script or after a render, with the voice
@@ -93,18 +93,13 @@ needs none.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
 
-`npx -y explain-it`, the Connect page and `HOST_PROJECTS_DIR` come with the
-release after 0.2.0. Until then, run it from this repository (below), or
-build the image (`docker build -t explain-it .`) and put `explain-it` in
-place of `ghcr.io/bybash/explain-it` at the end of the line.
-
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
 project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.2.0. In the web app, a chat with your own LLM key
+Released: v0.3.0. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
