@@ -47,7 +47,9 @@ const failWaiting = (message: string) => {
 /** The worker that runs Mermaid, started on first use and kept; it never holds the process open. */
 const mermaidWorker = () => {
   if (worker) return worker;
-  const thread = new Worker(new URL("./mermaid-worker.ts", import.meta.url));
+  // The worker's file is .ts in a checkout and .js once installed, as this one is.
+  const extension = import.meta.url.slice(import.meta.url.lastIndexOf("."));
+  const thread = new Worker(new URL(`./mermaid-worker${extension}`, import.meta.url));
   thread.unref();
   const ready = new Promise<void>((resolve, reject) => {
     thread.on("message", (data: unknown) => {

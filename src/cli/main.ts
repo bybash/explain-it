@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-import { join, resolve } from "node:path";
+import { mkdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { kokoroProvider } from "../audio/kokoro.ts";
+import { cacheDir } from "../render/cache-dir.ts";
 import { checkProjectFolder, skippedChecks } from "../render/check.ts";
 import { CHECK_REPORT } from "../render/check-files.ts";
 import { missingRenderTools } from "../render/environment.ts";
@@ -8,18 +11,43 @@ import { loadProject } from "../render/load.ts";
 import { renderProjectFolder, withNarration } from "../render/run.ts";
 import { renderSettings } from "../render/settings.ts";
 // The explain-it command line. Usage:
+//   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3000 (see src/server/main.ts)
+//   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
-//   CACHE_DIR   the cache folder, for the voice model; ./cache by default
+//   CACHE_DIR   the cache folder, for the voice model and Chrome's headless shell; ./cache by
+//               default in a checkout, the system's cache folder once installed (user-dirs.ts)
 import { STORY_CHECKS } from "../schema/checks.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
+import { userDirs } from "./user-dirs.ts";
 
 const USAGE = `usage:
+  explain-it [start]
+  explain-it --help
   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>`;
+
+/**
+ * Installed (npm runs this file as JavaScript), the app keeps its projects,
+ * cache and settings in the user's folders, wherever it is run from; in a
+ * checkout, run from source, it keeps the repository's own (decision 065).
+ * What the environment sets wins either way.
+ */
+const installed = !import.meta.url.endsWith(".ts");
+if (installed)
+  for (const [name, dir] of Object.entries(
+    userDirs({ platform: process.platform, home: homedir(), env: process.env }),
+  ))
+    process.env[name] ||= dir;
+
+/** Starts the app, as `npm start` does; it runs until stopped. */
+const start = async (): Promise<void> => {
+  if (process.env.ENV_FILE) await mkdir(dirname(process.env.ENV_FILE), { recursive: true });
+  await import("../server/main.ts");
+};
 
 /** Thrown by `fail` and caught where the CLI starts: the exit code is already set. */
 class CliExit extends Error {}
@@ -44,7 +72,7 @@ const render = async (argv: readonly string[]): Promise<void> => {
     if (!project.ok) fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 1);
     else {
       const settings = renderSettings(args.value, project.value.config);
-      const tts = kokoroProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") });
+      const tts = kokoroProvider({ cacheDir: cacheDir() });
       const voiced = await withNarration(dir, project.value, tts).catch(async (error: unknown) => {
         await tts.close?.();
         return fail([error instanceof Error ? error.message : String(error)], 1);
@@ -106,7 +134,7 @@ const check = async (argv: readonly string[]): Promise<void> => {
   const project = await loadProject(dir);
   if (!project.ok)
     return fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 2);
-  const tts = kokoroProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") });
+  const tts = kokoroProvider({ cacheDir: cacheDir() });
   const voiced = await withNarration(dir, project.value, tts).then(
     (done) => ({ ...done, failed: false }),
     (error: unknown) => {
@@ -139,9 +167,11 @@ const check = async (argv: readonly string[]): Promise<void> => {
 
 const [command, ...rest] = process.argv.slice(2);
 try {
-  if (command === "render") await render(rest);
+  if (command === "help" || command === "--help" || command === "-h") console.log(USAGE);
+  else if (command === undefined || command === "start") await start();
+  else if (command === "render") await render(rest);
   else if (command === "check") await check(rest);
-  else fail([command === undefined ? "no command" : `unknown command "${command}"`, USAGE], 2);
+  else fail([`unknown command "${command}"`, USAGE], 2);
 } catch (error) {
   if (!(error instanceof CliExit)) throw error;
 }

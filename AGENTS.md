@@ -70,6 +70,7 @@ npx explain-it check examples/oauth-login          # all checks into checks.json
 docker build -t explain-it .                       # the image: the app and the CLI with Chromium and ffmpeg (README, Docker)
 sh scripts/ffmpeg/build.sh build                   # explAIn-it's own ffmpeg for this machine into build/ (a minute; a C compiler, and nasm on Intel)
 node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, from what build.sh wrote
+npm run package                                    # the app's npm package in package-build/ (after npm run build and build:engine); then npm pack ./package-build
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
 ```

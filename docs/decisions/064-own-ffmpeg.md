@@ -40,7 +40,7 @@ The Docker image already builds a minimal ffmpeg (decision 055).
 - **Which ffmpeg runs** (`findFfmpeg`): `FFMPEG` when set, else the installed
   package for this machine, else `ffmpeg` on the PATH. Every place the app
   ran `ffmpeg` by name now runs this one.
-- **CI** (`.github/workflows/ffmpeg.yml`) builds on each machine (and
+- **CI** (`.github/workflows/npm.yml`, named `ffmpeg.yml` until 6.12) builds on each machine (and
   checks that macOS's runs on 11), then packs the package, installs it as a
   user's npm would, checks that the app finds it, and runs the repository's
   ffmpeg tests with it, and the render tests where the runner has Chrome;
