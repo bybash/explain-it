@@ -12,6 +12,7 @@ import { renderProjectFolder, withNarration } from "../render/run.ts";
 import { renderSettings } from "../render/settings.ts";
 // The explain-it command line. Usage:
 //   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3000 (see src/server/main.ts)
+//   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
 //   CACHE_DIR   the cache folder, for the voice model and Chrome's headless shell; ./cache by
@@ -25,6 +26,7 @@ import { userDirs } from "./user-dirs.ts";
 
 const USAGE = `usage:
   explain-it [start]
+  explain-it --help
   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>`;
 
@@ -165,7 +167,8 @@ const check = async (argv: readonly string[]): Promise<void> => {
 
 const [command, ...rest] = process.argv.slice(2);
 try {
-  if (command === undefined || command === "start") await start();
+  if (command === "help" || command === "--help" || command === "-h") console.log(USAGE);
+  else if (command === undefined || command === "start") await start();
   else if (command === "render") await render(rest);
   else if (command === "check") await check(rest);
   else fail([`unknown command "${command}"`, USAGE], 2);

@@ -26,6 +26,9 @@ import { renderProject } from "./render.ts";
 // A real render needs Chrome and ffmpeg; without them the test is skipped, not failed.
 const hasFfmpeg = ["ffmpeg", "ffprobe"].every((tool) => spawnSync(tool, ["-version"]).status === 0);
 
+/** A real render's time limit: GitHub's Intel Mac runner takes over two minutes. */
+const RENDER_TIMEOUT_MS = 300_000;
+
 /** The example's graph and layout with a short storyboard: about four seconds. */
 const shortProject = async () => {
   const example = await loadProject(
@@ -86,117 +89,128 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
   beforeAll(async () => {
     [page, explainerPage] = await Promise.all([buildRenderPage(), buildExplainerPage()]);
     server = await serveRenderPage(page.dir);
-  }, 120_000);
+  }, RENDER_TIMEOUT_MS);
   afterAll(async () => {
     await server?.close();
     await page?.remove();
     rmSync(out, { recursive: true, force: true });
   });
 
-  it("writes an H.264 video, its captions and a poster for each theme", async () => {
-    const project = await shortProject();
-    const results = await renderProject({
-      project,
-      settings: { themes: ["light"], resolution: "720p" },
-      outDir: out,
-      pageUrl: server.url,
-      explainerPage,
-    });
-    expect(results.map((r) => r.theme)).toEqual(["light"]);
-    const [light] = results;
-    if (!light) throw new Error("no result");
+  it(
+    "writes an H.264 video, its captions and a poster for each theme",
+    async () => {
+      const project = await shortProject();
+      const results = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: out,
+        pageUrl: server.url,
+        explainerPage,
+      });
+      expect(results.map((r) => r.theme)).toEqual(["light"]);
+      const [light] = results;
+      if (!light) throw new Error("no result");
 
-    const probe = JSON.parse(
-      execFileSync("ffprobe", [
+      const probe = JSON.parse(
+        execFileSync("ffprobe", [
+          ...["-v", "error", "-select_streams", "v:0", "-count_frames"],
+          ...["-show_entries", "stream=codec_name,width,height,r_frame_rate,nb_frames"],
+          ...["-of", "json", light.video],
+        ]).toString(),
+      ) as Probe;
+      const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
+      expect(probe.streams[0]).toEqual({
+        codec_name: "h264",
+        width: 1280,
+        height: 720,
+        r_frame_rate: `${FPS}/1`,
+        nb_frames: String(frameTimes(plan.duration).length),
+      });
+
+      // The example's title card holds 5 s (120 characters at 20 a second, 5 s at most) and fades over 0.8 s before the first scene.
+      expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:06,500\nGo.\n");
+
+      // The contact sheet: the short project's three beats, one tile each, on one row.
+      const sheet = readFileSync(light.contactSheet);
+      expect(sheet.subarray(1, 4).toString()).toBe("PNG");
+      const layout = sheetLayout({ beats: plan.beats, warnings: [], tileWidth: 480 });
+      expect(layout.tiles).toHaveLength(3);
+      expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([
+        layout.width,
+        layout.height,
+      ]);
+
+      // The GIF: the one scene of this short project, under its limit, captions and all.
+      const gif = readFileSync(light.gif);
+      expect(gif.subarray(0, 6).toString()).toBe("GIF89a");
+      expect(gif.length).toBeLessThanOrEqual(GIF_LIMITS.bytes);
+      expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].width);
+
+      // The card: the link-preview size, made from the script when the project has no card.json.
+      const card = readFileSync(light.card);
+      expect([card.readUInt32BE(16), card.readUInt32BE(20)]).toEqual([
+        CARD_SIZE.width,
+        CARD_SIZE.height,
+      ]);
+
+      const poster = readFileSync(light.poster);
+      expect(poster.subarray(1, 4).toString()).toBe("PNG");
+      expect([poster.readUInt32BE(16), poster.readUInt32BE(20)]).toEqual([1280, 720]);
+
+      // The diagram: the whole graph as an SVG that needs no page styles, the same as a PNG, and as Mermaid.
+      const svg = readFileSync(light.diagramSvg, "utf8");
+      expect(svg).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+      expect(svg).toContain(`<title>${project.graph.title}</title>`);
+      for (const node of project.graph.nodes) expect(svg).toContain(`>${node.label}</text>`);
+      expect(svg).not.toMatch(/var\(|color\(|color-mix|class=/);
+      const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(svg) ?? [];
+      const diagram = readFileSync(light.diagramPng);
+      expect(diagram.subarray(1, 4).toString()).toBe("PNG");
+      expect([diagram.readUInt32BE(16), diagram.readUInt32BE(20)]).toEqual([
+        Number(width),
+        Number(height),
+      ]);
+      expect(readFileSync(light.diagramMermaid, "utf8")).toBe(sharedMermaid(project.graph));
+      // The interactive page: one file that names no other (its stepping is tested in explainer.test.ts).
+      const explainer = readFileSync(light.explainer, "utf8");
+      expect(explainer).toContain(`"title":"${project.graph.title}"`);
+      expect(explainer).not.toMatch(/<script[^>]* src=|<link[^>]* href=/);
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  it(
+    "times the video and its captions by the measured narration",
+    async () => {
+      const short = await shortProject();
+      // "Go." measured at 2.5 s, far longer than its estimate: the beat, the video and the cue stretch.
+      const project = { ...short, narration: { one: 2.5 } };
+      const [light] = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: join(out, "measured"),
+        pageUrl: server.url,
+        explainerPage,
+      });
+      if (!light) throw new Error("no result");
+      expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:08,600\nGo.\n");
+      const frames = execFileSync("ffprobe", [
         ...["-v", "error", "-select_streams", "v:0", "-count_frames"],
-        ...["-show_entries", "stream=codec_name,width,height,r_frame_rate,nb_frames"],
-        ...["-of", "json", light.video],
-      ]).toString(),
-    ) as Probe;
-    const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
-    expect(probe.streams[0]).toEqual({
-      codec_name: "h264",
-      width: 1280,
-      height: 720,
-      r_frame_rate: `${FPS}/1`,
-      nb_frames: String(frameTimes(plan.duration).length),
-    });
-
-    // The example's title card holds 5 s (120 characters at 20 a second, 5 s at most) and fades over 0.8 s before the first scene.
-    expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:06,500\nGo.\n");
-
-    // The contact sheet: the short project's three beats, one tile each, on one row.
-    const sheet = readFileSync(light.contactSheet);
-    expect(sheet.subarray(1, 4).toString()).toBe("PNG");
-    const layout = sheetLayout({ beats: plan.beats, warnings: [], tileWidth: 480 });
-    expect(layout.tiles).toHaveLength(3);
-    expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([layout.width, layout.height]);
-
-    // The GIF: the one scene of this short project, under its limit, captions and all.
-    const gif = readFileSync(light.gif);
-    expect(gif.subarray(0, 6).toString()).toBe("GIF89a");
-    expect(gif.length).toBeLessThanOrEqual(GIF_LIMITS.bytes);
-    expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].width);
-
-    // The card: the link-preview size, made from the script when the project has no card.json.
-    const card = readFileSync(light.card);
-    expect([card.readUInt32BE(16), card.readUInt32BE(20)]).toEqual([
-      CARD_SIZE.width,
-      CARD_SIZE.height,
-    ]);
-
-    const poster = readFileSync(light.poster);
-    expect(poster.subarray(1, 4).toString()).toBe("PNG");
-    expect([poster.readUInt32BE(16), poster.readUInt32BE(20)]).toEqual([1280, 720]);
-
-    // The diagram: the whole graph as an SVG that needs no page styles, the same as a PNG, and as Mermaid.
-    const svg = readFileSync(light.diagramSvg, "utf8");
-    expect(svg).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    expect(svg).toContain(`<title>${project.graph.title}</title>`);
-    for (const node of project.graph.nodes) expect(svg).toContain(`>${node.label}</text>`);
-    expect(svg).not.toMatch(/var\(|color\(|color-mix|class=/);
-    const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(svg) ?? [];
-    const diagram = readFileSync(light.diagramPng);
-    expect(diagram.subarray(1, 4).toString()).toBe("PNG");
-    expect([diagram.readUInt32BE(16), diagram.readUInt32BE(20)]).toEqual([
-      Number(width),
-      Number(height),
-    ]);
-    expect(readFileSync(light.diagramMermaid, "utf8")).toBe(sharedMermaid(project.graph));
-    // The interactive page: one file that names no other (its stepping is tested in explainer.test.ts).
-    const explainer = readFileSync(light.explainer, "utf8");
-    expect(explainer).toContain(`"title":"${project.graph.title}"`);
-    expect(explainer).not.toMatch(/<script[^>]* src=|<link[^>]* href=/);
-  }, 120_000);
-
-  it("times the video and its captions by the measured narration", async () => {
-    const short = await shortProject();
-    // "Go." measured at 2.5 s, far longer than its estimate: the beat, the video and the cue stretch.
-    const project = { ...short, narration: { one: 2.5 } };
-    const [light] = await renderProject({
-      project,
-      settings: { themes: ["light"], resolution: "720p" },
-      outDir: join(out, "measured"),
-      pageUrl: server.url,
-      explainerPage,
-    });
-    if (!light) throw new Error("no result");
-    expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:08,600\nGo.\n");
-    const frames = execFileSync("ffprobe", [
-      ...["-v", "error", "-select_streams", "v:0", "-count_frames"],
-      ...["-show_entries", "stream=nb_frames", "-of", "csv=p=0", light.video],
-    ])
-      .toString()
-      .trim();
-    const plan = buildBeats(
-      project.storyboard,
-      project.graph,
-      beatOptions(project.config, project.narration),
-    );
-    const estimated = buildBeats(short.storyboard, short.graph, beatOptions(short.config));
-    expect(plan.duration).toBeGreaterThan(estimated.duration);
-    expect(frames).toBe(String(frameTimes(plan.duration).length));
-  }, 120_000);
+        ...["-show_entries", "stream=nb_frames", "-of", "csv=p=0", light.video],
+      ])
+        .toString()
+        .trim();
+      const plan = buildBeats(
+        project.storyboard,
+        project.graph,
+        beatOptions(project.config, project.narration),
+      );
+      const estimated = buildBeats(short.storyboard, short.graph, beatOptions(short.config));
+      expect(plan.duration).toBeGreaterThan(estimated.duration);
+      expect(frames).toBe(String(frameTimes(plan.duration).length));
+    },
+    RENDER_TIMEOUT_MS,
+  );
 
   it("writes a captioned and a clean video, both with the soundtrack, and the soundtrack beside them", async () => {
     const project = await shortProject();

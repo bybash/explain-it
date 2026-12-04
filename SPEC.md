@@ -1016,6 +1016,7 @@ comes later.
 
 ```text
 explain-it [start]
+explain-it --help
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
 ```
