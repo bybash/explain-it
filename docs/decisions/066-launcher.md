@@ -13,6 +13,10 @@ loses people.
 
 ## Decision
 
+This replaces two parts of decision 065: the README's second line for Linux
+on Intel, and CI's install of the app in an empty folder (CI now runs the
+launcher with `npx -y`). The rest of 065 holds for the app's package.
+
 - **Two packages.** `explain-it` is a launcher with no dependencies; the
   app is `@bybash/explain-it-app`, as 6.12 built it, with the command
   `explain-it-app`. Both have the same version, and `npm run package`
@@ -28,7 +32,8 @@ loses people.
   install is tried again, never taken for the app. Two first runs at once
   both install; the second keeps the first one's.
 - **One version kept.** Once a version is installed, older versions'
-  folders go: each is about 740 MB.
+  folders go: each is about 740 MB. So do hidden folders of stopped
+  installs, unless the process that made them is still running.
 - **`EXPLAIN_IT_APP`** lists packages to install in place of the app,
   separated as `PATH` is. CI uses it to run the launcher on the packed app
   and ffmpeg before they are published.

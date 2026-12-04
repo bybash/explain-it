@@ -28,7 +28,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const build = join(root, "package-build");
 const out = join(build, "app");
 const launcher = join(build, "launcher");
-// The launcher's own files, as tsc writes them into the app's folder.
+// The launcher's own files, as tsc writes them into the app's folder. A relative
+// import missing here breaks only the launcher: CI's npx run of it catches that.
 const LAUNCHER = ["src/launcher/main.js", "src/launcher/launcher.js", "src/cli/user-dirs.js"];
 const BUILT = ["dist/web", "dist/render", "dist/explainer"];
 // What the app reads from disk besides its code: fonts, music, the examples, the LLM's prompts.

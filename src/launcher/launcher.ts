@@ -49,24 +49,42 @@ export const installEnv = (env: Env): Record<string, string | undefined> => ({
   ONNXRUNTIME_NODE_INSTALL_CUDA: env.ONNXRUNTIME_NODE_INSTALL_CUDA || "skip",
 });
 
-/** The app's command inside an install folder. */
 const mainIn = (dir: string) => join(dir, "node_modules", APP_PACKAGE, APP_MAIN);
+
+/** Whether a process is running: signal 0 only asks. */
+const isRunning = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it runs, as another user.
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+/** The process that is installing into a hidden folder, from its name (`.<version>-<pid>-<time>`). */
+const installerOf = (entry: string): number => Number(entry.split("-").at(-2));
 
 /**
  * The app's command for `version`, installed into `root/<version>` on the
  * first run. The install goes into a hidden folder that is renamed when it is
- * complete, so a failed or stopped install is never taken for the app; once
- * a version is in, the folders of the others are removed (about 740 MB each).
+ * complete, so a failed or stopped install is never taken for the app. Once
+ * a version is in, the folders of the others are removed (about 740 MB each),
+ * and so are hidden ones whose install was stopped; one still running is
+ * left to finish. A version still running from another terminal loses its
+ * files: one version at a time is the common case, and the disk matters more.
  */
 export const ensureApp = async ({
   root,
   version,
   install,
+  running = isRunning,
 }: {
   readonly root: string;
   readonly version: string;
   /** Installs the app into the folder given; rejects when it cannot. */
   readonly install: (prefix: string) => Promise<void>;
+  readonly running?: (pid: number) => boolean;
 }): Promise<string> => {
   const dir = join(root, version);
   if (existsSync(mainIn(dir))) return mainIn(dir);
@@ -76,6 +94,8 @@ export const ensureApp = async ({
     await install(partial);
     if (!existsSync(mainIn(partial)))
       throw new Error(`npm did not install ${APP_PACKAGE} into ${partial}`);
+    // A folder of this version without the app in it (emptied by hand) would stop the rename.
+    if (!existsSync(mainIn(dir))) await rm(dir, { recursive: true, force: true });
     await rename(partial, dir).catch((error: unknown) => {
       // Another run installed it first: take that one.
       if (!existsSync(mainIn(dir))) throw error;
@@ -83,9 +103,10 @@ export const ensureApp = async ({
   } finally {
     await rm(partial, { recursive: true, force: true });
   }
-  for (const entry of await readdir(root))
-    if (entry !== version && !entry.startsWith("."))
-      await rm(join(root, entry), { recursive: true, force: true });
+  for (const entry of await readdir(root)) {
+    const stale = entry.startsWith(".") ? !running(installerOf(entry)) : entry !== version;
+    if (stale) await rm(join(root, entry), { recursive: true, force: true });
+  }
   return mainIn(dir);
 };
 

@@ -95,6 +95,20 @@ describe("ensureApp", () => {
     expect(readdirSync(root)).toEqual([]);
   });
 
+  it("replaces a version folder that has no app in it", async () => {
+    mkdirSync(join(root, "1.2.3"), { recursive: true });
+    writeFileSync(join(root, "1.2.3", "left"), "");
+    await ensureApp({ root, version: "1.2.3", install: fakeNpm });
+    expect(existsSync(join(root, "1.2.3", "left"))).toBe(false);
+  });
+
+  it("removes an install that was stopped, but not one still running", async () => {
+    mkdirSync(join(root, ".1.2.3-111-1"), { recursive: true });
+    mkdirSync(join(root, ".1.2.3-222-1"), { recursive: true });
+    await ensureApp({ root, version: "1.2.3", install: fakeNpm, running: (pid) => pid === 222 });
+    expect(readdirSync(root).sort()).toEqual([".1.2.3-222-1", "1.2.3"]);
+  });
+
   it("removes older versions once a new one is installed", async () => {
     await ensureApp({ root, version: "1.2.3", install: fakeNpm });
     await ensureApp({ root, version: "1.3.0", install: fakeNpm });

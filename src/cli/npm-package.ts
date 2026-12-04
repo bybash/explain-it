@@ -1,4 +1,4 @@
-import { APP_PACKAGE } from "../launcher/launcher.ts";
+import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
 
 /** What the app's npm package needs from the repository's package.json. */
 export type AppPackage = {
@@ -53,7 +53,7 @@ export const appManifest = ({
     version: app.version,
     ...about(app),
     // Not `explain-it`, which is the launcher's: the two can be installed side by side.
-    bin: { "explain-it-app": "src/cli/main.js" },
+    bin: { "explain-it-app": APP_MAIN },
     dependencies: Object.fromEntries(needed.map((name) => [name, app.dependencies[name]])),
     optionalDependencies: Object.fromEntries(ffmpegPackages.map((name) => [name, app.version])),
   };

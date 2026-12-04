@@ -324,9 +324,12 @@ From the self-explainer's page on the maintainer's site:
 
 ### Not placed yet, from 6.13
 
-- **A stopped first install leaves its hidden folder** in `<cache>/app`
-  (`.<version>-<pid>-<time>`) until it is removed by hand; the next run
-  installs again beside it.
+- **Nothing runs the published packages.** CI runs the launcher on the
+  packed tarballs (`EXPLAIN_IT_APP`), never its default install of
+  `@bybash/explain-it-app@<version>` from the registry; a job after the
+  release, running plain `npx -y explain-it --help`, would. The ffmpeg
+  packages are also packed again from the build at publish time, not taken
+  from the tested tarballs (as since 6.11).
 - **Removing older versions** does not check whether one is still running
   (two terminals on two versions); its files go from under it.
 - **The first run's install is npm's own output**, about a minute, with no

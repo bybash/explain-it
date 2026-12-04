@@ -21,13 +21,11 @@ const { version }: { version: string } = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 );
 // The app reads the same folders; set here, the launcher and the app agree on the cache.
-for (const [name, dir] of Object.entries(
-  userDirs({ platform: process.platform, home: homedir(), env: process.env }),
-))
-  process.env[name] ||= dir;
-const root = join(process.env.CACHE_DIR ?? "", "app");
+const dirs = userDirs({ platform: process.platform, home: homedir(), env: process.env });
+for (const [name, dir] of Object.entries(dirs)) process.env[name] ||= dir;
+const root = join(process.env.CACHE_DIR || dirs.CACHE_DIR, "app");
 
-/** Runs npm to install the app into `prefix`, showing its output. */
+// npm's output shows, as the install takes a minute.
 const install = (prefix: string): Promise<void> => {
   const specs = appSpecs({ version, env: process.env });
   console.error(
@@ -63,6 +61,9 @@ const app = spawn(process.execPath, [main, ...process.argv.slice(2)], { stdio: "
 process.on("SIGINT", () => {});
 for (const signal of ["SIGTERM", "SIGHUP"] as const) process.on(signal, () => app.kill(signal));
 app.on("exit", (code, signal) => {
-  if (signal) process.kill(process.pid, signal);
-  else process.exit(code ?? 1);
+  if (signal) {
+    // End by the same signal, so a shell sees how the app ended; the listeners above would catch it.
+    process.removeAllListeners(signal);
+    process.kill(process.pid, signal);
+  } else process.exit(code ?? 1);
 });
