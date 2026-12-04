@@ -14,7 +14,7 @@ describe("which ffmpeg runs", () => {
         env: { FFMPEG: "/opt/ffmpeg" },
         platform: "darwin",
         arch: "arm64",
-        bundled: installed("@explain-it/ffmpeg-darwin-arm64"),
+        bundled: installed("@bybash/explain-it-ffmpeg-darwin-arm64"),
       }),
     ).toBe("/opt/ffmpeg");
   });
@@ -25,9 +25,9 @@ describe("which ffmpeg runs", () => {
         env: {},
         platform: "linux",
         arch: "x64",
-        bundled: installed("@explain-it/ffmpeg-linux-x64"),
+        bundled: installed("@bybash/explain-it-ffmpeg-linux-x64"),
       }),
-    ).toBe("/app/node_modules/@explain-it/ffmpeg-linux-x64/bin/ffmpeg");
+    ).toBe("/app/node_modules/@bybash/explain-it-ffmpeg-linux-x64/bin/ffmpeg");
   });
 
   it("is ffmpeg on the PATH otherwise: none bundled, or none for this machine", () => {
@@ -39,14 +39,14 @@ describe("which ffmpeg runs", () => {
         env: { FFMPEG: "" },
         platform: "win32",
         arch: "x64",
-        bundled: installed("@explain-it/ffmpeg-win32-x64"),
+        bundled: installed("@bybash/explain-it-ffmpeg-win32-x64"),
       }),
     ).toBe("ffmpeg");
   });
 
   it("is built for macOS and Linux, on Intel and Arm", () => {
     expect(FFMPEG_TARGETS).toEqual(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"]);
-    expect(ffmpegPackage("darwin-arm64")).toBe("@explain-it/ffmpeg-darwin-arm64");
+    expect(ffmpegPackage("darwin-arm64")).toBe("@bybash/explain-it-ffmpeg-darwin-arm64");
   });
 
   // The Docker image has no .github folder; the repository's own runs check it.

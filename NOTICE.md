@@ -29,7 +29,7 @@ Nothing in the image changes any of these parts.
 ## The ffmpeg packages on npm
 
 explAIn-it's own ffmpeg is published as one npm package per machine,
-`@explain-it/ffmpeg-<platform>-<arch>`. Each carries FFmpeg (GPL-2.0-or-later),
+`@bybash/explain-it-ffmpeg-<platform>-<arch>`. Each carries FFmpeg (GPL-2.0-or-later),
 linked with x264 (GPL-2.0-or-later) and zlib (zlib licence), with their
 licences beside it. Its `SOURCE` file names the exact source archives and
 their SHA-256, and `scripts/ffmpeg/` in this repository builds it from them;

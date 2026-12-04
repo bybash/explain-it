@@ -582,7 +582,7 @@ Decision 018 says why.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
   captured at 1080p and scaled down.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
-  machine, when its npm package is installed (`@explain-it/ffmpeg-<platform>-<arch>`,
+  machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own
   is FFmpeg with x264 and zlib, built from pinned sources with only what the
   app uses (`scripts/ffmpeg/`: the same options and checks as the Docker

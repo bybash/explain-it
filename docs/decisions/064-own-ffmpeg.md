@@ -17,8 +17,10 @@ The Docker image already builds a minimal ffmpeg (decision 055).
 
 ## Decision
 
-- **One package per machine**, `@explain-it/ffmpeg-<platform>-<arch>`, for
-  macOS and Linux on Intel and Arm (`FFMPEG_TARGETS`). Each declares its
+- **One package per machine**, `@bybash/explain-it-ffmpeg-<platform>-<arch>`,
+  for macOS and Linux on Intel and Arm (`FFMPEG_TARGETS`). The scope is the
+  maintainer's npm account: `@explain-it` and `explainit` were taken, and
+  the main package, `explain-it`, needs no scope. Each declares its
   `os` and `cpu` (and `libc: glibc` on Linux), so npm installs only the
   right one. Each holds `bin/ffmpeg`, a `SOURCE` and the licences.
 - **Built from pinned sources**: FFmpeg 7.1.3 from ffmpeg.org, x264 from
