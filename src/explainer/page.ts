@@ -25,6 +25,7 @@ import {
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
+import { inHost, projectFromHost } from "./host.ts";
 import { Voice } from "./voice.ts";
 
 /** The stage's own size, which the page scales to its width. */
@@ -36,14 +37,17 @@ const element = <T extends Element>(selector: string): T => {
   return found;
 };
 
-const readData = (): ExplainerData => {
+/** The project written into the page, or, without one, from the chat that shows it (decision 062). */
+const readData = async (): Promise<ExplainerData> => {
   const text = document.getElementById(EXPLAINER_DATA_ID)?.textContent?.trim();
-  if (!text) throw new Error("no project in this page");
-  return orThrow(parseWith(ExplainerDataSchema, JSON.parse(text)), "the page's data");
+  if (!text && !inHost()) throw new Error("no project in this page");
+  if (!text) document.body.classList.add("in-chat");
+  const data = text ? JSON.parse(text) : await projectFromHost();
+  return orThrow(parseWith(ExplainerDataSchema, data), "the page's data");
 };
 
 const start = async (): Promise<void> => {
-  const data = readData();
+  const data = await readData();
   const graph = orThrow(parseGraph(data.graph), "graph.json");
   const storyboard = orThrow(parseStoryboard(data.storyboard, graph), "storyboard.json");
   const layout = orThrow(parseLayout(data.layout, graph), "layout.json");
@@ -65,6 +69,7 @@ const start = async (): Promise<void> => {
     play: element<HTMLButtonElement>(".play"),
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
+    full: element<HTMLButtonElement>(".full"),
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
@@ -131,7 +136,7 @@ const start = async (): Promise<void> => {
     if (main.classList.contains("with-transcript"))
       items[here]?.scrollIntoView({ block: "nearest" });
     // At rest, the address names the step, so a link opens here.
-    if (!state.playing) history.replaceState(null, "", `#step=${here + 1}`);
+    if (!state.playing) linkTo(here);
   };
 
   const audio = document.createElement("audio");
@@ -183,10 +188,25 @@ const start = async (): Promise<void> => {
   const showMode = () => {
     buttons.mode.setAttribute("aria-pressed", String(mode === "dark"));
   };
+  // Full screen where the page may have it: not in a chat's frame, nor on an iPhone.
+  buttons.full.hidden = !document.fullscreenEnabled;
+  const toggleFullScreen = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+  buttons.full.addEventListener("click", () => toggleFullScreen());
+  document.addEventListener("fullscreenchange", () => {
+    buttons.full.setAttribute("aria-pressed", String(document.fullscreenElement !== null));
+  });
   document.addEventListener("keydown", (event) => {
     // A focused button or link answers Space and Enter itself.
     if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
       if (event.key === " " || event.key === "Enter") return;
+    if ((event.key === "f" || event.key === "F") && !buttons.full.hidden) {
+      event.preventDefault();
+      void toggleFullScreen();
+      return;
+    }
     const move = KEYS[event.key]?.(state);
     if (!move) return;
     event.preventDefault();
@@ -224,6 +244,18 @@ const start = async (): Promise<void> => {
   draw();
   main.removeAttribute("aria-busy");
   document.body.dataset.ready = "true";
+};
+
+/**
+ * Names the step in the page's address, so a link opens on it. A page in a
+ * chat has no address of its own to change, and may not be let to.
+ */
+const linkTo = (step: number): void => {
+  try {
+    history.replaceState(null, "", `#step=${step + 1}`);
+  } catch {
+    // The host's sandbox keeps the address; the page works the same without it.
+  }
 };
 
 /** What each key does: the arrows step, Space plays and pauses. */

@@ -1,0 +1,23 @@
+# FFmpeg's configure options: only what explAIn-it uses (decision 055). The
+# Docker image and the npm packages (decision 064) both build with these.
+# PNG frames to H.264 MP4 and to GIF, mixing and measuring WAV and AAC audio.
+# A new filter, muxer or codec goes here, and in check.sh. FFmpeg 6.1 and
+# later read and write "-" with the fd protocol (older ones with pipe), and
+# decode lavfi's frames with wrapped_avframe; older ones warn of both.
+--disable-everything
+--disable-autodetect
+--disable-network
+--disable-doc
+--disable-debug
+--disable-ffplay
+--enable-gpl
+--enable-libx264
+--enable-zlib
+--enable-protocol=file,pipe,fd
+--enable-indev=lavfi
+--enable-demuxer=image2pipe,png_pipe,wav,mov
+--enable-muxer=mp4,mov,gif,wav,image2,image2pipe,null,rawvideo
+--enable-decoder=png,h264,aac,pcm_s16le,pcm_f32le,rawvideo,wrapped_avframe
+--enable-encoder=libx264,aac,png,gif,pcm_s16le,rawvideo
+--enable-parser=h264,aac,png
+--enable-filter=scale,fps,split,palettegen,paletteuse,alimiter,loudnorm,ebur128,aresample,aformat,format,null,anull,setpts,trim,atrim,color

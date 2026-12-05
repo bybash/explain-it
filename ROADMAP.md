@@ -170,6 +170,10 @@ user works by hand or over MCP.
 | ✅ 6.7 | **Docs PRs skip the image**: CI's image job lists what changed and skips its steps when only docs did (`docs/`, a Markdown file at the top, `LICENSE`), still passing the check `main` requires | A docs-only PR's image check passes in seconds; one that touches code runs it all |
 | ✅ 6.8 | **Chrome's headless shell and a minimal ffmpeg** in the image: the Chromium `playwright-core` pins, unhinted text; ffmpeg built from Debian's source with only what is used, each part checked at build time | Every test in the image passes, the golden stills that differ differ only in glyph edges and are made again, and the image is smaller |
 | ✅ 6.9 | **Source offer**: `NOTICE.md` offers the source of the image's GPL and LGPL software for three years, and the image records which Debian source its FFmpeg was built from, checked at build time against the FFmpeg built | CI's image job reads the record in the image |
+| ✅ 6.10 | **One line to install, one click to connect**: the README's `docker run` line keeps the app running in the background with the projects in `~/explain-it`; a Connect page in the app adds it to Cursor and VS Code by their install links, and gives the line for Claude Code and the config for Claude Desktop; `HOST_PROJECTS_DIR` makes the paths in MCP results the user's own (decision 063) | A developer goes from nothing to an agent that makes a video with one line and one click: the links' configs are tested, and an MCP result names a render's file in the host's folder |
+| ✅ 6.11 | **explAIn-it's own ffmpeg on npm**: one package per machine (`@bybash/explain-it-ffmpeg-<platform>-<arch>`, macOS and Linux, Intel and Arm), built in CI from pinned sources with the image's options and checks, published on release tags; the app runs `FFMPEG`, else the installed package, else the PATH's (decision 064) | CI builds all four, installs each as npm would, and the app finds it and passes the ffmpeg tests with it, the render tests too where the runner has Chrome, none skipped |
+| ✅ 6.12 | **`npx -y explain-it`**: the app as an npm package, built to JavaScript, with the ffmpeg packages as optional dependencies, rendering with the installed Chrome or else Chrome's headless shell fetched on first use; it starts the app and says where to connect; the README gives two lines, Node or Docker (decision 065) | On a machine with only Node, `npx -y explain-it` renders the example, and the Connect page works: CI installs the packed app in an empty folder on Linux (Intel, and Arm with no Chrome) and macOS, renders the checkout example and checks the web app and MCP answer |
+| ✅ 6.13 | **One line on every system**: `explain-it` becomes a launcher with no dependencies, which installs the app (`@bybash/explain-it-app`) into the cache on first run, with the voice engine's GPU fetch turned off, then starts it; so Linux x64 needs no setting | `npx -y explain-it` alone installs and renders the example on Linux x64, Linux Arm and macOS in CI |
 
 ## Milestone 7: share outputs
 
@@ -188,7 +192,9 @@ renderer), so the outputs and the video always agree.
 | ✅ 7.5b | **The GIF and the card in the change explainer**: `explain_change` also returns the GIF (7.2) and the TL;DR card (7.4) | A pull request gets the GIF and the card with its summary |
 | ✅ 7.6 | **Interactive page**: one self-contained HTML file a render (`explainer.html`) with the player, stepped by the reader: Next, Back, Play, the arrow keys and Space; the narration as text below the stage; a transcript by scene, clicking a step to play it; a link to a step (`#step=n`); both themes; reduced motion; silent (decision 060) | The file opens offline in a browser and plays the example: a browser test opens it from a file with the network blocked and steps it by button, key, transcript and link |
 | ✅ 7.6b | **Voice in the interactive page**: the narration alone (no music) as mono AAC in the file, off by default, saying what plays and stopping with it, and the step shown drawn with reduced motion; a size limit in the schema (decision 061) | Stepping plays only that step's lines, and the example's file stays under the limit: a browser test turns the voice on and Next plays it from the step before's rest to the step's own; the example's voice is 0.24 MB of the 4 MiB limit |
-| 7.6c | **Embedding the interactive page**: an `<iframe>` snippet in the outputs and from `explain_change`, a local route in the app to preview it, and the README's how-to; what Notion and Confluence do with it, tried and written down | It plays in an iframe on a test page, and the README says what works in Notion and Confluence |
+| ✅ 7.6c | **The interactive page in the chat**: `show_explainer` shows the page as an MCP App in Claude, Claude Desktop, VS Code and Cursor; the newest render's page, or before a render the project with its cached voice; the data out of the agent's context, fetched by the page where the host drops it; fonts that load under the host's policy; a smaller bar in a chat (decision 062) | The page plays in Cursor's chat: a browser test opens it in a host that passes `_meta`, and in one that drops it and the tool's arguments and keeps app-only tools from the page, as Cursor does |
+| 7.6d | **Hosting and embedding the interactive page**: putting the page on a host the user chooses (GitHub Pages, their own site), an `<iframe>` snippet in the outputs and from `explain_change`, and the README's how-to; what Notion (`/embed`) and Confluence (an HTML or iframe macro) do with it, tried and written down. Changes the SPEC's local-only rule for files the user publishes | The self-explainer plays from a public URL, embedded in a Notion page, and the README says what works in Notion and Confluence |
+| 7.8 | **A plugin for Cursor and Claude Code**: one package in the open Agent Plugins format (the MCP server's config and a skill: when to make a video, when to show the page, and in Claude Code, publishing the page as a claude.ai artifact) | It installs in both from this repository, and an agent in each makes and shows a video from a one-line ask |
 
 Open questions, settled before the milestone starts:
 
@@ -303,7 +309,103 @@ From a first run of the 0.1.3 image with Claude Code:
 - The first scene was mostly empty grid: one zone held every node. Not
   placed yet, below.
 
+## Feedback (2026-12-03)
+
+From the self-explainer's page on the maintainer's site:
+
+- ✅ On a big window the page sat small at the top. It now fills the
+  window, in the middle, and has a full-screen button (and F).
+- ✅ In a narrow card (about 330 px) the step's number ran under the
+  buttons. A narrow or short page now gets the smaller bar.
+- ✅ A phone held sideways hid the controls below the stage. The stage
+  now fits the height too.
+
 ## Carried over
+
+### Not placed yet, from 6.13
+
+- **Nothing runs the published packages.** CI runs the launcher on the
+  packed tarballs (`EXPLAIN_IT_APP`), never its default install of
+  `@bybash/explain-it-app@<version>` from the registry; a job after the
+  release, running plain `npx -y explain-it --help`, would. The ffmpeg
+  packages are also packed again from the build at publish time, not taken
+  from the tested tarballs (as since 6.11).
+- **Removing older versions** does not check whether one is still running
+  (two terminals on two versions); its files go from under it.
+- **The first run's install is npm's own output**, about a minute, with no
+  progress of ours beyond one line; an install that fails names npm's error
+  and the command to try by hand.
+- **An app update needs a new launcher**: `npx -y explain-it` takes the
+  latest launcher, which installs the app of its version; there is no
+  separate check for updates.
+
+### Not placed yet, from 6.12
+
+- **The install is large**: about 740 MB in `node_modules`. The voice
+  engine (`onnxruntime-node`) carries every system's build (208 MB), and
+  transformers.js brings its web build (91 MB). Mermaid (122 MB) and jsdom
+  are there only for the server's flowchart parser; building that parser
+  into `dist/` would drop about 130 MB.
+- **Node 24**: the package is JavaScript now, so older Node may work; not
+  tried, so `engines` still says 24.
+- **It runs while its terminal is open.** Docker's line keeps it running;
+  an `explain-it` service (launchd, systemd) would too.
+- **Windows** has no ffmpeg package, so `npx` there needs ffmpeg on the
+  PATH; the README sends Windows to Docker.
+- **macOS Intel** runs the ffmpeg tests in CI, but not the installed app.
+- **On a bare Linux machine** the headless shell may need system libraries
+  (`playwright-core install-deps`, with sudo); the error names the command,
+  but nothing installs them.
+
+### Not placed yet, from 6.11
+
+- **Publishing needs an `NPM_TOKEN` secret** from the maintainer's npm
+  account (the packages are under its scope, `@bybash`): until then a
+  release builds and tests the packages and says it did not publish them.
+  The token expires; npm's Trusted Publishing, set up once the packages
+  exist, would need none.
+- **Windows**: no ffmpeg package; Windows runs explAIn-it through Docker.
+- **macOS Intel builds on `macos-15-intel`**, GitHub's last Intel image
+  (until about August 2027); then cross-compile on Arm.
+- **The image's FFmpeg is Debian's 5.1, the packages' 7.1.3**: the same
+  options and checks, different versions. Moving the image to the pinned
+  sources too would make them one.
+
+### Not placed yet, from 6.10
+
+- **The released image (0.2.0) has neither the Connect page nor
+  `HOST_PROJECTS_DIR`**: the README's line holds from the next release.
+- **The install links are tested by their configs, not clicked**: Cursor's
+  `config` is the server object alone (`{ "url": … }`), as its docs'
+  stdio example is not clear on it; try it in Cursor and VS Code.
+- **The line is not run yet** against an image with this slice (none is
+  published, and a local build is a large download): run it once the
+  next image is out, in zsh, bash and PowerShell.
+- **Linux**: a folder Docker makes is root's, and the image writes as uid
+  1000; the README says to make the folder first, and to pass `--user`
+  otherwise.
+- **Paths going in are not mapped**: a logo's path passed to `set_style`
+  is read inside the container, so under Docker a logo outside the
+  projects folder cannot be read; a tool that throws gets the SDK's own
+  message, with the container's paths.
+- **Claude Desktop needs Node** for `mcp-remote`; a Desktop extension
+  (`.mcpb`) would not.
+- **Discovery**: the official MCP Registry, Docker's MCP Catalog, and
+  Cursor's directory list servers; not done.
+
+### Not placed yet, from 7.6c
+
+- **Cursor drops a tool result's `_meta`** and hides app-only tools from
+  the page, so there the page fetches its data as a resource, a second
+  round trip. Drop the fallbacks once Cursor follows the spec.
+- **Tried in Cursor only.** VS Code and Claude Desktop draw MCP Apps too,
+  and pass `_meta`, the page's first way; not tried yet. Claude Desktop
+  reaches the local server only through a bridge (`mcp-remote`), and
+  claude.ai only through a public address.
+- **The page takes the theme the agent asks for**, not the chat's, which
+  the host gives (`hostContext.theme`).
+- **No full-screen button**: hosts offer `ui/request-display-mode`; the
+  page declares only inline.
 
 ### Not placed yet, from 7.6b
 
@@ -315,7 +417,8 @@ From a first run of the 0.1.3 image with Claude Code:
 - **Music in the interactive page**: left out (decision 060); a render
   option if someone asks.
 - **Hosting**: the file is for the user's own host; the app serving it to
-  others would change the SPEC's local-only rule.
+  others would change the SPEC's local-only rule. For 7.6d, which puts it
+  on a host the user chooses.
 - **The file's size**: about 0.7 MB, most of it the full icon set. Carrying
   only the icons the graph uses would halve it.
 
@@ -573,6 +676,20 @@ publish workflow for the first time), and making the GHCR package public.
 
 ## Later
 
+- **A hosted sharing service, to revisit (2026-12-03).** The user's own
+  host (7.6d) needs a host; a service of ours would give a link and an
+  `<iframe>` from one `share` step, for Notion, Confluence and chats.
+  Storage only, rendering stays local: about $8 a month at 1,000 shares a
+  month kept a year, about $30 at 10,000, about $280 at 100,000 (Cloudflare
+  R2 and Workers, 15 MB a share; free egress, so views cost little), less
+  with links that expire or without the MP4. The real costs are abuse
+  (uploads take the page's data only, and the server builds the page;
+  served from a separate domain), privacy (unguessable links, deletion, a
+  policy, GDPR), accounts and limits, and someone answering takedowns. It
+  changes the SPEC's local-only rule. Monetisation to think through:
+  anonymous links that expire, and a plan for links that live long or for
+  more than N graphs.
+
 - Sequence diagrams; images as input.
 - **explAIn-it in CI**: a GitHub Action that, on a pull request, drafts the
   change explainer and posts the GIF, the card and the summary. It needs the
@@ -590,7 +707,7 @@ publish workflow for the first time), and making the GHCR package public.
   changed since the video was made.
 - More voices and languages: installing and choosing voice models in the
   web app, and more model families such as EMA Lightning for Turkish and
-  VITS (decision 062 has the first, Supertonic, from the command line);
+  VITS (decision 067 has the first, Supertonic, from the command line);
   9:16 vertical, camera moves within a scene.
 - More inputs for Milestone 7's outputs: a ticket or epic as a short idea
   pitch, a release as one card or clip per feature, a module as an

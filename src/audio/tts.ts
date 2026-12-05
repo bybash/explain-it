@@ -23,7 +23,7 @@ export type TtsProvider = {
   readonly close?: () => Promise<void>;
 };
 
-/** An installed voice model, loaded: one family's way of speaking a line (decision 062). */
+/** An installed voice model, loaded: one family's way of speaking a line (decision 067). */
 export type LoadedVoiceModel = {
   readonly speak: (
     text: string,
@@ -33,7 +33,7 @@ export type LoadedVoiceModel = {
 };
 
 /**
- * One family of voice models (decision 062): which of a model's files to
+ * One family of voice models (decision 067): which of a model's files to
  * download, how to check them once downloaded, and how to load it. The
  * families are listed in `voice-families.ts`.
  */

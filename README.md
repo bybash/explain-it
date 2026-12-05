@@ -8,7 +8,7 @@ explAIn-it drafts the graph for you to approve, writes a script, lets you pick
 a palette, font and voice, shows a live preview, and renders an MP4.
 
 - **Any flow**: a login, a CI pipeline, an order, a business process.
-- **Runs on your machine**: `npm` or Docker. Nothing is hosted.
+- **Runs on your machine**: `npx -y explain-it`, or Docker. Nothing is hosted.
 - **Your own LLM key**: OpenRouter or any OpenAI-compatible endpoint,
   including local models.
 - **Open source**: MIT. The videos you make are yours.
@@ -33,6 +33,11 @@ Every render writes, in a light theme, a dark one or both:
   step, and a link can open on one (`explainer.html#step=4`). The voice
   is in the file too, off until the reader turns it on. Put the file on
   any static host and embed it in a page with an `<iframe>`.
+- **The page in your chat** (new in 0.3.0): where the chat draws MCP Apps (tried in
+  Cursor; VS Code and Claude Desktop draw them too), the agent can show the
+  interactive page right in the chat with `show_explainer`, to step
+  through before you approve the script or after a render, with the voice
+  once it is made. Other chats show a line of text instead.
 - **For a pull request or a chat**: a GIF of one scene, a TL;DR card, the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
   short summary in Markdown.
@@ -50,19 +55,43 @@ button in the app's preview.
 
 ## Try it
 
-The quickest way is Docker. You need Docker with at least 4 GB of memory,
-and an [OpenRouter](https://openrouter.ai) key for the chat (you can also
-paste a key in the app's Settings later, or make a video by hand with none):
+One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
 
 ```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
+npx -y explain-it
 ```
 
-Open <http://127.0.0.1:3000>, create a project and describe a flow in the
-chat. The first time a voice is made, for the preview or a render, the
-voice model downloads (about 100 MB), which takes a minute or two. More on Docker, `npm` and your IDE below.
+Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
+4 GB of memory), in the background and again after a restart:
+
+```sh
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+```
+
+Then open <http://127.0.0.1:3000/#/connect> and add it to your coding
+agent: one click for Cursor and VS Code, one line for Claude Code. Ask the
+agent:
+
+> Use explain-it to make a short video explaining how login works in this
+> repository.
+
+It shows you the graph and the script, and renders once you approve them.
+Your projects and videos are in `~/explain-it`. The first voice downloads
+the voice model (about 100 MB), which takes a minute or two. The app's own
+chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
+needs none.
+
+- **With `npx`**, nothing else is needed on macOS or Linux: explAIn-it
+  brings its own ffmpeg. It renders with your Chrome, or, with none, fetches
+  Chrome's headless shell the first time it needs a browser (about 100 MB;
+  on a bare Linux machine it may also need
+  `sudo npx playwright-core install-deps chromium-headless-shell`). The
+  first run installs the app into your cache folder, once for each version:
+  with its dependencies, the voice engine among them, about 740 MB. It runs
+  while the terminal is open; `npx -y explain-it` again starts it. On
+  Windows, use Docker.
+- **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
+  is yours and not root's. More on Docker, `npm` and your IDE below.
 
 Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
@@ -70,7 +99,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.2.0. In the web app, a chat with your own LLM key
+Released: v0.3.0. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -82,6 +111,8 @@ opens offline) where readers step through it at their own pace, made on your mac
 request at a time, in [`ROADMAP.md`](ROADMAP.md).
 
 ## Requirements
+
+To run explAIn-it from this repository, rather than with `npx` or Docker:
 
 - Node 24 (`nvm use` reads `.nvmrc`).
 - Google Chrome, for rendering. Another Chromium works through `CHROME_PATH`.
@@ -131,27 +162,28 @@ Or render one straight from the terminal; the video goes to
 npx explain-it render examples/checkout
 ```
 
-## Or run it with Docker
+## More on Docker
 
 The image carries Node, Chromium and ffmpeg, so Docker is all you need
 (on Windows, it is the way to run explAIn-it). It is published to GHCR for
-Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once:
-
-```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it:0.2.0
-```
-
+Intel and Arm: about 430 MB to download, 1.1 GB once unpacked, pulled once.
 Or build it from this repository: `docker build -t explain-it .`, then run
 `explain-it` in place of the GHCR name.
 
-Open <http://127.0.0.1:3000>. Give Docker at least 4 GB of memory: a render runs
-four Chrome browsers. The voice model downloads into `cache/` the
-first time; a key saved in Settings is kept in `config/.env`. On Linux, add
-`--user "$(id -u):$(id -g)"` when the folders you mount belong to another
-user than uid 1000. Render from the command line with
-`docker run --rm -v ./projects:/app/projects -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it render projects/<name>`.
+The line in **Try it** runs it in the background (`-d`) and again after a
+restart. Your projects go to `~/explain-it`; `HOST_PROJECTS_DIR` tells the
+app that path, so the files a tool names are where your agent can open
+them. The voice model and your settings stay in the `explain-it-cache` and
+`explain-it-config` volumes. `docker logs explain-it` shows what it is
+doing; `docker rm -f explain-it` stops and removes it, and keeps your
+projects.
+
+Give Docker at least 4 GB of memory: a render runs four Chrome browsers. A
+key saved in Settings is kept in the config volume; or pass it with
+`-e OPENROUTER_API_KEY=...`. The image runs as uid 1000: on Linux, if
+`id -u` says otherwise, add `--user "$(id -u):$(id -g)"`. Render from the
+command line with
+`docker run --rm -v "$HOME/explain-it:/app/projects" -v explain-it-cache:/app/cache ghcr.io/bybash/explain-it explain-it render projects/<name>`.
 To reach an LLM on your own machine (Ollama, LM Studio), use
 `http://host.docker.internal:<port>` as its base URL (on Linux, also pass
 `--add-host=host.docker.internal:host-gateway`).
@@ -207,7 +239,10 @@ says. In Docker, run it as
 
 ## Use it from your IDE
 
-The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once.
+The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once:
+the app's **Connect** page (<http://127.0.0.1:3000/#/connect>) does it in a
+click for Cursor and VS Code, and gives the line for Claude Code and the
+config for Claude Desktop. Or by hand:
 
 **Claude Code**, for every repository:
 
@@ -249,8 +284,8 @@ place of `mcpServers`.
 
 ## Walkthrough: explain a feature of your repository
 
-1. Start the app (`npm start`) and open your repository in your IDE, with
-   explAIn-it connected.
+1. Start the app (the line in **Try it**, or `npm start`) and open your
+   repository in your IDE, with explAIn-it connected.
 2. Ask the agent for a video. For example:
 
    > Use explain-it to make a short video explaining how a request is
@@ -272,6 +307,8 @@ place of `mcpServers`.
    it, or ask for changes.
 5. It sets the style with `set_style`: light, dark or both, a palette,
    your logo, the title and end cards.
+   Where your chat draws MCP Apps (Cursor, VS Code), it can show you the
+   interactive page in the chat with `show_explainer`.
 6. It checks the project with `check`, renders it with `render`, and
    follows the job with `render_status` until the files are written. It
    can stop a render with `cancel_render`.

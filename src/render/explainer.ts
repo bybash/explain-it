@@ -41,9 +41,10 @@ export const explainerData = async (
 /**
  * The interactive page as one HTML file (decision 060): the built page with
  * its script and stylesheet inlined and the project in it as JSON, so it
- * opens from a file, offline, and fetches nothing.
+ * opens from a file, offline, and fetches nothing. Without `data`, the page
+ * waits for its project from the host that shows it (decision 062).
  */
-export const explainerHtml = (page: ExplainerPage, data: ExplainerData): string => {
+export const explainerHtml = (page: ExplainerPage, data?: ExplainerData): string => {
   const slot = `<script type="application/json" id="${EXPLAINER_DATA_ID}"></script>`;
   const parts = page.html.split(slot);
   if (parts.length !== 2) throw new Error("the interactive page has no place for the project");
@@ -53,7 +54,17 @@ export const explainerHtml = (page: ExplainerPage, data: ExplainerData): string 
     html
       .replace(VITE_TAGS.script, () => `<script type="module">${inScript(page.script)}</script>`)
       .replace(VITE_TAGS.stylesheet, () => `<style>${inStyle(page.style)}</style>`);
-  return `${inlined(head)}<script type="application/json" id="${EXPLAINER_DATA_ID}">${inJson(data)}</script>${inlined(tail)}`;
+  return `${inlined(head)}<script type="application/json" id="${EXPLAINER_DATA_ID}">${data ? inJson(data) : ""}</script>${inlined(tail)}`;
+};
+
+/** The project a written interactive page carries, as its JSON; undefined when it has none. */
+export const dataInPage = (html: string): unknown => {
+  const open = `<script type="application/json" id="${EXPLAINER_DATA_ID}">`;
+  const start = html.indexOf(open);
+  if (start < 0) return undefined;
+  const end = html.indexOf("</script>", start);
+  const text = html.slice(start + open.length, end).trim();
+  return text ? JSON.parse(text) : undefined;
 };
 
 /**

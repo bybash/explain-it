@@ -158,7 +158,8 @@ export const renderProjectFolder = async ({
 /** Where the voice-only mix waits while the pages render; removed with the soundtrack. */
 const VOICE_MIX = "voice.wav";
 
-const withoutMusic = (config: ProjectFiles["config"]): ProjectFiles["config"] => ({
+/** A project's config with the music off: the voice alone, for the interactive page (decision 061). */
+export const withoutMusic = (config: ProjectFiles["config"]): ProjectFiles["config"] => ({
   ...config,
   music: { ...config.music, enabled: false },
 });

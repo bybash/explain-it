@@ -170,6 +170,14 @@ export const readCachedVoice = async (options: VoiceOptions): Promise<VoiceLine[
   return lines;
 };
 
+/** Every spoken line from the cache, or undefined while any is not there yet. */
+export const readWholeCachedVoice = async (
+  options: VoiceOptions,
+): Promise<VoiceLine[] | undefined> => {
+  const lines = await readCachedVoice(options);
+  return lines.length === spokenLines(options).length ? lines : undefined;
+};
+
 /** Each spoken beat's measured length, for the beat builder. */
 export const narrationLengths = (lines: readonly VoiceLine[]): Narration =>
   Object.fromEntries(lines.map((line) => [line.beat, line.seconds]));

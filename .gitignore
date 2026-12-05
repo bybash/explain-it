@@ -21,3 +21,8 @@ contact-sheet.jpg
 shots/
 # What the golden stills check writes when a still differs.
 golden-out/
+
+# explAIn-it's own ffmpeg, as scripts/ffmpeg/ builds and packs it.
+/build/
+/package/
+/package-build/

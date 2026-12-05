@@ -71,4 +71,9 @@ later record supersedes an earlier one and says so.
 | [059](059-approval-over-mcp.md) | The user approves over MCP |
 | [060](060-interactive-page.md) | The interactive page |
 | [061](061-voice-in-the-page.md) | The voice in the interactive page |
-| [062](062-voice-models.md) | Voice models from Hugging Face |
+| [062](062-page-in-the-chat.md) | The interactive page in the chat (MCP Apps) |
+| [063](063-one-line-install.md) | One line to install, one click to connect |
+| [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
+| [065](065-npx.md) | `npx -y explain-it` |
+| [066](066-launcher.md) | `explain-it` is a launcher |
+| [067](067-voice-models.md) | Voice models from Hugging Face |

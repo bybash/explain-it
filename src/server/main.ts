@@ -7,6 +7,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { toneProvider } from "../audio/tone.ts";
 import { voiceProvider } from "../audio/voice-provider.ts";
 import { fixtureClient } from "../llm/fixtures.ts";
+import { cacheDir } from "../render/cache-dir.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { createApp } from "./app.ts";
 import { listenOptions } from "./listen.ts";
@@ -17,6 +18,8 @@ import { listenOptions } from "./listen.ts";
 //   CACHE_DIR      the cache folder, for the voice models; ./cache by default
 //   PUBLIC_URL     where users open the app, for preview links; the request's own address by default
 //   ENV_FILE       the .env file the settings page reads and writes; ./.env by default
+//   HOST_PROJECTS_DIR  the projects folder as the user's machine names it, when the app
+//                  runs in a container: MCP results name files there (decision 063)
 //   VOICE          kokoro (the default), or tone: a tone a word with no model, for tests
 import { openUrl } from "./open-url.ts";
 import { settingsStore } from "./settings.ts";
@@ -33,6 +36,7 @@ if (voice !== "kokoro" && voice !== "tone") {
   process.exit(2);
 }
 const projectsDir = resolve(process.env.PROJECTS_DIR ?? "projects");
+const hostProjectsDir = process.env.HOST_PROJECTS_DIR || undefined;
 // A specific HOST is a name the app is reached by; a wildcard is not one.
 const wildcard = hostname === "0.0.0.0" || hostname === "::";
 // `.env` is never loaded into the process, so what the environment sets is the user's own.
@@ -43,13 +47,11 @@ const settings = settingsStore({
 const app = createApp({
   projectsDir,
   // VOICE=tone speaks each word as a tone, with no model: for the browser test, not for videos.
-  tts:
-    voice === "tone"
-      ? toneProvider()
-      : voiceProvider({ cacheDir: resolve(process.env.CACHE_DIR ?? "cache") }),
+  tts: voice === "tone" ? toneProvider() : voiceProvider({ cacheDir: cacheDir() }),
   now: () => new Date(),
   hosts: wildcard ? [] : [hostname],
   ...(process.env.PUBLIC_URL ? { publicUrl: process.env.PUBLIC_URL } : {}),
+  ...(hostProjectsDir ? { hostProjectsDir } : {}),
   settings,
   // LLM_FIXTURES=<dir> answers from recorded fixtures only: for the browser test, with no key.
   ...(process.env.LLM_FIXTURES
@@ -78,8 +80,18 @@ if (process.env.API_ONLY !== "1") {
     );
 }
 
-serve({ fetch: app.fetch, hostname, port }, () => {
+const server = serve({ fetch: app.fetch, hostname, port }, () => {
+  const opened = openUrl(hostname, port);
   console.log(
-    `explAIn-it is running: open ${openUrl(hostname, port)} (projects in ${projectsDir})`,
+    `explAIn-it is running: open ${opened} (projects in ${hostProjectsDir ?? projectsDir})`,
   );
+  console.log(`Connect your coding agent: ${opened.replace(/\/?$/, "/")}#/connect`);
+});
+// A port in use is most often explAIn-it already running (in Docker, or another terminal).
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.error(
+    `Port ${port} is in use: explAIn-it may be running already (open ${openUrl(hostname, port)}), or start it on another with PORT=<port>.`,
+  );
+  process.exit(1);
 });

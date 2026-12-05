@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { FFMPEG } from "./ffmpeg-path.ts";
 import { launchBrowser } from "./render.ts";
 
 const works = (attempt: Promise<unknown>): Promise<boolean> =>
@@ -18,7 +19,7 @@ export type MissingTool = { readonly tool: "chrome" | "ffmpeg"; readonly message
 export const missingRenderTools = async (): Promise<MissingTool[]> => {
   const [chrome, ffmpeg] = await Promise.all([
     works(launchBrowser().then((browser) => browser.close())),
-    works(promisify(execFile)("ffmpeg", ["-version"])),
+    works(promisify(execFile)(FFMPEG, ["-version"])),
   ]);
   return [
     ...(chrome
@@ -26,9 +27,17 @@ export const missingRenderTools = async (): Promise<MissingTool[]> => {
       : [
           {
             tool: "chrome" as const,
-            message: "not found; install Google Chrome, or set CHROME_PATH to a Chromium",
+            message:
+              "not found, and Chrome's headless shell could not be fetched; install Google Chrome, or set CHROME_PATH to a Chromium",
           },
         ]),
-    ...(ffmpeg ? [] : [{ tool: "ffmpeg" as const, message: "not found on PATH; install ffmpeg" }]),
+    ...(ffmpeg
+      ? []
+      : [
+          {
+            tool: "ffmpeg" as const,
+            message: "not found; install ffmpeg, or set FFMPEG to one",
+          },
+        ]),
   ];
 };

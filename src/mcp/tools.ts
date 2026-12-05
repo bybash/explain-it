@@ -5,6 +5,7 @@ import { authoringGuide } from "../guidance/guide.ts";
 import { graphToMermaid } from "../mermaid/generate.ts";
 import type { RunChecks } from "../render/check.ts";
 import type { MissingTool } from "../render/environment.ts";
+import type { ExplainerPage } from "../render/page.ts";
 import type { RenderQueue } from "../render/queue.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { type Config, DEFAULT_CONFIG } from "../schema/config.ts";
@@ -57,6 +58,13 @@ export type ToolContext = {
   readonly runChecks: RunChecks;
   /** Speaks the narration; Kokoro in the app, a fake in tests. */
   readonly tts: TtsProvider;
+  /**
+   * The projects folder as the user's machine names it, when the app runs in
+   * a container and sees it elsewhere: the paths in results use it (decision 063).
+   */
+  readonly hostProjectsDir?: string;
+  /** The interactive page as built (decision 060); built with Vite when left out. */
+  readonly explainerPage?: () => Promise<ExplainerPage>;
 };
 
 type Args = Readonly<Record<string, unknown>>;

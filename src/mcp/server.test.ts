@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,13 +8,22 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import graphJson from "../../examples/oauth-login/graph.json" with { type: "json" };
 import storyboardJson from "../../examples/oauth-login/storyboard.json" with { type: "json" };
 import { fakeTts } from "../audio/fake-tts.testing.ts";
+import { generateVoice } from "../audio/voice.ts";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { changeSummary } from "../guidance/change-summary.ts";
 import { authoringGuide, graphSummary, storyboardSummary } from "../guidance/guide.ts";
+import { explainerHtml } from "../render/explainer.ts";
+import { loadProject } from "../render/load.ts";
 import { RenderQueue } from "../render/queue.ts";
 import type { ServerEvent } from "../schema/api.ts";
 import { parseConfig } from "../schema/config.ts";
-import { orThrow } from "../schema/errors.ts";
+import { orThrow, parseWith } from "../schema/errors.ts";
+import {
+  EXPLAINER_APP,
+  ExplainerDataSchema,
+  explainerDataUri,
+  VOICE_PREFIX,
+} from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseProject } from "../schema/project.ts";
@@ -24,10 +34,17 @@ import { sharedMermaid } from "../share/mermaid.ts";
 import { createMcpServer } from "./server.ts";
 
 const NOW = "2026-11-20T10:00:00.000Z";
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 const graph = orThrow(parseGraph(graphJson), "graph.json");
 const { $schema: _graphSchema, ...graphFile } = graphJson;
 const { $schema: _storyboardSchema, ...storyboardFile } = storyboardJson;
 const preview = (slug: string) => `http://127.0.0.1:3000/#/projects/${slug}`;
+/** The interactive page as a build gives it, small enough to read in a test. */
+const PAGE = {
+  html: '<html><head><link rel="stylesheet" crossorigin href="./page.css"></head><body><script type="application/json" id="explainer-project"></script><script type="module" crossorigin src="./page.js"></script></body></html>',
+  script: "start()",
+  style: "body{}",
+};
 
 let projectsDir: string;
 let client: Client;
@@ -37,16 +54,26 @@ beforeEach(async () => {
   published = [];
   const events = createEvents();
   events.subscribe((event) => published.push(event));
+  client = await clientWith({ events });
+});
+afterEach(async () => {
+  await client.close();
+  rmSync(projectsDir, { recursive: true, force: true });
+});
+
+/** A client of a server on the test's projects folder, with `context` added to its own. */
+const clientWith = async (context: Partial<Parameters<typeof createMcpServer>[0]> = {}) => {
   const server = createMcpServer({
     projectsDir,
     now: () => new Date(NOW),
-    events,
+    events: createEvents(),
     previewUrl: preview,
     missingRenderTools: async () => [],
     runChecks: async () => {
       throw new Error("not checking in these tests");
     },
     tts: fakeTts().tts,
+    explainerPage: async () => PAGE,
     // These tests never render; render-tools.test.ts covers the render tools.
     renders: new RenderQueue({
       now: () => new Date(NOW),
@@ -54,15 +81,15 @@ beforeEach(async () => {
         throw new Error("not rendering in these tests");
       },
     }),
+    ...context,
   });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
-  client = new Client({ name: "test", version: "1.0.0" });
-  await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
-});
-afterEach(async () => {
-  await client.close();
-  rmSync(projectsDir, { recursive: true, force: true });
-});
+  const made = new Client({ name: "test", version: "1.0.0" });
+  await Promise.all([server.connect(serverSide), made.connect(clientSide)]);
+  return made;
+};
+
+const parseWithSchema = (value: unknown) => parseWith(ExplainerDataSchema, value);
 
 /** Calls a tool; a success is its JSON, a failure the lines of its message. */
 const call = async (name: string, args: Record<string, unknown>) => {
@@ -109,6 +136,7 @@ describe("tools", () => {
       "check",
       "create_project",
       "explain_change",
+      "explainer_data",
       "get_guide",
       "get_project",
       "list_projects",
@@ -118,6 +146,7 @@ describe("tools", () => {
       "set_card",
       "set_storyboard",
       "set_style",
+      "show_explainer",
       "update_graph",
     ]);
     for (const tool of tools) expect(tool.description?.length, tool.name).toBeGreaterThan(40);
@@ -728,6 +757,188 @@ describe("explaining a change", () => {
     expect(text.split("\n")[0]).toContain("pull request #105");
     expect(text).toContain(CHANGE_GUIDE);
     expect(text).toContain(authoringGuide());
+  });
+});
+
+describe("the interactive page in the chat (MCP Apps)", () => {
+  /** A finished render with one theme's interactive page, carrying `data`. */
+  const rendered = (slug: string, theme: string, data: unknown, hour = "11") => {
+    const dir = join(projectsDir, slug, "out", `2026-11-20T${hour}-00-00.000Z`);
+    mkdirSync(join(dir, theme), { recursive: true });
+    writeFileSync(
+      join(dir, "render.json"),
+      JSON.stringify({
+        version: 1,
+        createdAt: `2026-11-20T${hour}:00:00.000Z`,
+        resolution: "1080p",
+        themes: [theme],
+        seconds: 60,
+      }),
+    );
+    writeFileSync(join(dir, theme, "explainer.html"), explainerHtml(PAGE, data as never));
+    return join(dir, theme, "explainer.html");
+  };
+  const show = async (args: Record<string, unknown>) => {
+    const result = await client.callTool({ name: "show_explainer", arguments: args });
+    const content = result.content as { type: string; text: string }[];
+    return { result, body: JSON.parse(content.map((c) => c.text).join("\n")) };
+  };
+
+  it("links show_explainer to the page, which the host reads as an MCP App", async () => {
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "show_explainer");
+    expect(tool?._meta).toEqual({ ui: { resourceUri: EXPLAINER_APP.uri } });
+    const { contents } = await client.readResource({ uri: EXPLAINER_APP.uri });
+    expect(contents).toHaveLength(1);
+    expect(contents[0]).toMatchObject({ uri: EXPLAINER_APP.uri, mimeType: EXPLAINER_APP.mimeType });
+    const html = (contents[0] as { text: string }).text;
+    // The page with its script and stylesheet inlined, and no project: the tool's result brings it.
+    expect(html).toContain('<script type="module">start()</script>');
+    expect(html).toContain("<style>body{}</style>");
+    expect(html).toContain('<script type="application/json" id="explainer-project"></script>');
+  });
+
+  it("shows a project before it is rendered, silent, in its theme", async () => {
+    const slug = await exampleProject();
+    const { result, body } = await show({ slug });
+    expect(body).toEqual({
+      slug,
+      theme: "light",
+      title: "Signing in with OAuth",
+      from: "the project as it stands, with no rendered page: silent, timed by estimate",
+      file: null,
+      preview: preview(slug),
+    });
+    // The page's data goes to the page alone, in _meta, never into the agent's context.
+    const data = orThrow(
+      parseWithSchema((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]),
+      "data",
+    );
+    expect(data.mode).toBe("light");
+    expect(data.voice).toBeUndefined();
+    expect(Object.keys(data.fonts).length).toBeGreaterThan(0);
+  });
+
+  it("names its files where the user's machine has them, when the app runs in a container", async () => {
+    const slug = await exampleProject();
+    const { result: first } = await show({ slug });
+    const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
+    rendered(slug, "light", data);
+    const inDocker = await clientWith({ hostProjectsDir: "/Users/someone/explain-it/" });
+    const result = await inDocker.callTool({ name: "show_explainer", arguments: { slug } });
+    await inDocker.close();
+    const body = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
+    expect(body.file).toBe(
+      `/Users/someone/explain-it/${slug}/out/2026-11-20T11-00-00.000Z/light/explainer.html`,
+    );
+    // The page's data is the same wherever the files are.
+    expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(data);
+  });
+
+  it("leaves alone what only mentions the folder, or names another beside it", async () => {
+    const slug = await exampleProject();
+    const inDocker = await clientWith({ hostProjectsDir: "/Users/someone/explain-it" });
+    const notes = `Not ${projectsDir}/x, nor ${projectsDir}-old.`;
+    const sibling = `${projectsDir}-old/logo.png`;
+    const result = await inDocker.callTool({
+      name: "set_brief",
+      arguments: { slug, brief: { version: 1, notes, takeaway: sibling } },
+    });
+    await inDocker.close();
+    const body = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
+    expect(body.brief).toMatchObject({ notes, takeaway: sibling });
+  });
+
+  it("shows the newest render's page, voice and all, in the theme asked for", async () => {
+    const slug = await exampleProject();
+    const { result: first } = await show({ slug });
+    const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
+    const voiced = { ...data, mode: "dark", voice: `${VOICE_PREFIX}AAAA` };
+    const file = rendered(slug, "dark", voiced);
+    const { result, body } = await show({ slug, theme: "dark" });
+    expect(body).toMatchObject({
+      from: "the render of 2026-11-20T11:00:00.000Z, with its voice",
+      file,
+    });
+    expect((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]).toEqual(voiced);
+    // Asked for a theme the render does not have, it shows the project in that theme.
+    expect((await show({ slug, theme: "light" })).body.file).toBeNull();
+  });
+
+  it("looks past a newer render without the theme, or whose page does not read, to an older one", async () => {
+    const slug = await exampleProject();
+    const { result: first } = await show({ slug });
+    const data = (first._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey] as object;
+    const older = rendered(slug, "light", data, "09");
+    rendered(slug, "dark", { ...data, mode: "dark" }, "11");
+    const { body } = await show({ slug });
+    expect(body).toMatchObject({
+      from: "the render of 2026-11-20T09:00:00.000Z, silent",
+      file: older,
+    });
+    // A page cut short is passed over too.
+    const broken = rendered(slug, "light", data, "10");
+    writeFileSync(broken, readFileSync(broken, "utf8").slice(0, 400));
+    expect((await show({ slug })).body.file).toBe(older);
+  });
+
+  it.skipIf(!hasFfmpeg)(
+    "carries the voice before a render, once every line is in the voice cache (ffmpeg)",
+    async () => {
+      const slug = await exampleProject();
+      const project = orThrow(await loadProject(join(projectsDir, slug)), "project");
+      const voice = { projectDir: join(projectsDir, slug), voice: project.config.voice };
+      const silent = await show({ slug });
+      expect(
+        (silent.result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+      ).not.toHaveProperty("voice");
+      await generateVoice({ ...voice, storyboard: project.storyboard, tts: fakeTts().tts });
+      const { result, body } = await show({ slug });
+      expect(body.from).toBe(
+        "the project as it stands, with no rendered page: with its voice, timed by the voice in the cache",
+      );
+      const data = orThrow(
+        parseWithSchema((result._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey]),
+        "data",
+      );
+      expect(data.voice).toMatch(/^data:audio\/mp4;base64,/);
+      // Timed by the voice, as the video would be.
+      expect(Object.keys(data.narration as object).length).toBeGreaterThan(0);
+    },
+    60_000,
+  );
+
+  it("gives the page its project by a tool of its own, for hosts that drop _meta", async () => {
+    const slug = await exampleProject();
+    const { tools } = await client.listTools();
+    // Only the page calls it: a host that draws MCP Apps keeps it from the agent.
+    expect(tools.find((t) => t.name === "explainer_data")?._meta).toEqual({
+      ui: { resourceUri: EXPLAINER_APP.uri, visibility: ["app"] },
+    });
+    const { result: shown } = await show({ slug, theme: "dark" });
+    const fetched = await client.callTool({
+      name: "explainer_data",
+      arguments: { slug, theme: "dark" },
+    });
+    // As text: a host may drop structuredContent too, and the agent never sees this tool's result.
+    expect(JSON.parse((fetched.content as { text: string }[])[0]?.text ?? "")).toEqual(
+      (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+    );
+    expect(await fails("explainer_data", { slug: "nope" })).toContain('slug: no project "nope"');
+    // And as a resource, for hosts that keep app-only tools from the page as well (Cursor).
+    const { contents } = await client.readResource({ uri: explainerDataUri(slug, "dark") });
+    expect(JSON.parse((contents[0] as { text: string }).text)).toEqual(
+      (shown._meta as Record<string, unknown>)[EXPLAINER_APP.metaKey],
+    );
+    // Without a theme, in the project's own.
+    const plain = await client.readResource({ uri: explainerDataUri(slug) });
+    expect(JSON.parse((plain.contents[0] as { text: string }).text).mode).toBe("light");
+  });
+
+  it("names what stops a project from showing", async () => {
+    expect(await fails("show_explainer", { slug: "nope" })).toContain('slug: no project "nope"');
+    const created = await approvedGraph({ graph: graphFile });
+    expect((await fails("show_explainer", { slug: created.slug }))[0]).toMatch(/^storyboard/);
   });
 });
 

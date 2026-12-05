@@ -3,6 +3,28 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.3.0
+
+- **One line to install, with only Node**: `npx -y explain-it` installs
+  explAIn-it and starts it, on macOS and Linux, Intel and Arm. It brings
+  its own ffmpeg, renders with your Chrome or fetches Chrome's headless
+  shell once, and keeps your projects in `~/explain-it`. The first run
+  installs the app into your cache folder: about 740 MB, once per version.
+  On Windows, use Docker.
+- **One click to connect your coding agent.** The app's Connect page
+  (<http://127.0.0.1:3000/#/connect>) adds explAIn-it to Cursor and VS Code
+  with one click, and gives the one line for Claude Code and the settings
+  for Claude Desktop.
+- **The Docker line keeps running** in the background and after a restart,
+  and with `HOST_PROJECTS_DIR` the agent sees the files at the paths on
+  your machine, not the container's.
+- **The interactive page in the chat.** Where the chat draws MCP Apps
+  (Cursor, VS Code, Claude Desktop), the agent shows the page right in the
+  chat with `show_explainer`: before the render, to step through the
+  script with its voice, or after it.
+- **The interactive page fills the window**, with a smaller bar on narrow
+  and short screens, and a full-screen button.
+
 ## 0.2.0
 
 - **An interactive page.** Every render also writes `explainer.html`:

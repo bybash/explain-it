@@ -67,8 +67,11 @@ npm run llm:record                                 # record the LLM fixtures in 
 npm run build:engine                               # build the render page into dist/render, and the interactive page into dist/explainer
 npx explain-it render examples/oauth-login         # render a project to out/ (needs Chrome and ffmpeg)
 npx explain-it check examples/oauth-login          # all checks into checks.json, and contact-sheet.png (needs Chrome and ffmpeg)
-npx explain-it voice add <owner/name>              # install a voice model from Hugging Face into cache/voices/ (decision 062)
+npx explain-it voice add <owner/name>              # install a voice model from Hugging Face into cache/voices/ (decision 067)
 docker build -t explain-it .                       # the image: the app and the CLI with Chromium and ffmpeg (README, Docker)
+sh scripts/ffmpeg/build.sh build                   # explAIn-it's own ffmpeg for this machine into build/ (a minute; a C compiler, and nasm on Intel)
+node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, from what build.sh wrote
+npm run package                                    # the npm packages in package-build/: app/ and launcher/ (after npm run build and build:engine); then npm pack each
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
 ```

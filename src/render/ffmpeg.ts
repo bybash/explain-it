@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
 import { rm } from "node:fs/promises";
-
-const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
+import { FFMPEG } from "./ffmpeg-path.ts";
 
 /**
  * Runs ffmpeg with `args`, lets `feed` write frames to its stdin, and waits
@@ -21,7 +20,9 @@ export const pipeFrames = async (
   const exited = new Promise<void>((resolve, reject) => {
     ffmpeg.on("error", (error) =>
       reject(
-        new Error(`could not run ffmpeg (${FFMPEG}): ${error.message}; install it or set FFMPEG`),
+        new Error(
+          `could not run ffmpeg (${FFMPEG}): ${error.message}; install it, or set FFMPEG to one`,
+        ),
       ),
     );
     ffmpeg.on("close", (code) =>

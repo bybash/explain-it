@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { rm, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { FFMPEG } from "../render/ffmpeg-path.ts";
 import { LOUDNESS } from "../schema/checks.ts";
 import { AUDIO_RATE, dbToGain, soundingRms } from "./level.ts";
 import { type Audio, encodeWav } from "./wav.ts";
@@ -69,7 +70,7 @@ export const masterAudio = async (mix: Audio, out: string, signal?: AbortSignal)
   const limiter = peakLimiter(full);
   try {
     const first = await run(
-      "ffmpeg",
+      FFMPEG,
       [
         ...["-hide_banner", "-nostats", "-i", raw],
         ...["-af", `${limiter},${loudnorm(":print_format=json")}`, "-f", "null", "-"],
@@ -87,7 +88,7 @@ export const masterAudio = async (mix: Audio, out: string, signal?: AbortSignal)
       ":linear=true",
     ].join("");
     await run(
-      "ffmpeg",
+      FFMPEG,
       [
         ...["-y", "-loglevel", "error", "-i", raw],
         ...[
@@ -118,7 +119,7 @@ export type Loudness = {
 
 /** Measures a file with ffmpeg's EBU R128 meter (ebur128), as the loudness check does. */
 export const measureLoudness = async (file: string): Promise<Loudness> => {
-  const { stderr } = await run("ffmpeg", [
+  const { stderr } = await run(FFMPEG, [
     ...["-hide_banner", "-nostats", "-i", file],
     ...["-af", "ebur128=peak=true", "-f", "null", "-"],
   ]);

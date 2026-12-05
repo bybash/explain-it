@@ -1,12 +1,10 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
 import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
-import { formatErrors, type Validated } from "../schema/errors.ts";
+import { formatErrors } from "../schema/errors.ts";
 import {
   ApproveGateArgsSchema,
   CheckArgsSchema,
@@ -15,6 +13,7 @@ import {
   GetGuideArgsSchema,
   GetProjectArgsSchema,
   ListProjectsArgsSchema,
+  MCP_SERVER_NAME,
   PROMPT_NAMES,
   RenderArgsSchema,
   RenderJobArgsSchema,
@@ -26,9 +25,10 @@ import {
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
 import { RENDER_STATES } from "../schema/render.ts";
-import { isSlug } from "../server/projects.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
+import { advertised, asContent, onHost, previewOf } from "./content.ts";
+import { registerExplainerApp } from "./explainer-tools.ts";
 import {
   cancelRenderTool,
   checkImages,
@@ -49,48 +49,6 @@ import {
   type ToolContext,
   updateGraphTool,
 } from "./tools.ts";
-
-/**
- * What a tool advertises: its argument names and descriptions, each open to
- * any value. The SDK would otherwise reject bad arguments with messages of
- * its own; the tool checks them with the schemas instead, so every error
- * names its place the same way (`graph.nodes[2].kind: …`). Unknown keys get
- * through too, so the tool can name them.
- */
-const advertised = (schema: z.ZodObject) =>
-  z.looseObject(
-    Object.fromEntries(
-      Object.entries(schema.shape).map(([key, field]) => [
-        key,
-        z
-          .unknown()
-          .optional()
-          .describe((field as z.ZodType).description ?? key),
-      ]),
-    ),
-  );
-
-/**
- * A tool's result as MCP content: its JSON, or its errors one per line. An
- * error about a project ends with its preview link too, so the agent can
- * always point its user at the project (SPEC, MCP: every tool result).
- */
-const asContent = (result: Validated<unknown>, preview: string | undefined) => {
-  if (result.ok)
-    return { content: [{ type: "text" as const, text: JSON.stringify(result.value, null, 2) }] };
-  const lines = [...formatErrors(result.errors), ...(preview ? [`preview: ${preview}`] : [])];
-  return { isError: true, content: [{ type: "text" as const, text: lines.join("\n") }] };
-};
-
-/** The preview link for the project an argument names, when it names one that exists. */
-const previewOf = (context: ToolContext, args: Readonly<Record<string, unknown>>) => {
-  const { slug } = args;
-  return typeof slug === "string" &&
-    isSlug(slug) &&
-    existsSync(join(context.projectsDir, slug, "project.json"))
-    ? context.previewUrl(slug)
-    : undefined;
-};
 
 /** A list of allowed values for a description, from the schema's own list. */
 const oneOf = (values: readonly string[]) => values.join(", ");
@@ -208,13 +166,13 @@ const TOOLS = [
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
 export const createMcpServer = (context: ToolContext): McpServer => {
-  const server = new McpServer({ name: "explain-it", version: VERSION });
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION });
   for (const tool of TOOLS)
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: advertised(tool.schema) },
       async (args: Readonly<Record<string, unknown>>) => {
-        const result = await tool.run(context, args);
+        const result = onHost(context, await tool.run(context, args));
         // The guide is prose for the agent to read, not data, so it goes out as plain text.
         if ("text" in tool && result.ok && typeof result.value === "string")
           return { content: [{ type: "text" as const, text: result.value }] };
@@ -224,6 +182,7 @@ export const createMcpServer = (context: ToolContext): McpServer => {
         return { ...content, content: [...content.content, ...(await tool.images(result.value))] };
       },
     );
+  registerExplainerApp(server, context);
   server.registerPrompt(
     PROMPT_NAMES.explainFlow,
     {

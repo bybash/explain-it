@@ -14,7 +14,7 @@ import {
 } from "../schema/voice-model.ts";
 import { VOICE_FAMILIES } from "./voice-families.ts";
 
-// The pure half of voice models (decision 062): what to install, and which
+// The pure half of voice models (decision 067): what to install, and which
 // voice to speak in. `voice-models.ts` does the downloading and the files.
 
 const problem = (message: string, path = "model"): ValidationError => ({ path, message });

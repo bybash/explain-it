@@ -1,0 +1,260 @@
+# explAIn-it on npm. Its own ffmpeg, one package per machine (decision 064):
+# built from pinned sources for macOS and Linux, Intel and Arm; checked; packed,
+# installed and found by the app; then the repository's ffmpeg tests run with
+# it. The app (decision 065) and its launcher (decision 066): packed, and run
+# with `npx -y` from an empty folder, which installs the app as a user's would;
+# then it renders an example and serves its pages. A release tag (v1.2.3)
+# publishes @bybash/explain-it-ffmpeg-<target>@1.2.3, @bybash/explain-it-app@1.2.3
+# and explain-it@1.2.3, in that order, when the repository has an NPM_TOKEN.
+name: npm
+
+on:
+  pull_request:
+    paths:
+      - scripts/ffmpeg/**
+      - src/render/ffmpeg-path.ts
+      - src/render/ffmpeg.ts
+      - src/audio/master.ts
+      - scripts/npm/**
+      - src/cli/**
+      - src/launcher/**
+      - src/render/browser.ts
+      - src/render/headless-shell.ts
+      - src/server/main.ts
+      - tsconfig.package.json
+      - package.json
+      - package-lock.json
+      - .github/workflows/npm.yml
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux in Debian 11, so the program runs on glibc 2.31 and later.
+          - { target: linux-x64, runner: ubuntu-latest, container: "debian:bullseye-slim" }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, container: "debian:bullseye-slim" }
+          - { target: darwin-arm64, runner: macos-latest }
+          # GitHub's last Intel macOS image, until about August 2027.
+          - { target: darwin-x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install the compilers (Debian)
+        if: matrix.container
+        run: |
+          # Debian 11's security updates moved to the archive when its long-term support ended.
+          sed -i 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|' /etc/apt/sources.list
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential nasm pkg-config curl ca-certificates xz-utils
+      - name: Install pkg-config, and nasm on Intel (macOS)
+        if: "!matrix.container"
+        run: brew install pkgconf ${{ matrix.target == 'darwin-x64' && 'nasm' || '' }}
+      - uses: actions/checkout@v5
+      - run: sh scripts/ffmpeg/build.sh build
+      - name: Its size, and on macOS the oldest version it runs on
+        run: |
+          ls -l build/bin
+          if [ "$(uname -s)" = Darwin ]; then
+            otool -l build/bin/ffmpeg | grep -A4 LC_BUILD_VERSION | grep -q "minos 11.0"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+          if-no-files-found: error
+
+  test:
+    name: test ${{ matrix.target }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Chrome renders too where the runner has it (none for Linux on Arm).
+          - { target: linux-x64, runner: ubuntu-latest, chrome: true }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, chrome: false }
+          - { target: darwin-arm64, runner: macos-latest, chrome: true }
+          - { target: darwin-x64, runner: macos-15-intel, chrome: true }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+      - run: npm ci
+      - name: Pack the package and install it, as a user's npm would
+        run: |
+          node scripts/ffmpeg/package.ts ${{ matrix.target }} build package
+          (cd package && npm pack)
+          npm install --no-save ./package/*.tgz
+      - name: The app finds the installed ffmpeg, and it runs
+        run: |
+          found=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG))')
+          echo "$found"
+          case "$found" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+          "$found" -hide_banner -version | head -n 1
+          # The tests run ffmpeg and ffprobe by name; ffprobe is built for them alone.
+          chmod +x build/bin/ffprobe
+          echo "$(dirname "$found")" >> "$GITHUB_PATH"
+          echo "$PWD/build/bin" >> "$GITHUB_PATH"
+      - name: The ffmpeg tests, with it (and the renders, where the runner has Chrome)
+        run: |
+          if [ "${{ matrix.chrome }}" = true ]; then
+            set -- src/audio src/render src/mcp/server.test.ts --exclude src/render/golden.test.ts
+          else
+            set -- src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
+          fi
+          # Not ffmpeg's: the golden stills run in the image, Kokoro's real voice needs its model.
+          set -- "$@" --exclude src/audio/kokoro.test.ts
+          npx vitest run "$@" --reporter=default --reporter=json --outputFile=vitest.json
+          # A test that needs ffmpeg skips without it: here none may.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("vitest.json", "utf8")); if (r.numPendingTests > 0) { console.error(`${r.numPendingTests} tests skipped`); process.exit(1); }'
+
+  app:
+    name: app ${{ matrix.target }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux on Arm has no Chrome: there the app fetches the headless shell.
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: linux-x64, runner: ubuntu-latest }
+          - { target: darwin-arm64, runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Make the app's and the launcher's packages, and this machine's ffmpeg package
+        run: |
+          npm run build
+          npm run build:engine
+          npm run package
+          mkdir -p "$RUNNER_TEMP/packs"
+          npm pack ./package-build/app ./package-build/launcher --pack-destination "$RUNNER_TEMP/packs"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/
+      - run: |
+          node scripts/ffmpeg/package.ts ${{ matrix.target }} build ffmpeg-package
+          npm pack ./ffmpeg-package --pack-destination "$RUNNER_TEMP/packs"
+      # From an empty folder outside the repository, so none of its settings (.npmrc)
+      # help, and with no ONNXRUNTIME_NODE_INSTALL_CUDA: the launcher sets it.
+      # EXPLAIN_IT_APP points the launcher at the packs, as they are not published yet.
+      - name: "`npx -y explain-it` installs the app and renders an example, with its own ffmpeg"
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir user && cd user
+          export CACHE_DIR="$RUNNER_TEMP/cache"
+          export EXPLAIN_IT_APP="$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-app-*.tgz):$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-ffmpeg-*.tgz)"
+          launcher=$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)
+          cp -R "$GITHUB_WORKSPACE/examples/checkout" checkout
+          npx -y --package "$launcher" explain-it render checkout --theme light --resolution 720p
+          for file in video.mp4 explainer.html; do
+            find checkout/out -path "*/light/$file" -size +0 | grep -q . || { echo "no $file"; exit 1; }
+          done
+          app=$(find "$CACHE_DIR/app" -path '*/node_modules/@bybash/explain-it-app' -type d)
+          ffmpeg=$(node -e "import('$app/src/render/ffmpeg-path.js').then((m) => console.log(m.FFMPEG))")
+          echo "$ffmpeg"
+          case "$ffmpeg" in */node_modules/@bybash/explain-it-ffmpeg-${{ matrix.target }}/bin/ffmpeg) ;; *) exit 1 ;; esac
+      - name: The app serves the web app and MCP, through the launcher
+        working-directory: ${{ runner.temp }}/user
+        run: |
+          export CACHE_DIR="$RUNNER_TEMP/cache"
+          PORT=3456 npx -y --package "$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)" explain-it > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3456/ && break; sleep 1; done
+          cat server.log
+          grep -q "#/connect" server.log
+          curl -fs http://127.0.0.1:3456/ > index.html
+          grep -q '<div id="root">' index.html
+          # The web app's own script, so the built files are served, not only the page.
+          script=$(grep -o 'src="/assets/[^"]*\.js"' index.html | head -n 1 | cut -d'"' -f2)
+          curl -fs -o /dev/null "http://127.0.0.1:3456$script"
+          curl -fs -X POST http://127.0.0.1:3456/mcp -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q show_explainer
+      # The packages this job tested are the ones a release publishes.
+      - if: matrix.target == 'linux-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-package
+          path: |
+            ${{ runner.temp }}/packs/bybash-explain-it-app-*.tgz
+            ${{ runner.temp }}/packs/explain-it-*.tgz
+          if-no-files-found: error
+
+  publish:
+    name: publish to npm
+    needs: [test, app]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds/
+      - name: The tag is package.json's version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag $GITHUB_REF_NAME is not package.json's version $version"; exit 1; }
+      - name: Publish each machine's package
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          targets=$(node -e 'import("./src/render/ffmpeg-path.ts").then((m) => console.log(m.FFMPEG_TARGETS.join(" ")))')
+          for target in $targets; do
+            node scripts/ffmpeg/package.ts "$target" "builds/ffmpeg-$target" "packages/$target"
+            name=$(node -p "require('./packages/$target/package.json').name")
+            # A run again after a part failed publishes only what is missing.
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish "packages/$target" --access public --provenance
+            fi
+          done
+      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "explain-it:explain-it"; do
+            name=${pack%%:*}
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish "builds/app-package/${pack#*:}-$version.tgz" --access public --provenance
+            fi
+          done
+      - name: Say why nothing was published
+        if: env.NODE_AUTH_TOKEN == ''
+        run: echo "::warning::No NPM_TOKEN secret, so the packages were built and tested but not published."

@@ -34,7 +34,7 @@ in a pull request that edits this file.
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Bundled voices in languages other than English (captions can be any language).
-  Voice models for other languages are installed by the user (decision 062).
+  Voice models for other languages are installed by the user (decision 067).
 - Flat 2D style, camera moves within a scene, 9:16 vertical, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
@@ -246,7 +246,7 @@ type Config = {
   font: string;                         // a bundled font id or an uploaded font file
   pacing: "relaxed" | "normal" | "brisk";                   // how unhurried the video is; "relaxed" by default
   voice: { enabled: boolean; id: string; speed: number;      // a kokoro voice, e.g. "af_heart"
-           model?: { repo: string; revision: string; voice?: string; language?: string } };   // an installed voice model (decision 062)
+           model?: { repo: string; revision: string; voice?: string; language?: string } };   // an installed voice model (decision 067)
   captions: { narration: boolean; step: boolean; list: boolean; size: "S" | "M" | "L"; place: "top" | "bottom" };
                                         // list: the step captions down the left side (off by default)
                                         // place: the scene title and step captions at the top (default) or bottom left
@@ -294,7 +294,7 @@ projects/<slug>/
   card.json           the TL;DR card (optional)
   config.json
   assets/             the logo, referred to from config.json
-  cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 062)
+  cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 067)
   out/<timestamp>/    rendered outputs
 ```
 
@@ -469,7 +469,7 @@ for frame capture, so what the user approves is what gets rendered.
   `MAX_VOICE_MODEL_BYTES` (2 GB) in all. Speaking never downloads, and a
   model that is not installed fails its line with the command to run. Its
   lines are keyed by the model, its voice and language, the speed and the
-  text. Decision 062 says why.
+  text. Decision 067 says why.
 - **Music.** Procedural, ported from the prototype's numpy code: three moods,
   each seeded, so a project always gets the same music. calm is a warm pad
   with sparse plucks (about 60 bpm); upbeat a brighter major with a bouncy
@@ -594,6 +594,12 @@ Decision 018 says why.
   rendered.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
   captured at 1080p and scaled down.
+- Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
+  machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
+  for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own
+  is FFmpeg with x264 and zlib, built from pinned sources with only what the
+  app uses (`scripts/ffmpeg/`: the same options and checks as the Docker
+  image's), linked into one program of about 6 MB (decision 064).
 - The poster is the title card when there is one. Otherwise it is the
   frame in the middle of the first scene's last beat, when that scene is
   fully drawn. Outputs go in `out/<timestamp>/<theme>/`.
@@ -654,7 +660,11 @@ Decision 018 says why.
     it lists every step by scene, and clicking one plays it; a row
     of segments under the stage, one a step, shows how far the reader is.
     The controls are drawn in the video's palette: Play filled in its
-    accent, the step's number as a chip like the scene's. The
+    accent, the step's number as a chip like the scene's. On its own the
+    page fills the window: the stage as large as both the width and the
+    height allow, in the middle, so the controls stay on screen on a phone
+    held sideways; on a narrow or short page the bar is smaller, and a
+    button (or F) shows it full screen where the browser allows. The
     address names the step at rest (`#step=3`), so a link opens on it. It
     opens in its folder's theme, with a button for the other; with reduced
     motion, each step is shown drawn, and Play shows one step at a time.
@@ -761,6 +771,17 @@ The running app serves an MCP endpoint at `http://127.0.0.1:3000/mcp`
 process, project folders, render queue and preview pages with the web app, and
 works the same under Docker. The app must be running for the IDE to connect.
 
+The app's **Connect** page (`#/connect`) adds the server to a coding agent
+(decision 063): an install link for Cursor and for VS Code, which ask
+before they add it; the command for Claude Code; the config for Claude
+Desktop, through the `mcp-remote` bridge. The address is the one the page is
+opened at. The empty project list points to it, and so does the server's
+start-up line (`docker logs explain-it` under Docker). Under Docker,
+`HOST_PROJECTS_DIR` names the projects folder as the user's machine sees it:
+a path in the projects folder, in a tool's result or error, is given in it,
+for an agent outside the container to open the file. Paths an agent passes
+in, such as a logo's, are still read inside the container.
+
 In MCP mode explAIn-it makes no LLM calls. The IDE's agent reads the user's
 repository, writes the graph and storyboard, and calls the tools below. The
 server validates, lays out, checks, previews and renders.
@@ -782,6 +803,7 @@ server validates, lays out, checks, previews and renders.
 | `render_status` | Reads a render job | Progress, then the output paths |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card and diagram paths |
+| `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
 
 The endpoint is stateless: each POST gets a fresh MCP server on the shared
 projects and answers with JSON; GET and DELETE answer 405. It sits behind
@@ -850,6 +872,24 @@ back;
 the user can also approve in the web app, at the preview link. Every tool
 result includes that link. MCP elicitation, the server asking the user
 itself, needs sessions on `/mcp` (decision 011) and comes later.
+
+**In the chat** (decision 062). `show_explainer` names the interactive
+page as an MCP App (`ui://explain-it/explainer.html`, the
+`io.modelcontextprotocol/ui` extension), which hosts that draw MCP Apps
+(Cursor, VS Code, Claude Desktop) show in the chat; others show its text.
+The page is the same build as `explainer.html` with no project in it; it
+greets the host and takes the project from the tool's result: the newest
+render's page in the theme asked for (the project's own when none is, light
+when it has both), or before a render, the project as it stands, timed by
+its cached voice and carrying it when every line is cached, else silent.
+The agent's text is a few lines (the slug, the theme, the title, what is
+shown, the file and a preview link); the data goes in the result's
+`_meta`. Where a host drops `_meta` (Cursor), the page asks for it: the
+app-only tool `explainer_data`, then `show_explainer` itself, then the
+resource `explain-it://explainer/{slug}{?theme}`, each within 30 seconds,
+and says why when none answers. Its fonts load from bytes, so the host's
+default policy, which allows no font source, does not stop them, and in a
+chat its bar is smaller.
 
 **Projects** created over MCP live in the server's `projects/` folder, like any
 other. Exporting a project into the user's repository comes later.
@@ -989,13 +1029,61 @@ comes later.
 ### CLI
 
 ```text
+explain-it [start]
+explain-it --help
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
-explain-it voice add <owner/name>[@revision]   install a voice model (decision 062)
+explain-it voice add <owner/name>[@revision]   install a voice model (decision 067)
 explain-it voice list
 ```
 
-Creating and editing projects happens in the web UI.
+Creating and editing projects happens in the web UI. `explain-it` alone
+starts the app, as `npm start` does.
+
+### npm
+
+One line installs and starts the app with only Node: `npx -y explain-it`
+(decision 065). `explain-it` is a launcher; the app is
+`@bybash/explain-it-app` (decision 066).
+
+- **The launcher** has no dependencies, so npx installs it at once. On its
+  first run it installs the app of its own version with npm into
+  `<cache>/app/<version>`, then runs the app's command with the same
+  arguments, passing on its exit code and stop signals. The install goes
+  into a hidden folder renamed when complete, so a failed one is tried
+  again on the next run; once a version is in, older versions' folders are
+  removed. `EXPLAIN_IT_APP` (a list, separated as `PATH` is) installs other
+  packages in place of the app, such as packed tarballs before a release.
+
+- The package is `src/` as JavaScript in the same layout (Node strips no
+  types under `node_modules`), the pages built into `dist/`, and the
+  assets, examples and prompts as git has them (`npm run package`, which
+  makes the launcher's package too). It
+  depends only on what its server and command line import; the web app's
+  libraries are built into `dist/web`.
+- ffmpeg comes with it: the packages of decision 064 are its optional
+  dependencies, so npm installs the one for the machine (macOS and Linux).
+- The browser: `CHROME_PATH`, else the installed Chrome, else, when there is
+  none, Chrome's headless shell, fetched once into the cache with
+  Playwright's installer (about 100 MB), the same one the image has. On a
+  bare Linux machine it may need system libraries; its error names the
+  command.
+- Installed, it keeps the projects in `~/explain-it`, as the Docker line
+  does, and the cache and the settings (`.env`) where the system keeps an
+  app's: `~/Library/Caches` and `~/Library/Application Support` on macOS,
+  `~/.cache` and `~/.config` (or the XDG folders) on Linux. Run from a
+  checkout, it keeps the repository's `projects/`, `cache/` and `.env`.
+  The environment's `PROJECTS_DIR`, `CACHE_DIR` and `ENV_FILE` win.
+- A port in use says so, as explAIn-it is most often running already.
+- On Linux x64, the voice engine's installer (`onnxruntime-node` 1.21.0,
+  which transformers.js pins) fetches a GPU build that is no longer there,
+  and the install fails, unless `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` is set.
+  The launcher sets it for the app's install, unless the user set it.
+- CI packs the app, the launcher and the machine's ffmpeg, runs
+  `npx -y` on the launcher from an empty folder, renders an example and
+  serves the pages, on Linux (Intel and Arm, the Arm one with no Chrome)
+  and macOS. A release tag publishes the ffmpeg packages, then the app,
+  then the launcher.
 
 ### Docker
 
@@ -1008,10 +1096,12 @@ volume the first time a voice is generated. Nor are voice models from
 Hugging Face: `docker run … ghcr.io/bybash/explain-it explain-it voice add
 <owner/name>`, with the same cache volume, installs one there.
 
+The install is this one line, then the Connect page (decision 063). It runs
+in the background, starts again with Docker, keeps the projects in
+`~/explain-it` and the cache and the settings in named volumes:
+
 ```sh
-docker run -p 127.0.0.1:3000:3000 \
-  -v ./projects:/app/projects -v ./cache:/app/cache -v ./config:/app/config \
-  -e OPENROUTER_API_KEY=... ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
 - Inside the container the app listens on every interface (`HOST=0.0.0.0`);
@@ -1112,10 +1202,13 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   prints the licence the model card names, or says it names none and that
   the user must find out the terms, and `voice list` shows it again. It
   installs a model with a restrictive licence or none all the same; using
-  it within its terms is the user's part. Decision 062.
+  it within its terms is the user's part. Decision 067.
 - The Docker image also carries FFmpeg and x264 (GPL-2.0-or-later). The
   image records which Debian source FFmpeg was built from, and `NOTICE.md`
   makes a written offer of the source of the image's GPL and LGPL software,
   valid for three years after an image version was last available
   (decision 056).
+- explAIn-it's own ffmpeg packages on npm are GPL-2.0-or-later too: each
+  carries the licences and a `SOURCE` naming the exact archives it was
+  built from, and the same offer covers them (decision 064).
 - No GSAP and no MusicGen.

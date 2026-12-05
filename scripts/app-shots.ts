@@ -202,6 +202,11 @@ const SHOTS: readonly {
     hash: "#/settings",
     ready: (p) => p.getByText("Remove the saved key").waitFor(),
   },
+  {
+    name: "connect",
+    hash: "#/connect",
+    ready: (p) => p.getByRole("heading", { name: "Claude Desktop" }).waitFor(),
+  },
   { name: "graph-gate", hash: "#/projects/photo-upload/graph", ready: graphReady },
   {
     name: "graph-error",
