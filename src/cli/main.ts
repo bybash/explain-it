@@ -2,7 +2,7 @@
 import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { kokoroProvider } from "../audio/kokoro.ts";
+import { voiceProvider } from "../audio/voice-provider.ts";
 import { cacheDir } from "../render/cache-dir.ts";
 import { checkProjectFolder, skippedChecks } from "../render/check.ts";
 import { CHECK_REPORT } from "../render/check-files.ts";
@@ -15,7 +15,8 @@ import { renderSettings } from "../render/settings.ts";
 //   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
-//   CACHE_DIR   the cache folder, for the voice model and Chrome's headless shell; ./cache by
+//   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 067)
+//   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
 import { STORY_CHECKS } from "../schema/checks.ts";
 import { formatErrors } from "../schema/errors.ts";
@@ -23,12 +24,14 @@ import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
 import { userDirs } from "./user-dirs.ts";
+import { VOICE_USAGE, voiceCommand } from "./voice.ts";
 
 const USAGE = `usage:
   explain-it [start]
   explain-it --help
   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
-  explain-it check  <project>`;
+  explain-it check  <project>
+${VOICE_USAGE}`;
 
 /**
  * Installed (npm runs this file as JavaScript), the app keeps its projects,
@@ -72,7 +75,7 @@ const render = async (argv: readonly string[]): Promise<void> => {
     if (!project.ok) fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 1);
     else {
       const settings = renderSettings(args.value, project.value.config);
-      const tts = kokoroProvider({ cacheDir: cacheDir() });
+      const tts = voiceProvider({ cacheDir: cacheDir() });
       const voiced = await withNarration(dir, project.value, tts).catch(async (error: unknown) => {
         await tts.close?.();
         return fail([error instanceof Error ? error.message : String(error)], 1);
@@ -134,7 +137,7 @@ const check = async (argv: readonly string[]): Promise<void> => {
   const project = await loadProject(dir);
   if (!project.ok)
     return fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 2);
-  const tts = kokoroProvider({ cacheDir: cacheDir() });
+  const tts = voiceProvider({ cacheDir: cacheDir() });
   const voiced = await withNarration(dir, project.value, tts).then(
     (done) => ({ ...done, failed: false }),
     (error: unknown) => {
@@ -171,6 +174,14 @@ try {
   else if (command === undefined || command === "start") await start();
   else if (command === "render") await render(rest);
   else if (command === "check") await check(rest);
+  else if (command === "voice")
+    process.exitCode = await voiceCommand(rest, {
+      cacheDir: cacheDir(),
+      fetch,
+      now: () => new Date(),
+      log: (line) => console.log(line),
+      error: (line) => console.error(line),
+    });
   else fail([`unknown command "${command}"`, USAGE], 2);
 } catch (error) {
   if (!(error instanceof CliExit)) throw error;

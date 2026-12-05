@@ -35,7 +35,9 @@ export const sampleRoutes = (
     const opened = await openProject(projectsDir, slug);
     if (!opened) return noProject(c, slug);
     if (!opened.ok) return errorResponse(c, 422, opened.errors);
-    const { storyboard, problems } = opened.value;
+    const { storyboard, config, problems } = opened.value;
+    // A project that speaks with a voice model is sampled in it, whatever Kokoro voice is picked.
+    const model = config?.voice.model;
     // A script that did not read has no line to speak; a sentence of our own would hide that.
     const broken = problems.filter((p) => p.path.startsWith("storyboard.json"));
     if (broken.length > 0) return errorResponse(c, 422, broken);
@@ -44,7 +46,12 @@ export const sampleRoutes = (
       const line = await speakLine({
         projectDir: projectDir(projectsDir, slug),
         text,
-        voice: { ...DEFAULT_CONFIG.voice, id: query.value.voice, speed: query.value.speed },
+        voice: {
+          ...DEFAULT_CONFIG.voice,
+          id: query.value.voice,
+          speed: query.value.speed,
+          ...(model ? { model } : {}),
+        },
         tts,
       });
       return wav(c, await readFile(line.file));

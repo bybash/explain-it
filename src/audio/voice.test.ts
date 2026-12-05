@@ -270,3 +270,55 @@ describe("speakLine", () => {
     ]);
   });
 });
+
+describe("a voice model's lines", () => {
+  const model = { repo: "owner/voice", revision: "a".repeat(40), voice: "F1", language: "tr" };
+
+  it("keeps a Kokoro line's file name as it was before voice models", async () => {
+    const { tts } = fakeTts();
+    const line = await speakLine({ projectDir, text: "Hello there.", voice, tts });
+    expect(line.file).toBe(join(ttsDir(), "a73011f1c23566f48a509cc130b5b7c8.wav"));
+  });
+
+  it("asks the provider for the model, and keeps its lines apart from Kokoro's", async () => {
+    const { tts, asked } = fakeTts();
+    const kokoro = await speakLine({ projectDir, text: "Merhaba.", voice, tts });
+    const spoken = await speakLine({
+      projectDir,
+      text: "Merhaba.",
+      voice: { ...voice, model },
+      tts,
+    });
+    expect(asked.at(-1)).toEqual({ text: "Merhaba.", voice: "af_heart", speed: 1, model });
+    expect(spoken.file).not.toBe(kokoro.file);
+  });
+
+  it("speaks the line again for another commit, voice or language of the model", async () => {
+    const { tts, asked } = fakeTts();
+    for (const changed of [
+      model,
+      { ...model, revision: "b".repeat(40) },
+      { ...model, voice: "M1" },
+      { ...model, language: "en" },
+    ])
+      await speakLine({ projectDir, text: "Merhaba.", voice: { ...voice, model: changed }, tts });
+    expect(asked).toHaveLength(4);
+  });
+
+  it("does not depend on the Kokoro model's id", async () => {
+    const a = await speakLine({
+      projectDir,
+      text: "Merhaba.",
+      voice: { ...voice, model },
+      tts: fakeTts({ id: "kokoro-1" }).tts,
+    });
+    const b = await speakLine({
+      projectDir,
+      text: "Merhaba.",
+      voice: { ...voice, model },
+      tts: fakeTts({ id: "kokoro-2" }).tts,
+    });
+    expect(a.file).toBe(b.file);
+    expect(b.cached).toBe(true);
+  });
+});

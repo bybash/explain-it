@@ -5,6 +5,7 @@ import type { VoiceConfig } from "../schema/config.ts";
 import type { Narration } from "../schema/narration.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import type { TtsProvider } from "./tts.ts";
+import { VOICE_MODEL_LINES } from "./voice-models.ts";
 import { decodeWav, encodeWav } from "./wav.ts";
 
 /** One narration line, spoken: where its audio is and how long it lasts. */
@@ -25,10 +26,20 @@ export type VoiceOptions = {
   readonly tts: TtsProvider;
 };
 
-/** A line's file name: a hash of everything that changes how it sounds (SPEC, Project folder). */
+/**
+ * A line's file name: a hash of everything that changes how it sounds (SPEC,
+ * Project folder). A voice model is named by its id and commit, so its lines
+ * do not depend on the Kokoro model's id; a Kokoro line's key is as it was.
+ */
 const lineKey = (tts: TtsProvider, text: string, voice: VoiceConfig): string =>
   createHash("sha256")
-    .update(JSON.stringify([tts.id, voice.id, voice.speed, text]))
+    .update(
+      JSON.stringify(
+        voice.model
+          ? [VOICE_MODEL_LINES, voice.model, voice.speed, text]
+          : [tts.id, voice.id, voice.speed, text],
+      ),
+    )
     .digest("hex")
     .slice(0, 32);
 
@@ -136,7 +147,11 @@ const speak = async (
   const seconds = await cachedSeconds(file);
   if (seconds !== undefined) return { file, seconds, cached: true };
   await mkdir(join(projectDir, "cache", "tts"), { recursive: true });
-  const audio = await tts.generate(text, { voice: voice.id, speed: voice.speed });
+  const audio = await tts.generate(text, {
+    voice: voice.id,
+    speed: voice.speed,
+    ...(voice.model ? { model: voice.model } : {}),
+  });
   // Written whole, then renamed: a line half written by a crash never reads as cached,
   // and two runs at once each write their own file.
   const partial = `${file}.${randomUUID()}.partial`;
