@@ -28,6 +28,13 @@ describe("encodeArgs", () => {
     expect(args.at(-1)).toBe("/tmp/out/video.mp4");
   });
 
+  it("asks x264 for what YouTube recommends: High profile, two B-frames, a closed GOP of half a second (decision 072)", () => {
+    expect(argAfter(args, "-profile:v")).toBe("high");
+    expect(argAfter(args, "-bf")).toBe("2");
+    expect(argAfter(args, "-g")).toBe("15");
+    expect(argAfter(args, "-flags")).toBe("+cgop");
+  });
+
   it("adds the soundtrack as AAC at 192 kbps when there is one, and no audio when not", () => {
     expect(args).not.toContain("-c:a");
     const voiced = encodeArgs({
