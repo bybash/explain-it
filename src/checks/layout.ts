@@ -1,13 +1,7 @@
 import { safeArea } from "../engine/overlays/regions.ts";
 import { type BeatWarning, OVERLAP_PX, type Shape } from "../schema/checks.ts";
 import type { Format } from "../schema/stage.ts";
-import {
-  convexHull,
-  insideLength,
-  outsideBy,
-  overlapDepth,
-  type Point,
-} from "./geometry.ts";
+import { convexHull, insideLength, outsideBy, overlapDepth, type Point } from "./geometry.ts";
 
 type Where = Pick<BeatWarning, "scene" | "beat" | "at">;
 type Of<K extends Shape["kind"]> = Extract<Shape, { kind: K }>;
