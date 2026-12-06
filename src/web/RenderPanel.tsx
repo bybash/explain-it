@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
-import { DEFAULT_CONFIG, RESOLUTIONS, type Resolution, THEME_MODES } from "../schema/config.ts";
+import { DEFAULT_CONFIG, THEME_MODES } from "../schema/config.ts";
 import type { RenderedFolder, RenderFile, RenderJob } from "../schema/render.ts";
+import { RESOLUTIONS, type Resolution } from "../schema/stage.ts";
 import { renderFileUrl } from "./api.ts";
 import { capitalised, dateTimeLabel, THEME_MODE_LABELS } from "./labels.ts";
 import { clockTime } from "./preview-time.ts";

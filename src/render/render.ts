@@ -8,8 +8,8 @@ import type { Diagram } from "../engine/diagram/draw.ts";
 import type { InjectedProject } from "../engine/page/render.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { themeFor } from "../engine/theme/theme.ts";
-import { type BeatSpan, BeatSpanSchema, STAGE } from "../schema/checks.ts";
-import type { Resolution } from "../schema/config.ts";
+import { type BeatSpan, BeatSpanSchema } from "../schema/checks.ts";
+import type { Config } from "../schema/config.ts";
 import { formatErrors, orThrow, parseWith } from "../schema/errors.ts";
 import {
   GIF_LIMITS,
@@ -19,6 +19,7 @@ import {
   type RenderProgress,
   type RenderStep,
 } from "../schema/render.ts";
+import { type Resolution, type Size, stageOf } from "../schema/stage.ts";
 import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
 import { launchChromium } from "./browser.ts";
@@ -211,10 +212,11 @@ const renderTheme = async (
     });
     const times = frameTimes(duration);
     const resolution = settings.resolution;
+    const { format } = project.config.output;
     let shown = 0;
     onStep?.({ step: "frames" });
     const encode = (out: string) =>
-      encodeArgs({ fps: FPS, resolution, out, ...(audio ? { audio } : {}) });
+      encodeArgs({ fps: FPS, resolution, format, out, ...(audio ? { audio } : {}) });
     type Write = (frame: Buffer) => Promise<void>;
     /** Captures every frame into the captioned video and, when given one, the clean video. */
     const capture = (writeVideo: Write, writeClean?: Write) =>
@@ -254,9 +256,14 @@ const renderTheme = async (
     onStep?.({ step: "finishing" });
     const plan = projectBeats(project);
     const poster = await frameAt(first, Math.min(posterTime(plan), duration));
-    await pipeFrames(posterArgs({ resolution, out: files.poster }), (write) => write(poster));
+    await pipeFrames(posterArgs({ resolution, format, out: files.poster }), (write) =>
+      write(poster),
+    );
     await writeFile(files.captions, toSrt(cues));
-    await writeFile(files.contactSheet, await contactSheetOf(browsers[0] as Browser, first));
+    await writeFile(
+      files.contactSheet,
+      await contactSheetOf(browsers[0] as Browser, first, stageOf(format)),
+    );
     const clip = gifClip(plan);
     await writeGif(files.video, clip, files.gif, signal);
     // The card's still is the GIF scene's last beat, all drawn; the poster may be the title card, which the card already names.
@@ -296,9 +303,9 @@ export const encodedVoice = async (voice: string, outDir: string): Promise<Buffe
 export const openPage = async (
   browser: Browser,
   url: string,
-  project: InjectedProject,
+  project: InjectedProject & { readonly config: Config },
 ): Promise<Page> => {
-  const page = await browser.newPage({ viewport: STAGE });
+  const page = await browser.newPage({ viewport: stageOf(project.config.output.format) });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript((injected) => {
@@ -349,11 +356,11 @@ export const beatsOnPage = async (page: Page): Promise<BeatSpan[]> => {
 };
 
 /** One still per beat, at the moment the checks look at, on one image (SPEC, Rendering); a render runs no checks, so none is marked. */
-const contactSheetOf = async (browser: Browser, page: Page): Promise<Buffer> => {
+const contactSheetOf = async (browser: Browser, page: Page, stage: Size): Promise<Buffer> => {
   const beats = await beatsOnPage(page);
   const stills: Buffer[] = [];
   for (const beat of beats) stills.push(await frameAt(page, stillAt(beat)));
-  return drawSheet(browser, { beats, stills, warnings: [], size: "full" });
+  return drawSheet(browser, { beats, stills, warnings: [], size: "full", stage });
 };
 
 /**

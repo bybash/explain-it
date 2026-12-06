@@ -269,6 +269,15 @@
             "1080p",
             "720p"
           ]
+        },
+        "format": {
+          "default": "landscape",
+          "description": "landscape (16:9), or vertical (9:16) for YouTube Shorts and phone feeds, whose safe area keeps clear of what Shorts lays over a video (decision 067).",
+          "type": "string",
+          "enum": [
+            "landscape",
+            "vertical"
+          ]
         }
       },
       "additionalProperties": false

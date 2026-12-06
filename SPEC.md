@@ -34,7 +34,7 @@ in a pull request that edits this file.
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Voices in languages other than English (captions can be any language).
-- Flat 2D style, camera moves within a scene, 9:16 vertical, GIF output.
+- Flat 2D style, camera moves within a scene, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
 
@@ -249,7 +249,8 @@ type Config = {
                                         // list: the step captions down the left side (off by default)
                                         // place: the scene title and step captions at the top (default) or bottom left
   music: { enabled: boolean; mood: "calm" | "upbeat" | "technical"; seed: number; volumeDb: number }; // volumeDb: under the voice, −12 by default
-  output: { resolution: "1080p" | "720p" };
+  output: { resolution: "1080p" | "720p"; format: "landscape" | "vertical" };
+                                        // format: 16:9, or 9:16 for YouTube Shorts (decision 067)
   cards?: {
     title?: { title: string; description?: string; seconds?: number }; // ≤ 100 and ≤ 160 characters, wrapped; seconds: 2–10
     end?: {
@@ -541,7 +542,7 @@ than hiding it. Decision 027 says why.
 | Check | Measured | Warns when |
 |---|---|---|
 | Overlap | Projected node-top polygons and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
-| Off frame | The same shapes | Anything leaves the 1920×1080 safe area (5% margin) |
+| Off frame | The same shapes | Anything leaves the format's safe area: a 5% margin on 1920×1080; on a vertical 1080×1920, 11% at the top, 12% at the right, 21% at the bottom and 6% at the left, clear of what YouTube Shorts lays over a video |
 | Reading speed | Caption characters ÷ seconds on screen | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard) |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
@@ -581,6 +582,13 @@ Decision 018 says why.
   rendered.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
   captured at 1080p and scaled down.
+- **The format** (`output.format`, decision 067): `landscape`, 1920×1080,
+  or `vertical`, 1080×1920, for YouTube Shorts and other phone feeds; the
+  resolution names the shorter side, so a vertical 720p video is 720×1280.
+  Every size that follows the frame is in one table, `src/schema/stage.ts`:
+  the stage, the safe area's margins, and the resolutions' sizes. The
+  player sizes the page from it, and the render, the checks, the contact
+  sheet, the app's preview and the interactive page read it.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
   machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own

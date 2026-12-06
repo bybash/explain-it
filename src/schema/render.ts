@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SlugSchema } from "./common.ts";
-import { RESOLUTIONS, THEME_MODES } from "./config.ts";
+import { THEME_MODES } from "./config.ts";
+import { RESOLUTIONS } from "./stage.ts";
 
 /** A render job's life: queued, then running, then one of the three ends. */
 export const RENDER_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;

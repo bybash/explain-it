@@ -76,3 +76,4 @@ later record supersedes an earlier one and says so.
 | [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
 | [065](065-npx.md) | `npx -y explain-it` |
 | [066](066-launcher.md) | `explain-it` is a launcher |
+| [067](067-vertical-format.md) | A vertical format, for YouTube Shorts |

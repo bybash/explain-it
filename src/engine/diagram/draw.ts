@@ -1,10 +1,10 @@
 import { convexHull } from "../../checks/geometry.ts";
-import { STAGE } from "../../schema/checks.ts";
 import { DEFAULT_CATEGORY } from "../../schema/colours.ts";
 import { ANGLE_ELEVATIONS, type Config } from "../../schema/config.ts";
 import { orThrow } from "../../schema/errors.ts";
 import type { Graph } from "../../schema/graph.ts";
 import type { Layout } from "../../schema/layout.ts";
+import { type Size, stageOf } from "../../schema/stage.ts";
 import { edgeRoutes } from "../edges/fallback.ts";
 import { edgeTarget } from "../edges/flow.ts";
 import { edgeGeometry } from "../edges/geometry.ts";
@@ -64,9 +64,10 @@ export const drawDiagram = (
   { graph, layout, config }: { graph: Graph; layout: Layout; config: Config },
 ): Diagram => {
   frame.replaceChildren();
+  const size = stageOf(config.output.format);
   const stage = document.createElementNS(SVG_NS, "svg");
   stage.setAttribute("class", "stage");
-  stage.setAttribute("viewBox", `0 0 ${STAGE.width} ${STAGE.height}`);
+  stage.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
   frame.appendChild(stage);
 
   const elevation = ANGLE_ELEVATIONS[config.angle];
@@ -78,8 +79,8 @@ export const drawDiagram = (
     ...fitView(framingPoints(unit, Object.values(routes), unitView), {
       x: MARGIN.stage,
       y: MARGIN.stage,
-      width: STAGE.width - 2 * MARGIN.stage,
-      height: STAGE.height - 2 * MARGIN.stage,
+      width: size.width - 2 * MARGIN.stage,
+      height: size.height - 2 * MARGIN.stage,
     }),
     elevation,
   };
@@ -107,23 +108,23 @@ export const drawDiagram = (
   applyNodes(state);
   applyEdges(state);
 
-  const box = drawnBox(stage);
+  const box = drawnBox(stage, size);
   return { svg: standaloneSvg(stage, box, graph.title), box };
 };
 
 /** What the graph covers on the stage, with a margin, inside the stage; the floor's dots do not count. */
-const drawnBox = (stage: SVGSVGElement): Box => {
+const drawnBox = (stage: SVGSVGElement, size: Size): Box => {
   const parts = [".zones", ".edges", ".nodes", ".edge-labels"]
     .map((layer) => stage.querySelector<SVGGraphicsElement>(layer)?.getBBox())
     .filter((b): b is DOMRect => b !== undefined && b.width > 0 && b.height > 0);
   const left = Math.max(0, Math.floor(Math.min(...parts.map((b) => b.x)) - MARGIN.cut));
   const top = Math.max(0, Math.floor(Math.min(...parts.map((b) => b.y)) - MARGIN.cut));
   const right = Math.min(
-    STAGE.width,
+    size.width,
     Math.ceil(Math.max(...parts.map((b) => b.x + b.width)) + MARGIN.cut),
   );
   const bottom = Math.min(
-    STAGE.height,
+    size.height,
     Math.ceil(Math.max(...parts.map((b) => b.y + b.height)) + MARGIN.cut),
   );
   return { x: left, y: top, width: right - left, height: bottom - top };

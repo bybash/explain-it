@@ -7,7 +7,7 @@ type Point = { readonly x: number; readonly y: number };
 const shows = (element: Element): boolean =>
   element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 
-/** An SVG shape's own points, in stage pixels (the page is the 1920 × 1080 stage). */
+/** An SVG shape's own points, in stage pixels (the page is the stage). */
 const screenPoints = (shape: SVGPolygonElement | SVGPolylineElement): Point[] => {
   const matrix = shape.getScreenCTM();
   if (!matrix) return [];

@@ -6,7 +6,12 @@ import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
 const argAfter = (args: readonly string[], flag: string) => args[args.indexOf(flag) + 1];
 
 describe("encodeArgs", () => {
-  const args = encodeArgs({ fps: 30, resolution: "1080p", out: "/tmp/out/video.mp4" });
+  const args = encodeArgs({
+    fps: 30,
+    resolution: "1080p",
+    format: "landscape",
+    out: "/tmp/out/video.mp4",
+  });
 
   it("reads PNG frames from stdin at the capture rate", () => {
     expect(argAfter(args, "-f")).toBe("image2pipe");
@@ -28,6 +33,7 @@ describe("encodeArgs", () => {
     const voiced = encodeArgs({
       fps: 30,
       resolution: "1080p",
+      format: "landscape",
       out: "v.mp4",
       audio: "/tmp/audio.wav",
     });
@@ -41,19 +47,28 @@ describe("encodeArgs", () => {
 
   it("keeps 1080p frames as they are, and scales them down for 720p", () => {
     expect(args).not.toContain("-vf");
-    const small = encodeArgs({ fps: 30, resolution: "720p", out: "v.mp4" });
+    const small = encodeArgs({ fps: 30, resolution: "720p", format: "landscape", out: "v.mp4" });
     expect(argAfter(small, "-vf")).toMatch(/^scale=1280:720/);
+  });
+
+  it("keeps a vertical video's shape: 1080 × 1920, and 720 × 1280 at 720p (decision 067)", () => {
+    const tall = encodeArgs({ fps: 30, resolution: "1080p", format: "vertical", out: "v.mp4" });
+    expect(tall).not.toContain("-vf");
+    const small = encodeArgs({ fps: 30, resolution: "720p", format: "vertical", out: "v.mp4" });
+    expect(argAfter(small, "-vf")).toMatch(/^scale=720:1280/);
+    const poster = posterArgs({ resolution: "720p", format: "vertical", out: "poster.png" });
+    expect(argAfter(poster, "-vf")).toMatch(/^scale=720:1280/);
   });
 });
 
 describe("posterArgs", () => {
   it("writes the one PNG frame from stdin, scaled like the video", () => {
-    const big = posterArgs({ resolution: "1080p", out: "poster.png" });
+    const big = posterArgs({ resolution: "1080p", format: "landscape", out: "poster.png" });
     expect(argAfter(big, "-i")).toBe("-");
     expect(argAfter(big, "-frames:v")).toBe("1");
     expect(big).not.toContain("-vf");
     expect(big.at(-1)).toBe("poster.png");
-    const small = posterArgs({ resolution: "720p", out: "poster.png" });
+    const small = posterArgs({ resolution: "720p", format: "landscape", out: "poster.png" });
     expect(argAfter(small, "-vf")).toMatch(/^scale=1280:720/);
   });
 });

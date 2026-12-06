@@ -1,12 +1,12 @@
 import { convexHull } from "../checks/geometry.ts";
 import type { Shape } from "../schema/checks.ts";
-import { STAGE } from "../schema/checks.ts";
 import { DEFAULT_CATEGORY } from "../schema/colours.ts";
 import { ANGLE_ELEVATIONS, type Camera, type Config, type LogoImages } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
+import { type Format, stageOf } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import {
   type BeatPlan,
@@ -84,19 +84,18 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const theme = orThrow(themeFor(config.theme.palette, mode), "theme");
   const font = orThrow(fontFor(config.font), "font");
   applyTheme(document.documentElement, theme, font);
+  const { format } = config.output;
+  applyStage(document.documentElement, format);
   await loadFont(font, input.fonts);
 
   const logo: LogoDrawing | undefined =
     config.logo && input.logo
-      ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show }
+      ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show, format }
       : undefined;
   const onEveryFrame = logo && logoShowsOn(logo.show, "frames") ? logo : undefined;
-  const regions = withStepLines(
-    stageRegions(config.captions, onEveryFrame?.corner),
-    storyboard,
-    font.family,
-    (lines) => stageRegions(config.captions, onEveryFrame?.corner, lines),
-  );
+  const sized = (lines: number) =>
+    stageRegions(format, config.captions, onEveryFrame?.corner, lines);
+  const regions = withStepLines(sized(1), storyboard, font.family, sized);
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));
   frame.replaceChildren();
@@ -129,6 +128,16 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     plan,
     shapes: () => drawnShapes(frame, graph),
   };
+};
+
+/**
+ * Sizes the stage for the video's format: `stage.css` reads the frame's size
+ * from these properties (decision 067).
+ */
+const applyStage = (root: HTMLElement, format: Format): void => {
+  const { width, height } = stageOf(format);
+  root.style.setProperty("--stage-width", `${width}px`);
+  root.style.setProperty("--stage-height", `${height}px`);
 };
 
 /** Draws one of the plan's cards; the plan only has a card the config can fill. */
@@ -241,7 +250,10 @@ const drawScene = (
   layer.dataset.scene = scene.id;
   const stage = document.createElementNS(SVG_NS, "svg");
   stage.setAttribute("class", "stage");
-  stage.setAttribute("viewBox", `0 0 ${STAGE.width} ${STAGE.height}`);
+  stage.setAttribute(
+    "viewBox",
+    `0 0 ${drawing.regions.stage.width} ${drawing.regions.stage.height}`,
+  );
   const overlayRoot = document.createElement("div");
   overlayRoot.className = "overlays";
   layer.append(stage, overlayRoot);

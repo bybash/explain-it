@@ -1,6 +1,6 @@
 // The preview page, shown in an iframe by a gate's panel: it draws the
 // project with the player the renderer captures, so what is previewed is
-// what is rendered, and scales the 1920 × 1080 frame to the iframe's width.
+// what is rendered, and scales the frame (its format's stage) to fit the iframe.
 // It takes messages only from the app's own pages (see preview-protocol.ts).
 
 // Imported, not linked from the page: the stage sits outside the web app's folder, which
@@ -8,11 +8,12 @@
 import "../engine/stage.css";
 import { mountPlayer, type Player } from "../engine/player.ts";
 import { FONTS_PATH } from "../schema/api.ts";
-import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { DEFAULT_CONFIG, parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
+import { type Size, stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import {
   type DrawMessage,
@@ -21,15 +22,19 @@ import {
   ToPreviewSchema,
 } from "./preview-protocol.ts";
 
-const FRAME_WIDTH = 1920;
+/** The stage being drawn: the default format's until a project says otherwise. */
+let stage: Size = stageOf(DEFAULT_CONFIG.output.format);
 const frame = document.querySelector<HTMLElement>(".frame");
 if (!frame) throw new Error("missing .frame");
 
 // The frame is scaled from its corner, and nothing scrolls past it.
 frame.style.transformOrigin = "0 0";
 document.body.style.overflow = "hidden";
+/** Fits the whole stage in the iframe, centred across: a vertical one is fitted by its height. */
 const scaleToFit = () => {
-  frame.style.transform = `scale(${innerWidth / FRAME_WIDTH})`;
+  const scale = Math.min(innerWidth / stage.width, innerHeight / stage.height);
+  const left = Math.max(0, (innerWidth - stage.width * scale) / 2);
+  frame.style.transform = `translateX(${left}px) scale(${scale})`;
 };
 addEventListener("resize", scaleToFit);
 scaleToFit();
@@ -58,11 +63,12 @@ let drawing = 0;
 const draw = async (message: DrawMessage) => {
   const asked = ++drawing;
   const graph = orThrow(parseGraph(message.graph), "graph.json");
+  const config = orThrow(parseConfig(message.config), "config.json");
   const drawn = await mountPlayer(frame, {
     graph,
     storyboard: orThrow(parseStoryboard(message.storyboard, graph), "storyboard.json"),
     layout: orThrow(parseLayout(message.layout, graph), "layout.json"),
-    config: orThrow(parseConfig(message.config), "config.json"),
+    config,
     mode: message.mode,
     fonts: new URL(FONTS_PATH, location.href),
     ...(message.logo === undefined ? {} : { logo: orThrow(parseLogoImages(message.logo), "logo") }),
@@ -71,6 +77,8 @@ const draw = async (message: DrawMessage) => {
       : { narration: orThrow(parseNarration(message.narration), "narration") }),
   });
   if (asked !== drawing) return;
+  stage = stageOf(config.output.format);
+  scaleToFit();
   player = drawn;
   drawn.seek(Math.min(message.at, drawn.duration));
   answer({

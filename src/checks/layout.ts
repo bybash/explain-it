@@ -1,16 +1,7 @@
 import { safeArea } from "../engine/overlays/regions.ts";
 import { type BeatWarning, OVERLAP_PX, type Shape } from "../schema/checks.ts";
-import {
-  convexHull,
-  insideLength,
-  outsideBy,
-  overlapDepth,
-  type Point,
-  type Rect,
-} from "./geometry.ts";
-
-/** SPEC, Checks: the stage less its margin, which nothing should leave. */
-export const SAFE_AREA: Rect = safeArea();
+import type { Format } from "../schema/stage.ts";
+import { convexHull, insideLength, outsideBy, overlapDepth, type Point } from "./geometry.ts";
 
 type Where = Pick<BeatWarning, "scene" | "beat" | "at">;
 type Of<K extends Shape["kind"]> = Extract<Shape, { kind: K }>;
@@ -67,7 +58,13 @@ const round = (px: number) => Math.round(px * 10) / 10;
  * - two overlays.
  * And anything that leaves the safe area.
  */
-export const layoutWarnings = (shapes: readonly Shape[], where: Where): BeatWarning[] => {
+export const layoutWarnings = (
+  shapes: readonly Shape[],
+  where: Where,
+  /** The video's frame: what leaves its safe area is off frame (decision 067). */
+  format: Format,
+): BeatWarning[] => {
+  const safe = safeArea(format);
   const of = <K extends Shape["kind"]>(kind: K) =>
     shapes.filter((s): s is Of<K> => s.kind === kind);
   const nodes = of("node");
@@ -126,7 +123,7 @@ export const layoutWarnings = (shapes: readonly Shape[], where: Where): BeatWarn
     overlap(a, b, (px) => `${nameOf(a)} and ${nameOf(b)} overlap by ${px} px`);
 
   for (const shape of shapes) {
-    const past = outsideBy(outline(shape), SAFE_AREA);
+    const past = outsideBy(outline(shape), safe);
     if (past > 0)
       warn("off-frame", past, `${nameOf(shape)} leaves the safe area by ${round(past)} px`, [
         shape,

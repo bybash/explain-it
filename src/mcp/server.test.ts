@@ -429,6 +429,18 @@ describe("set_style", () => {
     );
   });
 
+  it("sets the video's format, keeping its resolution (decision 067)", async () => {
+    const slug = await exampleProject();
+    await succeeds("set_style", { slug, config: { output: { format: "vertical" } } });
+    expect((await succeeds("get_project", { slug })).config.output).toEqual({
+      resolution: "1080p",
+      format: "vertical",
+    });
+    expect(await fails("set_style", { slug, config: { output: { format: "square" } } })).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^config\.output\.format: /)]),
+    );
+  });
+
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
   it("merges settings into config.json, imports the logo and returns a preview link", async () => {

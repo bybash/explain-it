@@ -1,10 +1,11 @@
 import { FONTS } from "../engine/theme/fonts.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
-import { ANGLES, type Config, type LogoMode, RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
+import { ANGLES, type Config, type LogoMode, THEME_MODES } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
+import { FORMATS, type Format, RESOLUTIONS } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { CameraCard } from "./CameraCard.tsx";
-import { ANGLE_LABELS, capitalised, THEME_MODE_LABELS } from "./labels.ts";
+import { ANGLE_LABELS, capitalised, FORMAT_LABELS, THEME_MODE_LABELS } from "./labels.ts";
 import { CardFields, INPUT_CLASS, LABEL_CLASS, LogoFields, Section } from "./style-fields.tsx";
 
 /** The cards in a tab: two to a row when the panel is wide enough. */
@@ -146,6 +147,29 @@ export const LookTab = ({
     )}
 
     <Section title="Output">
+      <label className={LABEL_CLASS} htmlFor="style-format">
+        Format
+      </label>
+      <select
+        id="style-format"
+        className={INPUT_CLASS}
+        value={draft.output.format}
+        onChange={(e) =>
+          change({
+            ...draft,
+            output: {
+              ...draft.output,
+              format: FORMATS.find((f) => f === e.target.value) ?? draft.output.format,
+            },
+          })
+        }
+      >
+        {FORMATS.map((format: Format) => (
+          <option key={format} value={format}>
+            {FORMAT_LABELS[format]}
+          </option>
+        ))}
+      </select>
       <label className={LABEL_CLASS} htmlFor="style-resolution">
         Resolution
       </label>
@@ -156,7 +180,10 @@ export const LookTab = ({
         onChange={(e) =>
           change({
             ...draft,
-            output: { resolution: e.target.value as (typeof RESOLUTIONS)[number] },
+            output: {
+              ...draft.output,
+              resolution: RESOLUTIONS.find((r) => r === e.target.value) ?? draft.output.resolution,
+            },
           })
         }
       >

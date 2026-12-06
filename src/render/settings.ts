@@ -1,4 +1,5 @@
-import type { Config, Resolution } from "../schema/config.ts";
+import type { Config } from "../schema/config.ts";
+import type { Resolution } from "../schema/stage.ts";
 import type { RenderSettings } from "./render.ts";
 
 /** What a render is asked for: a theme (one mode, or both) and a resolution, either of which may be left out. */

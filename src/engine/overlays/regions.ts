@@ -1,5 +1,5 @@
-import { SAFE_MARGIN, STAGE } from "../../schema/checks.ts";
 import { type Config, type Logo, listsSteps } from "../../schema/config.ts";
+import { type Format, SAFE_INSETS, type Size, stageOf } from "../../schema/stage.ts";
 
 /** An axis-aligned box in stage pixels. */
 export type Rect = {
@@ -11,7 +11,9 @@ export type Rect = {
 
 /** Where each overlay band sits on the stage, and the area left for the scene. */
 export type StageRegions = {
-  /** The frame minus the safe margin; nothing is drawn outside it. */
+  /** The whole frame, as the video's format sizes it (decision 067). */
+  readonly stage: Size;
+  /** The frame minus the safe margins; nothing is drawn outside it. */
   readonly safe: Rect;
   readonly title: Rect;
   /** Missing when step captions are off, or listed (`list`). */
@@ -63,15 +65,27 @@ export const LOGO_SIZE = { width: 200, height: 64 } as const;
 /** The logo alone as the closing card is fitted inside this box, in the middle (SPEC, Logo). */
 export const MIDDLE_LOGO_SIZE = { width: 480, height: 160 } as const;
 
-export const safeArea = (): Rect => {
-  const mx = STAGE.width * SAFE_MARGIN;
-  const my = STAGE.height * SAFE_MARGIN;
-  return { x: mx, y: my, width: STAGE.width - 2 * mx, height: STAGE.height - 2 * my };
+/**
+ * The stage less the format's margins (SPEC, Checks): nothing is drawn
+ * outside it. Its edges fall on whole pixels, so a band laid out against one
+ * is never measured a fraction of a pixel past it.
+ */
+export const safeArea = (format: Format): Rect => {
+  const stage = stageOf(format);
+  const inset = SAFE_INSETS[format];
+  const x = Math.round(stage.width * inset.left);
+  const y = Math.round(stage.height * inset.top);
+  return {
+    x,
+    y,
+    width: Math.round(stage.width * (1 - inset.right)) - x,
+    height: Math.round(stage.height * (1 - inset.bottom)) - y,
+  };
 };
 
 /** Where the logo sits: its box in a right-hand corner of the safe area. */
-export const logoBox = (corner: Logo["corner"]): Rect => {
-  const safe = safeArea();
+export const logoBox = (format: Format, corner: Logo["corner"]): Rect => {
+  const safe = safeArea(format);
   return {
     x: safe.x + safe.width - LOGO_SIZE.width,
     y: corner === "top-right" ? safe.y : safe.y + safe.height - LOGO_SIZE.height,
@@ -86,8 +100,10 @@ const lines = (font: number, count: number): number => Math.ceil(font * LINE_HEI
  * it, the narration caption along the bottom, and the content between them.
  * A caption that is turned off takes no space. A logo on every frame, in
  * `logoOnEveryFrame`'s corner, keeps the bands beside it and the content clear.
+ * Each band lies in `format`'s safe area (decision 067).
  */
 export const stageRegions = (
+  format: Format,
   captions: Config["captions"],
   logoOnEveryFrame?: Logo["corner"],
   /** How many lines the longest step caption needs at the band's width, as the page measures it. */
@@ -95,14 +111,18 @@ export const stageRegions = (
 ): StageRegions => {
   const regions =
     captions.place === "bottom"
-      ? bottomLeft(captions, Math.min(STEP_LINES.bottom, Math.max(CORNER_MIN_LINES, stepLines)))
-      : atTop(captions, Math.min(STEP_LINES.top, Math.max(1, stepLines)));
-  return logoOnEveryFrame ? clearOf(regions, logoBox(logoOnEveryFrame)) : regions;
+      ? bottomLeft(
+          format,
+          captions,
+          Math.min(STEP_LINES.bottom, Math.max(CORNER_MIN_LINES, stepLines)),
+        )
+      : atTop(format, captions, Math.min(STEP_LINES.top, Math.max(1, stepLines)));
+  return logoOnEveryFrame ? clearOf(regions, logoBox(format, logoOnEveryFrame)) : regions;
 };
 
 /** The title and the step caption at the top, the content under them (the default). */
-const atTop = (captions: Config["captions"], stepLines: number): StageRegions => {
-  const safe = safeArea();
+const atTop = (format: Format, captions: Config["captions"], stepLines: number): StageRegions => {
+  const safe = safeArea(format);
   const font = CAPTION_FONT[captions.size];
   const band = (y: number, height: number): Rect => ({ x: safe.x, y, width: safe.width, height });
 
@@ -123,6 +143,7 @@ const atTop = (captions: Config["captions"], stepLines: number): StageRegions =>
     : undefined;
   const content = band(contentTop, bottom - contentTop);
   return {
+    stage: stageOf(format),
     safe,
     title,
     ...(step ? { step } : {}),
@@ -142,8 +163,12 @@ const atTop = (captions: Config["captions"], stepLines: number): StageRegions =>
  * when it does not. The step caption may take two lines; the beat list, when
  * on, rises above the title.
  */
-const bottomLeft = (captions: Config["captions"], stepLines: number): StageRegions => {
-  const safe = safeArea();
+const bottomLeft = (
+  format: Format,
+  captions: Config["captions"],
+  stepLines: number,
+): StageRegions => {
+  const safe = safeArea(format);
   const font = CAPTION_FONT[captions.size];
   const narration = narrationBand(captions, safe);
   const bottom = narration ? narration.y - GAP : safe.y + safe.height;
@@ -167,6 +192,7 @@ const bottomLeft = (captions: Config["captions"], stepLines: number): StageRegio
     : undefined;
   const content = { x: safe.x, y: safe.y, width: safe.width, height: bottom - safe.y };
   return {
+    stage: stageOf(format),
     safe,
     title,
     ...(step ? { step } : {}),

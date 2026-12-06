@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../../schema/config.ts";
-import { logoBox, type Rect, stageRegions } from "./regions.ts";
+import { logoBox, type Rect, safeArea, stageRegions } from "./regions.ts";
 
 const captions = DEFAULT_CONFIG.captions;
 const bottom = (r: Rect) => r.y + r.height;
@@ -12,15 +12,15 @@ const inside = (inner: Rect, outer: Rect) =>
 
 describe("stageRegions: a step caption on two lines at the top", () => {
   it("gives the step band two lines when a caption needs them, and one otherwise", () => {
-    const one = stageRegions(captions);
-    const two = stageRegions(captions, undefined, 2);
+    const one = stageRegions("landscape", captions);
+    const two = stageRegions("landscape", captions, undefined, 2);
     if (!one.step || !two.step) throw new Error("the step captions are on by default");
     expect(two.step.height).toBeGreaterThanOrEqual(2 * two.fonts.step);
     expect(two.step.height).toBeGreaterThan(one.step.height);
     expect(two.content.y).toBeGreaterThan(one.content.y);
-    expect(stageRegions(captions, undefined, 1)).toEqual(one);
+    expect(stageRegions("landscape", captions, undefined, 1)).toEqual(one);
     // At the top a caption shows two lines at most, however many it needs.
-    expect(stageRegions(captions, undefined, 3)).toEqual(two);
+    expect(stageRegions("landscape", captions, undefined, 3)).toEqual(two);
   });
 });
 
@@ -28,7 +28,7 @@ describe("stageRegions: titles at the bottom left", () => {
   const bottomLeft = { ...captions, place: "bottom" as const };
 
   it("puts the scene title and a two-line step caption in the bottom-left corner, above the narration", () => {
-    const { title, step, narration, safe, fonts } = stageRegions(bottomLeft);
+    const { title, step, narration, safe, fonts } = stageRegions("landscape", bottomLeft);
     if (!step || !narration) throw new Error("both captions are on by default");
     for (const rect of [title, step]) {
       expect(rect.x).toBe(safe.x);
@@ -40,23 +40,23 @@ describe("stageRegions: titles at the bottom left", () => {
   });
 
   it("gives the scene more height than the titles at the top do", () => {
-    expect(stageRegions(bottomLeft).content.height).toBeGreaterThan(
-      stageRegions(captions).content.height,
+    expect(stageRegions("landscape", bottomLeft).content.height).toBeGreaterThan(
+      stageRegions("landscape", captions).content.height,
     );
   });
 
   it("gives the step band a third line when a caption needs it, and keeps two otherwise", () => {
-    const two = stageRegions(bottomLeft);
-    const three = stageRegions(bottomLeft, undefined, 3);
+    const two = stageRegions("landscape", bottomLeft);
+    const three = stageRegions("landscape", bottomLeft, undefined, 3);
     if (!two.step || !three.step) throw new Error("the step captions are on by default");
     expect([two.stepLines, three.stepLines]).toEqual([2, 3]);
     expect(three.step.height).toBeGreaterThan(two.step.height);
     expect(three.title.y).toBeLessThan(two.title.y);
-    expect(stageRegions(bottomLeft, undefined, 1)).toEqual(two);
+    expect(stageRegions("landscape", bottomLeft, undefined, 1)).toEqual(two);
   });
 
   it("frames the scene in the whole height, from the top of the safe area to the narration", () => {
-    const { content, narration, safe } = stageRegions(bottomLeft);
+    const { content, narration, safe } = stageRegions("landscape", bottomLeft);
     if (!narration) throw new Error("the narration is on by default");
     expect(content.y).toBe(safe.y);
     expect(content.width).toBe(safe.width);
@@ -64,7 +64,7 @@ describe("stageRegions: titles at the bottom left", () => {
   });
 
   it("lists the beats above the scene title, filling from the bottom", () => {
-    const { list, title, step, place } = stageRegions({ ...bottomLeft, list: true });
+    const { list, title, step, place } = stageRegions("landscape", { ...bottomLeft, list: true });
     if (!list) throw new Error("the list is on");
     expect(step).toBeUndefined();
     expect(place).toBe("bottom");
@@ -74,7 +74,10 @@ describe("stageRegions: titles at the bottom left", () => {
 
 describe("stageRegions: the beat list", () => {
   it("puts the list down the left, below the title, moves the content to its right, and drops the step band", () => {
-    const { title, step, list, content, safe } = stageRegions({ ...captions, list: true });
+    const { title, step, list, content, safe } = stageRegions("landscape", {
+      ...captions,
+      list: true,
+    });
     if (!list) throw new Error("the list is on");
     expect(step).toBeUndefined();
     expect(list.x).toBe(safe.x);
@@ -87,14 +90,14 @@ describe("stageRegions: the beat list", () => {
 
 describe("stageRegions", () => {
   it("keeps everything inside the 1920×1080 frame's 5% safe area", () => {
-    const regions = stageRegions(captions);
+    const regions = stageRegions("landscape", captions);
     expect(regions.safe).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
     for (const rect of [regions.title, regions.step, regions.narration, regions.content])
       expect(rect && inside(rect, regions.safe)).toBe(true);
   });
 
   it("stacks the title, then the step caption, then the content, then the narration", () => {
-    const { title, step, narration, content } = stageRegions(captions);
+    const { title, step, narration, content } = stageRegions("landscape", captions);
     if (!step || !narration) throw new Error("both captions are on by default");
     expect(bottom(title)).toBeLessThanOrEqual(step.y);
     expect(bottom(step)).toBeLessThan(content.y);
@@ -102,9 +105,9 @@ describe("stageRegions", () => {
   });
 
   it("gives a disabled caption's band back to the content", () => {
-    const both = stageRegions(captions);
-    const noStep = stageRegions({ ...captions, step: false });
-    const noNarration = stageRegions({ ...captions, narration: false });
+    const both = stageRegions("landscape", captions);
+    const noStep = stageRegions("landscape", { ...captions, step: false });
+    const noNarration = stageRegions("landscape", { ...captions, narration: false });
     expect(noStep.step).toBeUndefined();
     expect(noStep.content.y).toBeLessThan(both.content.y);
     expect(noNarration.narration).toBeUndefined();
@@ -113,7 +116,7 @@ describe("stageRegions", () => {
 
   it("makes caption bands taller as the caption size grows", () => {
     const heights = (["S", "M", "L"] as const).map((size) => {
-      const { step, narration } = stageRegions({ ...captions, size });
+      const { step, narration } = stageRegions("landscape", { ...captions, size });
       return [step?.height ?? 0, narration?.height ?? 0];
     });
     const [s, m, l] = heights;
@@ -124,12 +127,19 @@ describe("stageRegions", () => {
   });
 
   it("puts the logo inside 200×64 px in a corner of the safe area", () => {
-    expect(logoBox("top-right")).toEqual({ x: 1624, y: 54, width: 200, height: 64 });
-    expect(logoBox("bottom-right")).toEqual({ x: 1624, y: 962, width: 200, height: 64 });
+    expect(logoBox("landscape", "top-right")).toEqual({ x: 1624, y: 54, width: 200, height: 64 });
+    expect(logoBox("landscape", "bottom-right")).toEqual({
+      x: 1624,
+      y: 962,
+      width: 200,
+      height: 64,
+    });
   });
 
   it("changes nothing when the logo is not on every frame", () => {
-    expect(stageRegions(captions, undefined)).toEqual(stageRegions(captions));
+    expect(stageRegions("landscape", captions, undefined)).toEqual(
+      stageRegions("landscape", captions),
+    );
   });
 
   it("keeps the bands and the content clear of a logo shown on every frame", () => {
@@ -138,25 +148,46 @@ describe("stageRegions", () => {
     for (const corner of ["top-right", "bottom-right"] as const)
       for (const step of [true, false])
         for (const narration of [true, false]) {
-          const regions = stageRegions({ ...captions, step, narration }, corner);
-          const logo = logoBox(corner);
+          const regions = stageRegions("landscape", { ...captions, step, narration }, corner);
+          const logo = logoBox("landscape", corner);
           for (const rect of [regions.title, regions.step, regions.narration, regions.content])
             if (rect) expect(overlaps(rect, logo)).toBe(false);
         }
   });
 
   it("narrows only the bands beside the logo, and keeps the narration centred", () => {
-    const plain = stageRegions(captions);
-    const top = stageRegions(captions, "top-right");
+    const plain = stageRegions("landscape", captions);
+    const top = stageRegions("landscape", captions, "top-right");
     expect(top.title.width).toBeLessThan(plain.title.width);
     expect(top.title.x).toBe(plain.title.x);
     expect(top.narration).toEqual(plain.narration);
     expect(top.content).toEqual(plain.content);
 
-    const low = stageRegions(captions, "bottom-right");
+    const low = stageRegions("landscape", captions, "bottom-right");
     expect(low.title).toEqual(plain.title);
     const centre = (r?: Rect) => (r ? r.x + r.width / 2 : 0);
     expect(low.narration?.width).toBeLessThan(plain.narration?.width ?? 0);
     expect(centre(low.narration)).toBe(centre(plain.narration));
+  });
+});
+
+describe("stageRegions: a vertical frame (decision 067)", () => {
+  it("keeps clear of what YouTube Shorts lays over a video: more at the top, right and bottom", () => {
+    expect(safeArea("vertical")).toEqual({ x: 65, y: 211, width: 885, height: 1306 });
+    expect(safeArea("landscape")).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
+  });
+
+  it("lays every band inside the vertical frame's safe area, and says which frame it is", () => {
+    for (const place of ["top", "bottom"] as const) {
+      const regions = stageRegions("vertical", { ...captions, place });
+      expect(regions.stage).toEqual({ width: 1080, height: 1920 });
+      for (const rect of [regions.title, regions.step, regions.narration, regions.content])
+        expect(rect && inside(rect, regions.safe)).toBe(true);
+    }
+    expect(stageRegions("landscape", captions).stage).toEqual({ width: 1920, height: 1080 });
+  });
+
+  it("puts the logo in a corner of the vertical safe area", () => {
+    expect(logoBox("vertical", "top-right")).toEqual({ x: 750, y: 211, width: 200, height: 64 });
   });
 });
