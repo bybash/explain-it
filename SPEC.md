@@ -615,6 +615,15 @@ Decision 018 says why.
   code, as the phone that would read it is the one playing the video. The
   column's styles are the stage's own (`.frame .stage-progress`), so they
   never reach a page that hosts the stage.
+- **A vertical video's other outputs** (decision 071): the interactive page
+  keeps its own clickable step row, subtitle and controls, and the stage's
+  column, without the stage's progress bar or its caption bands (a stopped
+  step sits at its end, where its captions have ended), so nothing is drawn
+  twice and no band is left empty; the player is at least 560 px
+  wide so its controls fit, with the stage, fitted by the window's height,
+  in its middle. The TL;DR card keeps the still's shape, as tall as the card
+  allows. The GIF's sizes name the frame's longer side, so a vertical GIF
+  is 406×720, the area of a landscape one.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
   machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own

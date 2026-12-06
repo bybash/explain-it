@@ -265,7 +265,7 @@ const renderTheme = async (
       await contactSheetOf(browsers[0] as Browser, first, stageOf(format)),
     );
     const clip = gifClip(plan);
-    await writeGif(files.video, clip, files.gif, signal);
+    await writeGif(files.video, clip, files.gif, stageOf(format), signal);
     // The card's still is the GIF scene's last beat, all drawn; the poster may be the title card, which the card already names.
     const landing = plan.beats.filter((b) => b.scene === clip.scene).at(-1);
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
@@ -372,11 +372,12 @@ const writeGif = async (
   video: string,
   clip: { readonly start: number; readonly end: number },
   out: string,
+  stage: Size,
   signal: AbortSignal | undefined,
 ): Promise<void> => {
   for (const size of GIF_SIZES) {
     signal?.throwIfAborted();
-    await runFfmpeg(gifArgs({ video, ...clip, ...size, out }));
+    await runFfmpeg(gifArgs({ video, ...clip, ...size, stage, out }));
     if ((await stat(out)).size <= GIF_LIMITS.bytes) return;
   }
 };
@@ -407,5 +408,6 @@ const writeCard = async (
 ): Promise<void> => {
   const card = project.card ?? defaultCard(project.graph.title, project.storyboard);
   const colours = orThrow(themeFor(project.config.theme.palette, theme), "the palette").colours;
-  await writeFile(out, await drawCard(browser, card, { still, colours }));
+  const stage = stageOf(project.config.output.format);
+  await writeFile(out, await drawCard(browser, card, { still, colours, stage }));
 };

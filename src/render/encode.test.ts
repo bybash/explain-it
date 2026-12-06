@@ -79,8 +79,9 @@ describe("gifArgs", () => {
       video: "in.mp4",
       start: 14,
       end: 25,
-      width: 720,
+      side: 720,
       fps: 10,
+      stage: { width: 1920, height: 1080 },
       out: "scene.gif",
     });
     expect(args.slice(0, 9)).toEqual([
@@ -101,10 +102,23 @@ describe("gifArgs", () => {
     expect(args.at(-1)).toBe("scene.gif");
   });
 
+  it("sizes a vertical clip by its long side, so it covers the same area as a landscape one (decision 071)", () => {
+    const tall = gifArgs({
+      video: "in.mp4",
+      start: 0,
+      end: 5,
+      side: 720,
+      fps: 10,
+      stage: { width: 1080, height: 1920 },
+      out: "scene.gif",
+    });
+    expect(tall[tall.indexOf("-filter_complex") + 1]).toContain("fps=10,scale=-2:720");
+  });
+
   it("tries smaller and smaller sizes, the first at most as big as a 720p video", () => {
     expect(GIF_SIZES.length).toBeGreaterThan(1);
     for (const [a, b] of GIF_SIZES.slice(1).map((s, i) => [GIF_SIZES[i], s] as const))
-      expect((b?.width ?? 0) * (b?.fps ?? 0)).toBeLessThan((a?.width ?? 0) * (a?.fps ?? 0));
+      expect((b?.side ?? 0) * (b?.fps ?? 0)).toBeLessThan((a?.side ?? 0) * (a?.fps ?? 0));
   });
 });
 

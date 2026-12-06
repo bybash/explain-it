@@ -1,12 +1,16 @@
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
-import { type Format, outputSize, type Resolution, stageOf } from "../schema/stage.ts";
+import { type Format, outputSize, type Resolution, type Size, stageOf } from "../schema/stage.ts";
 
 /** Scales the captured stage to `resolution`, keeping the format's shape, or nothing at the stage's own size. */
 const scaleTo = (resolution: Resolution, format: Format): string[] => {
   const { width, height } = outputSize(resolution, format);
   return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
+
+/** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */
+const longSide = (side: number, stage: Size): string =>
+  stage.width >= stage.height ? `${side}:-2` : `-2:${side}`;
 
 /**
  * ffmpeg arguments that read PNG frames from stdin at `fps` and write an
@@ -76,20 +80,24 @@ export const gifArgs = ({
   video,
   start,
   end,
-  width,
+  side,
   fps,
+  stage,
   out,
 }: {
   readonly video: string;
   readonly start: number;
   readonly end: number;
-  readonly width: number;
+  /** The GIF's longer side, in pixels; the other keeps the frame's shape. */
+  readonly side: number;
   readonly fps: number;
+  /** The video's frame, whose shape the GIF keeps. */
+  readonly stage: Size;
   readonly out: string;
 }): string[] => [
   ...["-y", "-loglevel", "error", "-ss", String(start), "-t", String(end - start), "-i", video],
   "-an",
   "-filter_complex",
-  `fps=${fps},scale=${width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF_LIMITS.colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+  `fps=${fps},scale=${longSide(side, stage)}:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF_LIMITS.colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
   ...["-loop", "0", out],
 ];

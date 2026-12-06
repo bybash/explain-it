@@ -80,3 +80,4 @@ later record supersedes an earlier one and says so.
 | [068](068-captions-by-format.md) | Captions and story targets by format |
 | [069](069-follow-camera.md) | A camera that follows the beats, in a vertical video |
 | [070](070-vertical-column.md) | The vertical column |
+| [071](071-vertical-outputs.md) | A vertical video's other outputs |
