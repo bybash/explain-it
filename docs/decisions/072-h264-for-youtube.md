@@ -3,7 +3,8 @@
 ## Context
 
 Slice 8.6, the last of Milestone 8, from #134 by İsa Tanış. The videos were
-x264's defaults at `-crf 18`: High profile already, but with x264's default
+x264's defaults at `-crf 18`: already High profile with B-frames (an
+earlier render probes as `High`, with B-frames), but with x264's default
 keyframe interval of 250 frames (over 8 s at 30 fps) and open GOPs.
 YouTube's upload guidance asks for H.264 High profile, two consecutive
 B-frames and a closed GOP of half the frame rate. A Short is scrubbed and
@@ -14,8 +15,10 @@ its own, because it changes every landscape video too.
 ## Decision
 
 - **`-profile:v high -bf 2 -g <fps/2> -flags +cgop`**, beside the existing
-  `-preset medium -crf 18 -pix_fmt yuv420p`, for both formats: a keyframe
-  every 15 frames at 30 fps, each GOP closed.
+  `-preset medium -crf 18 -pix_fmt yuv420p`, for both formats. What
+  changes is a keyframe every 15 frames at 30 fps, each GOP closed; the
+  profile and the B-frames, which x264 already chose, are now asked for, so
+  another x264 build cannot choose otherwise.
 - **The videos change; the stills do not.** Files are a little larger for
   the extra keyframes. The golden stills are captures of the render page,
   not frames of the encoded video, so they stay the same; CI's golden check
