@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { CheckReportSchema } from "../schema/checks.ts";
+import { stageOf } from "../schema/stage.ts";
 import { checkLayout, checkProjectFolder } from "./check.ts";
 import { checkedFilesKey } from "./check-files.ts";
 import { hasChrome } from "./chrome.testing.ts";
@@ -79,6 +80,19 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
     await expect(checking).rejects.toThrow(/stopped/);
   }, 60_000);
 
+  it("measures a vertical video through its camera's window: what the shot cuts off is not off frame (decision 069)", async () => {
+    const project = await example();
+    const vertical = {
+      ...project,
+      config: {
+        ...project.config,
+        output: { ...project.config.output, format: "vertical" as const },
+      },
+    };
+    const { warnings } = await checkLayout({ project: vertical, pageUrl: server.url });
+    expect(warnings.filter((w) => w.check === "off-frame")).toEqual([]);
+  }, 60_000);
+
   it("reports a box an override moved onto another, at the beats it shows in", async () => {
     const { warnings } = await checkLayout({ project: await overlapping(), pageUrl: server.url });
     const caught = warnings.filter((w) =>
@@ -122,6 +136,7 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("checkProjectFolder (Chrome and ffmpeg
       })),
       warnings: [],
       tileWidth: 480,
+      stage: stageOf("landscape"),
     });
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size.width, size.height]);
     const jpeg = readFileSync(join(dir, "contact-sheet.jpg"));

@@ -1,6 +1,7 @@
-import { type Config, RESOLUTIONS, type Resolution, THEME_MODES } from "../schema/config.ts";
+import { type Config, THEME_MODES } from "../schema/config.ts";
 import type { Validated, ValidationError } from "../schema/errors.ts";
 import { fail, ok } from "../schema/result.ts";
+import { RESOLUTIONS, type Resolution } from "../schema/stage.ts";
 
 /** A theme the command can be asked for: one mode, or both. */
 type ThemeChoice = Config["theme"]["mode"];

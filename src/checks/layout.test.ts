@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { safeArea } from "../engine/overlays/regions.ts";
 import type { Shape } from "../schema/checks.ts";
-import { layoutWarnings, SAFE_AREA } from "./layout.ts";
+import { layoutWarnings } from "./layout.ts";
 
 const rect = (x: number, y: number, w: number, h: number) => [
   { x, y },
@@ -15,11 +16,16 @@ const node = (id: string, x: number, y: number, zone?: string): Shape => ({
   ...(zone ? { zone } : {}),
   faces: [rect(x, y, 200, 120)],
 });
-const messages = (shapes: Shape[]) => layoutWarnings(shapes, where).map((w) => w.message);
+const messages = (shapes: Shape[]) =>
+  layoutWarnings(shapes, where, "landscape").map((w) => w.message);
 
 describe("layoutWarnings: overlaps", () => {
   it("names two boxes on top of each other, with the depth", () => {
-    const warnings = layoutWarnings([node("app", 500, 400), node("idp", 650, 400)], where);
+    const warnings = layoutWarnings(
+      [node("app", 500, 400), node("idp", 650, 400)],
+      where,
+      "landscape",
+    );
     expect(warnings).toEqual([
       {
         check: "overlap",
@@ -90,7 +96,20 @@ describe("layoutWarnings: overlaps", () => {
 
 describe("layoutWarnings: off frame", () => {
   it("is the 1920 × 1080 stage less a 5 % margin", () => {
-    expect(SAFE_AREA).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
+    expect(safeArea("landscape")).toEqual({ x: 96, y: 54, width: 1728, height: 972 });
+  });
+
+  it("measures a vertical video against its own safe area (decision 067)", () => {
+    const app = node("app", 900, 400);
+    expect(layoutWarnings([app], where, "landscape")).toEqual([]);
+    expect(layoutWarnings([app], where, "vertical").map((w) => w.message)).toEqual([
+      'node "app" leaves the safe area by 150 px',
+    ]);
+  });
+
+  it("leaves out what is past it by less than the tenth of a pixel it reports, as a shape clipped to its edge is", () => {
+    const caption: Shape = { kind: "overlay", role: "step", polygon: rect(95.96, 100, 400, 40) };
+    expect(messages([caption])).toEqual([]);
   });
 
   it("names anything that leaves the safe area, and by how much", () => {

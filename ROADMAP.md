@@ -208,6 +208,33 @@ Open questions, settled before the milestone starts:
   the zod schemas, as every other limit does, so the LLM's drafts keep to
   them.
 
+## Milestone 8: vertical video
+
+The goal: a 9:16 video for YouTube Shorts and other phone feeds, from the
+same project files. Proposed in #135, split from #134 (by İsa Tanış, whose
+code each slice starts from). Landscape output stays identical in each
+slice except 8.6, which changes it on purpose.
+
+## Milestone 9: voices in other languages
+
+The goal: narration in the caption's language, not only English. Kokoro
+stays the default; a project can name a voice model the user installs.
+Proposed and built by İsa Tanış in #133, split after its review.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 9.1 | **Supertonic voice models from Hugging Face**: `explain-it voice add <owner/name>[@revision]` installs a model pinned to a commit into `cache/voices/`, refusing private, gated and unknown models; a project's `voice.model` speaks with it; speaking never downloads (decision 073) | Every file's size and hash is checked while it downloads, and over 2 GB is refused; a Turkish line is spoken from an installed model with the network off; Kokoro's cache keys are unchanged |
+| 9.2 | **EMA Lightning, for Turkish**: a second model family, with its text normaliser | Its WebAssembly normaliser runs with a time and memory limit, and the decision says plainly that it runs downloaded code; the ported code is listed in `NOTICE.md` |
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 8.1 | **The format alone**: `output.format: "landscape" \| "vertical"` in the config, the Look tab and `set_style`; every size that follows the frame in `src/schema/stage.ts` (the stage, the safe area's margins, the resolutions' sizes), read by the CSS, the preview, the render, the checks and the interactive page; `angle` keeps its default (decision 067) | A vertical project renders at 1080×1920; `check` measures it against the vertical safe area; the landscape golden stills are unchanged |
+| ✅ 8.2 | **Captions and story targets by format**: the cue length, caption sizes, the title card's hold, and the hook and length targets, one entry per format; the authoring guide gives the vertical targets too | A vertical script gets the vertical targets in the guide and in `check` |
+| ✅ 8.3 | **A camera that follows the beats**: each beat framed on its nodes and their cards, eased on the timeline so the render stays deterministic; the shot in its own file, not in `player.ts` | The checks measure what shows through the camera's window; a vertical contact sheet reads at phone size |
+| ✅ 8.4 | **The vertical column**: a progress bar, the scene title, the step caption and the narration at the top, the scene under them; its CSS scoped to the stage, so nothing leaks into `explainer.html` | The interactive page, in landscape, is unchanged and its step row still takes clicks |
+| ✅ 8.5 | **Outputs for vertical**: the interactive page's vertical layout, with nothing drawn twice; the TL;DR card keeps the still's shape; the GIF sized by area | All three outputs of a vertical project look right next to their landscape ones |
+| ✅ 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
+
 ## Feedback (2026-11-24)
 
 From using the app after 5.7, in the user's words where possible. Built
@@ -321,6 +348,29 @@ From the self-explainer's page on the maintainer's site:
   now fits the height too.
 
 ## Carried over
+
+### Not placed yet, from 8.5
+
+- **A stopped step shows no step caption** in the landscape interactive
+  page: the page stops on a step's end, where its caption has ended, so
+  the band under the scene title is empty. The vertical page leaves the
+  bands out; the landscape one could stop just before the end, or draw the
+  step's caption itself.
+- **The vertical page's player is at least 560 px wide** for its controls;
+  on a phone narrower than that it is the window's width, as before.
+
+### Not placed yet, from 8.3
+
+- **What the shot cuts off is not checked.** The checks measure what shows
+  through the camera's window, so an edge label or card the shot cuts at
+  the window's edge is left out rather than flagged. A check that a beat's
+  subjects and their cards lie whole inside the window would catch it.
+- **Some beats stay nearly whole-scene.** A beat that flows a long edge
+  across the scene frames both its ends, so its labels stay small on a
+  phone (the OAuth example's hand-off, callback and last beats).
+- **`sceneShots` has no unit test**: it reads the drawn cards and labels
+  from the page, so only the Chrome check test covers which cards and
+  labels a beat's shot takes.
 
 ### Not placed yet, from 6.13
 
@@ -706,9 +756,8 @@ publish workflow for the first time), and making the GHCR package public.
   starts the app, elicitation for approvals, a check that lists `sources`
   changed since the video was made.
 - More voices and languages: installing and choosing voice models in the
-  web app, and more model families such as EMA Lightning for Turkish and
-  VITS (decision 067 has the first, Supertonic, from the command line);
-  9:16 vertical, camera moves within a scene.
+  web app, and more model families such as VITS (decision 073 has the
+  first, Supertonic, from the command line; 9.2 adds EMA Lightning).
 - More inputs for Milestone 7's outputs: a ticket or epic as a short idea
   pitch, a release as one card or clip per feature, a module as an
   onboarding walkthrough (as 4.4's walkthrough of this repository).

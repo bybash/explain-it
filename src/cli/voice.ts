@@ -36,7 +36,7 @@ const configSnippet = (m: InstalledVoiceModel): string =>
   );
 
 /**
- * `explain-it voice`: installs and lists voice models (decision 067).
+ * `explain-it voice`: installs and lists voice models (decision 073).
  * Returns the exit code: 0, 1 when an install fails, 2 for bad usage.
  */
 export const voiceCommand = async (

@@ -9,6 +9,7 @@ import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { GIF_LIMITS, GIF_SIZES } from "../schema/render.ts";
+import { stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
@@ -133,7 +134,12 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       // The contact sheet: the short project's three beats, one tile each, on one row.
       const sheet = readFileSync(light.contactSheet);
       expect(sheet.subarray(1, 4).toString()).toBe("PNG");
-      const layout = sheetLayout({ beats: plan.beats, warnings: [], tileWidth: 480 });
+      const layout = sheetLayout({
+        beats: plan.beats,
+        warnings: [],
+        tileWidth: 480,
+        stage: stageOf("landscape"),
+      });
       expect(layout.tiles).toHaveLength(3);
       expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([
         layout.width,
@@ -144,7 +150,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       const gif = readFileSync(light.gif);
       expect(gif.subarray(0, 6).toString()).toBe("GIF89a");
       expect(gif.length).toBeLessThanOrEqual(GIF_LIMITS.bytes);
-      expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].width);
+      expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].side);
 
       // The card: the link-preview size, made from the script when the project has no card.json.
       const card = readFileSync(light.card);
@@ -212,65 +218,120 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     RENDER_TIMEOUT_MS,
   );
 
-  it("writes a captioned and a clean video, both with the soundtrack, and the soundtrack beside them", async () => {
-    const project = await shortProject();
-    const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
-    // A quiet tone stands in for the mastered soundtrack.
-    const audio = join(out, "soundtrack.wav");
-    writeFileSync(
-      audio,
-      encodeWav({
-        samples: Float32Array.from(
-          { length: Math.ceil(plan.duration * AUDIO_RATE) },
-          (_, i) => 0.1 * Math.sin((2 * Math.PI * 220 * i) / AUDIO_RATE),
-        ),
-        sampleRate: AUDIO_RATE,
-      }),
-    );
-    const [light] = await renderProject({
-      project,
-      settings: { themes: ["light"], resolution: "720p" },
-      outDir: join(out, "with-audio"),
-      pageUrl: server.url,
-      explainerPage,
-      audio,
-      // The same tone stands in for the voice alone, which the interactive page carries as AAC.
-      voice: audio,
-    });
-    if (!light?.audio) throw new Error("no soundtrack in the result");
-    expect(existsSync(light.audio)).toBe(true);
-    expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
-    expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
-    const streams = (file: string) =>
-      execFileSync("ffprobe", [
-        ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],
-      ])
-        .toString()
-        .trim()
-        .split("\n");
-    expect(streams(light.video)).toEqual(["h264", "aac"]);
-    expect(streams(light.clean)).toEqual(["h264", "aac"]);
-
-    // While "Go." is on screen (6.1 to 6.5 s), the two differ only in the narration band at the bottom.
-    const frame = (file: string) =>
-      execFileSync("ffmpeg", [
-        ...["-v", "error", "-ss", "6.3", "-i", file, "-frames:v", "1"],
-        ...["-f", "rawvideo", "-pix_fmt", "gray", "-"],
+  it(
+    "renders a vertical project at its own shape: 720 × 1280 at 720p (decision 067)",
+    async () => {
+      const short = await shortProject();
+      const project = {
+        ...short,
+        config: {
+          ...short.config,
+          output: { ...short.config.output, format: "vertical" as const },
+        },
+      };
+      const [light] = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: out,
+        pageUrl: server.url,
+        explainerPage,
+      });
+      if (!light) throw new Error("no result");
+      const size = (file: string) =>
+        execFileSync("ffprobe", [
+          ...["-v", "error", "-select_streams", "v:0"],
+          ...["-show_entries", "stream=width,height", "-of", "csv=p=0", file],
+        ])
+          .toString()
+          .trim();
+      expect(size(light.video)).toBe("720,1280");
+      // The poster's size from its PNG header: explAIn-it's own ffprobe reads no PNG.
+      const poster = readFileSync(light.poster);
+      expect([poster.readUInt32BE(16), poster.readUInt32BE(20)]).toEqual([720, 1280]);
+      // The contact sheet's tiles take the frame's shape.
+      const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
+      const layout = sheetLayout({
+        beats: plan.beats,
+        warnings: [],
+        tileWidth: 480,
+        stage: stageOf("vertical"),
+      });
+      const sheet = readFileSync(light.contactSheet);
+      expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([
+        layout.width,
+        layout.height,
       ]);
-    const [captioned, clean] = [frame(light.video), frame(light.clean)];
-    const width = 1280;
-    const height = 720;
-    const band = Math.round(height * 0.85);
-    /** Pixels in rows `from` to `to` that clearly differ: the caption's text, not encoder noise. */
-    const changed = (from: number, to: number) => {
-      let count = 0;
-      for (let i = from * width; i < to * width; i++)
-        if (Math.abs((captioned[i] ?? 0) - (clean[i] ?? 0)) > 48) count++;
-      return count;
-    };
-    expect(changed(0, band)).toBeLessThan(20);
-    expect(changed(band, height)).toBeGreaterThan(100);
-  }, 180_000);
+      // The GIF by its long side, so it is no bigger than a landscape one (decision 071).
+      const gif = readFileSync(light.gif);
+      expect(gif.readUInt16LE(8)).toBe(GIF_SIZES[0].side);
+      expect(gif.readUInt16LE(6)).toBeLessThan(GIF_SIZES[0].side);
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  it(
+    "writes a captioned and a clean video, both with the soundtrack, and the soundtrack beside them",
+    async () => {
+      const project = await shortProject();
+      const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
+      // A quiet tone stands in for the mastered soundtrack.
+      const audio = join(out, "soundtrack.wav");
+      writeFileSync(
+        audio,
+        encodeWav({
+          samples: Float32Array.from(
+            { length: Math.ceil(plan.duration * AUDIO_RATE) },
+            (_, i) => 0.1 * Math.sin((2 * Math.PI * 220 * i) / AUDIO_RATE),
+          ),
+          sampleRate: AUDIO_RATE,
+        }),
+      );
+      const [light] = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: join(out, "with-audio"),
+        pageUrl: server.url,
+        explainerPage,
+        audio,
+        // The same tone stands in for the voice alone, which the interactive page carries as AAC.
+        voice: audio,
+      });
+      if (!light?.audio) throw new Error("no soundtrack in the result");
+      expect(existsSync(light.audio)).toBe(true);
+      expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
+      expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
+      const streams = (file: string) =>
+        execFileSync("ffprobe", [
+          ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],
+        ])
+          .toString()
+          .trim()
+          .split("\n");
+      expect(streams(light.video)).toEqual(["h264", "aac"]);
+      expect(streams(light.clean)).toEqual(["h264", "aac"]);
+
+      // While "Go." is on screen (6.1 to 6.5 s), the two differ only in the narration band at the bottom.
+      const frame = (file: string) =>
+        execFileSync("ffmpeg", [
+          ...["-v", "error", "-ss", "6.3", "-i", file, "-frames:v", "1"],
+          ...["-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        ]);
+      const [captioned, clean] = [frame(light.video), frame(light.clean)];
+      const width = 1280;
+      const height = 720;
+      const band = Math.round(height * 0.85);
+      /** Pixels in rows `from` to `to` that clearly differ: the caption's text, not encoder noise. */
+      const changed = (from: number, to: number) => {
+        let count = 0;
+        for (let i = from * width; i < to * width; i++)
+          if (Math.abs((captioned[i] ?? 0) - (clean[i] ?? 0)) > 48) count++;
+        return count;
+      };
+      expect(changed(0, band)).toBeLessThan(20);
+      expect(changed(band, height)).toBeGreaterThan(100);
+    },
+    RENDER_TIMEOUT_MS,
+  );
 
   it("writes the same video with four pages capturing in parallel as with one", async () => {
     // Narration captions off: one capture a frame instead of two (captioned and clean), as the

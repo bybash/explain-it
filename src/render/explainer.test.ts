@@ -169,6 +169,15 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("jumps to a step from the progress row, which the stage's own styles leave alone (8.4)", async () => {
+    const page = await open("", "no-preference");
+    const row = page.locator(".progress");
+    expect(await row.evaluate((el) => getComputedStyle(el).position)).not.toBe("absolute");
+    await row.locator("span").nth(3).click();
+    await expect.poll(() => text(page, ".count")).toBe(`4 / ${steps().length}`);
+    await page.close();
+  }, 60_000);
+
   it("steps with the keys and the transcript, and opens on a linked step", async () => {
     const page = await open();
     await page.keyboard.press("ArrowRight");
@@ -367,6 +376,56 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.keyboard.press("f");
     await expect.poll(full).toBe(false);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    await page.close();
+  }, 60_000);
+
+  it("lays a vertical video out once: the stage's column with no caption bands, the page's row and subtitle (decision 071)", async () => {
+    const vertical = {
+      ...project,
+      config: {
+        ...project.config,
+        output: { ...project.config.output, format: "vertical" as const },
+      },
+    };
+    const tallFile = join(dir, "vertical.html");
+    writeFileSync(tallFile, explainerHtml(built, await explainerData(vertical, "light")));
+    const page = await browser.newPage({
+      viewport: { width: 900, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await page.goto(pathToFileURL(tallFile).href);
+    await page.waitForSelector("body[data-ready]");
+    /** Whether any element `selector` finds is drawn on the page. */
+    const shown = (selector: string) =>
+      page.evaluate(
+        (s) =>
+          [...document.querySelectorAll(s)].some((e) => {
+            const style = getComputedStyle(e);
+            return (
+              style.display !== "none" &&
+              style.visibility !== "hidden" &&
+              e.getBoundingClientRect().height > 1
+            );
+          }),
+        selector,
+      );
+    // The page's own row steps through the video; the stage's bar, which only shows, is left out.
+    expect(await shown(".frame .stage-progress")).toBe(false);
+    expect(await shown(".player > .progress")).toBe(true);
+    await page.locator(".player > .progress span").nth(2).click();
+    await expect.poll(() => text(page, ".count")).toBe(`3 / ${steps().length}`);
+    // The page shows the step's narration as its subtitle; the stage's column leaves no band for it.
+    expect(await page.locator(".frame .narration-caption, .frame .step-caption").count()).toBe(0);
+    const tallPlan = projectBeats(vertical);
+    const tallSteps = explainerSteps(tallPlan);
+    expect(await text(page, ".subtitle")).toBe(
+      subtitleAt(tallPlan.cues, tallSteps, tallSteps[2]?.end ?? 0),
+    );
+    expect(await shown(".subtitle")).toBe(true);
+    expect(await shown(".where .scene")).toBe(false);
+    // The stage is drawn taller than wide, inside the window.
+    const box = await page.locator(".viewport").boundingBox();
+    expect(box && box.height > box.width && box.height <= 900).toBe(true);
     await page.close();
   }, 60_000);
 

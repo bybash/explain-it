@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
+import { FORMATS, type Format, RESOLUTIONS } from "./stage.ts";
 import { VoiceModelSchema } from "./voice-model.ts";
 import { VOICE_IDS } from "./voices.ts";
 
@@ -13,7 +14,6 @@ export type MusicMood = (typeof MUSIC_MOODS)[number];
 export const MUSIC_DUCK_DB = -6;
 /** The music's seed: the same seed always gives the same music (decision 014). */
 export const MusicSeedSchema = z.int().min(0);
-export const RESOLUTIONS = ["1080p", "720p"] as const;
 /** How unhurried the video is, from most to least (decision 013). */
 export const PACES = ["relaxed", "normal", "brisk"] as const;
 export type Pace = (typeof PACES)[number];
@@ -29,7 +29,6 @@ export const PACE_TIMINGS: Readonly<
   normal: { pauseAfter: 0.6, minBeat: 2 },
   brisk: { pauseAfter: 0.3, minBeat: 1.5 },
 };
-export type Resolution = (typeof RESOLUTIONS)[number];
 
 const HexColour = z
   .string()
@@ -108,6 +107,15 @@ export const FITTED_CAMERA: Camera = { zoom: 1, x: 0, y: 0 };
 
 /** How long a title card may be set to hold, in whole seconds. */
 export const TITLE_CARD_SECONDS = { min: 2, max: 10 } as const;
+/**
+ * A title card's hold when the user set none, by format: a vertical video is
+ * scrolled past in a second or two, so its card holds the least it may and
+ * the hook comes sooner (decision 068); a landscape one holds by its text.
+ */
+export const TITLE_CARD_HOLD: Readonly<Record<Format, number | undefined>> = {
+  landscape: undefined,
+  vertical: TITLE_CARD_SECONDS.min,
+};
 
 /**
  * How long a title card holds when its \`seconds\` are not set: read with
@@ -302,6 +310,12 @@ export const ConfigSchema = z
     output: z
       .strictObject({
         resolution: z.enum(RESOLUTIONS).default("1080p"),
+        format: z
+          .enum(FORMATS)
+          .default("landscape")
+          .describe(
+            "landscape (16:9), or vertical (9:16) for YouTube Shorts and phone feeds, whose safe area keeps clear of what Shorts lays over a video (decision 067).",
+          ),
       })
       .prefault({}),
     cards: z
@@ -323,6 +337,25 @@ export const ConfigSchema = z
   .describe("Style and output settings. Every field has a default.");
 
 export type Config = z.output<typeof ConfigSchema>;
+
+/**
+ * What a format sets of the captions, whatever the config says: a vertical
+ * frame has no room for the beat list's column or the bottom-left corner,
+ * so it draws its titles at the top, in its column (decision 070).
+ */
+const CAPTIONS_BY_FORMAT: Readonly<Record<Format, Partial<Config["captions"]>>> = {
+  landscape: {},
+  vertical: { list: false, place: "top" },
+};
+
+/** The captions as a format draws them; the config keeps them as set, so landscape gets them back. */
+export const drawnCaptions = (
+  captions: Config["captions"],
+  format: Format,
+): Config["captions"] => ({
+  ...captions,
+  ...CAPTIONS_BY_FORMAT[format],
+});
 
 /** Whether the step captions are drawn as the beat list: only when they are drawn at all (decision 048). */
 export const listsSteps = (captions: Config["captions"]): boolean => captions.step && captions.list;

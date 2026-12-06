@@ -117,3 +117,103 @@ export const outsideBy = (polygon: readonly Point[], frame: Rect): number => {
     );
   return worst;
 };
+
+/** The four edges of a rectangle, each as whether a point is inside it and where a segment crosses it. */
+const rectEdges = (r: Rect) => {
+  const right = r.x + r.width;
+  const bottom = r.y + r.height;
+  const at = (a: Point, b: Point, t: number): Point => ({
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  });
+  return [
+    {
+      inside: (p: Point) => p.x >= r.x,
+      cross: (a: Point, b: Point) => at(a, b, (r.x - a.x) / (b.x - a.x)),
+    },
+    {
+      inside: (p: Point) => p.x <= right,
+      cross: (a: Point, b: Point) => at(a, b, (right - a.x) / (b.x - a.x)),
+    },
+    {
+      inside: (p: Point) => p.y >= r.y,
+      cross: (a: Point, b: Point) => at(a, b, (r.y - a.y) / (b.y - a.y)),
+    },
+    {
+      inside: (p: Point) => p.y <= bottom,
+      cross: (a: Point, b: Point) => at(a, b, (bottom - a.y) / (b.y - a.y)),
+    },
+  ];
+};
+
+/**
+ * The part of a convex polygon inside a rectangle (Sutherland–Hodgman):
+ * empty when none of it is.
+ */
+export const clipPolygon = (polygon: readonly Point[], rect: Rect): Point[] => {
+  let points = [...polygon];
+  for (const edge of rectEdges(rect)) {
+    const kept: Point[] = [];
+    points.forEach((current, i) => {
+      const previous = points[(i + points.length - 1) % points.length] as Point;
+      if (edge.inside(current)) {
+        if (!edge.inside(previous)) kept.push(edge.cross(previous, current));
+        kept.push(current);
+      } else if (edge.inside(previous)) kept.push(edge.cross(previous, current));
+    });
+    points = kept;
+    if (points.length === 0) return [];
+  }
+  return points;
+};
+
+/**
+ * The parts of a polyline inside a rectangle, each a polyline of its own
+ * (Liang–Barsky on each segment): a line that leaves and comes back is two.
+ */
+export const clipPolyline = (line: readonly Point[], rect: Rect): Point[][] => {
+  const pieces: Point[][] = [];
+  let piece: Point[] = [];
+  const end = () => {
+    if (piece.length >= 2) pieces.push(piece);
+    piece = [];
+  };
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1] as Point;
+    const b = line[i] as Point;
+    const d = { x: b.x - a.x, y: b.y - a.y };
+    let enter = 0;
+    let leave = 1;
+    const sides: readonly [number, number][] = [
+      [-d.x, a.x - rect.x],
+      [d.x, rect.x + rect.width - a.x],
+      [-d.y, a.y - rect.y],
+      [d.y, rect.y + rect.height - a.y],
+    ];
+    let outside = false;
+    for (const [p, q] of sides) {
+      if (p === 0) {
+        if (q < 0) outside = true;
+        continue;
+      }
+      const t = q / p;
+      if (p < 0) enter = Math.max(enter, t);
+      else leave = Math.min(leave, t);
+    }
+    if (outside || enter > leave) {
+      end();
+      continue;
+    }
+    const from = { x: a.x + d.x * enter, y: a.y + d.y * enter };
+    const to = { x: a.x + d.x * leave, y: a.y + d.y * leave };
+    const last = piece.at(-1);
+    if (!last || last.x !== from.x || last.y !== from.y) {
+      end();
+      piece.push(from);
+    }
+    piece.push(to);
+    if (leave < 1) end();
+  }
+  end();
+  return pieces;
+};

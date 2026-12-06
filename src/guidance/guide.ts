@@ -4,7 +4,7 @@ import { FONTS } from "../engine/theme/fonts.ts";
 import { KIND_STYLES } from "../engine/theme/kinds.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { CATEGORIES } from "../schema/colours.ts";
-import { ConfigSchema, TITLE_CARD_AUTO_TEXT } from "../schema/config.ts";
+import { ConfigSchema, TITLE_CARD_AUTO_TEXT, TITLE_CARD_HOLD } from "../schema/config.ts";
 import { DRAFT_TOOL_NAMES } from "../schema/drafts.ts";
 import {
   GraphEdgeSchema,
@@ -140,8 +140,8 @@ A video is watched once, often without sound at first, by someone who did not as
 - **The one thing to remember.** One sentence. Every beat serves it; leave out what does not, however true.
 - **The shape.** One of:
 ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits}.`).join("\n")}
-- **The hook.** The first beat's line says, in under ${HOOK_SECONDS} seconds (about ${Math.floor(HOOK_SECONDS * WORDS_PER_SECOND)} words), the problem or the question the video answers, so the viewer wants the rest.
-- **The length.** Aim for ${TARGET_SECONDS.min} to ${TARGET_SECONDS.max} seconds. Longer is fine for a longer flow, split into scenes.`;
+- **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (about ${Math.floor(HOOK_SECONDS.landscape * WORDS_PER_SECOND)} words), or under ${HOOK_SECONDS.vertical} (about ${Math.floor(HOOK_SECONDS.vertical * WORDS_PER_SECOND)} words) in a vertical video (\`output.format\`).
+- **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Longer is fine for a longer landscape flow, split into scenes.`;
 
 const BRIEF = `## brief.json: the story brief (\`${T.setBrief}\`)
 
@@ -164,7 +164,7 @@ const STYLE = `## config.json: style (optional, \`${T.setStyle}\`)
 ${ts(schemaShape("Config", ConfigSchema))}
 
 - Settings merge into config.json: objects merge, \`null\` removes a setting, anything else replaces it.
-- A scene's \`camera\` (by scene id) zooms in and moves it from where it fits, so a scene with room around it can fill the frame; the layout checks (overlap, off-frame) say whether it still fits. Leave it out to fit the scene. A title card holds ${TITLE_CARD_AUTO_TEXT} by its text, or \`seconds\` when set.
+- A scene's \`camera\` (by scene id) zooms in and moves it from where it fits, so a scene with room around it can fill the frame; the layout checks (overlap, off-frame) say whether it still fits. Leave it out to fit the scene. A title card holds ${TITLE_CARD_AUTO_TEXT} by its text (${TITLE_CARD_HOLD.vertical} s in a vertical video), or \`seconds\` when set.
 - A palette is one of ${union(Object.keys(PALETTES))}, or your own colours. A font is one of ${union(FONTS.map((f) => f.id))}.
 - Send a logo in \`${T.setStyle}\`'s \`logo\` argument, \`{ light?, dark?, corner?, show? }\`, each image as \`{ path }\` (an absolute path) or \`{ dataUrl }\`. It is checked and copied into the project; config.json then names its file.`;
 

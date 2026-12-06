@@ -1,13 +1,17 @@
 import {
   type Config,
+  DEFAULT_CONFIG,
+  drawnCaptions,
   type EndCard,
   listsSteps,
   type Pace,
   TITLE_CARD_AUTO,
+  TITLE_CARD_HOLD,
   type TitleCard,
 } from "../../schema/config.ts";
 import type { Graph } from "../../schema/graph.ts";
 import type { Narration } from "../../schema/narration.ts";
+import type { Format } from "../../schema/stage.ts";
 import type { BADGE_TONES, Storyboard } from "../../schema/storyboard.ts";
 import { EDGE_TIMING, flowTweens } from "../edges/flow.ts";
 import { appearTweens, highlightTweens, nodeTarget, zoneTarget } from "../iso/tweens.ts";
@@ -108,6 +112,8 @@ export type Cue = {
 };
 
 export type BeatPlan = {
+  /** The frame it was planned for, which its cues and its story checks follow (decision 068). */
+  readonly format: Format;
   readonly duration: number;
   readonly cards: readonly CardPlan[];
   readonly scenes: readonly ScenePlan[];
@@ -131,6 +137,8 @@ export type BuildOptions = {
   readonly logo?: boolean;
   /** Whether the step captions are listed down the left side (decision 048). */
   readonly list?: boolean;
+  /** The frame the video is drawn in; landscape when not given (decision 068). */
+  readonly format?: Format;
 };
 
 /** The build options a project sets: its config's pace, voice, cards and logo, and its measured narration. */
@@ -143,7 +151,8 @@ export const beatOptions = (config: Config, narration?: Narration): BuildOptions
     ...(title ? { titleCard: title } : {}),
     ...(end ? { endCard: end } : {}),
     ...(config.logo ? { logo: true } : {}),
-    ...(listsSteps(config.captions) ? { list: true } : {}),
+    ...(listsSteps(drawnCaptions(config.captions, config.output.format)) ? { list: true } : {}),
+    format: config.output.format,
   };
 };
 
@@ -177,13 +186,14 @@ export const buildBeats = (
   options: BuildOptions = {},
 ): BeatPlan => {
   const { transition, tail } = SCENE_TIMING;
+  const format = options.format ?? DEFAULT_CONFIG.output.format;
   const edgeEnds = new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const]));
   const zoneOf = new Map(graph.nodes.map((n) => [n.id, n.zone]));
 
   const cards: CardPlan[] = [];
   const tweens: TweenSpec[] = [];
   if (options.titleCard) {
-    const end = titleHold(options.titleCard);
+    const end = titleHold(options.titleCard, format);
     cards.push({ id: "title", start: 0, end, until: end + transition });
     tweens.push(fadeOut(cardTarget("title"), end));
   }
@@ -210,7 +220,7 @@ export const buildBeats = (
     return { scene, index, start, end, last, beats };
   });
   // The last scene fades out as the closing card fades in; the card then holds to the last frame.
-  const closing = closingCard(options);
+  const closing = closingCard(options, format);
   const fadedOut = clock + transition;
   const duration = fadedOut + (closing?.hold ?? tail);
   if (closing) {
@@ -302,6 +312,7 @@ export const buildBeats = (
         const said = cuesOf(
           beat.id,
           beat.say,
+          format,
           beatStart + timing.narration.at,
           timing.narration.length,
         );
@@ -381,7 +392,7 @@ export const buildBeats = (
       ...focusTweens({ nodes: scene.nodes, edges, edgeEnds, zoneOf, onNode, inScene }, focuses),
     );
   }
-  return { duration, cards, scenes, beats, overlays, cues, tweens };
+  return { format, duration, cards, scenes, beats, overlays, cues, tweens };
 };
 
 /**
@@ -407,8 +418,14 @@ const zoneAppears = (
 };
 
 /** Splits a narration line into cues, each on screen for its share of the characters. */
-const cuesOf = (beat: string, say: string, start: number, length: number): Cue[] => {
-  const texts = splitCues(say);
+const cuesOf = (
+  beat: string,
+  say: string,
+  format: Format,
+  start: number,
+  length: number,
+): Cue[] => {
+  const texts = splitCues(say, format);
   const total = texts.reduce((sum, text) => sum + text.length, 0);
   let at = start;
   return texts.map((text) => {
@@ -436,9 +453,10 @@ const textHold = (lines: readonly (string | undefined)[]): number =>
     lines.reduce((sum, line) => sum + (line?.length ?? 0), 0) / CAPTION_CHARS_PER_SECOND,
   );
 
-/** How long the title card holds: as long as the user set, or else by its text (decision 044). */
-const titleHold = (card: TitleCard): number =>
+/** How long the title card holds: as long as the user set, or else by the format and its text (decision 044). */
+const titleHold = (card: TitleCard, format: Format): number =>
   card.seconds ??
+  TITLE_CARD_HOLD[format] ??
   Math.min(
     TITLE_CARD_AUTO.max,
     Math.max(
@@ -449,13 +467,12 @@ const titleHold = (card: TitleCard): number =>
 const endText = (card: EndCard) => [card.headline, card.link, card.where, card.credit];
 
 /** The card that closes the video and how long it holds (SPEC, Opening and ending). */
-const closingCard = ({
-  titleCard,
-  endCard,
-  logo,
-}: BuildOptions): { id: CardPlan["id"]; hold: number } | undefined => {
+const closingCard = (
+  { titleCard, endCard, logo }: BuildOptions,
+  format: Format,
+): { id: CardPlan["id"]; hold: number } | undefined => {
   if (endCard) return { id: "end", hold: textHold(endText(endCard)) };
-  if (titleCard) return { id: "title-again", hold: titleHold(titleCard) };
+  if (titleCard) return { id: "title-again", hold: titleHold(titleCard, format) };
   if (logo) return { id: "logo", hold: CARD_MIN_HOLD };
   return undefined;
 };

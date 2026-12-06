@@ -21,6 +21,10 @@ body {
   --glyph: 20px;
   /* The height of everything around the stage: the stage takes what is left of the window. */
   --around-stage: 190px;
+  /* The stage's width when it fills that height, at its shape (the page sets --stage-aspect). */
+  --stage-fit: calc((100dvh - var(--around-stage)) * (var(--stage-aspect)));
+  /* The narrowest the player is beside a stage narrower than it, so its controls fit. */
+  --controls-min: 560px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -36,7 +40,7 @@ body {
 
 :where(body:not(.in-chat)) .player {
   justify-self: center;
-  width: min(100%, calc((100dvh - var(--around-stage)) * 16 / 9));
+  width: min(100%, var(--stage-fit));
 }
 
 /* The transcript opens beside the player, which narrows to make room. */
@@ -48,10 +52,10 @@ body {
   min-width: 0;
 }
 
-/* The 1920×1080 stage, scaled to the page's width; the page sets --scale. */
+/* The stage, scaled to the page's width; the page sets --scale and the stage's shape (decision 067). */
 .viewport {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--stage-aspect);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -442,4 +446,29 @@ button.icon:focus-visible,
   .progress span {
     transition: none;
   }
+}
+
+/*
+ * A vertical video draws its own column at the top of the stage (decision
+ * 071): the page keeps its step row, which takes clicks, in place of the
+ * stage's bar, and the column names the scene. The page draws the stage
+ * without its caption bands and shows the narration as its subtitle.
+ */
+[data-format="vertical"] .frame .stage-progress,
+[data-format="vertical"] .where .scene {
+  display: none;
+}
+
+/*
+ * A vertical stage is narrow even in a wide window, so the player keeps the
+ * room its controls need and the stage, fitted by its height, sits in its
+ * middle.
+ */
+[data-format="vertical"] :where(body:not(.in-chat)) .player {
+  width: min(100%, max(var(--controls-min), var(--stage-fit)));
+}
+
+[data-format="vertical"] .viewport {
+  width: min(100%, var(--stage-fit));
+  margin-inline: auto;
 }

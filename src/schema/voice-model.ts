@@ -11,7 +11,7 @@ const LANGUAGE_PATTERN = /^[a-z]{2,3}$/;
 /** What `explain-it voice add` takes after the `@`: a branch, tag or commit. */
 const REVISION_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,100}$/;
 
-/** The most one voice model may download (decision 067). */
+/** The most one voice model may download (decision 073). */
 export const MAX_VOICE_MODEL_BYTES = 2 * 1024 ** 3;
 /** The most of a model card's licence name that is kept. */
 export const MAX_LICENSE_LENGTH = 200;
@@ -35,7 +35,7 @@ export const LanguageSchema = z
   .string()
   .regex(LANGUAGE_PATTERN, { error: "must be a language code such as tr" });
 
-/** The model families explAIn-it can speak with (decision 067). */
+/** The model families explAIn-it can speak with (decision 073). */
 export const VOICE_MODEL_FAMILIES = ["supertonic"] as const;
 export type VoiceModelFamily = (typeof VOICE_MODEL_FAMILIES)[number];
 

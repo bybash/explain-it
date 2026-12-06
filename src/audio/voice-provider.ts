@@ -7,7 +7,7 @@ import { readVoiceModel, voiceModelDir, voicesDir } from "./voice-models.ts";
 
 /**
  * The app's voice: Kokoro, or the installed voice model a project names
- * (decision 067). Models load with their first line and stay loaded until
+ * (decision 073). Models load with their first line and stay loaded until
  * `close`; one that is not installed fails its line with what to run.
  */
 export const voiceProvider = ({ cacheDir }: { readonly cacheDir: string }): TtsProvider => {

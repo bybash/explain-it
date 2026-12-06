@@ -1,21 +1,26 @@
-import { STAGE } from "../schema/checks.ts";
-import type { Resolution } from "../schema/config.ts";
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
+import { type Format, outputSize, type Resolution, type Size, stageOf } from "../schema/stage.ts";
 
-/** Output frame sizes. The stage is always captured at 1080p and scaled down. */
-export const RESOLUTION_SIZES: Readonly<
-  Record<Resolution, { readonly width: number; readonly height: number }>
-> = {
-  "1080p": STAGE,
-  "720p": { width: 1280, height: 720 },
+/** Scales the captured stage to `resolution`, keeping the format's shape, or nothing at the stage's own size. */
+const scaleTo = (resolution: Resolution, format: Format): string[] => {
+  const { width, height } = outputSize(resolution, format);
+  return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
-/** Scales a 1080p capture to `resolution`, or nothing at 1080p. */
-const scaleTo = (resolution: Resolution): string[] => {
-  const { width, height } = RESOLUTION_SIZES[resolution];
-  return resolution === "1080p" ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
-};
+/**
+ * H.264 as YouTube recommends for uploads (decision 072): High profile, two
+ * B-frames, and a closed GOP of half the frame rate, which keeps seeking
+ * quick in every player. The same for both formats.
+ */
+const h264 = (fps: number): string[] => [
+  ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+  ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
+];
+
+/** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */
+const longSide = (side: number, stage: Size): string =>
+  stage.width >= stage.height ? `${side}:-2` : `-2:${side}`;
 
 /**
  * ffmpeg arguments that read PNG frames from stdin at `fps` and write an
@@ -26,22 +31,24 @@ const scaleTo = (resolution: Resolution): string[] => {
 export const encodeArgs = ({
   fps,
   resolution,
+  format,
   out,
   audio,
 }: {
   readonly fps: number;
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
   /** The mastered soundtrack (`audio.wav`), muxed in as AAC; without it the video is silent. */
   readonly audio?: string;
 }): string[] => {
-  const scale = scaleTo(resolution);
+  const scale = scaleTo(resolution, format);
   return [
     ["-y", "-loglevel", "error"],
     ["-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-"],
     audio ? ["-i", audio, "-map", "0:v", "-map", "1:a"] : [],
     scale,
-    ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+    h264(fps),
     audio ? ["-c:a", "aac", "-b:a", "192k"] : [],
     ["-r", String(fps), "-movflags", "+faststart", out],
   ].flat();
@@ -61,13 +68,15 @@ export const voiceArgs = ({ audio, out }: { readonly audio: string; readonly out
 /** ffmpeg arguments that read one PNG frame from stdin and write it to `out`, scaled like the video. */
 export const posterArgs = ({
   resolution,
+  format,
   out,
 }: {
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
 }): string[] => [
   ...["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-i", "-"],
-  ...scaleTo(resolution),
+  ...scaleTo(resolution, format),
   ...["-frames:v", "1", out],
 ];
 
@@ -81,20 +90,24 @@ export const gifArgs = ({
   video,
   start,
   end,
-  width,
+  side,
   fps,
+  stage,
   out,
 }: {
   readonly video: string;
   readonly start: number;
   readonly end: number;
-  readonly width: number;
+  /** The GIF's longer side, in pixels; the other keeps the frame's shape. */
+  readonly side: number;
   readonly fps: number;
+  /** The video's frame, whose shape the GIF keeps. */
+  readonly stage: Size;
   readonly out: string;
 }): string[] => [
   ...["-y", "-loglevel", "error", "-ss", String(start), "-t", String(end - start), "-i", video],
   "-an",
   "-filter_complex",
-  `fps=${fps},scale=${width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF_LIMITS.colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+  `fps=${fps},scale=${longSide(side, stage)}:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF_LIMITS.colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
   ...["-loop", "0", out],
 ];

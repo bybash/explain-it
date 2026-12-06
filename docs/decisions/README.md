@@ -76,4 +76,10 @@ later record supersedes an earlier one and says so.
 | [064](064-own-ffmpeg.md) | explAIn-it's own ffmpeg, on npm |
 | [065](065-npx.md) | `npx -y explain-it` |
 | [066](066-launcher.md) | `explain-it` is a launcher |
-| [067](067-voice-models.md) | Voice models from Hugging Face |
+| [067](067-vertical-format.md) | A vertical format, for YouTube Shorts |
+| [068](068-captions-by-format.md) | Captions and story targets by format |
+| [069](069-follow-camera.md) | A camera that follows the beats, in a vertical video |
+| [070](070-vertical-column.md) | The vertical column |
+| [071](071-vertical-outputs.md) | A vertical video's other outputs |
+| [072](072-h264-for-youtube.md) | H.264 as YouTube asks |
+| [073](073-voice-models.md) | Voice models from Hugging Face |

@@ -1,5 +1,6 @@
 import type { Angle, CaptionPlace, THEME_MODES } from "../schema/config.ts";
 import type { Gate } from "../schema/project.ts";
+import type { Format } from "../schema/stage.ts";
 
 /** How each gate is named in the app (SPEC, User flow). */
 export const GATE_LABELS: Readonly<Record<Gate, string>> = {
@@ -48,6 +49,12 @@ export const ANGLE_LABELS: Readonly<Record<Angle, string>> = {
   isometric: "Isometric",
   wide: "Wide: flatter, fills a 16:9 frame",
   high: "High: deeper, for a tall layout",
+};
+
+/** The video's frame, as the Output card offers it (decision 067). */
+export const FORMAT_LABELS: Readonly<Record<Format, string>> = {
+  landscape: "Landscape (16:9)",
+  vertical: "Vertical (9:16): YouTube Shorts",
 };
 
 /** Where the scene title and the step captions go, as the Captions card offers it (decision 049). */

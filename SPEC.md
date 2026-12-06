@@ -34,8 +34,8 @@ in a pull request that edits this file.
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Bundled voices in languages other than English (captions can be any language).
-  Voice models for other languages are installed by the user (decision 067).
-- Flat 2D style, camera moves within a scene, 9:16 vertical, GIF output.
+  Voice models for other languages are installed by the user (decision 073).
+- Flat 2D style, camera moves within a landscape scene, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
 
@@ -246,12 +246,13 @@ type Config = {
   font: string;                         // a bundled font id or an uploaded font file
   pacing: "relaxed" | "normal" | "brisk";                   // how unhurried the video is; "relaxed" by default
   voice: { enabled: boolean; id: string; speed: number;      // a kokoro voice, e.g. "af_heart"
-           model?: { repo: string; revision: string; voice?: string; language?: string } };   // an installed voice model (decision 067)
+           model?: { repo: string; revision: string; voice?: string; language?: string } };   // an installed voice model (decision 073)
   captions: { narration: boolean; step: boolean; list: boolean; size: "S" | "M" | "L"; place: "top" | "bottom" };
                                         // list: the step captions down the left side (off by default)
                                         // place: the scene title and step captions at the top (default) or bottom left
   music: { enabled: boolean; mood: "calm" | "upbeat" | "technical"; seed: number; volumeDb: number }; // volumeDb: under the voice, −12 by default
-  output: { resolution: "1080p" | "720p" };
+  output: { resolution: "1080p" | "720p"; format: "landscape" | "vertical" };
+                                        // format: 16:9, or 9:16 for YouTube Shorts (decision 067)
   cards?: {
     title?: { title: string; description?: string; seconds?: number }; // ≤ 100 and ≤ 160 characters, wrapped; seconds: 2–10
     end?: {
@@ -294,7 +295,7 @@ projects/<slug>/
   card.json           the TL;DR card (optional)
   config.json
   assets/             the logo, referred to from config.json
-  cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 067)
+  cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 073)
   out/<timestamp>/    rendered outputs
 ```
 
@@ -424,7 +425,9 @@ for frame capture, so what the user approves is what gets rendered.
      and all, once the focus keeps none of the zone's nodes (decision 042).
   4. Narration longer than the caption band's two lines is split into cues,
      between sentences, else clauses, else words; each cue is on screen for
-     its share of the line's characters. The cues are `__cues` and the `.srt`.
+     its share of the line's characters. A line holds 42 characters, or 28 in
+     a vertical video, whose captions are larger, and whose title card holds
+     2 s unless set (decision 068). The cues are `__cues` and the `.srt`.
   5. Each scene is drawn on its own layer, framed to its own nodes, and
      scenes crossfade; a scene of a few nodes is not zoomed past a fixed
      largest scale. A scene draws only the edges it flows; its nodes
@@ -469,7 +472,7 @@ for frame capture, so what the user approves is what gets rendered.
   `MAX_VOICE_MODEL_BYTES` (2 GB) in all. Speaking never downloads, and a
   model that is not installed fails its line with the command to run. Its
   lines are keyed by the model, its voice and language, the speed and the
-  text. Decision 067 says why.
+  text. Decision 073 says why.
 - **Music.** Procedural, ported from the prototype's numpy code: three moods,
   each seeded, so a project always gets the same music. calm is a warm pad
   with sparse plucks (about 60 bpm); upbeat a brighter major with a bouncy
@@ -554,14 +557,14 @@ than hiding it. Decision 027 says why.
 | Check | Measured | Warns when |
 |---|---|---|
 | Overlap | Projected node-top polygons and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
-| Off frame | The same shapes | Anything leaves the 1920×1080 safe area (5% margin) |
+| Off frame | The same shapes | Anything leaves the format's safe area: a 5% margin on 1920×1080; on a vertical 1080×1920, 11% at the top, 12% at the right, 21% at the bottom and 6% at the left, clear of what YouTube Shorts lays over a video |
 | Reading speed | Caption characters ÷ seconds on screen | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard) |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
-| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s |
+| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
 | One thing (story) | Each narrated beat | More than two flows, or more than two sentences |
-| Length (story) | The whole video | Outside 45 to 90 s |
+| Length (story) | The whole video | Outside 45 to 90 s; a vertical video outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's
@@ -593,7 +596,49 @@ Decision 018 says why.
   and the render page share one player, so what is previewed is what is
   rendered.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
-  captured at 1080p and scaled down.
+  captured at 1080p and scaled down. The H.264 is as YouTube recommends
+  for uploads, in both formats: High profile, two B-frames and a closed GOP
+  of half the frame rate (decision 072).
+- **The format** (`output.format`, decision 067): `landscape`, 1920×1080,
+  or `vertical`, 1080×1920, for YouTube Shorts and other phone feeds; the
+  resolution names the shorter side, so a vertical 720p video is 720×1280.
+  Every size that follows the frame is in one table, `src/schema/stage.ts`:
+  the stage, the safe area's margins, and the resolutions' sizes. The
+  player sizes the page from it, and the render, the checks, the contact
+  sheet, the app's preview and the interactive page read it.
+- **A camera that follows the beats** in a vertical video (decision 069):
+  a layout is drawn wider than tall at every angle, so a whole scene in a
+  9:16 frame is small. Each beat is framed on what it is about (both ends
+  of each flow, every node it names) and the cards on them, in the content
+  area, up to 3× closer than the scene fitted whole and at most 120 px a
+  grid unit; a beat about nothing
+  in particular sees the scene whole. The camera eases from shot to shot on
+  the timeline (0.8 s, or half the beat), so a frame still depends only on
+  its time. The scene and the cards on its nodes are seen through the
+  content area; the layout checks measure what shows there.
+- **The vertical column** (decision 070): a vertical video stacks its words
+  at the top, in reading order: a progress bar (a segment a beat, filled as
+  each starts), the scene title, the step caption as a headline and the
+  narration under it, left-aligned. The scene fills the rest of the safe
+  area, and is drawn on past it to the frame's foot, under what Shorts lays
+  over a video there, fading out; no word is drawn there. The beat list and
+  the bottom-left corner need width the frame lacks, so a vertical video
+  draws its titles at the top whatever `captions.list` and `captions.place`
+  say; the config keeps them for landscape. Its cards and callouts are
+  narrower and the cards' type larger (`CARD_SIZES` in
+  `src/schema/stage.ts`), and its end card shows the link without a QR
+  code, as the phone that would read it is the one playing the video. The
+  column's styles are the stage's own (`.frame .stage-progress`), so they
+  never reach a page that hosts the stage.
+- **A vertical video's other outputs** (decision 071): the interactive page
+  keeps its own clickable step row, subtitle and controls, and the stage's
+  column, without the stage's progress bar or its caption bands (a stopped
+  step sits at its end, where its captions have ended), so nothing is drawn
+  twice and no band is left empty; the player is at least 560 px
+  wide so its controls fit, with the stage, fitted by the window's height,
+  in its middle. The TL;DR card keeps the still's shape, as tall as the card
+  allows. The GIF's sizes name the frame's longer side, so a vertical GIF
+  is 406×720, the area of a landscape one.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
   machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own
@@ -939,7 +984,8 @@ comes later.
   beat and the end. Save sends what changed as a JSON Merge Patch with any
   new logo files and writes `config.json` the way MCP's `set_style` does;
   the gate cannot be approved while changes are unsaved (decision 024).
-  Its Look tab sets how long the title card holds (Auto, or 2 to 10 s), and
+  Its Look tab sets how long the title card holds (Auto, which is 2 s in a
+  vertical video, or 2 to 10 s), and
   has a Camera card: Zoom, Left or right and Up or down sliders for one
   scene at a time, with Reset (decision 044).
   Its Colours tab lists the nodes, edges and areas (zones), each with the
@@ -1033,7 +1079,7 @@ explain-it [start]
 explain-it --help
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
-explain-it voice add <owner/name>[@revision]   install a voice model (decision 067)
+explain-it voice add <owner/name>[@revision]   install a voice model (decision 073)
 explain-it voice list
 ```
 
@@ -1202,7 +1248,7 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   prints the licence the model card names, or says it names none and that
   the user must find out the terms, and `voice list` shows it again. It
   installs a model with a restrictive licence or none all the same; using
-  it within its terms is the user's part. Decision 067.
+  it within its terms is the user's part. Decision 073.
 - The Docker image also carries FFmpeg and x264 (GPL-2.0-or-later). The
   image records which Debian source FFmpeg was built from, and `NOTICE.md`
   makes a written offer of the source of the image's GPL and LGPL software,

@@ -2,6 +2,7 @@ import type { Browser } from "playwright-core";
 import { sheetHtml, sheetLayout } from "../checks/sheet.ts";
 import type { BeatSpan, BeatWarning } from "../schema/checks.ts";
 import { RENDER_FILES } from "../schema/render.ts";
+import type { Size } from "../schema/stage.ts";
 
 /** The contact sheet's file names, in a render's theme folder and beside `checks.json`. */
 export const CONTACT_SHEET = {
@@ -26,14 +27,17 @@ export const drawSheet = async (
     stills,
     warnings,
     size,
+    stage,
   }: {
     readonly beats: readonly BeatSpan[];
     readonly stills: readonly Buffer[];
     readonly warnings: readonly BeatWarning[];
     readonly size: keyof typeof SHEET_TILE;
+    /** The video's frame, whose shape each tile takes. */
+    readonly stage: Size;
   },
 ): Promise<Buffer> => {
-  const sheet = sheetLayout({ beats, warnings, tileWidth: SHEET_TILE[size] });
+  const sheet = sheetLayout({ beats, warnings, tileWidth: SHEET_TILE[size], stage });
   const page = await browser.newPage({ viewport: { width: sheet.width, height: sheet.height } });
   try {
     const urls = stills.map((png) => `data:image/png;base64,${png.toString("base64")}`);

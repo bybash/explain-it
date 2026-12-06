@@ -393,6 +393,18 @@ describe("buildBeats: title card", () => {
     expect(spanOf(buildBeats(storyboard, graph, { titleCard: long }).cards, "title").end).toBe(5);
   });
 
+  it("holds the least it may in a vertical video, unless the user set it (decision 068)", () => {
+    const tall = buildBeats(storyboard, graph, { titleCard: long, format: "vertical" });
+    expect(spanOf(tall.cards, "title").end).toBe(2);
+    expect(tall.format).toBe("vertical");
+    const set = buildBeats(storyboard, graph, {
+      titleCard: { ...long, seconds: 6 },
+      format: "vertical",
+    });
+    expect(spanOf(set.cards, "title").end).toBe(6);
+    expect(buildBeats(storyboard, graph, { titleCard: long }).format).toBe("landscape");
+  });
+
   it("holds as long as the user set, whatever its text", () => {
     const set = buildBeats(storyboard, graph, { titleCard: { ...long, seconds: 8 } });
     expect(spanOf(set.cards, "title").end).toBe(8);

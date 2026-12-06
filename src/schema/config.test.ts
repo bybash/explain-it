@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, parseConfig } from "./config.ts";
+import { DEFAULT_CONFIG, drawnCaptions, parseConfig } from "./config.ts";
 import { formatErrors } from "./errors.ts";
 import { VOICE_IDS } from "./voices.ts";
 
@@ -17,6 +17,26 @@ describe("parseConfig: the angle", () => {
     expect(wide.ok && wide.value.angle).toBe("wide");
     const odd = parseConfig({ angle: "fisheye" });
     expect(odd.ok ? [] : formatErrors(odd.errors)[0]).toMatch(/^angle: /);
+  });
+});
+
+describe("parseConfig: the output format (decision 067)", () => {
+  it("is landscape unless set, and takes only the formats there are", () => {
+    expect(DEFAULT_CONFIG.output).toEqual({ resolution: "1080p", format: "landscape" });
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && tall.value.output).toEqual({ resolution: "1080p", format: "vertical" });
+    expect(errorsFor({ output: { format: "square" } })[0]).toMatch(/^output\.format: /);
+  });
+
+  it("draws the titles at the top when vertical, and keeps the settings as set (decision 070)", () => {
+    const set = { ...DEFAULT_CONFIG.captions, list: true, place: "bottom" as const };
+    expect(drawnCaptions(set, "vertical")).toEqual({ ...set, list: false, place: "top" });
+    expect(drawnCaptions(set, "landscape")).toEqual(set);
+  });
+
+  it("keeps the angle's default, isometric, in a vertical project too", () => {
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && tall.value.angle).toBe("isometric");
   });
 });
 

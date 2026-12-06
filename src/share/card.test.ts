@@ -5,6 +5,7 @@ import { PALETTES } from "../engine/theme/palettes.ts";
 import { CARD_LIMITS, parseCard } from "../schema/card.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
+import { STAGES } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE, cardHtml, defaultCard } from "./card.ts";
 
@@ -82,7 +83,11 @@ describe("cardHtml", () => {
   it("lays the title, the bullets and the still out at the link-preview size, its words escaped", () => {
     const html = cardHtml(
       { version: 1, title: "A <b>bold</b> change", bullets: ["One & two"] },
-      { still: "data:image/png;base64,AAAA", colours: palette("default").light },
+      {
+        still: "data:image/png;base64,AAAA",
+        colours: palette("default").light,
+        stage: STAGES.landscape,
+      },
     );
     expect(CARD_SIZE).toEqual({ width: 1200, height: 630 });
     expect(html).toContain("A &#60;b&#62;bold&#60;/b&#62; change");
@@ -90,12 +95,26 @@ describe("cardHtml", () => {
     expect(html).toContain('src="data:image/png;base64,AAAA"');
   });
 
+  it("keeps the still's shape: 520 px wide for landscape, as tall as the card allows for vertical (decision 071)", () => {
+    const card = { version: 1 as const, title: "T", bullets: ["b"] };
+    const colours = palette("default").light;
+    const wide = cardHtml(card, { still: "", colours, stage: { width: 1920, height: 1080 } });
+    expect(wide).toContain("grid-template-columns: 1fr 520px");
+    expect(wide).toContain("aspect-ratio: 1920 / 1080");
+    // 630 px less 56 px of padding above and below is 518 px tall, so 518 × 9 / 16 wide.
+    const tall = cardHtml(card, { still: "", colours, stage: { width: 1080, height: 1920 } });
+    expect(tall).toContain("grid-template-columns: 1fr 291.375px");
+    expect(tall).toContain("aspect-ratio: 1080 / 1920");
+  });
+
   it("draws in the video's palette, in its theme", () => {
     const card = { version: 1 as const, title: "T", bullets: ["b"] };
     const ocean = palette("ocean");
-    expect(cardHtml(card, { still: "", colours: ocean.dark })).toContain(
+    expect(cardHtml(card, { still: "", colours: ocean.dark, stage: STAGES.landscape })).toContain(
       `background: ${ocean.dark.background}`,
     );
-    expect(cardHtml(card, { still: "", colours: ocean.light })).toContain(ocean.light.accent);
+    expect(cardHtml(card, { still: "", colours: ocean.light, stage: STAGES.landscape })).toContain(
+      ocean.light.accent,
+    );
   });
 });

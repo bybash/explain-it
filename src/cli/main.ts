@@ -15,7 +15,7 @@ import { renderSettings } from "../render/settings.ts";
 //   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
-//   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 067)
+//   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
 import { STORY_CHECKS } from "../schema/checks.ts";

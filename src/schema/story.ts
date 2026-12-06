@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
+import type { Format } from "./stage.ts";
 
 /**
  * The shapes a story can take (SPEC, MCP: Guidance): the guide offers
@@ -39,10 +40,22 @@ export const STORY_SHAPES = [
 export type StoryShape = (typeof STORY_SHAPES)[number]["id"];
 export const STORY_SHAPE_IDS = STORY_SHAPES.map((s) => s.id) as [StoryShape, ...StoryShape[]];
 
-/** How long the hook may take: the first beat makes the viewer want the rest within this. */
-export const HOOK_SECONDS = 5;
-/** How long a video is best kept, in seconds: long enough to explain, short enough to be watched. */
-export const TARGET_SECONDS = { min: 45, max: 90 } as const;
+/**
+ * How long the hook may take, by format: the first beat makes the viewer want
+ * the rest within this. A vertical video is scrolled past sooner (decision 068).
+ */
+export const HOOK_SECONDS: Readonly<Record<Format, number>> = { landscape: 5, vertical: 4 };
+/**
+ * How long a video is best kept, in seconds, by format: long enough to
+ * explain, short enough to be watched. A vertical video is shown as a
+ * YouTube Short only up to `shortsLimit` (decision 068).
+ */
+export const TARGET_SECONDS: Readonly<
+  Record<Format, { readonly min: number; readonly max: number; readonly shortsLimit?: number }>
+> = {
+  landscape: { min: 45, max: 90 },
+  vertical: { min: 15, max: 60, shortsLimit: 180 },
+};
 
 export const MAX_AUDIENCE = 80;
 export const MAX_TAKEAWAY = 140;

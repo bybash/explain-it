@@ -115,7 +115,7 @@ export type InstallOptions = {
 };
 
 /**
- * Installs a voice model from Hugging Face into the cache (decision 067):
+ * Installs a voice model from Hugging Face into the cache (decision 073):
  * resolves the revision to its commit, downloads only the files its family
  * needs, checks them, and writes its record last. A model already
  * installed at that commit is not downloaded again; one whose record is
