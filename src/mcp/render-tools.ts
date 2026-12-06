@@ -45,6 +45,7 @@ const voiceReport = async (
     const report = {
       state: "ready",
       id: voice.id,
+      ...(voice.model ? { model: voice.model } : {}),
       speed: voice.speed,
       lines: lines.length,
       generated: lines.length - cached,

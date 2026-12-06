@@ -82,3 +82,4 @@ later record supersedes an earlier one and says so.
 | [070](070-vertical-column.md) | The vertical column |
 | [071](071-vertical-outputs.md) | A vertical video's other outputs |
 | [072](072-h264-for-youtube.md) | H.264 as YouTube asks |
+| [073](073-voice-models.md) | Voice models from Hugging Face |

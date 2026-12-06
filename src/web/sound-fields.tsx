@@ -87,25 +87,42 @@ export const VoiceCard = ({
       </label>
       {voice.enabled && (
         <>
-          <label className={LABEL_CLASS} htmlFor="style-voice">
-            Voice
-          </label>
-          <select
-            id="style-voice"
-            className={INPUT_CLASS}
-            value={voice.id}
-            onChange={(e) => set({ id: e.target.value as Config["voice"]["id"] })}
-          >
-            {voiceGroups().map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.voices.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
+          {voice.model ? (
+            <>
+              <p className={LABEL_CLASS}>Voice model</p>
+              <p className="mt-1 break-all">
+                {[voice.model.repo, voice.model.voice, voice.model.language]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <p className={NOTE_CLASS}>
+                From Hugging Face, set in config.json. Remove voice.model there to choose a Kokoro
+                voice.
+              </p>
+            </>
+          ) : (
+            <>
+              <label className={LABEL_CLASS} htmlFor="style-voice">
+                Voice
+              </label>
+              <select
+                id="style-voice"
+                className={INPUT_CLASS}
+                value={voice.id}
+                onChange={(e) => set({ id: e.target.value as Config["voice"]["id"] })}
+              >
+                {voiceGroups().map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.voices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
-              </optgroup>
-            ))}
-          </select>
+              </select>
+            </>
+          )}
           <label className={LABEL_CLASS} htmlFor="style-voice-speed">
             Speed <span className="font-normal text-muted">· {voice.speed.toFixed(2)}×</span>
           </label>
@@ -126,7 +143,7 @@ export const VoiceCard = ({
             player={player}
             fetchSound={(signal) => voiceSample(slug, voice, signal)}
           />
-          {loading && (
+          {loading && !voice.model && (
             <p className={NOTE_CLASS}>
               The first time downloads the voice model, which takes a minute or two.
             </p>

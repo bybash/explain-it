@@ -58,6 +58,23 @@ describe("parseConfig", () => {
     expect(VOICE_IDS).toHaveLength(28);
   });
 
+  it("names no voice model unless one is set", () => {
+    expect(DEFAULT_CONFIG.voice).toEqual({ enabled: true, id: "af_heart", speed: 1 });
+  });
+
+  it("takes a voice model by id and commit, and names what is wrong with one", () => {
+    const model = { repo: "owner/voice", revision: "0".repeat(40), voice: "F1", language: "tr" };
+    const parsed = parseConfig({ voice: { model } });
+    expect(parsed.ok && parsed.value.voice.model).toEqual(model);
+    expect(
+      errorsFor({ voice: { model: { repo: "../etc", revision: "main", voice: "a b" } } }),
+    ).toEqual([
+      "voice.model.repo: must be a Hugging Face model id such as owner/name",
+      "voice.model.revision: must be a commit: 40 hexadecimal characters",
+      "voice.model.voice: must be a voice name such as F1",
+    ]);
+  });
+
   it("accepts a custom palette", () => {
     const palette = {
       background: "#ffffff",

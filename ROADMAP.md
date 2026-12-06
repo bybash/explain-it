@@ -215,6 +215,17 @@ same project files. Proposed in #135, split from #134 (by İsa Tanış, whose
 code each slice starts from). Landscape output stays identical in each
 slice except 8.6, which changes it on purpose.
 
+## Milestone 9: voices in other languages
+
+The goal: narration in the caption's language, not only English. Kokoro
+stays the default; a project can name a voice model the user installs.
+Proposed and built by İsa Tanış in #133, split after its review.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 9.1 | **Supertonic voice models from Hugging Face**: `explain-it voice add <owner/name>[@revision]` installs a model pinned to a commit into `cache/voices/`, refusing private, gated and unknown models; a project's `voice.model` speaks with it; speaking never downloads (decision 073) | Every file's size and hash is checked while it downloads, and over 2 GB is refused; a Turkish line is spoken from an installed model with the network off; Kokoro's cache keys are unchanged |
+| 9.2 | **EMA Lightning, for Turkish**: a second model family, with its text normaliser | Its WebAssembly normaliser runs with a time and memory limit, and the decision says plainly that it runs downloaded code; the ported code is listed in `NOTICE.md` |
+
 | ID | Slice | Done when |
 |---|---|---|
 | ✅ 8.1 | **The format alone**: `output.format: "landscape" \| "vertical"` in the config, the Look tab and `set_style`; every size that follows the frame in `src/schema/stage.ts` (the stage, the safe area's margins, the resolutions' sizes), read by the CSS, the preview, the render, the checks and the interactive page; `angle` keeps its default (decision 067) | A vertical project renders at 1080×1920; `check` measures it against the vertical safe area; the landscape golden stills are unchanged |
@@ -744,7 +755,9 @@ publish workflow for the first time), and making the GHCR package public.
 - MCP: exporting a project into the user's repository, a stdio shim that
   starts the app, elicitation for approvals, a check that lists `sources`
   changed since the video was made.
-- More voices and languages.
+- More voices and languages: installing and choosing voice models in the
+  web app, and more model families such as VITS (decision 073 has the
+  first, Supertonic, from the command line; 9.2 adds EMA Lightning).
 - More inputs for Milestone 7's outputs: a ticket or epic as a short idea
   pitch, a release as one card or clip per feature, a module as an
   onboarding walkthrough (as 4.4's walkthrough of this repository).
