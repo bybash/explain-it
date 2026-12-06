@@ -7,7 +7,7 @@ import { encodeArgs } from "./encode.ts";
 import { pipeFrames } from "./ffmpeg.ts";
 import { FPS } from "./frames.ts";
 
-const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+const hasFfmpeg = ["ffmpeg", "ffprobe"].every((tool) => spawnSync(tool, ["-version"]).status === 0);
 
 describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
   const out = mkdtempSync(join(tmpdir(), "explain-it-ffmpeg-"));
@@ -48,14 +48,15 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
       ])
         .toString()
         .trim();
-    expect(probe("-show_entries stream=profile -of csv=p=0")).toBe("High");
+    // High profile, and two B-frames in a row at most (ffprobe's has_b_frames).
+    expect(probe("-show_entries stream=profile,has_b_frames -of csv=p=0")).toBe("High,2");
     const types = probe("-show_entries frame=pict_type -of csv=p=0").split("\n");
     expect(types).toContain("B");
-    // A keyframe at least every 15 frames (half a second at 30 fps), so a player seeks quickly.
+    // A keyframe at least every half second, so a player seeks quickly.
     const keyframes = types.flatMap((t, i) => (t.startsWith("I") ? [i] : []));
     const gaps = [...keyframes.slice(1), types.length].map((at, i) => at - (keyframes[i] ?? 0));
     expect(keyframes.length).toBeGreaterThan(1);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(15);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(Math.round(FPS / 2));
   });
 
   it("fails with the feed's error and leaves no video when feeding fails part way", async () => {
