@@ -936,7 +936,8 @@ comes later.
   beat and the end. Save sends what changed as a JSON Merge Patch with any
   new logo files and writes `config.json` the way MCP's `set_style` does;
   the gate cannot be approved while changes are unsaved (decision 024).
-  Its Look tab sets how long the title card holds (Auto, or 2 to 10 s), and
+  Its Look tab sets how long the title card holds (Auto, which is 2 s in a
+  vertical video, or 2 to 10 s), and
   has a Camera card: Zoom, Left or right and Up or down sliders for one
   scene at a time, with Reset (decision 044).
   Its Colours tab lists the nodes, edges and areas (zones), each with the

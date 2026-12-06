@@ -47,14 +47,14 @@ export const STORY_SHAPE_IDS = STORY_SHAPES.map((s) => s.id) as [StoryShape, ...
 export const HOOK_SECONDS: Readonly<Record<Format, number>> = { landscape: 5, vertical: 4 };
 /**
  * How long a video is best kept, in seconds, by format: long enough to
- * explain, short enough to be watched. YouTube shows a vertical video longer
- * than `limit` as an ordinary video, not as a Short (decision 068).
+ * explain, short enough to be watched. A vertical video is shown as a
+ * YouTube Short only up to `shortsLimit` (decision 068).
  */
 export const TARGET_SECONDS: Readonly<
-  Record<Format, { readonly min: number; readonly max: number; readonly limit?: number }>
+  Record<Format, { readonly min: number; readonly max: number; readonly shortsLimit?: number }>
 > = {
   landscape: { min: 45, max: 90 },
-  vertical: { min: 15, max: 60, limit: 180 },
+  vertical: { min: 15, max: 60, shortsLimit: 180 },
 };
 
 export const MAX_AUDIENCE = 80;

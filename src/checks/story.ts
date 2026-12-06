@@ -73,10 +73,10 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
       });
   }
 
-  if (target.limit !== undefined && plan.duration > target.limit)
+  if (target.shortsLimit !== undefined && plan.duration > target.shortsLimit)
     warnings.push({
       check: "length",
-      message: `the video runs ${tenth(plan.duration)} s; YouTube shows a vertical video as a Short only up to ${target.limit} s, and it is best kept to ${target.min} to ${target.max} s`,
+      message: `the video runs ${tenth(plan.duration)} s; YouTube shows a video as a Short only up to ${target.shortsLimit} s, and it is best kept to ${target.min} to ${target.max} s`,
     });
   else if (plan.duration < target.min || plan.duration > target.max)
     warnings.push({

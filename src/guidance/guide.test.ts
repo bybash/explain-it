@@ -73,7 +73,10 @@ describe("shaping the story", () => {
     expect(guide).toMatch(/one thing.*remember/i);
     expect(guide).toMatch(/hook/i);
     // Both formats' targets, as the guide is read before the format is known (decision 068).
-    expect(guide).toMatch(/under 5 seconds .*; under 4 in a vertical video/);
+    expect(guide).toMatch(
+      /in under 5 seconds \(about \d+ words\), or under 4 \(about \d+ words\) in a vertical video/,
+    );
+    expect(guide).toMatch(/\(2 s in a vertical video\)/);
     expect(guide).toMatch(/45 to 90 seconds; 15 to 60 in a vertical video/);
     const agree = guide.search(/agree the story with the user/i);
     const script = guide.search(/show the user the script/i);

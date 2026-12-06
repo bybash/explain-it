@@ -14,11 +14,12 @@ only up to 180 s.
 - **Captions by format**: a vertical video's step and narration captions
   are larger (`CAPTION_FONT`, 48 to 66 px for the step caption by size),
   its scene title too, and its narration lines hold 28 characters, not 42
-  (`CAPTION_LINE_CHARS` in `src/schema/stage.ts`), so a cue is at most 56.
+  (`CAPTION_LINE_CHARS`, beside the fonts), so a cue is at most 56.
 - **The plan knows its format** (`BeatPlan.format`): the cues and the story
   checks follow it.
-- **A shorter title card**: a vertical video's holds 2 s, the least it may,
-  unless the user set its seconds; a landscape one still holds by its text.
+- **A shorter title card** (`TITLE_CARD_HOLD`): a vertical video's holds
+  2 s, the least it may, unless the user set its seconds; a landscape one
+  still holds by its text. The guide says so.
 - **Story targets by format** (`HOOK_SECONDS`, `TARGET_SECONDS`): the hook
   within 4 s (5 s landscape), the length 15 to 60 s (45 to 90 s). Past
   180 s the length warning says YouTube will not show it as a Short.

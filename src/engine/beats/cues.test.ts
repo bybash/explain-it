@@ -2,7 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { maxCueChars, splitCues } from "./cues.ts";
 
-const MAX_CUE_CHARS = maxCueChars("landscape");
+/** Two lines of 42 characters, the usual subtitle limit. */
+const MAX_CUE_CHARS = 84;
 
 describe("splitCues", () => {
   it("fits two 42-character lines in one cue", () => {
@@ -71,6 +72,10 @@ describe("splitCues", () => {
 });
 
 describe("splitCues: a vertical video (decision 068)", () => {
+  it("keeps two lines of 42 characters at landscape", () => {
+    expect(maxCueChars("landscape")).toBe(MAX_CUE_CHARS);
+  });
+
   it("keeps each cue to two lines of 28 characters, the vertical band's", () => {
     expect(maxCueChars("vertical")).toBe(56);
     const line =

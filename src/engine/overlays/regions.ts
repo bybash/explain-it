@@ -58,6 +58,15 @@ const TITLE_FONT: Readonly<Record<Format, number>> = { landscape: 22, vertical: 
 export const LINE_HEIGHT = 1.3;
 /** Narration shows at most this many lines at once; longer lines are split into cues (beats/cues.ts). */
 export const NARRATION_LINES = 2;
+/**
+ * Characters on one narration caption line, by format: the usual subtitle
+ * limit at landscape, fewer in the narrower vertical band with its larger
+ * type (`CAPTION_FONT`; decision 068). Cues are split so two lines hold each.
+ */
+export const CAPTION_LINE_CHARS: Readonly<Record<Format, number>> = {
+  landscape: 42,
+  vertical: 28,
+};
 /** The most lines a step caption takes: at the top, and in the bottom-left corner, which is narrower (decision 049). */
 export const STEP_LINES = { top: 2, bottom: 3 } as const;
 /** The lines the corner keeps for a step caption, however short: its look stays the same from beat to beat. */

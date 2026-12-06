@@ -1,10 +1,11 @@
 import {
   type Config,
+  DEFAULT_CONFIG,
   type EndCard,
   listsSteps,
   type Pace,
   TITLE_CARD_AUTO,
-  TITLE_CARD_SECONDS,
+  TITLE_CARD_HOLD,
   type TitleCard,
 } from "../../schema/config.ts";
 import type { Graph } from "../../schema/graph.ts";
@@ -184,13 +185,14 @@ export const buildBeats = (
   options: BuildOptions = {},
 ): BeatPlan => {
   const { transition, tail } = SCENE_TIMING;
+  const format = options.format ?? DEFAULT_CONFIG.output.format;
   const edgeEnds = new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const]));
   const zoneOf = new Map(graph.nodes.map((n) => [n.id, n.zone]));
 
   const cards: CardPlan[] = [];
   const tweens: TweenSpec[] = [];
   if (options.titleCard) {
-    const end = titleHold(options.titleCard, options.format ?? "landscape");
+    const end = titleHold(options.titleCard, format);
     cards.push({ id: "title", start: 0, end, until: end + transition });
     tweens.push(fadeOut(cardTarget("title"), end));
   }
@@ -217,7 +219,7 @@ export const buildBeats = (
     return { scene, index, start, end, last, beats };
   });
   // The last scene fades out as the closing card fades in; the card then holds to the last frame.
-  const closing = closingCard(options);
+  const closing = closingCard(options, format);
   const fadedOut = clock + transition;
   const duration = fadedOut + (closing?.hold ?? tail);
   if (closing) {
@@ -309,7 +311,7 @@ export const buildBeats = (
         const said = cuesOf(
           beat.id,
           beat.say,
-          options.format ?? "landscape",
+          format,
           beatStart + timing.narration.at,
           timing.narration.length,
         );
@@ -389,7 +391,6 @@ export const buildBeats = (
       ...focusTweens({ nodes: scene.nodes, edges, edgeEnds, zoneOf, onNode, inScene }, focuses),
     );
   }
-  const format = options.format ?? "landscape";
   return { format, duration, cards, scenes, beats, overlays, cues, tweens };
 };
 
@@ -451,20 +452,10 @@ const textHold = (lines: readonly (string | undefined)[]): number =>
     lines.reduce((sum, line) => sum + (line?.length ?? 0), 0) / CAPTION_CHARS_PER_SECOND,
   );
 
-/**
- * A title card's hold when the user set none, by format: a vertical video is
- * scrolled past in a second or two, so its card holds the least it may and
- * the hook comes sooner (decision 068); a landscape one holds by its text.
- */
-const TITLE_HOLD: Readonly<Record<Format, number | undefined>> = {
-  landscape: undefined,
-  vertical: TITLE_CARD_SECONDS.min,
-};
-
 /** How long the title card holds: as long as the user set, or else by the format and its text (decision 044). */
 const titleHold = (card: TitleCard, format: Format): number =>
   card.seconds ??
-  TITLE_HOLD[format] ??
+  TITLE_CARD_HOLD[format] ??
   Math.min(
     TITLE_CARD_AUTO.max,
     Math.max(
@@ -475,12 +466,10 @@ const titleHold = (card: TitleCard, format: Format): number =>
 const endText = (card: EndCard) => [card.headline, card.link, card.where, card.credit];
 
 /** The card that closes the video and how long it holds (SPEC, Opening and ending). */
-const closingCard = ({
-  titleCard,
-  endCard,
-  logo,
-  format = "landscape",
-}: BuildOptions): { id: CardPlan["id"]; hold: number } | undefined => {
+const closingCard = (
+  { titleCard, endCard, logo }: BuildOptions,
+  format: Format,
+): { id: CardPlan["id"]; hold: number } | undefined => {
   if (endCard) return { id: "end", hold: textHold(endText(endCard)) };
   if (titleCard) return { id: "title-again", hold: titleHold(titleCard, format) };
   if (logo) return { id: "logo", hold: CARD_MIN_HOLD };

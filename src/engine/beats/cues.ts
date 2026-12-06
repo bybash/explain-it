@@ -1,5 +1,5 @@
-import { CAPTION_LINE_CHARS, type Format } from "../../schema/stage.ts";
-import { NARRATION_LINES } from "../overlays/regions.ts";
+import type { Format } from "../../schema/stage.ts";
+import { CAPTION_LINE_CHARS, NARRATION_LINES } from "../overlays/regions.ts";
 
 /** The most characters one narration cue may show in a format: as many lines as the band holds. */
 export const maxCueChars = (format: Format): number => CAPTION_LINE_CHARS[format] * NARRATION_LINES;
