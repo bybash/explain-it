@@ -601,6 +601,20 @@ Decision 018 says why.
   the timeline (0.8 s, or half the beat), so a frame still depends only on
   its time. The scene and the cards on its nodes are seen through the
   content area; the layout checks measure what shows there.
+- **The vertical column** (decision 070): a vertical video stacks its words
+  at the top, in reading order: a progress bar (a segment a beat, filled as
+  each starts), the scene title, the step caption as a headline and the
+  narration under it, left-aligned. The scene fills the rest of the safe
+  area, and is drawn on past it to the frame's foot, under what Shorts lays
+  over a video there, fading out; no word is drawn there. The beat list and
+  the bottom-left corner need width the frame lacks, so a vertical video
+  draws its titles at the top whatever `captions.list` and `captions.place`
+  say; the config keeps them for landscape. Its cards and callouts are
+  narrower and the cards' type larger (`CARD_SIZES` in
+  `src/schema/stage.ts`), and its end card shows the link without a QR
+  code, as the phone that would read it is the one playing the video. The
+  column's styles are the stage's own (`.frame .stage-progress`), so they
+  never reach a page that hosts the stage.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
   machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own

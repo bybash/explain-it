@@ -199,3 +199,48 @@ describe("stageRegions: a vertical frame (decision 067)", () => {
     expect(logoBox("vertical", "top-right")).toEqual({ x: 750, y: 211, width: 200, height: 64 });
   });
 });
+
+describe("stageRegions: the vertical column (decision 070)", () => {
+  const column = (c = captions, lines = 2, logo?: "top-right" | "bottom-right") =>
+    stageRegions("vertical", c, logo, lines);
+
+  it("puts the words at the top in reading order, and the scene under them to the safe area's foot", () => {
+    const { progress, title, step, narration, content, safe } = column();
+    if (!progress) throw new Error("a vertical video has a progress bar");
+    const order: Rect[] = [progress, title, step, narration, content].filter(
+      (r): r is Rect => r !== undefined,
+    );
+    expect(order).toHaveLength(5);
+    for (const [i, r] of order.entries()) {
+      expect(inside(r, safe)).toBe(true);
+      const before = order[i - 1];
+      if (before) expect(bottom(before)).toBeLessThanOrEqual(r.y);
+    }
+    expect(progress.y).toBe(safe.y);
+    expect(bottom(content)).toBe(bottom(safe));
+  });
+
+  it("draws the titles at the top whatever the captions' place, and lists no steps", () => {
+    const listed = column({ ...captions, place: "bottom", list: true });
+    expect(listed.place).toBe("top");
+    expect(listed.list).toBeUndefined();
+    expect(listed.step).toBeDefined();
+  });
+
+  it("gives the scene the room a caption turned off leaves", () => {
+    const both = column().content;
+    expect(column({ ...captions, narration: false }).content.height).toBeGreaterThan(both.height);
+    expect(column({ ...captions, step: false }).content.height).toBeGreaterThan(both.height);
+  });
+
+  it("leaves the scene a third of the safe area at least, with three lines of the largest step caption", () => {
+    for (const size of ["S", "M", "L"] as const) {
+      const regions = column({ ...captions, size }, 3, "top-right");
+      expect(regions.content.height).toBeGreaterThan(regions.safe.height / 3);
+    }
+  });
+
+  it("has no progress bar in landscape", () => {
+    expect(stageRegions("landscape", captions).progress).toBeUndefined();
+  });
+});

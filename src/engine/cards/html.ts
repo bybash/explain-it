@@ -121,14 +121,22 @@ const qrCode = (link: string): SVGSVGElement => {
 };
 
 /**
+ * Whether the end card shows a QR code beside its link, by format: a
+ * vertical video is watched on the phone a QR code would be read with, so it
+ * shows the link alone (decision 070).
+ */
+const QR_CODE: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
+
+/**
  * Draws the end card: the headline, then the link with its QR code beside
- * it, then where to find the feature and the credit, and the logo in its
- * corner.
+ * it (see `QR_CODE`), then where to find the feature and the credit, and the
+ * logo in its corner.
  */
 export const renderEndCard = (
   frame: HTMLElement,
   card: EndCard,
   logo: LogoDrawing | undefined,
+  format: Format,
 ): Poser => {
   const body = element("div", "card-body");
   body.append(
@@ -137,7 +145,8 @@ export const renderEndCard = (
   );
   if (card.link !== undefined) {
     const row = element("div", "card-link-row");
-    row.append(qrCode(card.link), element("p", "card-link", card.link));
+    if (QR_CODE[format]) row.append(qrCode(card.link));
+    row.append(element("p", "card-link", card.link));
     body.append(row);
   }
   if (card.where !== undefined) body.append(element("p", "card-where", card.where));

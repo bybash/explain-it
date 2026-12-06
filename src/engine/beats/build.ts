@@ -1,6 +1,7 @@
 import {
   type Config,
   DEFAULT_CONFIG,
+  drawnCaptions,
   type EndCard,
   listsSteps,
   type Pace,
@@ -150,7 +151,7 @@ export const beatOptions = (config: Config, narration?: Narration): BuildOptions
     ...(title ? { titleCard: title } : {}),
     ...(end ? { endCard: end } : {}),
     ...(config.logo ? { logo: true } : {}),
-    ...(listsSteps(config.captions) ? { list: true } : {}),
+    ...(listsSteps(drawnCaptions(config.captions, config.output.format)) ? { list: true } : {}),
     format: config.output.format,
   };
 };

@@ -99,7 +99,9 @@ export const drawScene = (
   overlayRoot.className = "overlays";
   // With a camera that follows the beats, the scene and the cards on its nodes move together in a
   // shot, seen through the content area; the titles and captions stay where they are, above it.
-  const shot = drawing.follow ? shotLayer(drawing.regions.content) : undefined;
+  const shot = drawing.follow
+    ? shotLayer(drawing.regions.content, drawing.regions.stage)
+    : undefined;
   const cardRoot = shot ? document.createElement("div") : overlayRoot;
   if (shot) {
     cardRoot.className = "overlays";

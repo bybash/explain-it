@@ -1,4 +1,4 @@
-import { type Config, type Logo, listsSteps } from "../../schema/config.ts";
+import { type Config, drawnCaptions, type Logo, listsSteps } from "../../schema/config.ts";
 import { type Format, SAFE_INSETS, type Size, stageOf } from "../../schema/stage.ts";
 
 /** An axis-aligned box in stage pixels. */
@@ -22,6 +22,8 @@ export type StageRegions = {
   readonly list?: Rect;
   /** Missing when narration captions are off. */
   readonly narration?: Rect;
+  /** The bar that shows how far through the video it is: a vertical video's, at the top (decision 070). */
+  readonly progress?: Rect;
   /** The lines the step band holds, and the step caption shows at most. */
   readonly stepLines: number;
   /** Where the scene title and the step captions are: at the top, or in the bottom-left corner (decision 049). */
@@ -68,7 +70,7 @@ export const CAPTION_LINE_CHARS: Readonly<Record<Format, number>> = {
   vertical: 28,
 };
 /** The most lines a step caption takes: at the top, and in the bottom-left corner, which is narrower (decision 049). */
-export const STEP_LINES = { top: 2, bottom: 3 } as const;
+export const STEP_LINES = { top: 2, bottom: 3, column: 3 } as const;
 /** The lines the corner keeps for a step caption, however short: its look stays the same from beat to beat. */
 const CORNER_MIN_LINES = 2;
 /** How much of the safe area's width the bottom-left corner's title and step caption take. */
@@ -120,7 +122,8 @@ const lines = (font: number, count: number): number => Math.ceil(font * LINE_HEI
  * it, the narration caption along the bottom, and the content between them.
  * A caption that is turned off takes no space. A logo on every frame, in
  * `logoOnEveryFrame`'s corner, keeps the bands beside it and the content clear.
- * Each band lies in `format`'s safe area (decision 067).
+ * Each band lies in `format`'s safe area (decision 067); a vertical video
+ * stacks them in its column (decision 070).
  */
 export const stageRegions = (
   format: Format,
@@ -129,15 +132,24 @@ export const stageRegions = (
   /** How many lines the longest step caption needs at the band's width, as the page measures it. */
   stepLines = 1,
 ): StageRegions => {
-  const regions =
+  const regions = LAYOUTS[format](drawnCaptions(captions, format), stepLines);
+  return logoOnEveryFrame ? clearOf(regions, logoBox(format, logoOnEveryFrame)) : regions;
+};
+
+/** Each format's layout of the bands, from the captions as it draws them and the step lines needed. */
+const LAYOUTS: Readonly<
+  Record<Format, (captions: Config["captions"], stepLines: number) => StageRegions>
+> = {
+  landscape: (captions, stepLines) =>
     captions.place === "bottom"
       ? bottomLeft(
-          format,
+          "landscape",
           captions,
           Math.min(STEP_LINES.bottom, Math.max(CORNER_MIN_LINES, stepLines)),
         )
-      : atTop(format, captions, Math.min(STEP_LINES.top, Math.max(1, stepLines)));
-  return logoOnEveryFrame ? clearOf(regions, logoBox(format, logoOnEveryFrame)) : regions;
+      : atTop("landscape", captions, Math.min(STEP_LINES.top, Math.max(1, stepLines))),
+  vertical: (captions, stepLines) =>
+    column(captions, Math.min(STEP_LINES.column, Math.max(1, stepLines))),
 };
 
 /** The title and the step caption at the top, the content under them (the default). */
@@ -225,6 +237,49 @@ const bottomLeft = (
   };
 };
 
+/** How tall the progress bar is, in a vertical video (decision 070). */
+const PROGRESS_HEIGHT = 12;
+
+/**
+ * A vertical video's layout (decision 070): the words at the top, in reading
+ * order (the progress bar, as stories show it, the scene title, the step
+ * caption as a headline, the narration under it), and the scene under them
+ * in all the safe area's height that is left. The scene is drawn on past
+ * that, to the frame's foot, under what Shorts lays over it there (see the
+ * shot); no word is drawn there.
+ */
+const column = (captions: Config["captions"], stepLines: number): StageRegions => {
+  const safe = safeArea("vertical");
+  const font = CAPTION_FONT.vertical[captions.size];
+  let y = safe.y;
+  const band = (height: number): Rect => {
+    const rect = { x: safe.x, y, width: safe.width, height };
+    y += height;
+    return rect;
+  };
+  const progress = band(PROGRESS_HEIGHT);
+  y += GAP;
+  const title = band(lines(TITLE_FONT.vertical, 1) + 2 * TITLE_PADDING);
+  if (captions.step) y += GAP / 2;
+  const step = captions.step ? band(lines(font.step, stepLines)) : undefined;
+  if (captions.narration) y += GAP / 2;
+  const narration = captions.narration ? band(lines(font.narration, NARRATION_LINES)) : undefined;
+  y += GAP;
+  const content = band(safe.y + safe.height - y);
+  return {
+    stage: stageOf("vertical"),
+    safe,
+    title,
+    ...(step ? { step } : {}),
+    ...(narration ? { narration } : {}),
+    progress,
+    place: "top",
+    stepLines,
+    content,
+    fonts: { title: TITLE_FONT.vertical, ...font },
+  };
+};
+
 /** The narration's band along the bottom of the safe area, when it is on. */
 const narrationBand = (
   captions: Config["captions"],
@@ -269,11 +324,13 @@ const clearOf = (regions: StageRegions, logo: Rect): StageRegions => {
       : { ...content, height: logo.y - GAP - content.y };
   const step = shortened(regions.step);
   const narration = centred(regions.narration);
+  const progress = shortened(regions.progress);
   return {
     ...regions,
     title: shortened(regions.title) ?? regions.title,
     ...(step ? { step } : {}),
     ...(narration ? { narration } : {}),
+    ...(progress ? { progress } : {}),
     content: clearContent,
   };
 };

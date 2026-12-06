@@ -336,6 +336,25 @@ export const ConfigSchema = z
 
 export type Config = z.output<typeof ConfigSchema>;
 
+/**
+ * What a format sets of the captions, whatever the config says: a vertical
+ * frame has no room for the beat list's column or the bottom-left corner,
+ * so it draws its titles at the top, in its column (decision 070).
+ */
+const CAPTIONS_BY_FORMAT: Readonly<Record<Format, Partial<Config["captions"]>>> = {
+  landscape: {},
+  vertical: { list: false, place: "top" },
+};
+
+/** The captions as a format draws them; the config keeps them as set, so landscape gets them back. */
+export const drawnCaptions = (
+  captions: Config["captions"],
+  format: Format,
+): Config["captions"] => ({
+  ...captions,
+  ...CAPTIONS_BY_FORMAT[format],
+});
+
 /** Whether the step captions are drawn as the beat list: only when they are drawn at all (decision 048). */
 export const listsSteps = (captions: Config["captions"]): boolean => captions.step && captions.list;
 /** How the narration is spoken: whether, with which voice, how fast. */
