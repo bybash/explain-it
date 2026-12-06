@@ -19,11 +19,6 @@ its own, because it changes every landscape video too.
   changes is a keyframe every 15 frames at 30 fps; the profile, the
   B-frames and the closed GOP, which x264 already chose, are now asked for,
   so another x264 build or preset cannot choose otherwise.
-- **The keyframes are forced every half second too**
-  (`-force_key_frames expr:gte(t,n_forced*0.5)`). Debian's x264, which the
-  Docker image links, placed a keyframe 16 frames after the last with
-  `-g 15` and B-frames, where Homebrew's kept to 15. Forcing them keeps the
-  interval whatever the x264 build.
 - **The videos change; the stills do not.** Files are a little larger for
   the extra keyframes. The golden stills are captures of the render page,
   not frames of the encoded video, so they stay the same; CI's golden check

@@ -52,7 +52,8 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
     expect(probe("-show_entries stream=profile,has_b_frames -of csv=p=0")).toBe("High,2");
     const types = probe("-show_entries frame=pict_type -of csv=p=0").split("\n");
     expect(types).toContain("B");
-    // A keyframe at least every half second, so a player seeks quickly: the gaps between them.
+    // A keyframe at least every half second, so a player seeks quickly. Only the gaps between
+    // keyframes count: ffmpeg builds differ by a frame in where the clip ends after the last one.
     const keyframes = types.flatMap((t, i) => (t.startsWith("I") ? [i] : []));
     const gaps = keyframes.slice(1).map((at, i) => at - (keyframes[i] ?? 0));
     expect(keyframes.length).toBeGreaterThan(1);

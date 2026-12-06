@@ -16,8 +16,6 @@ const scaleTo = (resolution: Resolution, format: Format): string[] => {
 const h264 = (fps: number): string[] => [
   ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
   ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
-  // Every half second whatever the x264 build: Debian's can place one a frame past -g with B-frames.
-  ...["-force_key_frames", "expr:gte(t,n_forced*0.5)"],
 ];
 
 /** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */
