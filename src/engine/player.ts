@@ -53,8 +53,6 @@ export type Player = {
   readonly shapes: () => Shape[];
 };
 
-const _SVG_NS = "http://www.w3.org/2000/svg";
-
 /**
  * Draws a project into `frame` and returns the player that seeks it. The
  * theme and font go on the document, and the font is loaded before anything
