@@ -3,8 +3,33 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
-## 0.3.0
+## 0.4.0
 
+0.3.0 was tagged but never published, so this release brings its changes
+too (the second half of this list).
+
+- **Vertical video, for YouTube Shorts and phone feeds.** Pick
+  **Vertical** in the Look tab's Output card (or set
+  `output.format: "vertical"`), and the same project renders at 1080 × 1920,
+  or 720 × 1280 at 720p:
+  - its words and the scene stay clear of what Shorts lays over a video;
+  - a progress bar, the scene title, the step and the narration stack at
+    the top, and the scene fills the rest;
+  - a camera follows the beats, framing each on what it is about;
+  - its captions are larger;
+  - its checks aim for a hook within 4 s and 15 to 60 s in all, and warn
+    past 3 minutes, where YouTube no longer shows it as a Short;
+  - its interactive page, TL;DR card and GIF keep its shape.
+
+  Landscape videos look as before.
+- **Videos seek faster.** Every MP4 now has a keyframe every half second,
+  as YouTube recommends: High profile, two B-frames, closed GOPs.
+- **Voices in other languages.** Kokoro speaks English. For another
+  language, install a voice model from Hugging Face with
+  `explain-it voice add`. Supertonic 3 speaks 31 languages, Turkish among
+  them. Each file is checked against the Hub's size and hash, and
+  speaking never downloads. See **Voices in other languages** in the
+  README. With thanks to İsa Tanış, who also contributed vertical video.
 - **One line to install, with only Node**: `npx -y explain-it` installs
   explAIn-it and starts it, on macOS and Linux, Intel and Arm. It brings
   its own ffmpeg, renders with your Chrome or fetches Chrome's headless
