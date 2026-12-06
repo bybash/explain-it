@@ -9,6 +9,7 @@ import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { GIF_LIMITS, GIF_SIZES } from "../schema/render.ts";
+import { stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
@@ -133,7 +134,12 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       // The contact sheet: the short project's three beats, one tile each, on one row.
       const sheet = readFileSync(light.contactSheet);
       expect(sheet.subarray(1, 4).toString()).toBe("PNG");
-      const layout = sheetLayout({ beats: plan.beats, warnings: [], tileWidth: 480 });
+      const layout = sheetLayout({
+        beats: plan.beats,
+        warnings: [],
+        tileWidth: 480,
+        stage: stageOf("landscape"),
+      });
       expect(layout.tiles).toHaveLength(3);
       expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([
         layout.width,
@@ -208,6 +214,51 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       const estimated = buildBeats(short.storyboard, short.graph, beatOptions(short.config));
       expect(plan.duration).toBeGreaterThan(estimated.duration);
       expect(frames).toBe(String(frameTimes(plan.duration).length));
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  it(
+    "renders a vertical project at its own shape: 720 × 1280 at 720p (decision 067)",
+    async () => {
+      const short = await shortProject();
+      const project = {
+        ...short,
+        config: {
+          ...short.config,
+          output: { ...short.config.output, format: "vertical" as const },
+        },
+      };
+      const [light] = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: out,
+        pageUrl: server.url,
+        explainerPage,
+      });
+      if (!light) throw new Error("no result");
+      const size = (file: string) =>
+        execFileSync("ffprobe", [
+          ...["-v", "error", "-select_streams", "v:0"],
+          ...["-show_entries", "stream=width,height", "-of", "csv=p=0", file],
+        ])
+          .toString()
+          .trim();
+      expect(size(light.video)).toBe("720,1280");
+      expect(size(light.poster)).toBe("720,1280");
+      // The contact sheet's tiles take the frame's shape.
+      const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
+      const layout = sheetLayout({
+        beats: plan.beats,
+        warnings: [],
+        tileWidth: 480,
+        stage: stageOf("vertical"),
+      });
+      const sheet = readFileSync(light.contactSheet);
+      expect([sheet.readUInt32BE(16), sheet.readUInt32BE(20)]).toEqual([
+        layout.width,
+        layout.height,
+      ]);
     },
     RENDER_TIMEOUT_MS,
   );

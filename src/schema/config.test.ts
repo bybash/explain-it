@@ -20,6 +20,20 @@ describe("parseConfig: the angle", () => {
   });
 });
 
+describe("parseConfig: the output format (decision 067)", () => {
+  it("is landscape unless set, and takes only the formats there are", () => {
+    expect(DEFAULT_CONFIG.output).toEqual({ resolution: "1080p", format: "landscape" });
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && tall.value.output).toEqual({ resolution: "1080p", format: "vertical" });
+    expect(errorsFor({ output: { format: "square" } })[0]).toMatch(/^output\.format: /);
+  });
+
+  it("keeps the angle's default, isometric, in a vertical project too", () => {
+    const tall = parseConfig({ output: { format: "vertical" } });
+    expect(tall.ok && tall.value.angle).toBe("isometric");
+  });
+});
+
 describe("parseConfig", () => {
   it("fills every default from an empty object", () => {
     expect(parseConfig({})).toEqual({ ok: true, value: DEFAULT_CONFIG });

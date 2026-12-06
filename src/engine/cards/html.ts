@@ -1,4 +1,5 @@
 import type { EndCard, Logo, TitleCard } from "../../schema/config.ts";
+import type { Format } from "../../schema/stage.ts";
 import { type CardPlan, cardTarget } from "../beats/build.ts";
 import { logoBox, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
 import type { State } from "../timeline.ts";
@@ -10,6 +11,8 @@ export type LogoDrawing = {
   readonly src: string;
   readonly corner: Logo["corner"];
   readonly show: Logo["show"];
+  /** The frame it is drawn in, whose safe area holds its corner. */
+  readonly format: Format;
 };
 
 /** Poses a layer from the timeline. */
@@ -38,7 +41,7 @@ const logoElement = (src: string, className: string): HTMLImageElement => {
 
 /** The logo fitted inside its corner box and pushed to the box's outer corner. */
 export const logoImage = (logo: LogoDrawing): HTMLImageElement => {
-  const box = logoBox(logo.corner);
+  const box = logoBox(logo.format, logo.corner);
   const img = logoElement(logo.src, "logo");
   Object.assign(img.style, {
     left: `${box.x}px`,

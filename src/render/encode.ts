@@ -1,19 +1,10 @@
-import { STAGE } from "../schema/checks.ts";
-import type { Resolution } from "../schema/config.ts";
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
+import { type Format, outputSize, type Resolution } from "../schema/stage.ts";
 
-/** Output frame sizes. The stage is always captured at 1080p and scaled down. */
-export const RESOLUTION_SIZES: Readonly<
-  Record<Resolution, { readonly width: number; readonly height: number }>
-> = {
-  "1080p": STAGE,
-  "720p": { width: 1280, height: 720 },
-};
-
-/** Scales a 1080p capture to `resolution`, or nothing at 1080p. */
-const scaleTo = (resolution: Resolution): string[] => {
-  const { width, height } = RESOLUTION_SIZES[resolution];
+/** Scales a 1080p capture to `resolution`, keeping the format's shape, or nothing at 1080p. */
+const scaleTo = (resolution: Resolution, format: Format): string[] => {
+  const { width, height } = outputSize(resolution, format);
   return resolution === "1080p" ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
@@ -26,16 +17,18 @@ const scaleTo = (resolution: Resolution): string[] => {
 export const encodeArgs = ({
   fps,
   resolution,
+  format,
   out,
   audio,
 }: {
   readonly fps: number;
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
   /** The mastered soundtrack (`audio.wav`), muxed in as AAC; without it the video is silent. */
   readonly audio?: string;
 }): string[] => {
-  const scale = scaleTo(resolution);
+  const scale = scaleTo(resolution, format);
   return [
     ["-y", "-loglevel", "error"],
     ["-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-"],
@@ -61,13 +54,15 @@ export const voiceArgs = ({ audio, out }: { readonly audio: string; readonly out
 /** ffmpeg arguments that read one PNG frame from stdin and write it to `out`, scaled like the video. */
 export const posterArgs = ({
   resolution,
+  format,
   out,
 }: {
   readonly resolution: Resolution;
+  readonly format: Format;
   readonly out: string;
 }): string[] => [
   ...["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-i", "-"],
-  ...scaleTo(resolution),
+  ...scaleTo(resolution, format),
   ...["-frames:v", "1", out],
 ];
 

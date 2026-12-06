@@ -208,6 +208,22 @@ Open questions, settled before the milestone starts:
   the zod schemas, as every other limit does, so the LLM's drafts keep to
   them.
 
+## Milestone 8: vertical video
+
+The goal: a 9:16 video for YouTube Shorts and other phone feeds, from the
+same project files. Proposed in #135, split from #134 (by İsa Tanış, whose
+code each slice starts from). Landscape output stays identical in each
+slice except 8.6, which changes it on purpose.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 8.1 | **The format alone**: `output.format: "landscape" \| "vertical"` in the config, the Look tab and `set_style`; every size that follows the frame in `src/schema/stage.ts` (the stage, the safe area's margins, the resolutions' sizes), read by the CSS, the preview, the render, the checks and the interactive page; `angle` keeps its default (decision 067) | A vertical project renders at 1080×1920; `check` measures it against the vertical safe area; the landscape golden stills are unchanged |
+| 8.2 | **Captions and story targets by format**: the cue length, caption sizes, the title card's hold, and the hook and length targets, one entry per format; the authoring guide gives the vertical targets too | A vertical script gets the vertical targets in the guide and in `check` |
+| 8.3 | **A camera that follows the beats**: each beat framed on its nodes and their cards, eased on the timeline so the render stays deterministic; the shot in its own file, not in `player.ts` | The checks measure what shows through the camera's window; a vertical contact sheet reads at phone size |
+| 8.4 | **The vertical column**: a progress bar, the scene title, the step caption and the narration at the top, the scene under them; its CSS scoped to the stage, so nothing leaks into `explainer.html` | The interactive page, in landscape, is unchanged and its step row still takes clicks |
+| 8.5 | **Outputs for vertical**: the interactive page's vertical layout, with nothing drawn twice; the TL;DR card keeps the still's shape; the GIF sized by area | All three outputs of a vertical project look right next to their landscape ones |
+| 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
+
 ## Feedback (2026-11-24)
 
 From using the app after 5.7, in the user's words where possible. Built
@@ -705,7 +721,7 @@ publish workflow for the first time), and making the GHCR package public.
 - MCP: exporting a project into the user's repository, a stdio shim that
   starts the app, elicitation for approvals, a check that lists `sources`
   changed since the video was made.
-- More voices and languages, 9:16 vertical, camera moves within a scene.
+- More voices and languages.
 - More inputs for Milestone 7's outputs: a ticket or epic as a short idea
   pitch, a release as one card or clip per feature, a module as an
   onboarding walkthrough (as 4.4's walkthrough of this repository).

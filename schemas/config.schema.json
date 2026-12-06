@@ -264,10 +264,20 @@
       "properties": {
         "resolution": {
           "default": "1080p",
+          "description": "The frame's shorter side: 1080p is 1920×1080, or 1080×1920 when vertical.",
           "type": "string",
           "enum": [
             "1080p",
             "720p"
+          ]
+        },
+        "format": {
+          "default": "landscape",
+          "description": "landscape (16:9), or vertical (9:16) for YouTube Shorts and phone feeds, whose safe area keeps clear of what Shorts lays over a video (decision 067).",
+          "type": "string",
+          "enum": [
+            "landscape",
+            "vertical"
           ]
         }
       },

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
-import { RESOLUTIONS, THEME_MODES } from "../schema/config.ts";
+import { THEME_MODES } from "../schema/config.ts";
 import { formatErrors } from "../schema/errors.ts";
 import {
   ApproveGateArgsSchema,
@@ -25,6 +25,7 @@ import {
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
 import { RENDER_STATES } from "../schema/render.ts";
+import { RESOLUTIONS } from "../schema/stage.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
 import { advertised, asContent, onHost, previewOf } from "./content.ts";

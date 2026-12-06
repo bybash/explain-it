@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { IdSchema } from "./common.ts";
 
-/** The stage, in pixels: every frame is drawn at this size and scaled down for 720p. */
-export const STAGE = { width: 1920, height: 1080 } as const;
-/** SPEC, Checks: the safe area's margin, as a share of each side of the frame. */
-export const SAFE_MARGIN = 0.05;
 /** SPEC, Checks: two shapes may overlap by this much (how far they must move apart) before it counts. */
 export const OVERLAP_PX = 4;
 
@@ -19,7 +15,7 @@ export const NARRATION_FIT = 1.05;
 /** SPEC, Mix and Checks: the mix's integrated loudness and its tolerance, in LUFS, and its highest true peak, in dBTP. */
 export const LOUDNESS = { target: -16, tolerance: 1, maxTruePeak: -1 } as const;
 
-/** A point on the stage, in pixels (1920 × 1080). */
+/** A point on the stage, in pixels (its size is the format's, src/schema/stage.ts). */
 export const PointSchema = z.object({ x: z.number(), y: z.number() });
 const Polygon = z.array(PointSchema).min(2);
 

@@ -36,7 +36,7 @@ body {
 
 :where(body:not(.in-chat)) .player {
   justify-self: center;
-  width: min(100%, calc((100dvh - var(--around-stage)) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--around-stage)) * (var(--stage-aspect))));
 }
 
 /* The transcript opens beside the player, which narrows to make room. */
@@ -48,10 +48,10 @@ body {
   min-width: 0;
 }
 
-/* The 1920×1080 stage, scaled to the page's width; the page sets --scale. */
+/* The stage, scaled to the page's width; the page sets --scale and the stage's shape (decision 067). */
 .viewport {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--stage-aspect);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;

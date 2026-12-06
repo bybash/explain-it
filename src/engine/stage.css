@@ -10,10 +10,11 @@ body {
   background: var(--bg);
 }
 
+/* The frame's size is the video's format's, which the player sets (decision 067). */
 .stage {
   display: block;
-  width: 1920px;
-  height: 1080px;
+  width: var(--stage-width);
+  height: var(--stage-height);
   font-family: var(--font), system-ui, sans-serif;
   --cat: var(--cat-accent);
 }
@@ -112,13 +113,13 @@ body {
 }
 
 /*
- * Overlays: HTML over the SVG stage, at the same 1920×1080 pixel size.
+ * Overlays: HTML over the SVG stage, at the same pixel size.
  * `renderOverlays` positions each one and sets the caption sizes.
  */
 .frame {
   position: relative;
-  width: 1920px;
-  height: 1080px;
+  width: var(--stage-width);
+  height: var(--stage-height);
   overflow: hidden;
 }
 

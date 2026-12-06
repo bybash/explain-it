@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
+import { FORMATS, RESOLUTIONS } from "./stage.ts";
 import { VOICE_IDS } from "./voices.ts";
 
 export const MAX_CATEGORY_COLOURS = 6;
@@ -12,7 +13,6 @@ export type MusicMood = (typeof MUSIC_MOODS)[number];
 export const MUSIC_DUCK_DB = -6;
 /** The music's seed: the same seed always gives the same music (decision 014). */
 export const MusicSeedSchema = z.int().min(0);
-export const RESOLUTIONS = ["1080p", "720p"] as const;
 /** How unhurried the video is, from most to least (decision 013). */
 export const PACES = ["relaxed", "normal", "brisk"] as const;
 export type Pace = (typeof PACES)[number];
@@ -28,7 +28,6 @@ export const PACE_TIMINGS: Readonly<
   normal: { pauseAfter: 0.6, minBeat: 2 },
   brisk: { pauseAfter: 0.3, minBeat: 1.5 },
 };
-export type Resolution = (typeof RESOLUTIONS)[number];
 
 const HexColour = z
   .string()
@@ -299,7 +298,16 @@ export const ConfigSchema = z
     music: MusicSchema.prefault({}),
     output: z
       .strictObject({
-        resolution: z.enum(RESOLUTIONS).default("1080p"),
+        resolution: z
+          .enum(RESOLUTIONS)
+          .default("1080p")
+          .describe("The frame's shorter side: 1080p is 1920×1080, or 1080×1920 when vertical."),
+        format: z
+          .enum(FORMATS)
+          .default("landscape")
+          .describe(
+            "landscape (16:9), or vertical (9:16) for YouTube Shorts and phone feeds, whose safe area keeps clear of what Shorts lays over a video (decision 067).",
+          ),
       })
       .prefault({}),
     cards: z
