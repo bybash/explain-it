@@ -31,7 +31,10 @@ in the CSS, the preview, the interactive page and the encoder.
 - **`angle` keeps its default**, isometric. #134 made it optional, so a
   vertical project could default to `high`; that changed `config.schema.json`
   for every project. A vertical project picks its angle as any other.
-- **Nothing else changes with the format yet.** The captions, the story
+- **The render page's viewport** says `width=device-width` in place of
+  `width=1920`: the renderer sets the page's size to the format's stage.
+- **Nothing else changes with the format yet.** The captions (with the
+  characters a caption line holds, still 42), the story
   targets, the camera and the column come in 8.2 to 8.4; until then a
   vertical video lays out its bands as a landscape one does, in the taller
   safe area, and its scene is small.

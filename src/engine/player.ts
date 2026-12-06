@@ -132,14 +132,12 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
 
 /**
  * Sizes the stage for the video's format: `stage.css` reads the frame's size
- * from these properties, and the page's other rules the format from
- * `data-format` (decision 067).
+ * from these properties (decision 067).
  */
 const applyStage = (root: HTMLElement, format: Format): void => {
   const { width, height } = stageOf(format);
   root.style.setProperty("--stage-width", `${width}px`);
   root.style.setProperty("--stage-height", `${height}px`);
-  root.dataset.format = format;
 };
 
 /** Draws one of the plan's cards; the plan only has a card the config can fill. */

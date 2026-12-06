@@ -1,11 +1,11 @@
 import { EXPLAINER_LIMITS } from "../schema/explainer.ts";
 import { GIF_LIMITS } from "../schema/render.ts";
-import { type Format, outputSize, type Resolution } from "../schema/stage.ts";
+import { type Format, outputSize, type Resolution, stageOf } from "../schema/stage.ts";
 
-/** Scales a 1080p capture to `resolution`, keeping the format's shape, or nothing at 1080p. */
+/** Scales the captured stage to `resolution`, keeping the format's shape, or nothing at the stage's own size. */
 const scaleTo = (resolution: Resolution, format: Format): string[] => {
   const { width, height } = outputSize(resolution, format);
-  return resolution === "1080p" ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
+  return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
 /**

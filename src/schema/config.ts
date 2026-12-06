@@ -298,10 +298,7 @@ export const ConfigSchema = z
     music: MusicSchema.prefault({}),
     output: z
       .strictObject({
-        resolution: z
-          .enum(RESOLUTIONS)
-          .default("1080p")
-          .describe("The frame's shorter side: 1080p is 1920×1080, or 1080×1920 when vertical."),
+        resolution: z.enum(RESOLUTIONS).default("1080p"),
         format: z
           .enum(FORMATS)
           .default("landscape")

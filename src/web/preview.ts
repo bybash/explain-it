@@ -8,7 +8,7 @@
 import "../engine/stage.css";
 import { mountPlayer, type Player } from "../engine/player.ts";
 import { FONTS_PATH } from "../schema/api.ts";
-import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { DEFAULT_CONFIG, parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
@@ -22,8 +22,8 @@ import {
   ToPreviewSchema,
 } from "./preview-protocol.ts";
 
-/** The stage being drawn: landscape until a project says otherwise. */
-let stage: Size = stageOf("landscape");
+/** The stage being drawn: the default format's until a project says otherwise. */
+let stage: Size = stageOf(DEFAULT_CONFIG.output.format);
 const frame = document.querySelector<HTMLElement>(".frame");
 if (!frame) throw new Error("missing .frame");
 
