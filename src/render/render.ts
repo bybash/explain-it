@@ -19,7 +19,7 @@ import {
   type RenderProgress,
   type RenderStep,
 } from "../schema/render.ts";
-import { type Format, type Resolution, type Size, stageOf } from "../schema/stage.ts";
+import { type Resolution, type Size, stageOf } from "../schema/stage.ts";
 import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
 import { launchChromium } from "./browser.ts";
@@ -265,7 +265,7 @@ const renderTheme = async (
       await contactSheetOf(browsers[0] as Browser, first, stageOf(format)),
     );
     const clip = gifClip(plan);
-    await writeGif(files.video, clip, files.gif, format, signal);
+    await writeGif(files.video, clip, files.gif, stageOf(format), signal);
     // The card's still is the GIF scene's last beat, all drawn; the poster may be the title card, which the card already names.
     const landing = plan.beats.filter((b) => b.scene === clip.scene).at(-1);
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
@@ -372,12 +372,12 @@ const writeGif = async (
   video: string,
   clip: { readonly start: number; readonly end: number },
   out: string,
-  format: Format,
+  stage: Size,
   signal: AbortSignal | undefined,
 ): Promise<void> => {
   for (const size of GIF_SIZES) {
     signal?.throwIfAborted();
-    await runFfmpeg(gifArgs({ video, ...clip, ...size, format, out }));
+    await runFfmpeg(gifArgs({ video, ...clip, ...size, stage, out }));
     if ((await stat(out)).size <= GIF_LIMITS.bytes) return;
   }
 };

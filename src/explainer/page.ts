@@ -30,12 +30,13 @@ import { inHost, projectFromHost } from "./host.ts";
 import { Voice } from "./voice.ts";
 
 /**
- * Whether the stage keeps its narration band, by format: the page shows the
- * step's narration as its own subtitle, under the stage. A landscape stage
- * keeps the band, hidden, as it always has; a vertical one's column gives it
- * to the scene, so no empty band is left in it (decision 071).
+ * Whether the stage keeps its step and narration bands, by format: the page
+ * shows the step's narration as its own subtitle, and a stopped step sits at
+ * its end, where its captions have ended. A landscape stage keeps the bands,
+ * as it always has; a vertical one's column gives them to the scene, so no
+ * empty band is left in it (decision 071).
  */
-const STAGE_NARRATION: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
+const STAGE_CAPTION_BANDS: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
 
 const element = <T extends Element>(selector: string): T => {
   const found = document.querySelector<T>(selector);
@@ -92,7 +93,7 @@ const start = async (): Promise<void> => {
       storyboard,
       layout,
       config,
-      narrationBand: STAGE_NARRATION[config.output.format],
+      captionBands: STAGE_CAPTION_BANDS[config.output.format],
       mode,
       fonts: data.fonts,
       ...(logo ? { logo } : {}),

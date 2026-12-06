@@ -340,11 +340,11 @@ From the self-explainer's page on the maintainer's site:
 
 ### Not placed yet, from 8.5
 
-- **A stopped step shows no step caption** in the interactive page, in
-  either format: the page stops on a step's end, where its caption has
-  ended. A vertical page shows the empty band under the scene title more,
-  as its column is taller. The page could stop just before the end, or
-  draw the step's caption itself.
+- **A stopped step shows no step caption** in the landscape interactive
+  page: the page stops on a step's end, where its caption has ended, so
+  the band under the scene title is empty. The vertical page leaves the
+  bands out; the landscape one could stop just before the end, or draw the
+  step's caption itself.
 - **The vertical page's player is at least 560 px wide** for its controls;
   on a phone narrower than that it is the window's width, as before.
 

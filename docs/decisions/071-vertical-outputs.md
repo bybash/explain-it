@@ -16,10 +16,12 @@ vertical one had about three times the pixels of a landscape one.
 - **The interactive page draws each thing once**: its own step row (which
   takes clicks), its subtitle and its controls, with the stage's column;
   the stage's progress bar and the page's scene name are left out, and the
-  stage is laid out without a narration band (`narrationBand: false`, a
-  player option for the layout only, so the plan keeps its cues for the
-  page's subtitle). A landscape page is unchanged: its stage keeps the band,
-  hidden, as before. The format's choice is a table, `STAGE_NARRATION`.
+  stage is laid out without its step and narration bands (`captionBands:
+  false`, a player option for the layout only, so the plan keeps its cues
+  for the page's subtitle). A stopped step sits at its end, where its
+  captions have ended, so those bands would be empty. A landscape page is
+  unchanged: its stage keeps the bands, as before. The format's choice is a
+  table, `STAGE_CAPTION_BANDS`.
 - **The vertical player is at least 560 px wide**, so its controls fit; the
   stage, fitted by the window's height, sits in its middle.
 - **The card keeps the still's shape**: the still is as wide as 520 px

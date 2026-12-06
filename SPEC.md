@@ -617,8 +617,9 @@ Decision 018 says why.
   never reach a page that hosts the stage.
 - **A vertical video's other outputs** (decision 071): the interactive page
   keeps its own clickable step row, subtitle and controls, and the stage's
-  column, without the stage's progress bar or a narration band, so nothing
-  is drawn twice and no band is left empty; the player is at least 560 px
+  column, without the stage's progress bar or its caption bands (a stopped
+  step sits at its end, where its captions have ended), so nothing is drawn
+  twice and no band is left empty; the player is at least 560 px
   wide so its controls fit, with the stage, fitted by the window's height,
   in its middle. The TL;DR card keeps the still's shape, as tall as the card
   allows. The GIF's sizes name the frame's longer side, so a vertical GIF

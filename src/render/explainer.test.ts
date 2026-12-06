@@ -379,7 +379,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
-  it("lays a vertical video out once: the stage's column with no empty band, the page's row and subtitle (decision 071)", async () => {
+  it("lays a vertical video out once: the stage's column with no caption bands, the page's row and subtitle (decision 071)", async () => {
     const vertical = {
       ...project,
       config: {
@@ -415,7 +415,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.locator(".player > .progress span").nth(2).click();
     await expect.poll(() => text(page, ".count")).toBe(`3 / ${steps().length}`);
     // The page shows the step's narration as its subtitle; the stage's column leaves no band for it.
-    expect(await page.locator(".frame .narration-caption").count()).toBe(0);
+    expect(await page.locator(".frame .narration-caption, .frame .step-caption").count()).toBe(0);
     const tallPlan = projectBeats(vertical);
     const tallSteps = explainerSteps(tallPlan);
     expect(await text(page, ".subtitle")).toBe(

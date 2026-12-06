@@ -81,7 +81,7 @@ describe("gifArgs", () => {
       end: 25,
       side: 720,
       fps: 10,
-      format: "landscape",
+      stage: { width: 1920, height: 1080 },
       out: "scene.gif",
     });
     expect(args.slice(0, 9)).toEqual([
@@ -109,7 +109,7 @@ describe("gifArgs", () => {
       end: 5,
       side: 720,
       fps: 10,
-      format: "vertical",
+      stage: { width: 1080, height: 1920 },
       out: "scene.gif",
     });
     expect(tall[tall.indexOf("-filter_complex") + 1]).toContain("fps=10,scale=-2:720");
