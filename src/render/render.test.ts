@@ -245,7 +245,9 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
           .toString()
           .trim();
       expect(size(light.video)).toBe("720,1280");
-      expect(size(light.poster)).toBe("720,1280");
+      // The poster's size from its PNG header: explAIn-it's own ffprobe reads no PNG.
+      const poster = readFileSync(light.poster);
+      expect([poster.readUInt32BE(16), poster.readUInt32BE(20)]).toEqual([720, 1280]);
       // The contact sheet's tiles take the frame's shape.
       const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
       const layout = sheetLayout({
