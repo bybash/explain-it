@@ -65,13 +65,15 @@ export const GIF_LIMITS = {
 
 /**
  * The GIF's sizes, tried in order until one is under `GIF_LIMITS.bytes`
- * (decision 052): each smaller in width or frame rate than the one before.
+ * (decision 052): each smaller in size or frame rate than the one before.
+ * `side` is the frame's longer side, so a vertical GIF covers the same area
+ * as a landscape one (decision 071).
  */
 export const GIF_SIZES = [
-  { width: 720, fps: 12 },
-  { width: 640, fps: 10 },
-  { width: 480, fps: 8 },
-  { width: 400, fps: 6 },
+  { side: 720, fps: 12 },
+  { side: 640, fps: 10 },
+  { side: 480, fps: 8 },
+  { side: 400, fps: 6 },
 ] as const;
 export type RenderFile = keyof typeof RENDER_FILES;
 

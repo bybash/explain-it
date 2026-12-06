@@ -42,6 +42,11 @@ export type PlayerInput = {
   readonly logo?: LogoImages;
   /** Measured narration by beat; lines without it are estimated. */
   readonly narration?: Narration;
+  /**
+   * Whether the layout keeps a band for the narration captions; true unless
+   * the page shows the narration itself (the interactive page's subtitle).
+   */
+  readonly narrationBand?: boolean;
 };
 
 /** What a page exposes as `__seek`, `__duration` and `__cues` (SPEC, Engine). */
@@ -75,8 +80,11 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
       ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show, format }
       : undefined;
   const onEveryFrame = logo && logoShowsOn(logo.show, "frames") ? logo : undefined;
-  const sized = (lines: number) =>
-    stageRegions(format, config.captions, onEveryFrame?.corner, lines);
+  const captions = {
+    ...config.captions,
+    narration: config.captions.narration && input.narrationBand !== false,
+  };
+  const sized = (lines: number) => stageRegions(format, captions, onEveryFrame?.corner, lines);
   const regions = withStepLines(sized(1), storyboard, font.family, sized);
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));

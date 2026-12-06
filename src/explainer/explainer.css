@@ -443,3 +443,28 @@ button.icon:focus-visible,
     transition: none;
   }
 }
+
+/*
+ * A vertical video draws its own column at the top of the stage (decision
+ * 071): the page keeps its step row, which takes clicks, in place of the
+ * stage's bar, and the column names the scene. The page draws the stage
+ * without its narration band and shows the narration as its subtitle.
+ */
+[data-format="vertical"] .frame .stage-progress,
+[data-format="vertical"] .where .scene {
+  display: none;
+}
+
+/*
+ * A vertical stage is narrow even in a wide window, so the player keeps the
+ * room its controls need and the stage, fitted by its height, sits in its
+ * middle.
+ */
+[data-format="vertical"] :where(body:not(.in-chat)) .player {
+  width: min(100%, max(560px, calc((100dvh - var(--around-stage)) * (var(--stage-aspect)))));
+}
+
+[data-format="vertical"] .viewport {
+  width: min(100%, calc((100dvh - var(--around-stage)) * (var(--stage-aspect))));
+  margin-inline: auto;
+}

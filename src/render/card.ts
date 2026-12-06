@@ -1,6 +1,7 @@
 import type { Browser } from "playwright-core";
 import type { PaletteColours } from "../engine/theme/dark.ts";
 import type { Card } from "../schema/card.ts";
+import type { Size } from "../schema/stage.ts";
 import { CARD_PADDING, CARD_SIZE, cardHtml } from "../share/card.ts";
 
 /** How far the card's type may shrink to fit, and by how much at a step. */
@@ -14,12 +15,20 @@ const TYPE_FIT = { min: 0.6, step: 0.05 } as const;
 export const drawCard = async (
   browser: Browser,
   card: Card,
-  { still, colours }: { readonly still: Buffer; readonly colours: PaletteColours },
+  {
+    still,
+    colours,
+    stage,
+  }: { readonly still: Buffer; readonly colours: PaletteColours; readonly stage: Size },
 ): Promise<Buffer> => {
   const page = await browser.newPage({ viewport: CARD_SIZE });
   try {
     await page.setContent(
-      cardHtml(card, { still: `data:image/png;base64,${still.toString("base64")}`, colours }),
+      cardHtml(card, {
+        still: `data:image/png;base64,${still.toString("base64")}`,
+        colours,
+        stage,
+      }),
     );
     await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
     // Long text shrinks, a step at a time, until the card holds it.

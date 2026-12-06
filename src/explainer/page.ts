@@ -11,7 +11,7 @@ import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../s
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
-import { stageOf } from "../schema/stage.ts";
+import { type Format, stageOf } from "../schema/stage.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import {
   explainerSteps,
@@ -28,6 +28,14 @@ import {
 } from "../share/explainer.ts";
 import { inHost, projectFromHost } from "./host.ts";
 import { Voice } from "./voice.ts";
+
+/**
+ * Whether the stage keeps its narration band, by format: the page shows the
+ * step's narration as its own subtitle, under the stage. A landscape stage
+ * keeps the band, hidden, as it always has; a vertical one's column gives it
+ * to the scene, so no empty band is left in it (decision 071).
+ */
+const STAGE_NARRATION: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
 
 const element = <T extends Element>(selector: string): T => {
   const found = document.querySelector<T>(selector);
@@ -84,6 +92,7 @@ const start = async (): Promise<void> => {
       storyboard,
       layout,
       config,
+      narrationBand: STAGE_NARRATION[config.output.format],
       mode,
       fonts: data.fonts,
       ...(logo ? { logo } : {}),

@@ -150,7 +150,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       const gif = readFileSync(light.gif);
       expect(gif.subarray(0, 6).toString()).toBe("GIF89a");
       expect(gif.length).toBeLessThanOrEqual(GIF_LIMITS.bytes);
-      expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].width);
+      expect(gif.readUInt16LE(6)).toBe(GIF_SIZES[0].side);
 
       // The card: the link-preview size, made from the script when the project has no card.json.
       const card = readFileSync(light.card);
@@ -261,6 +261,10 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
         layout.width,
         layout.height,
       ]);
+      // The GIF by its long side, so it is no bigger than a landscape one (decision 071).
+      const gif = readFileSync(light.gif);
+      expect(gif.readUInt16LE(8)).toBe(GIF_SIZES[0].side);
+      expect(gif.readUInt16LE(6)).toBeLessThan(GIF_SIZES[0].side);
     },
     RENDER_TIMEOUT_MS,
   );
