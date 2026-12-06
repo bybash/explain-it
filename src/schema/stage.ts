@@ -49,3 +49,13 @@ export const SAFE_INSETS: Readonly<Record<Format, Insets>> = {
   landscape: { top: 0.05, right: 0.05, bottom: 0.05, left: 0.05 },
   vertical: { top: 0.11, right: 0.12, bottom: 0.21, left: 0.06 },
 };
+
+/**
+ * Characters on one narration caption line: the usual subtitle limit at
+ * landscape, fewer in the narrower vertical band with its larger type
+ * (decision 068). Cues are split so that two such lines hold each one.
+ */
+export const CAPTION_LINE_CHARS: Readonly<Record<Format, number>> = {
+  landscape: 42,
+  vertical: 28,
+};

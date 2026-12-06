@@ -77,3 +77,4 @@ later record supersedes an earlier one and says so.
 | [065](065-npx.md) | `npx -y explain-it` |
 | [066](066-launcher.md) | `explain-it` is a launcher |
 | [067](067-vertical-format.md) | A vertical format, for YouTube Shorts |
+| [068](068-captions-by-format.md) | Captions and story targets by format |
