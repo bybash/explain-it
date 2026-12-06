@@ -50,11 +50,15 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
         .trim();
     // High profile, and two B-frames in a row at most (ffprobe's has_b_frames).
     expect(probe("-show_entries stream=profile,has_b_frames -of csv=p=0")).toBe("High,2");
-    const types = probe("-show_entries frame=pict_type -of csv=p=0").split("\n");
+    // JSON, not lines: ffprobe 5.1, in the Docker image, prints an empty line after the first frame.
+    const { frames } = JSON.parse(probe("-show_entries frame=pict_type -of json")) as {
+      frames: { pict_type: string }[];
+    };
+    const types = frames.map((f) => f.pict_type);
     expect(types).toContain("B");
     // A keyframe at least every half second, so a player seeks quickly. Only the gaps between
     // keyframes count: ffmpeg builds differ by a frame in where the clip ends after the last one.
-    const keyframes = types.flatMap((t, i) => (t.startsWith("I") ? [i] : []));
+    const keyframes = types.flatMap((t, i) => (t === "I" ? [i] : []));
     const gaps = keyframes.slice(1).map((at, i) => at - (keyframes[i] ?? 0));
     expect(keyframes.length).toBeGreaterThan(1);
     expect(Math.max(...gaps)).toBeLessThanOrEqual(Math.round(FPS / 2));
