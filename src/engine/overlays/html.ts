@@ -240,6 +240,7 @@ const draw = (
     case "badge": {
       const badge = div(`overlay badge tone-${overlay.tone}`, root);
       badge.dataset.node = overlay.nodeId;
+      badge.dataset.overlay = overlay.id;
       badge.style.setProperty("--tone", `var(--tone-${overlay.tone})`);
       // A tag with pointed ends, so a node's state never reads as an edge's label pill: its outline in the tone, a grey fill.
       div("badge-shape", badge);
@@ -254,6 +255,7 @@ const draw = (
     case "callout": {
       const card = div("overlay callout", root);
       card.dataset.node = overlay.nodeId;
+      card.dataset.overlay = overlay.id;
       card.setAttribute("style", categoryStyle(overlay.category));
       if (overlay.title) div("callout-title", card, overlay.title);
       div("callout-text", card, overlay.text);
