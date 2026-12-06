@@ -85,3 +85,37 @@ describe("storyWarnings", () => {
     expect(warnings(short)).toContainEqual(expect.objectContaining({ check: "length" }));
   });
 });
+
+describe("storyWarnings: a vertical video (decision 068)", () => {
+  const vertical = { ...config, output: { ...config.output, format: "vertical" as const } };
+  const planFor = (storyboard: Storyboard) => projectBeats({ storyboard, graph, config: vertical });
+
+  it("wants the hook within 4 s, and the video within 15 to 60 s", () => {
+    const plan = planFor(example);
+    const found = storyWarnings(plan, example);
+    expect(plan.duration).toBeGreaterThan(60);
+    expect(found).toContainEqual(
+      expect.objectContaining({
+        check: "length",
+        message: expect.stringMatching(/best kept to 15 to 60 s$/),
+      }),
+    );
+    const hook = storyWarnings(
+      { ...plan, beats: plan.beats.map((b, i) => (i === 0 ? { ...b, end: b.start + 4.5 } : b)) },
+      example,
+    );
+    expect(hook).toContainEqual(
+      expect.objectContaining({ check: "hook", message: expect.stringMatching(/within 4 s$/) }),
+    );
+  });
+
+  it("says a video past 180 s is not shown as a Short", () => {
+    const plan = planFor(example);
+    expect(storyWarnings({ ...plan, duration: 200 }, example)).toContainEqual(
+      expect.objectContaining({
+        check: "length",
+        message: expect.stringMatching(/as a Short only up to 180 s/),
+      }),
+    );
+  });
+});

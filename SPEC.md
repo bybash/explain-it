@@ -423,7 +423,9 @@ for frame capture, so what the user approves is what gets rendered.
      and all, once the focus keeps none of the zone's nodes (decision 042).
   4. Narration longer than the caption band's two lines is split into cues,
      between sentences, else clauses, else words; each cue is on screen for
-     its share of the line's characters. The cues are `__cues` and the `.srt`.
+     its share of the line's characters. A line holds 42 characters, or 28 in
+     a vertical video, whose captions are larger, and whose title card holds
+     2 s unless set (decision 068). The cues are `__cues` and the `.srt`.
   5. Each scene is drawn on its own layer, framed to its own nodes, and
      scenes crossfade; a scene of a few nodes is not zoomed past a fixed
      largest scale. A scene draws only the edges it flows; its nodes
@@ -546,10 +548,10 @@ than hiding it. Decision 027 says why.
 | Reading speed | Caption characters ÷ seconds on screen | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard) |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
-| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s |
+| Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
 | One thing (story) | Each narrated beat | More than two flows, or more than two sentences |
-| Length (story) | The whole video | Outside 45 to 90 s |
+| Length (story) | The whole video | Outside 45 to 90 s; a vertical video outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's
@@ -934,7 +936,8 @@ comes later.
   beat and the end. Save sends what changed as a JSON Merge Patch with any
   new logo files and writes `config.json` the way MCP's `set_style` does;
   the gate cannot be approved while changes are unsaved (decision 024).
-  Its Look tab sets how long the title card holds (Auto, or 2 to 10 s), and
+  Its Look tab sets how long the title card holds (Auto, which is 2 s in a
+  vertical video, or 2 to 10 s), and
   has a Camera card: Zoom, Left or right and Up or down sliders for one
   scene at a time, with Reset (decision 044).
   Its Colours tab lists the nodes, edges and areas (zones), each with the

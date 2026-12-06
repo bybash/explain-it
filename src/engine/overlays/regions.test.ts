@@ -187,6 +187,14 @@ describe("stageRegions: a vertical frame (decision 067)", () => {
     expect(stageRegions("landscape", captions).stage).toEqual({ width: 1920, height: 1080 });
   });
 
+  it("draws larger captions, for a phone held at arm's length (decision 068)", () => {
+    const wide = stageRegions("landscape", captions).fonts;
+    const tall = stageRegions("vertical", captions).fonts;
+    expect(tall.step).toBeGreaterThan(wide.step);
+    expect(tall.narration).toBeGreaterThan(wide.narration);
+    expect(tall.title).toBeGreaterThan(wide.title);
+  });
+
   it("puts the logo in a corner of the vertical safe area", () => {
     expect(logoBox("vertical", "top-right")).toEqual({ x: 750, y: 211, width: 200, height: 64 });
   });

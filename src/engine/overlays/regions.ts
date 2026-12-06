@@ -34,19 +34,39 @@ export type StageRegions = {
 
 type CaptionSize = Config["captions"]["size"];
 
-/** Font sizes in pixels per caption size. */
+/**
+ * Font sizes in pixels per format and caption size. A vertical video is
+ * watched on a phone, held at arm's length: its captions are larger, and its
+ * lines shorter (decision 068).
+ */
 const CAPTION_FONT: Readonly<
-  Record<CaptionSize, { readonly step: number; readonly narration: number }>
+  Record<Format, Record<CaptionSize, { readonly step: number; readonly narration: number }>>
 > = {
-  S: { step: 30, narration: 26 },
-  M: { step: 36, narration: 30 },
-  L: { step: 44, narration: 36 },
+  landscape: {
+    S: { step: 30, narration: 26 },
+    M: { step: 36, narration: 30 },
+    L: { step: 44, narration: 36 },
+  },
+  vertical: {
+    S: { step: 48, narration: 42 },
+    M: { step: 58, narration: 48 },
+    L: { step: 66, narration: 54 },
+  },
 };
 
-const TITLE_FONT = 22;
+const TITLE_FONT: Readonly<Record<Format, number>> = { landscape: 22, vertical: 32 };
 export const LINE_HEIGHT = 1.3;
 /** Narration shows at most this many lines at once; longer lines are split into cues (beats/cues.ts). */
 export const NARRATION_LINES = 2;
+/**
+ * Characters on one narration caption line, by format: the usual subtitle
+ * limit at landscape, fewer in the narrower vertical band with its larger
+ * type (`CAPTION_FONT`; decision 068). Cues are split so two lines hold each.
+ */
+export const CAPTION_LINE_CHARS: Readonly<Record<Format, number>> = {
+  landscape: 42,
+  vertical: 28,
+};
 /** The most lines a step caption takes: at the top, and in the bottom-left corner, which is narrower (decision 049). */
 export const STEP_LINES = { top: 2, bottom: 3 } as const;
 /** The lines the corner keeps for a step caption, however short: its look stays the same from beat to beat. */
@@ -123,17 +143,17 @@ export const stageRegions = (
 /** The title and the step caption at the top, the content under them (the default). */
 const atTop = (format: Format, captions: Config["captions"], stepLines: number): StageRegions => {
   const safe = safeArea(format);
-  const font = CAPTION_FONT[captions.size];
+  const font = CAPTION_FONT[format][captions.size];
   const band = (y: number, height: number): Rect => ({ x: safe.x, y, width: safe.width, height });
 
-  const title = band(safe.y, lines(TITLE_FONT, 1) + 2 * TITLE_PADDING);
+  const title = band(safe.y, lines(TITLE_FONT[format], 1) + 2 * TITLE_PADDING);
   let top = title.y + title.height;
   const listed = listsSteps(captions);
   const step =
     captions.step && !listed ? band(top + GAP / 2, lines(font.step, stepLines)) : undefined;
   if (step) top = step.y + step.height;
 
-  const narration = narrationBand(captions, safe);
+  const narration = narrationBand(captions, safe, font.narration);
   const bottom = narration ? narration.y - GAP : safe.y + safe.height;
 
   const contentTop = top + GAP;
@@ -152,7 +172,7 @@ const atTop = (format: Format, captions: Config["captions"], stepLines: number):
     place: "top",
     stepLines,
     content: list ? rightOf(content, list) : content,
-    fonts: { title: TITLE_FONT, ...font },
+    fonts: { title: TITLE_FONT[format], ...font },
   };
 };
 
@@ -169,8 +189,8 @@ const bottomLeft = (
   stepLines: number,
 ): StageRegions => {
   const safe = safeArea(format);
-  const font = CAPTION_FONT[captions.size];
-  const narration = narrationBand(captions, safe);
+  const font = CAPTION_FONT[format][captions.size];
+  const narration = narrationBand(captions, safe, font.narration);
   const bottom = narration ? narration.y - GAP : safe.y + safe.height;
   const corner = safe.width * CORNER_SHARE;
   const listed = listsSteps(captions);
@@ -180,7 +200,7 @@ const bottomLeft = (
     captions.step && !listed
       ? { x: safe.x, y: bottom - stepHeight, width: corner, height: stepHeight }
       : undefined;
-  const titleHeight = lines(TITLE_FONT, 1) + 2 * TITLE_PADDING;
+  const titleHeight = lines(TITLE_FONT[format], 1) + 2 * TITLE_PADDING;
   const title = {
     x: safe.x,
     y: (step ? step.y - GAP / 2 : bottom) - titleHeight,
@@ -201,13 +221,17 @@ const bottomLeft = (
     place: "bottom",
     stepLines,
     content: list ? rightOf(content, list) : content,
-    fonts: { title: TITLE_FONT, ...font },
+    fonts: { title: TITLE_FONT[format], ...font },
   };
 };
 
 /** The narration's band along the bottom of the safe area, when it is on. */
-const narrationBand = (captions: Config["captions"], safe: Rect): Rect | undefined => {
-  const height = lines(CAPTION_FONT[captions.size].narration, NARRATION_LINES);
+const narrationBand = (
+  captions: Config["captions"],
+  safe: Rect,
+  font: number,
+): Rect | undefined => {
+  const height = lines(font, NARRATION_LINES);
   return captions.narration
     ? { x: safe.x, y: safe.y + safe.height - height, width: safe.width, height }
     : undefined;

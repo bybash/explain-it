@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
-import { FORMATS, RESOLUTIONS } from "./stage.ts";
+import { FORMATS, type Format, RESOLUTIONS } from "./stage.ts";
 import { VOICE_IDS } from "./voices.ts";
 
 export const MAX_CATEGORY_COLOURS = 6;
@@ -106,6 +106,15 @@ export const FITTED_CAMERA: Camera = { zoom: 1, x: 0, y: 0 };
 
 /** How long a title card may be set to hold, in whole seconds. */
 export const TITLE_CARD_SECONDS = { min: 2, max: 10 } as const;
+/**
+ * A title card's hold when the user set none, by format: a vertical video is
+ * scrolled past in a second or two, so its card holds the least it may and
+ * the hook comes sooner (decision 068); a landscape one holds by its text.
+ */
+export const TITLE_CARD_HOLD: Readonly<Record<Format, number | undefined>> = {
+  landscape: undefined,
+  vertical: TITLE_CARD_SECONDS.min,
+};
 
 /**
  * How long a title card holds when its \`seconds\` are not set: read with
