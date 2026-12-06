@@ -361,7 +361,7 @@ body {
   text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--card-lines);
   overflow: hidden;
 }
 
@@ -383,7 +383,7 @@ body {
   text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--card-lines);
   overflow: hidden;
 }
 
@@ -490,7 +490,7 @@ body {
 /*
  * Its narration sits under the step caption, which is the headline: read
  * from the same left edge, from the top of its band, and lighter, so the
- * headline leads; its cards wrap to four lines in the narrower column.
+ * headline leads.
  */
 [data-format="vertical"] .frame .narration-caption {
   align-items: flex-start;
@@ -504,11 +504,6 @@ body {
   max-width: 100%;
   background: transparent;
   padding: 0;
-}
-
-[data-format="vertical"] .frame .card-title,
-[data-format="vertical"] .frame .card-description {
-  -webkit-line-clamp: 4;
 }
 
 [data-format="vertical"] .frame .card-link {

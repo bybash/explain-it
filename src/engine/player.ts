@@ -4,7 +4,7 @@ import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
-import { CARD_SIZES, FOLLOWS, type Format, stageOf } from "../schema/stage.ts";
+import { CARD_LINES, CARD_SIZES, FOLLOWS, type Format, stageOf } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, beatOptions, buildBeats, type CardPlan } from "./beats/build.ts";
 import {
@@ -136,6 +136,7 @@ const applyStage = (root: HTMLElement, format: Format): void => {
   // camelCase keys as kebab-case properties: cardTitleSize is --card-title-size.
   for (const [key, px] of Object.entries(CARD_SIZES[format]))
     root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, `${px}px`);
+  root.style.setProperty("--card-lines", String(CARD_LINES[format]));
   root.dataset.format = format;
 };
 

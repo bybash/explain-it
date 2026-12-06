@@ -122,3 +122,17 @@ export const CARD_SIZES: Readonly<Record<Format, CardSizes>> = {
     cardCreditSize: 30,
   },
 };
+
+/**
+ * The lines a card's title and description wrap to at most, by format: the
+ * vertical column is narrower, so they take one more (decision 070). The
+ * player sets it on the page as `--card-lines`.
+ */
+export const CARD_LINES: Readonly<Record<Format, number>> = { landscape: 3, vertical: 4 };
+
+/**
+ * Whether the end card shows a QR code beside its link, by format: a
+ * vertical video is watched on the phone a QR code would be read with, so it
+ * shows the link alone (decision 070).
+ */
+export const END_CARD_QR: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
