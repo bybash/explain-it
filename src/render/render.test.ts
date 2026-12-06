@@ -263,65 +263,69 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     RENDER_TIMEOUT_MS,
   );
 
-  it("writes a captioned and a clean video, both with the soundtrack, and the soundtrack beside them", async () => {
-    const project = await shortProject();
-    const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
-    // A quiet tone stands in for the mastered soundtrack.
-    const audio = join(out, "soundtrack.wav");
-    writeFileSync(
-      audio,
-      encodeWav({
-        samples: Float32Array.from(
-          { length: Math.ceil(plan.duration * AUDIO_RATE) },
-          (_, i) => 0.1 * Math.sin((2 * Math.PI * 220 * i) / AUDIO_RATE),
-        ),
-        sampleRate: AUDIO_RATE,
-      }),
-    );
-    const [light] = await renderProject({
-      project,
-      settings: { themes: ["light"], resolution: "720p" },
-      outDir: join(out, "with-audio"),
-      pageUrl: server.url,
-      explainerPage,
-      audio,
-      // The same tone stands in for the voice alone, which the interactive page carries as AAC.
-      voice: audio,
-    });
-    if (!light?.audio) throw new Error("no soundtrack in the result");
-    expect(existsSync(light.audio)).toBe(true);
-    expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
-    expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
-    const streams = (file: string) =>
-      execFileSync("ffprobe", [
-        ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],
-      ])
-        .toString()
-        .trim()
-        .split("\n");
-    expect(streams(light.video)).toEqual(["h264", "aac"]);
-    expect(streams(light.clean)).toEqual(["h264", "aac"]);
+  it(
+    "writes a captioned and a clean video, both with the soundtrack, and the soundtrack beside them",
+    async () => {
+      const project = await shortProject();
+      const plan = buildBeats(project.storyboard, project.graph, beatOptions(project.config));
+      // A quiet tone stands in for the mastered soundtrack.
+      const audio = join(out, "soundtrack.wav");
+      writeFileSync(
+        audio,
+        encodeWav({
+          samples: Float32Array.from(
+            { length: Math.ceil(plan.duration * AUDIO_RATE) },
+            (_, i) => 0.1 * Math.sin((2 * Math.PI * 220 * i) / AUDIO_RATE),
+          ),
+          sampleRate: AUDIO_RATE,
+        }),
+      );
+      const [light] = await renderProject({
+        project,
+        settings: { themes: ["light"], resolution: "720p" },
+        outDir: join(out, "with-audio"),
+        pageUrl: server.url,
+        explainerPage,
+        audio,
+        // The same tone stands in for the voice alone, which the interactive page carries as AAC.
+        voice: audio,
+      });
+      if (!light?.audio) throw new Error("no soundtrack in the result");
+      expect(existsSync(light.audio)).toBe(true);
+      expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
+      expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
+      const streams = (file: string) =>
+        execFileSync("ffprobe", [
+          ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],
+        ])
+          .toString()
+          .trim()
+          .split("\n");
+      expect(streams(light.video)).toEqual(["h264", "aac"]);
+      expect(streams(light.clean)).toEqual(["h264", "aac"]);
 
-    // While "Go." is on screen (6.1 to 6.5 s), the two differ only in the narration band at the bottom.
-    const frame = (file: string) =>
-      execFileSync("ffmpeg", [
-        ...["-v", "error", "-ss", "6.3", "-i", file, "-frames:v", "1"],
-        ...["-f", "rawvideo", "-pix_fmt", "gray", "-"],
-      ]);
-    const [captioned, clean] = [frame(light.video), frame(light.clean)];
-    const width = 1280;
-    const height = 720;
-    const band = Math.round(height * 0.85);
-    /** Pixels in rows `from` to `to` that clearly differ: the caption's text, not encoder noise. */
-    const changed = (from: number, to: number) => {
-      let count = 0;
-      for (let i = from * width; i < to * width; i++)
-        if (Math.abs((captioned[i] ?? 0) - (clean[i] ?? 0)) > 48) count++;
-      return count;
-    };
-    expect(changed(0, band)).toBeLessThan(20);
-    expect(changed(band, height)).toBeGreaterThan(100);
-  }, RENDER_TIMEOUT_MS);
+      // While "Go." is on screen (6.1 to 6.5 s), the two differ only in the narration band at the bottom.
+      const frame = (file: string) =>
+        execFileSync("ffmpeg", [
+          ...["-v", "error", "-ss", "6.3", "-i", file, "-frames:v", "1"],
+          ...["-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        ]);
+      const [captioned, clean] = [frame(light.video), frame(light.clean)];
+      const width = 1280;
+      const height = 720;
+      const band = Math.round(height * 0.85);
+      /** Pixels in rows `from` to `to` that clearly differ: the caption's text, not encoder noise. */
+      const changed = (from: number, to: number) => {
+        let count = 0;
+        for (let i = from * width; i < to * width; i++)
+          if (Math.abs((captioned[i] ?? 0) - (clean[i] ?? 0)) > 48) count++;
+        return count;
+      };
+      expect(changed(0, band)).toBeLessThan(20);
+      expect(changed(band, height)).toBeGreaterThan(100);
+    },
+    RENDER_TIMEOUT_MS,
+  );
 
   it("writes the same video with four pages capturing in parallel as with one", async () => {
     // Narration captions off: one capture a frame instead of two (captioned and clean), as the

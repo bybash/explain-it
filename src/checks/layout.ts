@@ -7,7 +7,6 @@ import {
   outsideBy,
   overlapDepth,
   type Point,
-  type Rect,
 } from "./geometry.ts";
 
 type Where = Pick<BeatWarning, "scene" | "beat" | "at">;
