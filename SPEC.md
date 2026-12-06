@@ -34,7 +34,7 @@ in a pull request that edits this file.
   pasted or uploaded text; through MCP, the IDE's agent reads the repository.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Voices in languages other than English (captions can be any language).
-- Flat 2D style, camera moves within a scene, GIF output.
+- Flat 2D style, camera moves within a landscape scene, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
 
@@ -591,6 +591,16 @@ Decision 018 says why.
   the stage, the safe area's margins, and the resolutions' sizes. The
   player sizes the page from it, and the render, the checks, the contact
   sheet, the app's preview and the interactive page read it.
+- **A camera that follows the beats** in a vertical video (decision 069):
+  a layout is drawn wider than tall at every angle, so a whole scene in a
+  9:16 frame is small. Each beat is framed on what it is about (both ends
+  of each flow, every node it names) and the cards on them, in the content
+  area, up to 3× closer than the scene fitted whole and at most 120 px a
+  grid unit; a beat about nothing
+  in particular sees the scene whole. The camera eases from shot to shot on
+  the timeline (0.8 s, or half the beat), so a frame still depends only on
+  its time. The scene and the cards on its nodes are seen through the
+  content area; the layout checks measure what shows there.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
   machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own

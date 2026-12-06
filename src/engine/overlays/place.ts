@@ -1,3 +1,4 @@
+import { clipPolygon } from "../../checks/geometry.ts";
 import type { ScreenPoint } from "../iso/project.ts";
 import type { NodeShape, Polygon } from "../iso/scene.ts";
 import type { Rect } from "./regions.ts";
@@ -153,29 +154,9 @@ const nearestIn = (box: Rect, p: ScreenPoint): ScreenPoint => ({
   y: Math.min(Math.max(p.y, box.y), box.y + box.height),
 });
 
-/** The area of a convex polygon inside a rectangle: the polygon clipped to it (Sutherland–Hodgman). */
+/** The area of a convex polygon inside a rectangle: the polygon clipped to it. */
 const overlapArea = (polygon: Polygon, rect: Rect): number => {
-  const edges: readonly [(p: ScreenPoint) => number, "x" | "y", number][] = [
-    [(p) => p.x - rect.x, "x", rect.x],
-    [(p) => rect.x + rect.width - p.x, "x", rect.x + rect.width],
-    [(p) => p.y - rect.y, "y", rect.y],
-    [(p) => rect.y + rect.height - p.y, "y", rect.y + rect.height],
-  ];
-  let clipped: readonly ScreenPoint[] = polygon;
-  for (const [inside, axis, at] of edges) {
-    const next: ScreenPoint[] = [];
-    for (const [i, a] of clipped.entries()) {
-      const b = clipped[(i + 1) % clipped.length] ?? a;
-      const [ia, ib] = [inside(a) >= 0, inside(b) >= 0];
-      if (ia) next.push(a);
-      if (ia !== ib) {
-        const t = (at - a[axis]) / (b[axis] - a[axis]);
-        next.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      }
-    }
-    clipped = next;
-    if (clipped.length === 0) return 0;
-  }
+  const clipped = clipPolygon(polygon, rect);
   const twice = clipped.reduce((sum, a, i) => {
     const b = clipped[(i + 1) % clipped.length] ?? a;
     return sum + a.x * b.y - b.x * a.y;

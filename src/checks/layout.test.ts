@@ -107,6 +107,11 @@ describe("layoutWarnings: off frame", () => {
     ]);
   });
 
+  it("leaves out what is past it by less than the tenth of a pixel it reports, as a shape clipped to its edge is", () => {
+    const caption: Shape = { kind: "overlay", role: "step", polygon: rect(95.96, 100, 400, 40) };
+    expect(messages([caption])).toEqual([]);
+  });
+
   it("names anything that leaves the safe area, and by how much", () => {
     const caption: Shape = { kind: "overlay", role: "step", polygon: rect(60, 100, 400, 40) };
     expect(messages([node("app", 1700, 400), caption])).toEqual([

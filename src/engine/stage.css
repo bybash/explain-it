@@ -446,3 +446,18 @@ body {
 .logo-middle {
   object-fit: contain;
 }
+
+/*
+ * The camera that follows the beats in a vertical video (decision 069): the
+ * scene and the cards on its nodes move in a shot, scaled from the stage's
+ * corner, seen through the content area (the player sets the mask).
+ */
+.shot-window,
+.shot {
+  position: absolute;
+  inset: 0;
+}
+
+.shot {
+  transform-origin: 0 0;
+}

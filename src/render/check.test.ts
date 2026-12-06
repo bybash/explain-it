@@ -80,6 +80,19 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
     await expect(checking).rejects.toThrow(/stopped/);
   }, 60_000);
 
+  it("measures a vertical video through its camera's window: what the shot cuts off is not off frame (decision 069)", async () => {
+    const project = await example();
+    const vertical = {
+      ...project,
+      config: {
+        ...project.config,
+        output: { ...project.config.output, format: "vertical" as const },
+      },
+    };
+    const { warnings } = await checkLayout({ project: vertical, pageUrl: server.url });
+    expect(warnings.filter((w) => w.check === "off-frame")).toEqual([]);
+  }, 60_000);
+
   it("reports a box an override moved onto another, at the beats it shows in", async () => {
     const { warnings } = await checkLayout({ project: await overlapping(), pageUrl: server.url });
     const caught = warnings.filter((w) =>

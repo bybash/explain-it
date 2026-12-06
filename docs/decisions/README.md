@@ -78,3 +78,4 @@ later record supersedes an earlier one and says so.
 | [066](066-launcher.md) | `explain-it` is a launcher |
 | [067](067-vertical-format.md) | A vertical format, for YouTube Shorts |
 | [068](068-captions-by-format.md) | Captions and story targets by format |
+| [069](069-follow-camera.md) | A camera that follows the beats, in a vertical video |

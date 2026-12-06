@@ -123,8 +123,9 @@ export const layoutWarnings = (
     overlap(a, b, (px) => `${nameOf(a)} and ${nameOf(b)} overlap by ${px} px`);
 
   for (const shape of shapes) {
+    // Measured to the tenth of a pixel it reports: a shape clipped to the camera's window can end a hair past the rounded safe area.
     const past = outsideBy(outline(shape), safe);
-    if (past > 0)
+    if (round(past) > 0)
       warn("off-frame", past, `${nameOf(shape)} leaves the safe area by ${round(past)} px`, [
         shape,
       ]);

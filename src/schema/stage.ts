@@ -49,3 +49,27 @@ export const SAFE_INSETS: Readonly<Record<Format, Insets>> = {
   landscape: { top: 0.05, right: 0.05, bottom: 0.05, left: 0.05 },
   vertical: { top: 0.11, right: 0.12, bottom: 0.21, left: 0.06 },
 };
+
+/**
+ * Whether the camera follows the beats, by format (decision 069): a layout is
+ * drawn wider than tall at every angle, so a whole scene in a vertical frame
+ * is small; there each beat is framed on what it is about. A landscape
+ * frame shows the scene whole, as it always has.
+ */
+export const FOLLOWS: Readonly<Record<Format, boolean>> = { landscape: false, vertical: true };
+
+/** The camera that follows the beats (decision 069). */
+export const FOLLOW = {
+  /** The most it zooms in on a beat, from the scene fitted whole. */
+  maxZoom: 3,
+  /** The most pixels per grid unit it shows, so two boxes never fill the frame. */
+  maxScale: 120,
+  /** The share of the content area's width and height a beat's subjects fill, leaving a margin round them. */
+  fill: { width: 0.94, height: 0.9 },
+  /** How long it takes to move from one beat's shot to the next, in seconds. */
+  move: 0.8,
+  /** How far round a beat's nodes a flow's label still counts as by them, as a share of their box's size. */
+  near: 0.5,
+  /** How far, in pixels, the scene fades in and out at the edges of the content area it is seen through. */
+  fade: 48,
+} as const;
