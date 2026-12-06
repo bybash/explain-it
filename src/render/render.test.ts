@@ -321,7 +321,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
     };
     expect(changed(0, band)).toBeLessThan(20);
     expect(changed(band, height)).toBeGreaterThan(100);
-  }, 180_000);
+  }, RENDER_TIMEOUT_MS);
 
   it("writes the same video with four pages capturing in parallel as with one", async () => {
     // Narration captions off: one capture a frame instead of two (captioned and clean), as the
