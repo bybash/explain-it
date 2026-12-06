@@ -33,6 +33,8 @@ describe("encodeArgs", () => {
     expect(argAfter(args, "-bf")).toBe("2");
     expect(argAfter(args, "-g")).toBe("15");
     expect(argAfter(args, "-flags")).toBe("+cgop");
+    // Forced too, as Debian's x264 can place a keyframe one frame past -g with B-frames.
+    expect(argAfter(args, "-force_key_frames")).toBe("expr:gte(t,n_forced*0.5)");
   });
 
   it("adds the soundtrack as AAC at 192 kbps when there is one, and no audio when not", () => {
