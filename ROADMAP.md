@@ -338,6 +338,19 @@ From the self-explainer's page on the maintainer's site:
 
 ## Carried over
 
+### Not placed yet, from 8.3
+
+- **What the shot cuts off is not checked.** The checks measure what shows
+  through the camera's window, so an edge label or card the shot cuts at
+  the window's edge is left out rather than flagged. A check that a beat's
+  subjects and their cards lie whole inside the window would catch it.
+- **Some beats stay nearly whole-scene.** A beat that flows a long edge
+  across the scene frames both its ends, so its labels stay small on a
+  phone (the OAuth example's hand-off, callback and last beats).
+- **`sceneShots` has no unit test**: it reads the drawn cards and labels
+  from the page, so only the Chrome check test covers which cards and
+  labels a beat's shot takes.
+
 ### Not placed yet, from 6.13
 
 - **Nothing runs the published packages.** CI runs the launcher on the

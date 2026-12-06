@@ -6,7 +6,7 @@ import { type BeatPlan, type ScenePlan, scoped } from "./beats/build.ts";
 import { beatSubjects, boxAround, type Shot, shotOf, WHOLE_SCENE } from "./iso/follow.ts";
 import { nodePoints } from "./iso/framing.ts";
 import type { NodeShape } from "./iso/scene.ts";
-import type { OverlayDrawing } from "./overlays/html.ts";
+import { type OverlayDrawing, onNode } from "./overlays/html.ts";
 import type { Rect } from "./overlays/regions.ts";
 import type { State } from "./timeline.ts";
 
@@ -24,44 +24,39 @@ export const followOf = (storyboard: Storyboard, graph: Graph): Follow => ({
   edgeEnds: new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const])),
 });
 
-/** The cards drawn on nodes, which move with the scene in a shot; the bands stay put above it. */
-export const onNode = (overlay: OverlayDrawing): boolean =>
-  overlay.kind === "callout" || overlay.kind === "badge";
-
 /**
- * A scene's shot: `window` shows the scene through `content`, faded in and
+ * A scene's shot: `outer` shows the scene through `content`, faded in and
  * out over `FOLLOW.fade` at its top and bottom, and `inner`, inside it, is
  * what the camera moves; the scene and its cards are drawn into `inner`.
  */
-export const shotLayer = (content: Rect): { window: HTMLElement; inner: HTMLElement } => {
-  const window = document.createElement("div");
-  window.className = "shot-window";
+export const shotLayer = (content: Rect): { outer: HTMLElement; inner: HTMLElement } => {
+  const outer = document.createElement("div");
+  outer.className = "shot-window";
   const top = content.y;
   const bottom = content.y + content.height;
   const mask = `linear-gradient(to bottom, transparent ${top}px, #000 ${top + FOLLOW.fade}px, #000 ${bottom - FOLLOW.fade}px, transparent ${bottom}px)`;
-  window.style.maskImage = mask;
-  window.style.setProperty("-webkit-mask-image", mask);
+  outer.style.maskImage = mask;
+  outer.style.setProperty("-webkit-mask-image", mask);
   const inner = document.createElement("div");
   inner.className = "shot";
-  window.append(inner);
-  return { window, inner };
+  outer.append(inner);
+  return { outer, inner };
 };
 
 /** Poses a shot from the timeline: the scene scaled from the stage's corner and moved. */
-export const poseShot = (inner: HTMLElement, shot: Shot | undefined): void => {
-  const { zoom, x, y } = shot ?? WHOLE_SCENE;
+export const poseShot = (inner: HTMLElement, { zoom, x, y }: Shot): void => {
   inner.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${zoom.toFixed(4)})`;
 };
 
-/** Whether a point lies within a box grown by half its size on every side: near what it frames. */
+/** Whether a point lies within a box grown by `FOLLOW.near` of its size on every side: near what it frames. */
 const nearBox =
   (box: Rect | undefined) =>
   (p: Point): boolean =>
     box !== undefined &&
-    p.x >= box.x - box.width / 2 &&
-    p.x <= box.x + box.width * 1.5 &&
-    p.y >= box.y - box.height / 2 &&
-    p.y <= box.y + box.height * 1.5;
+    p.x >= box.x - box.width * FOLLOW.near &&
+    p.x <= box.x + box.width * (1 + FOLLOW.near) &&
+    p.y >= box.y - box.height * FOLLOW.near &&
+    p.y <= box.y + box.height * (1 + FOLLOW.near);
 
 /** A drawn element's box, as two corners, in the stage's pixels before the shot moves it. */
 const corners = (x: number, y: number, width: number, height: number): Point[] => [
@@ -129,7 +124,7 @@ export const sceneShots = ({
         return corners(box.x, box.y, box.width, box.height);
       });
       const cardsShown = overlays.flatMap((o) =>
-        onNode(o) &&
+        onNode(o.kind) &&
         "nodeId" in o &&
         subjects.has(o.nodeId) &&
         (o.shown === undefined || (o.shown.at < b.end && o.shown.until > b.start))
@@ -141,6 +136,12 @@ export const sceneShots = ({
     });
 };
 
-/** The shot the timeline has for a scene now. */
-export const shotNow = (state: State, target: string): Shot | undefined =>
-  state[target] as Shot | undefined;
+/** The shot the timeline has for a scene now, or the scene whole before its first. */
+export const shotNow = (state: State, target: string): Shot => {
+  const shot = state[target];
+  return {
+    zoom: shot?.zoom ?? WHOLE_SCENE.zoom,
+    x: shot?.x ?? WHOLE_SCENE.x,
+    y: shot?.y ?? WHOLE_SCENE.y,
+  };
+};

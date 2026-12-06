@@ -68,6 +68,8 @@ export const FOLLOW = {
   fill: { width: 0.94, height: 0.9 },
   /** How long it takes to move from one beat's shot to the next, in seconds. */
   move: 0.8,
+  /** How far round a beat's nodes a flow's label still counts as by them, as a share of their box's size. */
+  near: 0.5,
   /** How far, in pixels, the scene fades in and out at the edges of the content area it is seen through. */
   fade: 48,
 } as const;

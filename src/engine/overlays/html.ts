@@ -74,6 +74,9 @@ const positionAt = (el: HTMLElement, rect: Rect): void => {
   el.style.height = `${rect.height}px`;
 };
 
+/** The overlays drawn on a node, which move with it: a callout and a badge. */
+export const onNode = (kind: string): boolean => kind === "callout" || kind === "badge";
+
 /**
  * Draws overlays as HTML in `root`, which lies over the stage at the same
  * pixel size, and returns the function that poses them for a
@@ -112,7 +115,7 @@ export const renderOverlays = (
     const showing = cards.filter((c) => together(c.shown, overlay.shown)).map((c) => c.box);
     const el = draw(root, lines, overlay, regions, [...obstacles, ...showing]);
     const [main] = el;
-    if ((overlay.kind === "badge" || overlay.kind === "callout") && main instanceof HTMLElement)
+    if (onNode(overlay.kind) && main instanceof HTMLElement)
       cards.push({ box: boxOf(main), ...(overlay.shown ? { shown: overlay.shown } : {}) });
     return (state: State): void => {
       const s = state[overlayTarget(overlay.id)] ?? {};

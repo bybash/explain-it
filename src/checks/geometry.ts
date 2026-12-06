@@ -150,9 +150,9 @@ const rectEdges = (r: Rect) => {
  * The part of a convex polygon inside a rectangle (Sutherland–Hodgman):
  * empty when none of it is.
  */
-export const clipPolygon = (polygon: readonly Point[], window: Rect): Point[] => {
+export const clipPolygon = (polygon: readonly Point[], rect: Rect): Point[] => {
   let points = [...polygon];
-  for (const edge of rectEdges(window)) {
+  for (const edge of rectEdges(rect)) {
     const kept: Point[] = [];
     points.forEach((current, i) => {
       const previous = points[(i + points.length - 1) % points.length] as Point;
@@ -171,7 +171,7 @@ export const clipPolygon = (polygon: readonly Point[], window: Rect): Point[] =>
  * The parts of a polyline inside a rectangle, each a polyline of its own
  * (Liang–Barsky on each segment): a line that leaves and comes back is two.
  */
-export const clipPolyline = (line: readonly Point[], window: Rect): Point[][] => {
+export const clipPolyline = (line: readonly Point[], rect: Rect): Point[][] => {
   const pieces: Point[][] = [];
   let piece: Point[] = [];
   const end = () => {
@@ -185,10 +185,10 @@ export const clipPolyline = (line: readonly Point[], window: Rect): Point[][] =>
     let enter = 0;
     let leave = 1;
     const sides: readonly [number, number][] = [
-      [-d.x, a.x - window.x],
-      [d.x, window.x + window.width - a.x],
-      [-d.y, a.y - window.y],
-      [d.y, window.y + window.height - a.y],
+      [-d.x, a.x - rect.x],
+      [d.x, rect.x + rect.width - a.x],
+      [-d.y, a.y - rect.y],
+      [d.y, rect.y + rect.height - a.y],
     ];
     let outside = false;
     for (const [p, q] of sides) {

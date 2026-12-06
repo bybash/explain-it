@@ -18,9 +18,9 @@ import type { View } from "./iso/project.ts";
 import { buildScene, type Scene } from "./iso/scene.ts";
 import { renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
-import { type OverlayDrawing, renderOverlays } from "./overlays/html.ts";
+import { type OverlayDrawing, onNode, renderOverlays } from "./overlays/html.ts";
 import type { StageRegions } from "./overlays/regions.ts";
-import { type Follow, onNode, poseShot, sceneShots, shotLayer, shotNow } from "./shot.ts";
+import { type Follow, poseShot, sceneShots, shotLayer, shotNow } from "./shot.ts";
 import type { State, TweenSpec } from "./timeline.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -104,7 +104,7 @@ export const drawScene = (
   if (shot) {
     cardRoot.className = "overlays";
     shot.inner.append(stage, cardRoot);
-    layer.append(shot.window, overlayRoot);
+    layer.append(shot.outer, overlayRoot);
   } else layer.append(stage, overlayRoot);
   frame.appendChild(layer);
 
@@ -194,12 +194,17 @@ export const drawScene = (
   const obstacles = [...occluders, ...pills];
   const applyBands = renderOverlays(
     overlayRoot,
-    shot ? overlays.filter((o) => !onNode(o)) : overlays,
+    shot ? overlays.filter((o) => !onNode(o.kind)) : overlays,
     drawing.regions,
     obstacles,
   );
   const applyCards = shot
-    ? renderOverlays(cardRoot, overlays.filter(onNode), drawing.regions, obstacles)
+    ? renderOverlays(
+        cardRoot,
+        overlays.filter((o) => onNode(o.kind)),
+        drawing.regions,
+        obstacles,
+      )
     : undefined;
 
   const target = shotTarget(scene.id);

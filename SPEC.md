@@ -595,7 +595,8 @@ Decision 018 says why.
   a layout is drawn wider than tall at every angle, so a whole scene in a
   9:16 frame is small. Each beat is framed on what it is about (both ends
   of each flow, every node it names) and the cards on them, in the content
-  area, up to 3× closer than the scene fitted whole; a beat about nothing
+  area, up to 3× closer than the scene fitted whole and at most 120 px a
+  grid unit; a beat about nothing
   in particular sees the scene whole. The camera eases from shot to shot on
   the timeline (0.8 s, or half the beat), so a frame still depends only on
   its time. The scene and the cards on its nodes are seen through the

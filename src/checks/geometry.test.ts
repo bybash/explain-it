@@ -116,6 +116,29 @@ describe("clipPolygon and clipPolyline", () => {
     ).toEqual([]);
   });
 
+  it("keeps a polygon inside the window as it is", () => {
+    const inside = [
+      { x: 2, y: 2 },
+      { x: 8, y: 2 },
+      { x: 5, y: 8 },
+    ];
+    expect(clipPolygon(inside, window)).toEqual(inside);
+  });
+
+  it("keeps a line inside the window whole, and none of one outside", () => {
+    const line = [
+      { x: 1, y: 1 },
+      { x: 9, y: 9 },
+    ];
+    expect(clipPolyline(line, window)).toEqual([line]);
+    expect(
+      clipPolyline(
+        line.map((p) => ({ x: p.x + 20, y: p.y })),
+        window,
+      ),
+    ).toEqual([]);
+  });
+
   it("cuts a line that leaves the window and comes back into two", () => {
     const line = [
       { x: 2, y: 2 },
