@@ -4,7 +4,7 @@ import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
-import { FOLLOWS, type Format, stageOf } from "../schema/stage.ts";
+import { CARD_LINES, CARD_SIZES, FOLLOWS, type Format, stageOf } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, beatOptions, buildBeats, type CardPlan } from "./beats/build.ts";
 import {
@@ -17,6 +17,7 @@ import {
 } from "./cards/html.ts";
 import { logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
+import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type StageRegions, stageRegions } from "./overlays/regions.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
 import { drawScene } from "./scene-layer.ts";
@@ -99,10 +100,17 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     ),
   );
   const posers = scenes.map((scene) => scene.pose);
+  // Under the cards, which cover it while they show.
+  const progress = regions.progress;
+  if (progress) posers.push(renderProgress(frame, progress, plan.beats.length));
   for (const card of plan.cards) posers.push(drawCard(frame, card.id, config, logo));
   if (onEveryFrame) posers.push(renderLogoLayer(frame, onEveryFrame));
   await Promise.all([...frame.querySelectorAll("img")].map((img) => img.decode()));
-  const tl = [...plan.tweens, ...scenes.flatMap((scene) => scene.tweens)]
+  const tl = [
+    ...plan.tweens,
+    ...scenes.flatMap((scene) => scene.tweens),
+    ...(progress ? progressTweens(plan.beats) : []),
+  ]
     .reduce((builder, tween) => builder.add(tween), timeline())
     .build();
   return {
@@ -125,6 +133,11 @@ const applyStage = (root: HTMLElement, format: Format): void => {
   const { width, height } = stageOf(format);
   root.style.setProperty("--stage-width", `${width}px`);
   root.style.setProperty("--stage-height", `${height}px`);
+  // camelCase keys as kebab-case properties: cardTitleSize is --card-title-size.
+  for (const [key, px] of Object.entries(CARD_SIZES[format]))
+    root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, `${px}px`);
+  root.style.setProperty("--card-lines", String(CARD_LINES[format]));
+  root.dataset.format = format;
 };
 
 /** Draws one of the plan's cards; the plan only has a card the config can fill. */
@@ -143,7 +156,7 @@ const drawCard = (
       return renderTitleCard(frame, id, title, logo);
     case "end":
       if (!end) throw missing();
-      return renderEndCard(frame, end, logo);
+      return renderEndCard(frame, end, logo, config.output.format);
     case "logo":
       if (!logo) throw missing();
       return renderLogoCard(frame, logo.src);

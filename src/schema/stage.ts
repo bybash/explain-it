@@ -70,6 +70,69 @@ export const FOLLOW = {
   move: 0.8,
   /** How far round a beat's nodes a flow's label still counts as by them, as a share of their box's size. */
   near: 0.5,
-  /** How far, in pixels, the scene fades in and out at the edges of the content area it is seen through. */
+  /** How far, in pixels, the scene fades in from the content area's top, under the words. */
   fade: 48,
+  /** How far, in pixels, it fades out to the frame's foot, under what Shorts lays over it (decision 070). */
+  tail: 240,
 } as const;
+
+/** The type and widths of the cards and callouts, in pixels. */
+export type CardSizes = {
+  readonly calloutWidth: number;
+  readonly cardBodyWidth: number;
+  readonly cardTitleSize: number;
+  readonly cardHeadlineSize: number;
+  readonly cardDescriptionWidth: number;
+  readonly cardDescriptionSize: number;
+  readonly cardLinkWidth: number;
+  readonly cardLinkSize: number;
+  readonly cardWhereSize: number;
+  readonly cardCreditSize: number;
+};
+
+/**
+ * The cards' and callouts' sizes by format: a vertical video is 1080 px wide
+ * and watched on a phone, so its callouts and cards are narrower and its
+ * cards' type larger (decision 070). The player sets them on the page as CSS
+ * properties (`--card-title-size` and so on), which `stage.css` reads.
+ */
+export const CARD_SIZES: Readonly<Record<Format, CardSizes>> = {
+  landscape: {
+    calloutWidth: 340,
+    cardBodyWidth: 1400,
+    cardTitleSize: 64,
+    cardHeadlineSize: 60,
+    cardDescriptionWidth: 1100,
+    cardDescriptionSize: 32,
+    cardLinkWidth: 760,
+    cardLinkSize: 30,
+    cardWhereSize: 30,
+    cardCreditSize: 24,
+  },
+  vertical: {
+    calloutWidth: 300,
+    cardBodyWidth: 860,
+    cardTitleSize: 76,
+    cardHeadlineSize: 68,
+    cardDescriptionWidth: 820,
+    cardDescriptionSize: 40,
+    cardLinkWidth: 820,
+    cardLinkSize: 40,
+    cardWhereSize: 38,
+    cardCreditSize: 30,
+  },
+};
+
+/**
+ * The lines a card's title and description wrap to at most, by format: the
+ * vertical column is narrower, so they take one more (decision 070). The
+ * player sets it on the page as `--card-lines`.
+ */
+export const CARD_LINES: Readonly<Record<Format, number>> = { landscape: 3, vertical: 4 };
+
+/**
+ * Whether the end card shows a QR code beside its link, by format: a
+ * vertical video is watched on the phone a QR code would be read with, so it
+ * shows the link alone (decision 070).
+ */
+export const END_CARD_QR: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };

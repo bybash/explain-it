@@ -169,6 +169,15 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("jumps to a step from the progress row, which the stage's own styles leave alone (8.4)", async () => {
+    const page = await open("", "no-preference");
+    const row = page.locator(".progress");
+    expect(await row.evaluate((el) => getComputedStyle(el).position)).not.toBe("absolute");
+    await row.locator("span").nth(3).click();
+    await expect.poll(() => text(page, ".count")).toBe(`4 / ${steps().length}`);
+    await page.close();
+  }, 60_000);
+
   it("steps with the keys and the transcript, and opens on a linked step", async () => {
     const page = await open();
     await page.keyboard.press("ArrowRight");

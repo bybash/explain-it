@@ -79,3 +79,4 @@ later record supersedes an earlier one and says so.
 | [067](067-vertical-format.md) | A vertical format, for YouTube Shorts |
 | [068](068-captions-by-format.md) | Captions and story targets by format |
 | [069](069-follow-camera.md) | A camera that follows the beats, in a vertical video |
+| [070](070-vertical-column.md) | The vertical column |

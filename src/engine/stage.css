@@ -241,7 +241,7 @@ body {
 
 .callout {
   width: max-content;
-  max-width: 340px;
+  max-width: var(--callout-width);
   padding: 14px 18px 16px;
   border-radius: 12px;
   background: var(--surface);
@@ -348,20 +348,20 @@ body {
 }
 
 .card-body {
-  max-width: 1400px;
+  max-width: var(--card-body-width);
   text-align: center;
 }
 
 .card-title {
   margin: 0;
-  font-size: 64px;
+  font-size: var(--card-title-size);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
   text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--card-lines);
   overflow: hidden;
 }
 
@@ -375,15 +375,15 @@ body {
 
 .card-description {
   margin: 32px auto 0;
-  max-width: 1100px;
-  font-size: 32px;
+  max-width: var(--card-description-width);
+  font-size: var(--card-description-size);
   font-weight: 450;
   line-height: 1.35;
   color: var(--muted);
   text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--card-lines);
   overflow: hidden;
 }
 
@@ -394,7 +394,7 @@ body {
 
 /* The end card: the headline, the link beside its QR code, where to find it, the credit. */
 .card-headline {
-  font-size: 60px;
+  font-size: var(--card-headline-size);
 }
 
 .card-link-row {
@@ -423,8 +423,8 @@ body {
 
 .card-link {
   margin: 0;
-  max-width: 760px;
-  font-size: 30px;
+  max-width: var(--card-link-width);
+  font-size: var(--card-link-size);
   font-weight: 600;
   color: var(--accent);
   text-align: left;
@@ -433,13 +433,13 @@ body {
 
 .card-where {
   margin: 36px auto 0;
-  font-size: 30px;
+  font-size: var(--card-where-size);
   font-weight: 500;
 }
 
 .card-credit {
   margin: 20px auto 0;
-  font-size: 24px;
+  font-size: var(--card-credit-size);
   color: var(--muted);
 }
 
@@ -460,4 +460,52 @@ body {
 
 .shot {
   transform-origin: 0 0;
+}
+
+/*
+ * A vertical video's column (decision 070): a progress bar, a segment a
+ * beat, filled in the accent as each beat starts. Its classes are the
+ * stage's own, so nothing here reaches a page that hosts the stage.
+ */
+.frame .stage-progress {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+}
+
+.frame .stage-progress-segment {
+  flex: 1;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.frame .stage-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/*
+ * Its narration sits under the step caption, which is the headline: read
+ * from the same left edge, from the top of its band, and lighter, so the
+ * headline leads.
+ */
+[data-format="vertical"] .frame .narration-caption {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--text) 78%, var(--bg));
+}
+
+[data-format="vertical"] .frame .narration-caption .caption-text {
+  max-width: 100%;
+  background: transparent;
+  padding: 0;
+}
+
+[data-format="vertical"] .frame .card-link {
+  text-align: center;
 }

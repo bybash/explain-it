@@ -1,6 +1,6 @@
 import type { Point } from "../checks/geometry.ts";
 import type { Graph } from "../schema/graph.ts";
-import { FOLLOW } from "../schema/stage.ts";
+import { FOLLOW, type Size } from "../schema/stage.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, type ScenePlan, scoped } from "./beats/build.ts";
 import { beatSubjects, boxAround, type Shot, shotOf, WHOLE_SCENE } from "./iso/follow.ts";
@@ -25,16 +25,21 @@ export const followOf = (storyboard: Storyboard, graph: Graph): Follow => ({
 });
 
 /**
- * A scene's shot: `outer` shows the scene through `content`, faded in and
- * out over `FOLLOW.fade` at its top and bottom, and `inner`, inside it, is
- * what the camera moves; the scene and its cards are drawn into `inner`.
+ * A scene's shot: `outer` shows the scene from the content area's top,
+ * faded in over `FOLLOW.fade` under the words, down to the frame's foot,
+ * under what Shorts lays over it, where it fades out over `FOLLOW.tail`
+ * (decision 070); `inner`, inside it, is what the camera moves, and the
+ * scene and its cards are drawn into it. The checks measure only what lies
+ * in the content area.
  */
-export const shotLayer = (content: Rect): { outer: HTMLElement; inner: HTMLElement } => {
+export const shotLayer = (
+  content: Rect,
+  stage: Size,
+): { outer: HTMLElement; inner: HTMLElement } => {
   const outer = document.createElement("div");
   outer.className = "shot-window";
   const top = content.y;
-  const bottom = content.y + content.height;
-  const mask = `linear-gradient(to bottom, transparent ${top}px, #000 ${top + FOLLOW.fade}px, #000 ${bottom - FOLLOW.fade}px, transparent ${bottom}px)`;
+  const mask = `linear-gradient(to bottom, transparent ${top}px, #000 ${top + FOLLOW.fade}px, #000 ${stage.height - FOLLOW.tail}px, transparent ${stage.height}px)`;
   outer.style.maskImage = mask;
   outer.style.setProperty("-webkit-mask-image", mask);
   const inner = document.createElement("div");

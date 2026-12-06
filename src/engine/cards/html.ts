@@ -1,5 +1,5 @@
 import type { EndCard, Logo, TitleCard } from "../../schema/config.ts";
-import type { Format } from "../../schema/stage.ts";
+import { END_CARD_QR, type Format } from "../../schema/stage.ts";
 import { type CardPlan, cardTarget } from "../beats/build.ts";
 import { logoBox, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
 import type { State } from "../timeline.ts";
@@ -122,13 +122,14 @@ const qrCode = (link: string): SVGSVGElement => {
 
 /**
  * Draws the end card: the headline, then the link with its QR code beside
- * it, then where to find the feature and the credit, and the logo in its
- * corner.
+ * it (see `END_CARD_QR`), then where to find the feature and the credit, and the
+ * logo in its corner.
  */
 export const renderEndCard = (
   frame: HTMLElement,
   card: EndCard,
   logo: LogoDrawing | undefined,
+  format: Format,
 ): Poser => {
   const body = element("div", "card-body");
   body.append(
@@ -137,7 +138,8 @@ export const renderEndCard = (
   );
   if (card.link !== undefined) {
     const row = element("div", "card-link-row");
-    row.append(qrCode(card.link), element("p", "card-link", card.link));
+    if (END_CARD_QR[format]) row.append(qrCode(card.link));
+    row.append(element("p", "card-link", card.link));
     body.append(row);
   }
   if (card.where !== undefined) body.append(element("p", "card-where", card.where));
