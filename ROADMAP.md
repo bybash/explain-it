@@ -222,7 +222,7 @@ slice except 8.6, which changes it on purpose.
 | ✅ 8.3 | **A camera that follows the beats**: each beat framed on its nodes and their cards, eased on the timeline so the render stays deterministic; the shot in its own file, not in `player.ts` | The checks measure what shows through the camera's window; a vertical contact sheet reads at phone size |
 | ✅ 8.4 | **The vertical column**: a progress bar, the scene title, the step caption and the narration at the top, the scene under them; its CSS scoped to the stage, so nothing leaks into `explainer.html` | The interactive page, in landscape, is unchanged and its step row still takes clicks |
 | ✅ 8.5 | **Outputs for vertical**: the interactive page's vertical layout, with nothing drawn twice; the TL;DR card keeps the still's shape; the GIF sized by area | All three outputs of a vertical project look right next to their landscape ones |
-| 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
+| ✅ 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
 
 ## Feedback (2026-11-24)
 

@@ -81,3 +81,4 @@ later record supersedes an earlier one and says so.
 | [069](069-follow-camera.md) | A camera that follows the beats, in a vertical video |
 | [070](070-vertical-column.md) | The vertical column |
 | [071](071-vertical-outputs.md) | A vertical video's other outputs |
+| [072](072-h264-for-youtube.md) | H.264 as YouTube asks |

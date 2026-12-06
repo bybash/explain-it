@@ -32,6 +32,32 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
     expect(existsSync(video)).toBe(true);
   });
 
+  it("encodes H.264 as YouTube asks: High profile, with B-frames, a keyframe every half second (decision 072)", async () => {
+    const video = join(out, "youtube.mp4");
+    await pipeFrames(args(video), async (write) => {
+      for (let i = 0; i < 2 * FPS; i++) await write(frame);
+    });
+    const probe = (entries: string) =>
+      execFileSync("ffprobe", [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        ...entries.split(" "),
+        video,
+      ])
+        .toString()
+        .trim();
+    expect(probe("-show_entries stream=profile -of csv=p=0")).toBe("High");
+    const types = probe("-show_entries frame=pict_type -of csv=p=0").split("\n");
+    expect(types).toContain("B");
+    // A keyframe at least every 15 frames (half a second at 30 fps), so a player seeks quickly.
+    const keyframes = types.flatMap((t, i) => (t.startsWith("I") ? [i] : []));
+    const gaps = [...keyframes.slice(1), types.length].map((at, i) => at - (keyframes[i] ?? 0));
+    expect(keyframes.length).toBeGreaterThan(1);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(15);
+  });
+
   it("fails with the feed's error and leaves no video when feeding fails part way", async () => {
     const video = join(out, "partial.mp4");
     await expect(

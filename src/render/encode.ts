@@ -8,6 +8,16 @@ const scaleTo = (resolution: Resolution, format: Format): string[] => {
   return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
+/**
+ * H.264 as YouTube recommends for uploads (decision 072): High profile, two
+ * B-frames, and a closed GOP of half the frame rate, which keeps seeking
+ * quick in every player. The same for both formats.
+ */
+const h264 = (fps: number): string[] => [
+  ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+  ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
+];
+
 /** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */
 const longSide = (side: number, stage: Size): string =>
   stage.width >= stage.height ? `${side}:-2` : `-2:${side}`;
@@ -38,7 +48,7 @@ export const encodeArgs = ({
     ["-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-"],
     audio ? ["-i", audio, "-map", "0:v", "-map", "1:a"] : [],
     scale,
-    ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
+    h264(fps),
     audio ? ["-c:a", "aac", "-b:a", "192k"] : [],
     ["-r", String(fps), "-movflags", "+faststart", out],
   ].flat();
