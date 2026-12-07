@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serviceCommand, serviceFor } from "./service.ts";
+import { npxOf, serviceCommand, serviceFor } from "./service.ts";
 
 const mac = {
   platform: "darwin",
@@ -19,7 +19,7 @@ describe("serviceFor", () => {
   it("starts explAIn-it at login on macOS, with launchd, logging to the user's Logs", () => {
     const service = serviceFor({ ...mac, npx: NPX });
     if (!service.ok) throw new Error(service.errors[0]?.message);
-    const { file, contents, start, stop } = service.value;
+    const { file, contents, prepare, start, stop } = service.value;
     expect(file).toBe("/Users/me/Library/LaunchAgents/com.bybash.explain-it.plist");
     expect(contents).toContain("<string>/opt/node/bin/node</string>");
     expect(contents).toContain(`<string>${NPX}</string>`);
@@ -27,7 +27,12 @@ describe("serviceFor", () => {
     expect(contents).toContain("<key>RunAtLoad</key>");
     expect(contents).toContain("/Users/me/Library/Logs/explain-it.log");
     expect(contents).toContain("<string>/opt/node/bin:/usr/bin:/bin</string>");
+    // Out first, so installing again starts it again rather than failing as loaded.
+    expect(prepare).toEqual([["launchctl", "bootout", "gui/501", file]]);
     expect(start).toEqual([["launchctl", "bootstrap", "gui/501", file]]);
+    // Up again within a minute when a start fails: offline at login, or the port taken.
+    expect(contents).toContain("<key>SuccessfulExit</key>");
+    expect(contents).toContain("<integer>60</integer>");
     expect(stop).toEqual([["launchctl", "bootout", "gui/501", file]]);
   });
 
@@ -40,6 +45,7 @@ describe("serviceFor", () => {
       'ExecStart="/usr/local/bin/node" "/usr/local/lib/node_modules/npm/bin/npx-cli.js" -y @bybash/explain-it',
     );
     expect(contents).toContain("WantedBy=default.target");
+    expect(contents).toContain("RestartSec=60");
     expect(start).toEqual([
       ["systemctl", "--user", "daemon-reload"],
       ["systemctl", "--user", "enable", "--now", "explain-it.service"],
@@ -106,5 +112,35 @@ describe("serviceCommand", () => {
     const { done, deps } = fakes();
     expect(await serviceCommand(["install"], { ...deps, npx: "/nowhere/npx-cli.js" })).toBe(1);
     expect(done).toEqual([expect.stringMatching(/^error: npx is not beside this node/)]);
+  });
+
+  it("goes on when stopping the old one first fails, as there was none", async () => {
+    const { done, deps } = fakes();
+    const run = (command: readonly string[]) => {
+      done.push(command.join(" "));
+      return command[1] !== "bootout";
+    };
+    expect(await serviceCommand(["install"], { ...deps, run })).toBe(0);
+  });
+});
+
+describe("npxOf", () => {
+  it("takes npx beside the npm that ran this, else beside node, else where Homebrew keeps it", () => {
+    const exists = (file: string) => file.startsWith("/found/");
+    expect(
+      npxOf({
+        env: { npm_execpath: "/found/npm/bin/npm-cli.js" },
+        node: "/opt/node/bin/node",
+        exists,
+      }),
+    ).toBe("/found/npm/bin/npx-cli.js");
+    expect(npxOf({ env: {}, node: "/nowhere/bin/node", exists })).toBeUndefined();
+    expect(
+      npxOf({
+        env: {},
+        node: "/opt/homebrew/Cellar/node/24.1.0/bin/node",
+        exists: (f) => f === "/opt/homebrew/lib/node_modules/npm/bin/npx-cli.js",
+      }),
+    ).toBe("/opt/homebrew/lib/node_modules/npm/bin/npx-cli.js");
   });
 });

@@ -6,6 +6,11 @@ import { fail, ok } from "../schema/result.ts";
 const LAUNCHER = "@bybash/explain-it";
 const LABEL = "com.bybash.explain-it";
 const UNIT = "explain-it.service";
+/**
+ * How long a start that failed waits before trying again: offline at login,
+ * or the port taken by another app, mends itself without a busy loop.
+ */
+const RETRY_SECONDS = 60;
 
 /** Where the service runs: this machine's system, the user, and the node and npx to run it with. */
 export type ServiceMachine = {
@@ -22,6 +27,8 @@ export type ServiceMachine = {
 export type Service = {
   readonly file: string;
   readonly contents: string;
+  /** Run before starting, each allowed to fail: the old one out, when there was one. */
+  readonly prepare: readonly (readonly string[])[];
   readonly start: readonly (readonly string[])[];
   readonly stop: readonly (readonly string[])[];
 };
@@ -65,6 +72,13 @@ ${args.map((arg) => `    <string>${xml(arg)}</string>`).join("\n")}
   </dict>
   <key>RunAtLoad</key>
   <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>${RETRY_SECONDS}</integer>
   <key>StandardOutPath</key>
   <string>${xml(log)}</string>
   <key>StandardErrorPath</key>
@@ -76,6 +90,8 @@ ${args.map((arg) => `    <string>${xml(arg)}</string>`).join("\n")}
     return ok({
       file,
       contents,
+      // Out first, so installing again starts it again; out fails when it was not in.
+      prepare: [["launchctl", "bootout", target, file]],
       start: [["launchctl", "bootstrap", target, file]],
       stop: [["launchctl", "bootout", target, file]],
     });
@@ -89,6 +105,7 @@ Description=explAIn-it, the explainer video app
 ExecStart=${quoted(node)} ${quoted(npx)} -y ${LAUNCHER}
 Environment=${quoted(`PATH=${pathFor(node)}`)}
 Restart=on-failure
+RestartSec=${RETRY_SECONDS}
 
 [Install]
 WantedBy=default.target
@@ -96,6 +113,7 @@ WantedBy=default.target
     return ok({
       file,
       contents,
+      prepare: [],
       start: [
         ["systemctl", "--user", "daemon-reload"],
         ["systemctl", "--user", "enable", "--now", UNIT],
@@ -141,7 +159,7 @@ export const serviceCommand = async (
     for (const e of service.errors) deps.error(e.message);
     return 1;
   }
-  const { file, contents, start, stop } = service.value;
+  const { file, contents, prepare, start, stop } = service.value;
   if (what === "uninstall") {
     // Stopping one that is not running fails, and is no reason not to remove it.
     for (const command of stop) deps.run(command);
@@ -156,6 +174,8 @@ export const serviceCommand = async (
     return 1;
   }
   await deps.write(file, contents);
+  // Each may fail, as stopping one that is not running does.
+  for (const command of prepare) deps.run(command);
   for (const command of start)
     if (!deps.run(command)) {
       deps.error(`could not start it: ${command.join(" ")} failed. The file is at ${file}.`);
@@ -164,4 +184,30 @@ export const serviceCommand = async (
   deps.log(`explAIn-it now starts at login, and is starting: ${file}`);
   deps.log("It takes the newest version each time. To stop that: explain-it service uninstall");
   return 0;
+};
+
+/** Where Homebrew links npm, whose node runs from its own folder in the Cellar. */
+const HOMEBREW_NPM = ["/opt/homebrew/lib", "/usr/local/lib"];
+
+/**
+ * npm's npx for the service to run: beside the npm that ran this command
+ * (npx sets `npm_execpath`), else beside node as npm installs itself with
+ * it, else where Homebrew links it. None when it is in none of those.
+ */
+export const npxOf = ({
+  env,
+  node,
+  exists,
+}: {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly node: string;
+  readonly exists: (file: string) => boolean;
+}): string | undefined => {
+  const npx = (npmBin: string) => join(npmBin, "npx-cli.js");
+  const candidates = [
+    ...(env.npm_execpath ? [npx(dirname(env.npm_execpath))] : []),
+    npx(join(dirname(node), "..", "lib", "node_modules", "npm", "bin")),
+    ...HOMEBREW_NPM.map((lib) => npx(join(lib, "node_modules", "npm", "bin"))),
+  ];
+  return candidates.find(exists);
 };

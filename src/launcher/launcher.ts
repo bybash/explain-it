@@ -37,18 +37,7 @@ export const installArgs = ({
 }: {
   readonly prefix: string;
   readonly specs: readonly string[];
-}): string[] => [
-  "install",
-  "--prefix",
-  prefix,
-  "--omit=dev",
-  "--no-audit",
-  "--no-fund",
-  // Errors only: a deprecated package deep in the voice engine's tree, and
-  // the like, mean nothing to someone starting the app (6.16).
-  "--loglevel=error",
-  ...specs,
-];
+}): string[] => ["install", "--prefix", prefix, "--omit=dev", "--no-audit", "--no-fund", ...specs];
 
 /**
  * The app's dependencies whose install scripts it needs: the voice engine

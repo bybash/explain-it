@@ -25,7 +25,7 @@ import { formatErrors } from "../schema/errors.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
-import { SERVICE_USAGE, serviceCommand } from "./service.ts";
+import { npxOf, SERVICE_USAGE, serviceCommand } from "./service.ts";
 import { userDirs } from "./user-dirs.ts";
 import { VOICE_USAGE, voiceCommand } from "./voice.ts";
 
@@ -192,8 +192,9 @@ try {
       home: homedir(),
       uid: process.getuid?.() ?? 0,
       node: process.execPath,
-      // npm's npx beside this node, as npm installs itself with node.
-      npx: join(dirname(process.execPath), "..", "lib", "node_modules", "npm", "bin", "npx-cli.js"),
+      npx:
+        npxOf({ env: process.env, node: process.execPath, exists: existsSync }) ??
+        join(dirname(process.execPath), "npx-cli.js"),
       write: async (file, contents) => {
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, contents);

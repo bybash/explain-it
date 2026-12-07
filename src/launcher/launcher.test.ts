@@ -32,7 +32,6 @@ describe("what the launcher installs", () => {
       "--omit=dev",
       "--no-audit",
       "--no-fund",
-      "--loglevel=error",
       "x@1",
     ]);
   });
