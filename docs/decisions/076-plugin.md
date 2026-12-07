@@ -33,7 +33,8 @@ artifact.
   When the tools are missing, the skill tells the user how to start the app.
   A stdio shim that starts it stays on the ROADMAP's Later list.
 - **Its version is the app's**, so Claude Code offers the update with each
-  release. The release skill bumps it.
+  release. A release bumps it with the app's (a test fails when they
+  differ).
 
 ## Alternatives
 

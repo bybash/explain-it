@@ -22,10 +22,14 @@ user's machine; this plugin connects you to its MCP server at
 ## When to make a video
 
 - The user asks how something works ("explain how sign-in works", "make a
-  video of the checkout flow"): follow the `explain_flow` prompt.
-- The user asks to explain a change (a pull request, a diff, a branch):
-  follow the `explain_change` prompt. The video shows before, after and what
-  to review, and `explain_change` gives a summary to post with it.
+  video of the checkout flow"): go on as below. The server's `explain_flow`
+  prompt says the same, for a user who starts from it.
+- The user asks to explain a change (a pull request, a diff, a branch): the
+  server's `explain_change` prompt has the steps, and only the user can
+  start a prompt. Ask them to start it (in Claude Code, type
+  `/mcp__explain-it__explain_change`), or, if they'd rather not, make the
+  video in three parts: before, after, and what to review. Then call the
+  `explain_change` tool for a summary to post with it.
 - Don't offer a video for a one-line answer. A flow worth a video has
   three or more parts talking to each other.
 
@@ -39,7 +43,9 @@ user's machine; this plugin connects you to its MCP server at
    is not a yes. The server renders nothing until the graph and the script
    are approved.
 3. Agree the story (`set_brief`), then write the script with
-   `set_storyboard`. Show it with its timing, and ask again.
+   `set_storyboard`. Show it with its timing, and ask again. Where the chat
+   draws MCP Apps, `show_explainer` lets the user step through the script
+   before they approve it.
 4. Set the look with `set_style` when the user wants a palette, a theme, a
    logo or a vertical video for YouTube Shorts.
 5. `check`, then `render`, then follow it with `render_status` until the
@@ -53,8 +59,9 @@ strip (the video in a few captioned stills, one image), the diagram, and
 ## Showing the interactive page
 
 - **Where the chat draws MCP Apps** (Cursor, VS Code, Claude Desktop):
-  call `show_explainer`. Before a render it steps through the script with
-  its voice; after one, it shows the newest render's page.
+  call `show_explainer`. Before a render it steps through the script, with
+  its voice once the preview has made every line (silent until then); after
+  one, it shows the newest render's page.
 - **In Claude Code**, the terminal draws no MCP Apps. Give the user the path
   of the render's `explainer.html`, which opens in any browser, offline.
 - **Publishing the page from Claude Code.** When the user asks to share the
