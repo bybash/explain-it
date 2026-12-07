@@ -4,6 +4,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { streamSSE } from "hono/streaming";
 import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { TtsProvider } from "../audio/tts.ts";
@@ -128,7 +129,11 @@ export const createApp = ({
   // A request that fails on a bug or a broken disk: said in the terminal, where whoever
   // started the app looks, and answered as an error the page can show (6.15).
   app.onError((error, c) => {
-    log(`${c.req.method} ${new URL(c.req.url).pathname} failed: ${error.message.split("\n")[0]}`);
+    // An HTTP error a route or middleware chose (a 403, a 413) is its answer, as Hono's own handler does.
+    if (error instanceof HTTPException) return error.getResponse();
+    log(`${c.req.method} ${c.req.path} failed: ${error.message.split("\n")[0]}`);
+    // The whole stack too, as Hono printed before: a bug needs it, and it holds no request data.
+    console.error(error);
     return errorResponse(c, 500, [
       { path: "(server)", message: "something went wrong in the app; its terminal says what" },
     ]);

@@ -129,4 +129,14 @@ describe("what the app says in its terminal (6.15)", () => {
     expect((await failed.json()).errors[0].message).toContain("terminal");
     expect(lines.at(-1)).toMatch(/^10:00:00 GET \/api\/projects failed: ENOTDIR/);
   }, 30_000);
+
+  it("leaves an HTTP error a route chose as it is, not a server error", async () => {
+    const big = await app.request("http://127.0.0.1:3975/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "x".repeat(20 * 1024 * 1024) }),
+    });
+    expect(big.status).toBe(413);
+    expect(lines.filter((line) => line.includes("failed"))).toEqual([]);
+  });
 });
