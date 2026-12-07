@@ -57,6 +57,8 @@ const app = createApp({
   ...(process.env.LLM_FIXTURES
     ? { llm: fixtureClient({ dir: resolve(process.env.LLM_FIXTURES) }) }
     : {}),
+  // What happens, a line at a time, for whoever started the app (6.15).
+  log: (line) => console.log(line),
 });
 
 if (process.env.API_ONLY !== "1") {

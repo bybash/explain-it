@@ -93,7 +93,8 @@ needs none.
   `sudo npx playwright-core install-deps chromium-headless-shell`). The
   first run installs the app into your cache folder, once for each version:
   with its dependencies, the voice engine among them, about 740 MB. It runs
-  while the terminal is open; `npx -y @bybash/explain-it` again starts it. On
+  while the terminal is open, which says what it is doing: an agent
+  connecting, a project made, a gate approved, a render and its folder; `npx -y @bybash/explain-it` again starts it. On
   Windows, use Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
