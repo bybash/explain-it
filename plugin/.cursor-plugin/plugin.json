@@ -13,5 +13,10 @@
   "keywords": ["video", "explainer", "diagram", "mcp"],
   "category": "integrations",
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": {
+    "explain-it": {
+      "type": "http",
+      "url": "http://127.0.0.1:3975/mcp"
+    }
+  }
 }

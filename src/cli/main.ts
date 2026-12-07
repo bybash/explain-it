@@ -13,7 +13,7 @@ import { loadProject } from "../render/load.ts";
 import { renderProjectFolder, withNarration } from "../render/run.ts";
 import { renderSettings } from "../render/settings.ts";
 // The explain-it command line. Usage:
-//   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3000 (see src/server/main.ts)
+//   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3975 (see src/server/main.ts)
 //   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check

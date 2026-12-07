@@ -70,10 +70,10 @@ Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
 4 GB of memory), in the background and again after a restart:
 
 ```sh
-docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
-Then open <http://127.0.0.1:3000/#/connect> and add it to your coding
+Then open <http://127.0.0.1:3975/#/connect> and add it to your coding
 agent: one click for Cursor and VS Code, one line for Claude Code. Ask the
 agent:
 
@@ -83,7 +83,7 @@ agent:
 It shows you the graph and the script, and renders once you approve them.
 Your projects and videos are in `~/explain-it`. The first voice downloads
 the voice model (about 100 MB), which takes a minute or two. The app's own
-chat, at <http://127.0.0.1:3000>, needs an LLM key (Settings); your agent
+chat, at <http://127.0.0.1:3975>, needs an LLM key (Settings); your agent
 needs none.
 
 - **With `npx`**, nothing else is needed on macOS or Linux: explAIn-it
@@ -144,10 +144,13 @@ npm run build
 npm start
 ```
 
-The app runs on <http://127.0.0.1:3000>, and only there: it listens on
+The app runs on <http://127.0.0.1:3975>, and only there: it listens on
 your own machine. Projects are kept in `projects/`. Keep it running while
-your IDE uses it. `HOST`, `PORT`, `PROJECTS_DIR` and `CACHE_DIR` change these; with
-another address, change the URL in your IDE's config to match.
+your IDE uses it. `HOST`, `EXPLAIN_IT_PORT` (or `PORT`), `PROJECTS_DIR`
+and `CACHE_DIR` change these; with another address, change the URL in
+your IDE's config to match. The Claude Code plugin reads
+`EXPLAIN_IT_PORT` too, so with it set in your shell, the plugin finds the
+app on that port.
 
 Then:
 
@@ -252,15 +255,15 @@ says. In Docker, run it as
 
 ## Use it from your IDE
 
-The app serves MCP at `http://127.0.0.1:3000/mcp`. Add it to your IDE once:
-the app's **Connect** page (<http://127.0.0.1:3000/#/connect>) does it in a
+The app serves MCP at `http://127.0.0.1:3975/mcp`. Add it to your IDE once:
+the app's **Connect** page (<http://127.0.0.1:3975/#/connect>) does it in a
 click for Cursor and VS Code, and gives the line for Claude Code and the
 config for Claude Desktop. Or by hand:
 
 **Claude Code**, for every repository:
 
 ```sh
-claude mcp add --transport http --scope user explain-it http://127.0.0.1:3000/mcp
+claude mcp add --transport http --scope user explain-it http://127.0.0.1:3975/mcp
 ```
 
 **VS Code** (Copilot agent mode) and **Claude Code** read `.mcp.json` at the
@@ -271,7 +274,7 @@ root of a repository:
   "mcpServers": {
     "explain-it": {
       "type": "http",
-      "url": "http://127.0.0.1:3000/mcp"
+      "url": "http://127.0.0.1:3975/mcp"
     }
   }
 }
@@ -284,7 +287,7 @@ for every one:
 {
   "mcpServers": {
     "explain-it": {
-      "url": "http://127.0.0.1:3000/mcp"
+      "url": "http://127.0.0.1:3975/mcp"
     }
   }
 }
@@ -399,7 +402,7 @@ npx explain-it render projects/<project> --theme both
 
 ```sh
 npm install
-npm run dev         # the app with hot reload on http://127.0.0.1:3000
+npm run dev         # the app with hot reload on http://127.0.0.1:3975
 npm test            # the tests; the Chrome and ffmpeg ones skip themselves without them
 ```
 

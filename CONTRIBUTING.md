@@ -15,7 +15,7 @@ one thing and leave `main` working.
 ```sh
 nvm use             # Node 24, from .nvmrc
 npm install
-npm run dev         # the app on http://127.0.0.1:3000, with hot reload
+npm run dev         # the app on http://127.0.0.1:3975, with hot reload
 npm test
 ```
 

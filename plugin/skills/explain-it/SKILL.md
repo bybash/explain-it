@@ -8,7 +8,8 @@ description: Make a short isometric explainer video of how something in the user
 explAIn-it turns a flow into a short isometric video with captions, voice
 and music, and an interactive page readers step through. It runs on the
 user's machine; this plugin connects you to its MCP server at
-`http://127.0.0.1:3000/mcp`.
+`http://127.0.0.1:3975/mcp` (in Claude Code, on the port in
+`EXPLAIN_IT_PORT` when the user set one).
 
 ## Before you start
 

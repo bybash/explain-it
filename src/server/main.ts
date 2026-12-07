@@ -13,7 +13,7 @@ import { createApp } from "./app.ts";
 import { listenOptions } from "./listen.ts";
 // The app server: the API, and the built web app from dist/web. `npm start`
 // runs it; `npm run dev` runs it with API_ONLY=1 behind Vite's dev server.
-//   HOST, PORT     where to listen; 127.0.0.1:3000 by default
+//   HOST, EXPLAIN_IT_PORT (or PORT)   where to listen; 127.0.0.1:3975 by default
 //   PROJECTS_DIR   the projects folder; ./projects by default
 //   CACHE_DIR      the cache folder, for the voice models; ./cache by default
 //   PUBLIC_URL     where users open the app, for preview links; the request's own address by default
@@ -93,7 +93,7 @@ const server = serve({ fetch: app.fetch, hostname, port }, () => {
 server.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code !== "EADDRINUSE") throw error;
   console.error(
-    `Port ${port} is in use: explAIn-it may be running already (open ${openUrl(hostname, port)}), or start it on another with PORT=<port>.`,
+    `Port ${port} is in use: explAIn-it may be running already (open ${openUrl(hostname, port)}), or start it on another with EXPLAIN_IT_PORT=<port>.`,
   );
   process.exit(1);
 });

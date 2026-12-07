@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MCP_PATH, MCP_SERVER_NAME, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
-import { DEFAULT_HOST, DEFAULT_PORT } from "./listen.ts";
+import { DEFAULT_HOST, DEFAULT_PORT, PORT_VARIABLE } from "./listen.ts";
 
 /** Where the plugin finds the app's MCP endpoint: the app started with its defaults. */
 const MCP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}${MCP_PATH}`;
@@ -28,8 +28,15 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
     // The same manifest but for the open format's schema: nothing can drift between the two.
     const { $schema, ...open } = json("plugin/plugin.json");
     expect(json("plugin/.claude-plugin/plugin.json")).toEqual(open);
-    // The repository's own .mcp.json, which the IDE setup test pins to the app's address.
-    expect(json("plugin/.mcp.json")).toEqual(json(".mcp.json"));
+    // As the repository's own .mcp.json, but on the port the user set, as the app is (6.14).
+    expect(json("plugin/.mcp.json")).toEqual({
+      mcpServers: {
+        [MCP_SERVER_NAME]: {
+          type: "http",
+          url: `http://${DEFAULT_HOST}:\${${PORT_VARIABLE}:-${DEFAULT_PORT}}${MCP_PATH}`,
+        },
+      },
+    });
   });
 
   it("is a Cursor plugin too, in Cursor's own manifest, connecting as Claude Code's does (7.8b)", () => {
@@ -43,12 +50,10 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
       logo: "assets/logo.svg",
       category: "integrations",
       skills: "./skills/",
-      mcpServers: "./.mcp.json",
-    });
-    expect(existsSync(new URL("../../plugin/assets/logo.svg", import.meta.url))).toBe(true);
-    expect(json("plugin/.mcp.json")).toEqual({
+      // Inline, at the default address: Cursor has not been shown to read `${VAR:-default}`.
       mcpServers: { [MCP_SERVER_NAME]: { type: "http", url: MCP_URL } },
     });
+    expect(existsSync(new URL("../../plugin/assets/logo.svg", import.meta.url))).toBe(true);
   });
 
   it("is of the app's version in every manifest, so an update reaches it", () => {

@@ -839,7 +839,7 @@ Decision 018 says why.
 
 ## MCP
 
-The running app serves an MCP endpoint at `http://127.0.0.1:3000/mcp`
+The running app serves an MCP endpoint at `http://127.0.0.1:3975/mcp`
 (Streamable HTTP), using the official MCP TypeScript SDK. It shares the
 process, project folders, render queue and preview pages with the web app, and
 works the same under Docker. The app must be running for the IDE to connect.
@@ -1094,7 +1094,7 @@ connect with `.mcp.json`, a server of type `http`. All are named
   Progress: Server-Sent Events.
 - `npm run dev` for development. `npm start` runs one Node process that
   serves the built UI and the API.
-- The server listens on `127.0.0.1:3000` by default. No login, no telemetry.
+- The server listens on `127.0.0.1:3975` by default. No login, no telemetry.
   Its terminal says what happens, a line each with the time (6.15): an
   agent connecting over MCP, a project made, a gate approved, and a render
   queued, started, at each step and each quarter of its frames, then done
@@ -1103,8 +1103,12 @@ connect with `.mcp.json`, a server of type `http`. All are named
   cut at 300 characters, whatever a client's name or an error held.
   Nothing is sent anywhere.
   `VOICE=tone` swaps Kokoro for a tone a word, with no model, for the
-  browser test. `HOST` and `PORT` change where it listens (under `npm run dev`, `PORT` is
-  Vite's dev server and `DEV_API_PORT`, 3001 by default, the API behind it), `PROJECTS_DIR` where the
+  browser test. `HOST` and `EXPLAIN_IT_PORT`, else `PORT`, change where it
+  listens: 3975 by default, "EXPL" on a phone keypad, as 3000 is many dev
+  servers' (decision 083). The Claude Code plugin reads `EXPLAIN_IT_PORT`
+  too; Cursor's and the repository's configs name 3975. Under `npm run
+  dev`, that port is Vite's dev server and `DEV_API_PORT`, 3001 by default,
+  the API behind it. `PROJECTS_DIR` sets where the
   projects folder is (`./projects` by default), and `PUBLIC_URL` the
   address preview links use when the app sits behind a proxy, as it does
   under `npm run dev`. With no login, the API
@@ -1238,7 +1242,7 @@ in the background, starts again with Docker, keeps the projects in
 `~/explain-it` and the cache and the settings in named volumes:
 
 ```sh
-docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3000:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
 - Inside the container the app listens on every interface (`HOST=0.0.0.0`);

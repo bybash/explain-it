@@ -2,8 +2,20 @@ import { describe, expect, it } from "vitest";
 import { devApiPort, listenOptions } from "./listen.ts";
 
 describe("listenOptions", () => {
-  it("listens on 127.0.0.1:3000 by default, so nothing outside the machine can connect", () => {
-    expect(listenOptions({})).toEqual({ ok: true, value: { hostname: "127.0.0.1", port: 3000 } });
+  it("listens on 127.0.0.1:3975 by default, so nothing outside the machine can connect", () => {
+    // 3975, "EXPL" on a phone keypad: 3000 is Next.js's, Rails's and Grafana's too (6.14).
+    expect(listenOptions({})).toEqual({ ok: true, value: { hostname: "127.0.0.1", port: 3975 } });
+  });
+
+  it("takes EXPLAIN_IT_PORT before PORT, as the plugin reads it too and other apps set PORT", () => {
+    expect(listenOptions({ EXPLAIN_IT_PORT: "4100", PORT: "8080" })).toEqual({
+      ok: true,
+      value: { hostname: "127.0.0.1", port: 4100 },
+    });
+    expect(listenOptions({ EXPLAIN_IT_PORT: "x" })).toEqual({
+      ok: false,
+      errors: [{ path: "EXPLAIN_IT_PORT", message: '"x" is not a port number from 1 to 65535' }],
+    });
   });
 
   it("takes HOST and PORT from the environment", () => {
