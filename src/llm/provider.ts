@@ -14,12 +14,12 @@ import {
 import type { Validated } from "../schema/errors.ts";
 import {
   type AgentMessage,
-  CLAUDE_MAX_OUTPUT_TOKENS,
   type LlmReply,
   type LlmTurnReply,
+  MAX_OUTPUT_TOKENS,
 } from "../schema/llm.ts";
 import { fail, ok } from "../schema/result.ts";
-import { ANTHROPIC_HOST, isThisMachine } from "../schema/settings.ts";
+import { ANTHROPIC_HOST, isThisMachine, OPENROUTER_HOST } from "../schema/settings.ts";
 import type { LlmClient, LlmRequest, LlmTurnRequest } from "./client.ts";
 
 /** What a call needs from Settings: the endpoint, the model, and the key when there is one. */
@@ -59,6 +59,8 @@ const said = (error: unknown, host: string, model: string): string => {
 type Endpoint = {
   readonly model: LanguageModel;
   readonly claude: boolean;
+  /** Whether the call names `MAX_OUTPUT_TOKENS`. */
+  readonly capped: boolean;
   /** Why a call failed, as the user can act on it, with any echoed key wiped. */
   readonly failed: (error: unknown) => Validated<never>;
 };
@@ -75,12 +77,15 @@ export const providerClient = ({
   settings,
   maxRetries,
   anthropicHosts = [ANTHROPIC_HOST],
+  cappedHosts = [OPENROUTER_HOST],
 }: {
   readonly settings: () => Promise<ProviderSettings>;
   /** How often a failed call is tried again; the SDK's default when not given. */
   readonly maxRetries?: number;
   /** Hosts called through Claude's own API; tests name their stub. */
   readonly anthropicHosts?: readonly string[];
+  /** OpenAI-compatible hosts sent `MAX_OUTPUT_TOKENS`; others keep their own limit, as some refuse `max_tokens`. Tests name their stub. */
+  readonly cappedHosts?: readonly string[];
 }): LlmClient => {
   const endpoint = async (): Promise<Validated<Endpoint>> => {
     const { baseUrl, model, apiKey } = await settings();
@@ -91,6 +96,7 @@ export const providerClient = ({
     const claude = anthropicHosts.includes(hostname);
     return ok({
       claude,
+      capped: claude || cappedHosts.includes(hostname),
       model: claude
         ? createAnthropic({ baseURL: baseUrl, ...(apiKey ? { apiKey } : {}) })(model)
         : createOpenAICompatible({
@@ -106,10 +112,10 @@ export const providerClient = ({
       },
     });
   };
-  /** What every call shares: the model, room for Claude's thinking, and the retries. */
-  const common = ({ model, claude }: Endpoint) => ({
+  /** What every call shares: the model, the output limit where it is sent, and the retries. */
+  const common = ({ model, capped }: Endpoint) => ({
     model,
-    ...(claude ? { maxOutputTokens: CLAUDE_MAX_OUTPUT_TOKENS } : {}),
+    ...(capped ? { maxOutputTokens: MAX_OUTPUT_TOKENS } : {}),
     ...(maxRetries === undefined ? {} : { maxRetries }),
   });
 
