@@ -3,12 +3,36 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
-## 0.4.1
+## 0.5.0
 
+0.4.1 was tagged but never published, so this release brings its change
+too (the last item in this list).
+
+- **A storyboard strip with every render.** Next to the video,
+  `storyboard.jpg` tells it in one image, for Slack, a ticket or a pull
+  request: the video's title, then up to eight numbered stills, each over
+  its step caption, in the video's palette and theme. It stays under 1 MB.
+  The render gate lists it as **Storyboard strip**, and `explain_change`
+  returns its path to attach to a pull request.
+- **A plugin for Claude Code and Cursor.** It connects your agent to
+  explAIn-it and adds a skill that tells it when to make a video, to wait
+  for your approval, and how to show the page. In Claude Code it can also
+  publish the page as a claude.ai artifact when you ask. In Claude Code:
+  `/plugin marketplace add bybash/explain-it`, then
+  `/plugin install explain-it@explain-it`. Cursor reads the same plugin, in
+  `plugin/`. Start the app first; the plugin doesn't start it. See **The
+  plugin for Claude Code and Cursor** in the README.
+- **Turkish and other Latin letters draw in the video's font.** ğ, ş, İ
+  and the other letters beyond Latin-1 used to fall back to another font in
+  captions and titles. Every bundled font now carries them.
+- **OpenRouter no longer refuses calls while you still have credit.** It
+  used to hold about $1.30 against your credit for each call and refuse
+  when less was left. explAIn-it now asks it for at most 16,000 tokens, as
+  it already did with Anthropic.
 - **The one-line install is `npx -y @bybash/explain-it`.** npm refused the
   plain name `explain-it` as too like another package's, so 0.4.0's
   launcher was never published. The command it installs is still
-  `explain-it`. Nothing else changes from 0.4.0.
+  `explain-it`.
 
 ## 0.4.0
 
