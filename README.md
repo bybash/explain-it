@@ -289,6 +289,29 @@ offers to connect explAIn-it. Your IDE asks before it trusts them. Older
 versions of VS Code read `.vscode/mcp.json` instead, with `servers` in
 place of `mcpServers`.
 
+### The plugin for Claude Code and Cursor
+
+The plugin connects explAIn-it and adds a skill that tells the agent when
+to make a video, to wait for your approval, and how to show the page. In
+Claude Code it can also publish the page as a claude.ai artifact when you
+ask. Start the app first; the plugin doesn't start it. The plugin connects
+explAIn-it itself, so if you added it before (`claude mcp add`, or this
+repository's `.mcp.json`), remove that one, or the agent sees its tools
+twice.
+
+**Claude Code:**
+
+```text
+/plugin marketplace add bybash/explain-it
+/plugin install explain-it@explain-it
+```
+
+**Cursor** reads the plugin in `plugin/`, an [Agent Plugin](https://agent-plugins.org).
+Copy that folder to `~/.cursor/plugins/local/explain-it`, or, for a team,
+import this repository as a marketplace in Cursor's dashboard (Plugins,
+Add Marketplace, Import from Repo). These are Cursor's documented steps,
+not yet tried with this plugin.
+
 ## Walkthrough: explain a feature of your repository
 
 1. Start the app (the line in **Try it**, or `npm start`) and open your
