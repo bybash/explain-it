@@ -329,8 +329,10 @@ cp -R /tmp/explain-it-src/plugin ~/.cursor/plugins/local/explain-it
 ```
 
 A team can import this repository as a marketplace in Cursor's dashboard
-(Plugins, Add Marketplace, Import from Repo). These are Cursor's documented
-steps, not yet tried with this plugin.
+(Plugins, Add Marketplace, Import from Repo). Cursor may not pick up a
+newer version of a marketplace it added; removing and adding it again
+does. All three ways are Cursor's documented steps, not yet tried with
+this plugin.
 
 ## Walkthrough: explain a feature of your repository
 

@@ -3,12 +3,15 @@
   "displayName": "explAIn-it",
   "version": "0.5.0",
   "description": "Make isometric explainer videos of flows and code changes from your agent, with explAIn-it running on your machine.",
-  "author": { "name": "explAIn-it" },
+  "author": {
+    "name": "explAIn-it"
+  },
   "homepage": "https://github.com/bybash/explain-it",
   "repository": "https://github.com/bybash/explain-it",
   "license": "MIT",
   "logo": "assets/logo.svg",
   "keywords": ["video", "explainer", "diagram", "mcp"],
   "category": "integrations",
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json"
 }

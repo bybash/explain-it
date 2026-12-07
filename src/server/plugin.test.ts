@@ -13,7 +13,7 @@ const json = (path: string) => JSON.parse(read(path)) as Record<string, unknown>
 const AGENT_PLUGINS_SCHEMAS = "https://agent-plugins.org/schemas/1.0.0";
 
 describe("the plugin for Cursor and Claude Code (7.8)", () => {
-  it("is an Agent Plugin, which Cursor reads, named for the MCP server", () => {
+  it("is an Agent Plugin, in the open format, named for the MCP server", () => {
     expect(json("plugin/plugin.json")).toMatchObject({
       $schema: `${AGENT_PLUGINS_SCHEMAS}/plugin.schema.json`,
       name: MCP_SERVER_NAME,
@@ -34,13 +34,16 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
 
   it("is a Cursor plugin too, in Cursor's own manifest, connecting as Claude Code's does (7.8b)", () => {
     // Cursor reads `.cursor-plugin/plugin.json`, with a server's type "http", as its own plugins do.
-    const cursor = json("plugin/.cursor-plugin/plugin.json");
-    const open = json("plugin/plugin.json");
-    expect(cursor).toMatchObject({
-      name: MCP_SERVER_NAME,
-      description: open.description,
-      mcpServers: "./.mcp.json",
+    // It names its servers itself: Cursor's default, `mcp.json`, is the open format's `streamable-http`.
+    const { $schema, author, ...open } = json("plugin/plugin.json");
+    expect(json("plugin/.cursor-plugin/plugin.json")).toEqual({
+      ...open,
+      displayName: "explAIn-it",
+      author: { name: (author as { name: string }).name },
       logo: "assets/logo.svg",
+      category: "integrations",
+      skills: "./skills/",
+      mcpServers: "./.mcp.json",
     });
     expect(existsSync(new URL("../../plugin/assets/logo.svg", import.meta.url))).toBe(true);
     expect(json("plugin/.mcp.json")).toEqual({
