@@ -242,6 +242,13 @@ describe("the look, asked before the render (4.7)", () => {
     expect(requests).toEqual([{ slug }]);
   });
 
+  it("says so from check too, before it makes a voice, and stops asking once answered", async () => {
+    const { slug } = await scripted();
+    expect((await succeeds("check", { slug })).nextStep).toMatch(/^Ask the user about the look/);
+    await succeeds("set_style", { slug, lookChosen: true });
+    expect((await succeeds("check", { slug })).nextStep).toBeUndefined();
+  });
+
   it("asks only what config.json leaves open, and nothing once it has it all", async () => {
     const { slug } = await scripted();
     await succeeds("set_style", {
@@ -260,7 +267,7 @@ describe("the look, asked before the render (4.7)", () => {
     expect(lines[0]).not.toContain("palette");
   });
 
-  it("starts a new project from the look saved as the default, and asks only the rest", async () => {
+  it("starts a new project from the look the user answered and kept, and asks nothing again", async () => {
     const first = await scripted();
     await succeeds("set_style", {
       slug: first.slug,
@@ -269,9 +276,22 @@ describe("the look, asked before the render (4.7)", () => {
       saveAsDefault: true,
     });
 
+    // "No logo" and the suggestions taken have no setting, but count as decided too.
     const second = await scripted();
     const { config } = await succeeds("get_project", { slug: second.slug });
     expect(config).toMatchObject({ output: { format: "vertical" }, theme: { palette: "ocean" } });
+    expect(second.nextStep).toBeUndefined();
+    await succeeds("render", { slug: second.slug });
+  });
+
+  it("asks a new project only what a look kept before it was answered leaves open", async () => {
+    const first = await scripted();
+    await succeeds("set_style", {
+      slug: first.slug,
+      config: { output: { format: "vertical" }, theme: { palette: "ocean" } },
+      saveAsDefault: true,
+    });
+    const second = await scripted();
     expect(second.nextStep).not.toContain("Landscape (16:9)");
     expect(second.nextStep).not.toContain("Which colour palette?");
     expect(second.nextStep).toContain("Which font?");

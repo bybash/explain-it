@@ -269,26 +269,37 @@ const cachedNarration = async (
 export const setStyleTool = async (context: ToolContext, input: Args) => {
   const args = parseWith(SetStyleArgsSchema, input);
   if (!args.ok) return args;
-  const { slug, config, logo } = args.value;
-  return withProjectLock(context.projectsDir, slug, async () => {
+  const { slug, config, logo, lookChosen, saveAsDefault } = args.value;
+  const saved = await withProjectLock(context.projectsDir, slug, async () => {
     const opened = await openOrFail(context, slug);
     if (!opened.ok) return opened;
-    const saved = await saveStyle(
+    return saveStyle(
       context.projectsDir,
       slug,
       opened.value,
       {
         ...(config ? { config } : {}),
         ...(logo ? { logo } : {}),
-        ...(args.value.lookChosen ? { lookChosen: true } : {}),
+        ...(lookChosen ? { lookChosen } : {}),
       },
       context.now(),
     );
-    if (!saved.ok) return saved;
-    if (args.value.saveAsDefault) await saveDefaultLook(context.projectsDir, slug);
-    context.events.publish({ type: "project-updated", slug });
-    return ok({ ...saved.value, preview: context.previewUrl(slug) });
   });
+  if (!saved.ok) return saved;
+  context.events.publish({ type: "project-updated", slug });
+  // After the project's lock, which keeping the look takes itself.
+  if (saveAsDefault) {
+    const kept = await saveDefaultLook(context.projectsDir, slug);
+    if (!kept.ok)
+      return fail([
+        {
+          path: "saveAsDefault",
+          message: "the style was saved, but keeping it as the default look failed",
+        },
+        ...kept.errors,
+      ]);
+  }
+  return ok({ ...saved.value, preview: context.previewUrl(slug) });
 };
 
 /**

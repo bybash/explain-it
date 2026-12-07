@@ -17,7 +17,7 @@ export const DefaultLook = () => {
     let open = true;
     void getDefaultLook().then((result) => {
       if (!open) return;
-      if (result.ok) setLook(result.value.config);
+      if (result.ok) setLook(result.value.look?.config ?? null);
       else setErrors(result.errors);
     });
     return () => {
@@ -29,7 +29,7 @@ export const DefaultLook = () => {
     const result = await clearDefaultLook();
     if (!result.ok) return setErrors(result.errors);
     setErrors([]);
-    setLook(result.value.config);
+    setLook(result.value.look?.config ?? null);
   };
 
   const lines = look ? lookSummary(look) : [];

@@ -239,9 +239,10 @@ characters, in `house-rules.md` in the projects folder. The Settings page
 edits them, and they can be written or shared by hand. The guide puts them
 first, above the advice they override, and `get_project` returns them.
 
-**The default look** is a project's `config.json` and its logo, kept in
-`.default-look/` in the projects folder (decision 079): all of the look but
-the title card, which names one video, and the scenes' cameras. Every new
+**The default look** is a project's look and its logo, kept in
+`.default-look/look.json` in the projects folder (decision 079): all of its
+`config.json` but the title card, which names one video, and the scenes'
+cameras, with the parts of the look the user decided. Every new
 project, made in the app or over MCP, starts from it. The Style gate keeps
 a project's look as it ("Use this look for new projects"), as does
 `set_style` with `saveAsDefault`; Settings shows it and forgets it.
@@ -890,12 +891,13 @@ forward, and over MCP only when the user approves the graph, then the
 script (decision 059): a script needs the graph approved, and a style moves
 no gate. Then, over MCP, the user chooses the look (4.7, decision 079):
 approving the script returns a question for each part of the look
-`config.json` leaves open (the format, palette, font, logo, voice, music,
-title card and end card), each with its choices and a suggestion, for the
+`config.json` leaves open (the format, palette, light or dark, font, logo,
+voice, music, title card and end card), each with its choices and a
+suggestion, for the
 agent to ask as multiple-choice questions; `render` waits until
 `set_style` says `lookChosen`, unless the user approved the Style gate in
-the app. A part `config.json` has, from the default look or set before, is
-not asked. A render that finishes also moves the project to the Render gate,
+the app, and `check` says the look is still open. A part `config.json`
+has, or the default look the project started from decided, is not asked. A render that finishes also moves the project to the Render gate,
 from Style or Preview, so the app shows its files: its files have arrived,
 and the checks ran before it (decision 078). Every change is announced over
 SSE, so an open preview page follows along. Decision 011 says why.

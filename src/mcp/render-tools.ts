@@ -11,7 +11,7 @@ import { CheckArgsSchema, RenderArgsSchema, RenderJobArgsSchema } from "../schem
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { openProject, projectDir } from "../server/projects.ts";
-import { lookNotChosen, notApproved } from "./approval.ts";
+import { lookNotChosen, lookStep, notApproved } from "./approval.ts";
 import { timingOf } from "./edits.ts";
 import { openLookQuestions } from "./look.ts";
 import type { ToolContext } from "./tools.ts";
@@ -117,13 +117,22 @@ const noProject = (slug: string) => fail([{ path: "slug", message: `no project "
  * generates the narration voice, and reports its stale beats and the
  * timing it measures.
  */
-export const checkTool = async (context: ToolContext, input: Args) => {
+export const checkTool = async (
+  context: ToolContext,
+  input: Args,
+  { askLook = false }: { readonly askLook?: boolean } = {},
+) => {
   const args = parseWith(CheckArgsSchema, input);
   if (!args.ok) return args;
   const { slug } = args.value;
   const opened = await openProject(context.projectsDir, slug);
   if (!opened) return noProject(slug);
   if (!opened.ok) return opened;
+  // Over MCP the look comes before the render (4.7): say so, as the voice made here may not be the one chosen.
+  const look =
+    askLook && !notApproved(opened.value.project.gate)
+      ? await openLookQuestions(context.projectsDir, slug, opened.value.project)
+      : [];
   const [loaded, missing] = await Promise.all([
     loadProject(projectDir(context.projectsDir, slug)),
     context.missingRenderTools(),
@@ -161,6 +170,7 @@ export const checkTool = async (context: ToolContext, input: Args) => {
       : null,
     notChecked: NOT_CHECKED_YET,
     preview: context.previewUrl(slug),
+    ...(look.length > 0 ? { nextStep: lookStep(look) } : {}),
   });
 };
 

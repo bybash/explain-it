@@ -1,74 +1,138 @@
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { readJson } from "../render/load.ts";
-import { LOGO_MODES } from "../schema/config.ts";
+import { lookAnswered, lookToKeep } from "../guidance/look.ts";
+import { inFile, readJson } from "../render/load.ts";
+import { LOGO_MODES, parseConfig } from "../schema/config.ts";
+import { parseWith, type Validated, type ValidationError } from "../schema/errors.ts";
+import { type DefaultLook, DefaultLookSchema, LOOK_KEYS } from "../schema/look.ts";
 import { asObject } from "../schema/merge-patch.ts";
-import { projectDir, writeProjectFile } from "./projects.ts";
+import { fail, ok } from "../schema/result.ts";
+import { openProject, projectDir, withProjectLock, writeProjectFile } from "./projects.ts";
 
 /**
- * The default look (4.7, decision 079): a project's config.json and its logo,
- * kept beside the projects for every new project to start from. Its folder
- * starts with a dot, which no project's slug does, so it is never listed as
- * a project.
+ * The default look (4.7, decision 079): a project's look and its logo, kept
+ * beside the projects for every new project to start from. Its folder starts
+ * with a dot, which no project's slug does, so it is never listed as a
+ * project, and its changes take turns under a lock of their own.
  */
 export const DEFAULT_LOOK_DIR = ".default-look";
-
-/** A look belongs to every project but these settings, which name one project's scenes. */
-const PER_PROJECT = ["$schema", "camera"] as const;
-
-type Raw = Record<string, unknown>;
+const LOOK_FILE = "look.json";
+const WHERE = `${DEFAULT_LOOK_DIR}/${LOOK_FILE}`;
 
 const lookDir = (projectsDir: string) => join(projectsDir, DEFAULT_LOOK_DIR);
-
-/** The logo files a config names, in a project's (or the default look's) assets/. */
-const logoFiles = (config: Raw): string[] => {
-  const logo = asObject(config.logo);
-  return LOGO_MODES.flatMap((mode) => {
-    const name = logo?.[mode];
-    return typeof name === "string" ? [name] : [];
-  });
-};
-
-/** The default look's settings as written, or null when there is none (or it is broken). */
-export const readDefaultLook = async (projectsDir: string): Promise<Raw | null> => {
-  const file = await readJson(lookDir(projectsDir), "config.json");
-  return file.ok ? (asObject(file.data) ?? null) : null;
-};
+const withLookLock = <T>(projectsDir: string, change: () => Promise<T>) =>
+  withProjectLock(projectsDir, DEFAULT_LOOK_DIR, change);
 
 /**
- * Keeps a project's look as the default: its config.json, but for what
- * names its own scenes and cards, and the logo files it names. The project's
- * config was checked when it was saved. The caller holds the project's lock.
+ * The logo files a look names, checked by the config's schema: names in
+ * assets/, never a path, so nothing outside it is read or written.
  */
-export const saveDefaultLook = async (projectsDir: string, slug: string): Promise<void> => {
-  const from = projectDir(projectsDir, slug);
-  const file = await readJson(from, "config.json");
-  const config = { ...((file.ok && asObject(file.data)) || {}) };
-  for (const key of PER_PROJECT) delete config[key];
-  // The title card names one video; the end card (a headline and a link) suits the next too.
-  const { title: _title, ...cards } = asObject(config.cards) ?? {};
-  if (Object.keys(cards).length > 0) config.cards = cards;
-  else delete config.cards;
-  const to = lookDir(projectsDir);
-  await rm(to, { recursive: true, force: true });
-  await mkdir(join(to, "assets"), { recursive: true });
-  for (const name of logoFiles(config))
-    await cp(join(from, "assets", name), join(to, "assets", name));
-  await writeFile(join(to, "config.json"), `${JSON.stringify(config, null, 2)}\n`);
+const logoNames = (config: Record<string, unknown>): Validated<readonly string[]> => {
+  const parsed = parseConfig(config);
+  if (!parsed.ok) return parsed;
+  const logo = parsed.value.logo;
+  return ok(LOGO_MODES.flatMap((mode) => (logo?.[mode] ? [logo[mode]] : [])));
 };
 
-/** Forgets the default look; new projects start from the defaults again. */
-export const clearDefaultLook = (projectsDir: string): Promise<void> =>
-  rm(lookDir(projectsDir), { recursive: true, force: true });
-
-/** Starts a new project from the default look, when there is one: its config.json and logo files. */
-export const applyDefaultLook = async (projectsDir: string, slug: string): Promise<void> => {
-  const look = await readDefaultLook(projectsDir);
-  if (!look) return;
-  const to = projectDir(projectsDir, slug);
-  const names = logoFiles(look);
-  if (names.length > 0) await mkdir(join(to, "assets"), { recursive: true });
+const missing = async (dir: string, names: readonly string[]): Promise<ValidationError[]> => {
+  const errors: ValidationError[] = [];
   for (const name of names)
-    await cp(join(lookDir(projectsDir), "assets", name), join(to, "assets", name));
-  await writeProjectFile(projectsDir, slug, "config.json", look);
+    await access(join(dir, "assets", name)).catch(() =>
+      errors.push({
+        path: `assets/${name}`,
+        message: "missing: the logo the look names is not there",
+      }),
+    );
+  return errors;
 };
+
+const readLook = async (projectsDir: string): Promise<Validated<DefaultLook | null>> => {
+  const file = await readJson(lookDir(projectsDir), LOOK_FILE);
+  if (!file.ok) return file.missing ? ok(null) : fail([{ ...file.error, path: WHERE }]);
+  const look = parseWith(DefaultLookSchema, file.data);
+  if (!look.ok) return fail(inFile(WHERE, look.errors));
+  const names = logoNames(look.value.config);
+  if (!names.ok) return fail(inFile(`${WHERE}: config`, names.errors));
+  const gone = await missing(lookDir(projectsDir), names.value);
+  return gone.length > 0 ? fail(inFile(DEFAULT_LOOK_DIR, gone)) : ok(look.value);
+};
+
+/** The default look, checked, or null when there is none. */
+export const readDefaultLook = (projectsDir: string): Promise<Validated<DefaultLook | null>> =>
+  withLookLock(projectsDir, () => readLook(projectsDir));
+
+/**
+ * Keeps a project's look as the default: its config.json but for what names
+ * that one video (`lookToKeep`), the logo files it names, and the parts the
+ * user decided. Written beside the old one and moved over it, so a broken
+ * save leaves the old look as it was.
+ */
+export const saveDefaultLook = (
+  projectsDir: string,
+  slug: string,
+): Promise<Validated<DefaultLook>> =>
+  withLookLock(projectsDir, () =>
+    withProjectLock(projectsDir, slug, async (): Promise<Validated<DefaultLook>> => {
+      const opened = await openProject(projectsDir, slug);
+      if (!opened) return fail([{ path: "slug", message: `no project "${slug}"` }]);
+      if (!opened.ok) return opened;
+      const from = projectDir(projectsDir, slug);
+      const file = await readJson(from, "config.json");
+      const config = lookToKeep((file.ok && asObject(file.data)) || {});
+      const names = logoNames(config);
+      if (!names.ok) return fail(inFile("config.json", names.errors));
+      const gone = await missing(from, names.value);
+      if (gone.length > 0) return fail(gone);
+      const { project } = opened.value;
+      const look: DefaultLook = {
+        version: 1,
+        config,
+        decided: project.lookChosen
+          ? [...LOOK_KEYS]
+          : LOOK_KEYS.filter(
+              (key) => lookAnswered(config).includes(key) || project.lookDecided?.includes(key),
+            ),
+      };
+      const next = `${lookDir(projectsDir)}.${process.pid}.tmp`;
+      await rm(next, { recursive: true, force: true });
+      await mkdir(join(next, "assets"), { recursive: true });
+      for (const name of names.value)
+        await cp(join(from, "assets", name), join(next, "assets", name));
+      await writeFile(join(next, LOOK_FILE), `${JSON.stringify(look, null, 2)}\n`);
+      await rm(lookDir(projectsDir), { recursive: true, force: true });
+      await rename(next, lookDir(projectsDir));
+      return ok(look);
+    }),
+  );
+
+/** Forgets the default look; new projects start from explAIn-it's own again. */
+export const clearDefaultLook = (projectsDir: string): Promise<void> =>
+  withLookLock(projectsDir, () => rm(lookDir(projectsDir), { recursive: true, force: true }));
+
+/**
+ * Starts a new project from the default look: its config.json, its logo
+ * files and the parts decided. A broken look is left out, not passed on:
+ * the project is made either way, and Settings names what is wrong.
+ */
+export const applyDefaultLook = (projectsDir: string, slug: string): Promise<void> =>
+  withLookLock(projectsDir, async () => {
+    const look = await readLook(projectsDir);
+    if (!look.ok || !look.value) return;
+    const { config, decided } = look.value;
+    const names = logoNames(config);
+    await withProjectLock(projectsDir, slug, async () => {
+      const opened = await openProject(projectsDir, slug);
+      if (!opened?.ok) return;
+      const to = projectDir(projectsDir, slug);
+      if (names.ok && names.value.length > 0) await mkdir(join(to, "assets"), { recursive: true });
+      for (const name of names.ok ? names.value : [])
+        await cp(join(lookDir(projectsDir), "assets", name), join(to, "assets", name));
+      if (Object.keys(config).length > 0)
+        await writeProjectFile(projectsDir, slug, "config.json", config);
+      if (decided.length > 0)
+        await writeProjectFile(projectsDir, slug, "project.json", {
+          ...opened.value.project,
+          lookDecided: decided,
+        });
+    });
+  });

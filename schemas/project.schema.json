@@ -72,6 +72,24 @@
       "description": "The user answered the questions about the look over MCP (4.7), so a render no longer waits for them.",
       "type": "boolean"
     },
+    "lookDecided": {
+      "description": "Parts of the look the user decided in the default look this project started from (decision 079), not asked again.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "format",
+          "palette",
+          "mode",
+          "font",
+          "logo",
+          "voice",
+          "music",
+          "titleCard",
+          "endCard"
+        ]
+      }
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",

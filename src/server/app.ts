@@ -249,8 +249,8 @@ export const createApp = ({
     const body = await jsonBody(c);
     if (!body.ok) return errorResponse(c, 400, body.errors);
     const created = await createProject(projectsDir, body.value, now());
-    if (created.ok) await applyDefaultLook(projectsDir, created.value.slug);
     if (!created.ok) return errorResponse(c, 400, created.errors);
+    await applyDefaultLook(projectsDir, created.value.slug);
     events.publish({ type: "project-created", slug: created.value.slug });
     return c.json(created.value, 201);
   });

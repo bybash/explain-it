@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { type DefaultLookBody, SaveDefaultLookSchema } from "../schema/api.ts";
 import { parseWith } from "../schema/errors.ts";
 import { clearDefaultLook, readDefaultLook, saveDefaultLook } from "./default-look.ts";
-import { projectExists, withProjectLock } from "./projects.ts";
+import { projectExists } from "./projects.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
 /**
@@ -10,11 +10,12 @@ import { errorResponse, jsonBody, noProject } from "./responses.ts";
  * project's look as it from the Style gate, or forget it.
  */
 export const lookRoutes = (app: Hono, { projectsDir }: { readonly projectsDir: string }) => {
-  const current = async (): Promise<DefaultLookBody> => ({
-    config: await readDefaultLook(projectsDir),
+  app.get("/api/default-look", async (c) => {
+    const look = await readDefaultLook(projectsDir);
+    if (!look.ok) return errorResponse(c, 422, look.errors);
+    const body: DefaultLookBody = { look: look.value };
+    return c.json(body);
   });
-
-  app.get("/api/default-look", async (c) => c.json(await current()));
 
   app.put("/api/default-look", async (c) => {
     const body = await jsonBody(c);
@@ -23,12 +24,15 @@ export const lookRoutes = (app: Hono, { projectsDir }: { readonly projectsDir: s
     if (!asked.ok) return errorResponse(c, 400, asked.errors);
     const { slug } = asked.value;
     if (!(await projectExists(projectsDir, slug))) return noProject(c, slug);
-    await withProjectLock(projectsDir, slug, () => saveDefaultLook(projectsDir, slug));
-    return c.json(await current());
+    const saved = await saveDefaultLook(projectsDir, slug);
+    if (!saved.ok) return errorResponse(c, 422, saved.errors);
+    const kept: DefaultLookBody = { look: saved.value };
+    return c.json(kept);
   });
 
   app.delete("/api/default-look", async (c) => {
     await clearDefaultLook(projectsDir);
-    return c.json(await current());
+    const body: DefaultLookBody = { look: null };
+    return c.json(body);
   });
 };

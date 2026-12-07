@@ -87,7 +87,7 @@ The user makes the decisions: stop at each step that says wait, even when they a
 7. When the user wants the video, call \`${T.check}\` to see that the project is ready (${CHECK_NOTE}), then \`${T.render}\`. Follow the job with \`${T.renderStatus}\` until it is done, and give the user the paths of the files it wrote; \`${T.cancelRender}\` stops it. ${RENDER_NOTE}
 8. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
 
-Every tool result carries a preview link to the project in the web app, and the results of \`${T.createProject}\`, \`${T.updateGraph}\` and \`${T.setStoryboard}\` say what to do next while a gate waits for the user (\`nextStep\`). The user can also approve a gate in the web app. When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before.
+Every tool result carries a preview link to the project in the web app, and the results of \`${T.createProject}\`, \`${T.updateGraph}\`, \`${T.setStoryboard}\`, \`${T.approveGate}\` and \`${T.check}\` say what to do next while the user has a step to take (\`nextStep\`). The user can also approve a gate in the web app. When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before.
 
 ${FIELDS_RULE}`;
 

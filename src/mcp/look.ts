@@ -17,5 +17,5 @@ export const openLookQuestions = async (
   if (project.lookChosen || project.gate === "preview" || project.gate === "render") return [];
   const file = await readJson(projectDir(projectsDir, slug), "config.json");
   const raw = (file.ok && asObject(file.data)) || {};
-  return lookQuestions(raw, { title: project.name });
+  return lookQuestions(raw, { title: project.name, decided: project.lookDecided ?? [] });
 };

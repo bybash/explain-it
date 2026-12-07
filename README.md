@@ -335,8 +335,8 @@ not yet tried with this plugin.
 4. It agrees the story with you, then writes the script, beat by beat, with
    `set_storyboard` and shows it to you with the estimated timing. Approve
    it, or ask for changes.
-5. It asks you about the look, each question with its
-   choices and a suggestion: landscape or vertical, the palette, the font,
+5. It asks you about the look, each question with its choices and a
+   suggestion: landscape or vertical, the palette, light or dark, the font,
    your logo, the voice, the music, the title and end cards. It saves your
    answers with `set_style`, and renders nothing until you have answered.
    Keep the look for your next projects ("Use this look for new projects"

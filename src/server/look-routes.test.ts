@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,7 +28,8 @@ const send = (method: string, path: string, body?: unknown) =>
     headers: { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-const look = async () => (await (await app.request("/api/default-look")).json()).config;
+const look = async () =>
+  (await (await app.request("/api/default-look")).json()).look?.config ?? null;
 
 describe("the default look (4.7)", () => {
   it("is none at first", async () => {
@@ -67,6 +68,47 @@ describe("the default look (4.7)", () => {
     expect(await look()).toBeNull();
     const { slug } = await (await send("POST", "/api/projects", { name: "Plain" })).json();
     expect(existsSync(join(projectsDir, slug, "config.json"))).toBe(false);
+  });
+
+  it("refuses a project whose logo file is missing, and keeps the default look it had", async () => {
+    await send("PUT", "/api/default-look", { slug: "oauth" });
+    copyExample(projectsDir, "checkout");
+    const config = join(projectsDir, "checkout", "config.json");
+    writeFileSync(config, JSON.stringify({ logo: { light: "gone.svg" } }));
+    const refused = await send("PUT", "/api/default-look", { slug: "checkout" });
+    expect(refused.status).toBe(422);
+    expect((await refused.json()).errors[0].path).toContain("gone.svg");
+    expect(await look()).toMatchObject({ music: { mood: "technical" } });
+  });
+
+  it("checks a default look edited by hand: a broken one is named, and new projects start without it", async () => {
+    mkdirSync(join(projectsDir, ".default-look"), { recursive: true });
+    writeFileSync(
+      join(projectsDir, ".default-look", "look.json"),
+      JSON.stringify({ version: 1, config: { font: 7 }, decided: [] }),
+    );
+    const read = await app.request("/api/default-look");
+    expect(read.status).toBe(422);
+    expect((await read.json()).errors[0].path).toMatch(/^\.default-look\/look\.json/);
+    const made = await send("POST", "/api/projects", { name: "Still made" });
+    expect(made.status).toBe(201);
+    const { slug } = await made.json();
+    expect(existsSync(join(projectsDir, slug, "config.json"))).toBe(false);
+  });
+
+  it("never copies a logo from outside the projects folder, whatever a file names", async () => {
+    writeFileSync(join(projectsDir, "secret.svg"), "<svg/>");
+    mkdirSync(join(projectsDir, ".default-look", "assets"), { recursive: true });
+    writeFileSync(
+      join(projectsDir, ".default-look", "look.json"),
+      JSON.stringify({ version: 1, config: { logo: { light: "../../secret.svg" } }, decided: [] }),
+    );
+    const { slug } = await (await send("POST", "/api/projects", { name: "Safe" })).json();
+    expect(existsSync(join(projectsDir, slug, "config.json"))).toBe(false);
+
+    const config = join(projectsDir, "oauth", "config.json");
+    writeFileSync(config, JSON.stringify({ logo: { light: "../../secret.svg" } }));
+    expect((await send("PUT", "/api/default-look", { slug: "oauth" })).status).toBe(422);
   });
 
   it("names a project that is not there, or a request that is not one", async () => {
