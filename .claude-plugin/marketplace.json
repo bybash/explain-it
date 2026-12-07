@@ -1,0 +1,11 @@
+{
+  "name": "explain-it",
+  "owner": { "name": "explAIn-it" },
+  "plugins": [
+    {
+      "name": "explain-it",
+      "source": "./plugin",
+      "description": "Make isometric explainer videos of flows and code changes from your agent."
+    }
+  ]
+}

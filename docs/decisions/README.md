@@ -85,3 +85,4 @@ later record supersedes an earlier one and says so.
 | [073](073-voice-models.md) | Voice models from Hugging Face |
 | [074](074-launcher-name.md) | The launcher is `@bybash/explain-it` |
 | [075](075-storyboard-strip.md) | The storyboard strip |
+| [076](076-plugin.md) | One plugin for Cursor and Claude Code |
