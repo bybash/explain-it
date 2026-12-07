@@ -86,3 +86,4 @@ later record supersedes an earlier one and says so.
 | [074](074-launcher-name.md) | The launcher is `@bybash/explain-it` |
 | [075](075-storyboard-strip.md) | The storyboard strip |
 | [076](076-plugin.md) | One plugin for Cursor and Claude Code |
+| [077](077-one-event-stream.md) | One event stream per browser |

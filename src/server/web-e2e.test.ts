@@ -269,6 +269,33 @@ const flow = (
     await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(2);
   });
 
+  it("stays live in more tabs than Chrome has connections to a host, and a reload loads (3.23)", async () => {
+    // Chrome opens at most six connections to a host, across all of a browser's tabs.
+    const context = await browser.newContext();
+    try {
+      const tabs = await Promise.all(Array.from({ length: 7 }, () => context.newPage()));
+      for (const tab of tabs) {
+        await tab.goto(`${server.url}/#/`);
+        await tab.waitForSelector(PROJECTS, SOON);
+      }
+      const before = await tabs[0]?.locator(PROJECTS).count();
+      const made = await fetch(`${server.url}/api/projects`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Seen in every tab" }),
+      });
+      expect(made.status).toBe(201);
+      for (const tab of tabs)
+        await expect.poll(() => tab.locator(PROJECTS).count(), SOON).toBe((before ?? 0) + 1);
+
+      const last = tabs.at(-1);
+      await last?.reload();
+      await last?.waitForSelector(PROJECTS, SOON);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
   it("approves a gate, moves on, and can go back to it", async () => {
     exampleAt(projectsDir, "oauth-example", "graph");
     await page.goto(`${server.url}/#/projects/oauth-example`);
