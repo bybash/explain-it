@@ -165,6 +165,9 @@ const TOOLS = [
   },
 ];
 
+/** How long a form waits for its user before the agent asks in words instead. */
+const FORM_TIMEOUT_MS = 30 * 60 * 1000;
+
 /**
  * The context of one tool call, able to ask its user in a form when the
  * client says it can show one (4.7b); the form goes out with the call, so
@@ -194,7 +197,8 @@ const withForms = (server: McpServer, context: ToolContext, requestId: RequestId
             required: [...requestedSchema.required],
           },
         },
-        { relatedRequestId: requestId },
+        // A form of a dozen fields, and a logo to find, takes longer than the SDK's minute.
+        { relatedRequestId: requestId, timeout: FORM_TIMEOUT_MS },
       );
       return answer.action === "accept"
         ? { action: "accept", content: answer.content ?? {} }

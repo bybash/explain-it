@@ -31,7 +31,10 @@ afterEach(async () => {
  * An MCP client of the app's server, answering its forms with `answer`,
  * or one that says it cannot show forms when there is none.
  */
-const connect = async (answer?: (params: unknown) => ElicitResult) => {
+const connect = async (
+  answer?: (params: unknown) => ElicitResult,
+  forms: Record<string, unknown> = { form: {} },
+) => {
   projectsDir = mkdtempSync(join(tmpdir(), "explain-it-elicit-"));
   const server = createMcpServer({
     projectsDir,
@@ -47,7 +50,7 @@ const connect = async (answer?: (params: unknown) => ElicitResult) => {
   });
   const client = new Client(
     { name: "test", version: "1.0.0" },
-    { capabilities: answer ? { elicitation: { form: {} } } : {} },
+    { capabilities: answer ? { elicitation: forms } : {} },
   );
   const asked: unknown[] = [];
   if (answer)
@@ -160,5 +163,24 @@ describe("the look, asked by the server in a form (4.7b)", () => {
     const { approved } = await scripted(call);
     expect(asked).toHaveLength(0);
     expect(approved.nextStep).toMatch(/^Ask the user about the look/);
+  });
+
+  it("asks a client that says only `elicitation: {}`, from before the form and URL modes", async () => {
+    const { call, asked } = await connect(() => ({ action: "decline" }), {});
+    await scripted(call);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("keeps the look for new projects when the user says so in the form, and asks them nothing", async () => {
+    const { call, asked } = await connect(() => ({
+      action: "accept",
+      content: { ...filled, palette: "ocean", saveAsDefault: "yes" },
+    }));
+    await scripted(call);
+    const second = await scripted(call);
+    expect(asked).toHaveLength(1);
+    expect(second.approved.nextStep).toBeUndefined();
+    const { config } = await call("get_project", { slug: second.slug });
+    expect(config.theme).toMatchObject({ palette: "ocean" });
   });
 });

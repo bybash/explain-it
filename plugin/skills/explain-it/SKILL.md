@@ -47,7 +47,8 @@ user's machine; this plugin connects you to its MCP server at
    draws MCP Apps, `show_explainer` lets the user step through the script
    before they approve it.
 4. **Ask about the look.** Once the script is approved, where your client
-   shows forms, `approve_gate` asks the user in one form itself, and says
+   shows forms, `approve_gate` asks the user in one form itself (the
+   look, and whether to keep it for new projects), and says
    `look: "chosen"` when they filled it in: go on. Otherwise its result
    lists what is still open (the format, palette, font, logo, voice,
    music, title card and end card), each with its choices. Ask them with

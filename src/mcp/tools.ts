@@ -3,7 +3,7 @@ import { narrationLengths, readCachedVoice } from "../audio/voice.ts";
 import { coloursOf } from "../engine/theme/categories.ts";
 import { authoringGuide } from "../guidance/guide.ts";
 import type { LookQuestion } from "../guidance/look.ts";
-import { type LookFormRequest, lookAnswers, lookForm } from "../guidance/look-form.ts";
+import { type FormRequest, lookAnswers, lookForm } from "../guidance/look-form.ts";
 import { graphToMermaid } from "../mermaid/generate.ts";
 import type { RunChecks } from "../render/check.ts";
 import type { MissingTool } from "../render/environment.ts";
@@ -78,7 +78,7 @@ export type ToolContext = {
    * during the tool call that asks; missing where the client cannot, and for
    * the in-app agent, whose user picks the look in the Style gate.
    */
-  readonly askUser?: (form: LookFormRequest) => Promise<FormAnswer>;
+  readonly askUser?: (form: FormRequest) => Promise<FormAnswer>;
   /**
    * The projects folder as the user's machine names it, when the app runs in
    * a container and sees it elsewhere: the paths in results use it (decision 063).

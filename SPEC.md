@@ -898,9 +898,11 @@ and a style moves no gate. Then, over MCP, the user chooses the look (4.7,
 decision 079): every part of it `config.json` leaves open (the format,
 palette, light or dark, font, logo, voice, music, title card and end card),
 each with its choices and a suggestion. Where the client shows forms
-(elicitation), approving the script asks them in one form and saves the
-answers (decision 080); otherwise, or when the user declines it, its result
-lists them for the agent to ask as multiple-choice questions. `render`
+(elicitation), approving the script asks them in one form, with whether to
+keep the look for new projects, waits up to half an hour, saves the answers
+and says `look: "chosen"` (decision 080). Otherwise, or when the form is
+declined, closed, answered out of turn or its answers cannot be saved, its
+result lists them for the agent to ask as multiple-choice questions. `render`
 waits until `set_style` says `lookChosen`, unless the user approved the
 Style gate in the app, and `check` says the look is still open. A part
 `config.json` has, or the default look the project started from decided,

@@ -30,7 +30,12 @@ answering with JSON, with no stream and no way back to a waiting call.
   modes, empty). The fields are 4.7's open questions (`lookForm`):
   - a list of choices for each, with the suggestion as its default;
   - the logo as the path of an image, which may be left empty;
-  - the cards as yes or no, with their words beside.
+  - the cards as yes or no, with their words beside;
+  - whether to keep the look for new projects, as the agent asks in words.
+
+  The form waits up to half an hour, not the SDK's minute: a dozen fields
+  and a logo to find take longer. A client on an older protocol may not
+  show the defaults, and then the user picks each answer.
 - **The answers are checked and saved** as `set_style` with `lookChosen`
   saves them (`lookAnswers`). The result says `look: "chosen"`, and the
   agent goes on to the render.
@@ -42,6 +47,9 @@ answering with JSON, with no stream and no way back to a waiting call.
   and the agent asks in words.
 - **The in-app assistant is unchanged:** its context has no way to ask,
   and its user picks the look in the Style gate.
+- **A change in the app's Style gate while the form is open** is replaced
+  by the form's answers when they are saved, as any later `set_style`
+  would replace it.
 
 ## Alternatives
 

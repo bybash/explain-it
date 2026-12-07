@@ -24,6 +24,7 @@ export const mcpSessions = (now: () => Date) => {
   };
   return {
     add: (id: string, transport: WebStandardStreamableHTTPServerTransport) => {
+      sweep();
       open.set(id, { transport, seen: now().getTime() });
     },
     remove: (id: string) => {

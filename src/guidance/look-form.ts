@@ -13,7 +13,7 @@ export type FormField = {
 };
 
 /** What the server asks the user to fill in, as MCP's `elicitation/create` takes it. */
-export type LookFormRequest = {
+export type FormRequest = {
   readonly message: string;
   readonly requestedSchema: {
     readonly type: "object";
@@ -22,8 +22,16 @@ export type LookFormRequest = {
   };
 };
 
-/** The cards and the logo take words, not a choice, beside their yes or no. */
+/** The cards' yes or no, beside the fields that take their words; and keeping the look. */
 const YES_NO = ["yes", "no"] as const;
+
+/** The form's fields beyond one per question: the words of the cards, and keeping the look. */
+const FIELDS = {
+  titleCardText: "titleCardText",
+  endCardHeadline: "endCardHeadline",
+  endCardLink: "endCardLink",
+  saveAsDefault: "saveAsDefault",
+} as const;
 
 const choice = (q: LookQuestion, choices = q.choices, suggestion = q.suggestion): FormField => ({
   type: "string",
@@ -40,7 +48,7 @@ const choice = (q: LookQuestion, choices = q.choices, suggestion = q.suggestion)
 export const lookForm = (
   questions: readonly LookQuestion[],
   { title }: { readonly title: string },
-): LookFormRequest => {
+): FormRequest => {
   const properties: Record<string, FormField> = {};
   const required: string[] = [];
   for (const q of questions) {
@@ -57,21 +65,28 @@ export const lookForm = (
     required.push(q.key);
     if (q.key === "titleCard") {
       properties.titleCard = choice(q, YES_NO, "yes");
-      properties.titleCardText = {
+      properties[FIELDS.titleCardText] = {
         type: "string",
         title: "The title card's title",
         default: title,
       };
     } else if (q.key === "endCard") {
       properties.endCard = choice(q, YES_NO, "no");
-      properties.endCardHeadline = { type: "string", title: "The end card's headline" };
-      properties.endCardLink = {
+      properties[FIELDS.endCardHeadline] = { type: "string", title: "The end card's headline" };
+      properties[FIELDS.endCardLink] = {
         type: "string",
         title: "Its link (http or https), also drawn as a QR code",
         description: "Leave it empty for none.",
       };
     } else properties[q.key] = choice(q);
   }
+  // As the agent asks in words (decision 079): keep the look for the next projects?
+  properties[FIELDS.saveAsDefault] = {
+    type: "string",
+    title: "Keep this look for your new projects, so they ask only what it leaves open?",
+    enum: YES_NO,
+    default: "no",
+  };
   return {
     message:
       "How should the video look? Each answer starts at the suggestion; change what you like.",
@@ -83,6 +98,8 @@ export const lookForm = (
 export type LookStyle = {
   readonly config: Record<string, unknown>;
   readonly logo?: { readonly light: { readonly path: string } };
+  /** Keep this look as the default for new projects. */
+  readonly saveAsDefault?: true;
 };
 
 type Answers = Readonly<Record<string, unknown>>;
@@ -104,8 +121,10 @@ export const lookAnswers = (
   const asked = new Map(questions.map((q) => [q.key, q]));
   const errors: ValidationError[] = [];
   const config: Record<string, unknown> = {};
+  const parts: Record<string, Record<string, unknown>> = {};
   const merge = (key: string, value: Record<string, unknown>) => {
-    config[key] = { ...((config[key] as Record<string, unknown>) ?? {}), ...value };
+    parts[key] = { ...parts[key], ...value };
+    config[key] = parts[key];
   };
   const picked = (key: LookKey, choices?: readonly string[]): string | undefined => {
     const value = text(answers, key);
@@ -131,18 +150,23 @@ export const lookAnswers = (
   const music = picked("music");
   if (music)
     config.music = music === "no music" ? { enabled: false } : { enabled: true, mood: music };
-  if (picked("titleCard", YES_NO) === "yes") {
-    const title = text(answers, "titleCardText");
+  if (asked.has("titleCard") && picked("titleCard", YES_NO) === "yes") {
+    const title = text(answers, FIELDS.titleCardText);
     if (title) merge("cards", { title: { title } });
-    else errors.push({ path: "titleCardText", message: "a title card needs its title" });
+    else errors.push({ path: FIELDS.titleCardText, message: "a title card needs its title" });
   }
-  if (picked("endCard", YES_NO) === "yes") {
-    const headline = text(answers, "endCardHeadline");
-    const link = text(answers, "endCardLink");
+  if (asked.has("endCard") && picked("endCard", YES_NO) === "yes") {
+    const headline = text(answers, FIELDS.endCardHeadline);
+    const link = text(answers, FIELDS.endCardLink);
     if (headline) merge("cards", { end: { headline, ...(link ? { link } : {}) } });
-    else errors.push({ path: "endCardHeadline", message: "an end card needs its headline" });
+    else errors.push({ path: FIELDS.endCardHeadline, message: "an end card needs its headline" });
   }
   const logo = asked.has("logo") ? text(answers, "logo") : "";
+  const keep = text(answers, FIELDS.saveAsDefault) === "yes";
   if (errors.length > 0) return fail(errors);
-  return ok({ config, ...(logo ? { logo: { light: { path: logo } } } : {}) });
+  return ok({
+    config,
+    ...(logo ? { logo: { light: { path: logo } } } : {}),
+    ...(keep ? { saveAsDefault: true as const } : {}),
+  });
 };

@@ -90,4 +90,22 @@ describe("lookAnswers", () => {
     if (!style.ok)
       expect(style.errors.map((e) => e.path).sort()).toEqual(["endCardHeadline", "palette"]);
   });
+
+  it("keeps the look for new projects when the user says so in the form", () => {
+    const { requestedSchema } = lookForm(all, { title: "T" });
+    expect(requestedSchema.properties.saveAsDefault).toMatchObject({
+      enum: ["yes", "no"],
+      default: "no",
+    });
+    const kept = lookAnswers(all, { saveAsDefault: "yes" });
+    expect(kept.ok && kept.value.saveAsDefault).toBe(true);
+    const not = lookAnswers(all, { saveAsDefault: "no" });
+    expect(not.ok && not.value.saveAsDefault).toBeUndefined();
+  });
+
+  it("takes no card the form did not ask about, so a card already set stays", () => {
+    const some = lookQuestions({ cards: { end: { headline: "Mine" } } }, { title: "T" });
+    const style = lookAnswers(some, { endCard: "yes", endCardHeadline: "Theirs" });
+    expect(style.ok && style.value.config.cards).toBeUndefined();
+  });
 });
