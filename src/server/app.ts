@@ -28,7 +28,7 @@ import { colourRoutes } from "./colour-routes.ts";
 import { contextRoutes } from "./context-routes.ts";
 import { createEvents } from "./events.ts";
 import { fixRoutes } from "./fix-routes.ts";
-import { approveGate } from "./gates.ts";
+import { approveGate, reachRender } from "./gates.ts";
 import { graphRoutes } from "./graph-routes.ts";
 import { previewChecks } from "./preview-checks.ts";
 import { previewRoutes } from "./preview-routes.ts";
@@ -126,14 +126,23 @@ export const createApp = ({
     run:
       renderRun ?? renderFromFolder(projectsDir, now, tts, { soundtrackFor: sound.soundtrackFor }),
     now,
-    onChange: (job) =>
+    onChange: (job) => {
       events.publish({
         type: "render",
         job: job.id,
         slug: job.slug,
         state: job.state,
         ...(job.progress ? { percent: job.progress.percent } : {}),
-      }),
+      });
+      if (job.state === "done")
+        void reachRender(projectsDir, job.slug, now()).then(
+          (moved) => {
+            if (moved) events.publish({ type: "project-updated", slug: job.slug });
+          },
+          (error: unknown) =>
+            console.error(`${job.slug}: could not move it to the render gate:`, error),
+        );
+    },
   });
   // What the checks find is said in the chat, with fixes (decision 038).
   const inChat = checksChat({ projectsDir, tts, llm, events, now });

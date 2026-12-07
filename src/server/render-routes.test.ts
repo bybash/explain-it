@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -126,6 +126,34 @@ describe("the render gate's API", () => {
     expect((await broken.json()).errors[0].path).toContain("layout.json");
     expect((await post("/api/projects/nope/renders")).status).toBe(404);
     expect((await app.request("/api/projects/nope/renders")).status).toBe(404);
+  });
+});
+
+describe("a render and the project's gate (3.24)", () => {
+  /** The example moved back to `gate`, as a project made over MCP is when it renders. */
+  const at = (gate: string) => {
+    const file = join(projectsDir, "oauth", "project.json");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), gate }));
+  };
+  const gate = async () => (await (await app.request("/api/projects/oauth")).json()).project.gate;
+
+  it("moves a project at Style to Render once its render is done, so the app shows the files", async () => {
+    at("style");
+    await post("/api/projects/oauth/renders");
+    await settle();
+    expect(await gate()).toBe("style");
+
+    release();
+    await expect.poll(gate).toBe("render");
+  });
+
+  it("leaves the project where it is when the render is cancelled", async () => {
+    at("preview");
+    const started = await (await post("/api/projects/oauth/renders")).json();
+    await settle();
+    await post(`/api/projects/oauth/renders/${started.id}/cancel`);
+    await settle();
+    expect(await gate()).toBe("preview");
   });
 });
 

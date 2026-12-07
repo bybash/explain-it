@@ -1,6 +1,6 @@
 import type { OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
-import { type Gate, nextGate, type Project } from "../schema/project.ts";
+import { type Gate, laterGate, nextGate, type Project } from "../schema/project.ts";
 import { openProject, withProjectLock, writeProjectFile } from "./projects.ts";
 
 /** The file a gate's result is in, which must be there and valid to approve the gate. */
@@ -54,4 +54,26 @@ export const approveGate = (
     const approved: Project = { ...project, gate: next, updatedAt: now.toISOString() };
     await writeProjectFile(projectsDir, slug, "project.json", approved);
     return { kind: "approved", project: approved };
+  });
+
+/**
+ * Moves a project to the render gate once one of its renders is done (3.24).
+ * Over MCP a render needs only the graph and the script approved (decision
+ * 059), so a project can have renders while it is still at Style or Preview;
+ * its files have arrived, and files arriving move a project forward, never
+ * back. True when it moved.
+ */
+export const reachRender = (projectsDir: string, slug: string, now: Date): Promise<boolean> =>
+  withProjectLock(projectsDir, slug, async () => {
+    const opened = await openProject(projectsDir, slug);
+    if (!opened?.ok) return false;
+    const { project } = opened.value;
+    const gate = laterGate(project.gate, "render");
+    if (gate === project.gate) return false;
+    await writeProjectFile(projectsDir, slug, "project.json", {
+      ...project,
+      gate,
+      updatedAt: now.toISOString(),
+    });
+    return true;
   });

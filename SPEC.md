@@ -880,7 +880,8 @@ broken `layout.json` or `config.json` that a tool replaces is reported as a
 warning. Changes to one project are made one at a time. Gates only move
 forward, and over MCP only when the user approves the graph, then the
 script (decision 059): a script needs the graph approved, and a style moves
-no gate. Every change is announced over SSE, so an open preview
+no gate. A render that finishes moves the project to the Render gate,
+wherever it was, so the app shows its files (3.24). Every change is announced over SSE, so an open preview
 page follows along. Decision 011 says why.
 
 A browser opens one event stream to the app, whatever the number of its
