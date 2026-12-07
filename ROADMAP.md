@@ -377,7 +377,7 @@ From the self-explainer's page on the maintainer's site:
 - **Nothing runs the published packages.** CI runs the launcher on the
   packed tarballs (`EXPLAIN_IT_APP`), never its default install of
   `@bybash/explain-it-app@<version>` from the registry; a job after the
-  release, running plain `npx -y explain-it --help`, would. The ffmpeg
+  release, running plain `npx -y @bybash/explain-it --help`, would. The ffmpeg
   packages are also packed again from the build at publish time, not taken
   from the tested tarballs (as since 6.11).
 - **Removing older versions** does not check whether one is still running
@@ -385,7 +385,7 @@ From the self-explainer's page on the maintainer's site:
 - **The first run's install is npm's own output**, about a minute, with no
   progress of ours beyond one line; an install that fails names npm's error
   and the command to try by hand.
-- **An app update needs a new launcher**: `npx -y explain-it` takes the
+- **An app update needs a new launcher**: `npx -y @bybash/explain-it` takes the
   latest launcher, which installs the app of its version; there is no
   separate check for updates.
 

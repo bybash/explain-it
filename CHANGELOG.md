@@ -3,6 +3,13 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.4.1
+
+- **The one-line install is `npx -y @bybash/explain-it`.** npm refused the
+  plain name `explain-it` as too like another package's, so 0.4.0's
+  launcher was never published. The command it installs is still
+  `explain-it`. Nothing else changes from 0.4.0.
+
 ## 0.4.0
 
 0.3.0 was tagged but never published, so this release brings its changes
@@ -30,7 +37,7 @@ too (the second half of this list).
   them. Each file is checked against the Hub's size and hash, and
   speaking never downloads. See **Voices in other languages** in the
   README. With thanks to İsa Tanış, who also contributed vertical video.
-- **One line to install, with only Node**: `npx -y explain-it` installs
+- **One line to install, with only Node**: `npx -y @bybash/explain-it` installs
   explAIn-it and starts it, on macOS and Linux, Intel and Arm. It brings
   its own ffmpeg, renders with your Chrome or fetches Chrome's headless
   shell once, and keeps your projects in `~/explain-it`. The first run

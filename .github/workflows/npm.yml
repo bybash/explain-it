@@ -5,7 +5,7 @@
 # with `npx -y` from an empty folder, which installs the app as a user's would;
 # then it renders an example and serves its pages. A release tag (v1.2.3)
 # publishes @bybash/explain-it-ffmpeg-<target>@1.2.3, @bybash/explain-it-app@1.2.3
-# and explain-it@1.2.3, in that order, when the repository has an NPM_TOKEN.
+# and @bybash/explain-it@1.2.3 (the launcher; decision 074), in that order, when the repository has an NPM_TOKEN.
 name: npm
 
 on:
@@ -164,13 +164,13 @@ jobs:
       # From an empty folder outside the repository, so none of its settings (.npmrc)
       # help, and with no ONNXRUNTIME_NODE_INSTALL_CUDA: the launcher sets it.
       # EXPLAIN_IT_APP points the launcher at the packs, as they are not published yet.
-      - name: "`npx -y explain-it` installs the app and renders an example, with its own ffmpeg"
+      - name: "`npx -y @bybash/explain-it` installs the app and renders an example, with its own ffmpeg"
         working-directory: ${{ runner.temp }}
         run: |
           mkdir user && cd user
           export CACHE_DIR="$RUNNER_TEMP/cache"
           export EXPLAIN_IT_APP="$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-app-*.tgz):$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-ffmpeg-*.tgz)"
-          launcher=$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)
+          launcher=$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-[0-9]*.tgz)
           cp -R "$GITHUB_WORKSPACE/examples/checkout" checkout
           npx -y --package "$launcher" explain-it render checkout --theme light --resolution 720p
           for file in video.mp4 explainer.html; do
@@ -184,7 +184,7 @@ jobs:
         working-directory: ${{ runner.temp }}/user
         run: |
           export CACHE_DIR="$RUNNER_TEMP/cache"
-          PORT=3456 npx -y --package "$(ls "$RUNNER_TEMP"/packs/explain-it-*.tgz)" explain-it > server.log 2>&1 &
+          PORT=3456 npx -y --package "$(ls "$RUNNER_TEMP"/packs/bybash-explain-it-[0-9]*.tgz)" explain-it > server.log 2>&1 &
           for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3456/ && break; sleep 1; done
           cat server.log
           grep -q "#/connect" server.log
@@ -203,7 +203,7 @@ jobs:
           name: app-package
           path: |
             ${{ runner.temp }}/packs/bybash-explain-it-app-*.tgz
-            ${{ runner.temp }}/packs/explain-it-*.tgz
+            ${{ runner.temp }}/packs/bybash-explain-it-[0-9]*.tgz
           if-no-files-found: error
 
   publish:
@@ -249,7 +249,7 @@ jobs:
         if: env.NODE_AUTH_TOKEN != ''
         run: |
           version=$(node -p 'require("./package.json").version')
-          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "explain-it:explain-it"; do
+          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "@bybash/explain-it:bybash-explain-it"; do
             name=${pack%%:*}
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published"

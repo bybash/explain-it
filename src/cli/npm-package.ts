@@ -60,8 +60,14 @@ export const appManifest = ({
 };
 
 /**
- * The `package.json` of `explain-it`, the launcher `npx -y explain-it` runs
- * (decision 066): the app's name and version, and no dependencies, so that
+ * The launcher's npm name (decision 074). npm refuses the plain
+ * `explain-it` as too like another package's; its command is still `explain-it`.
+ */
+export const LAUNCHER_PACKAGE = "@bybash/explain-it";
+
+/**
+ * The `package.json` of the launcher `npx -y @bybash/explain-it` runs
+ * (decision 066): the app's version, and no dependencies, so that
  * npx installs it at once and no install script runs before the launcher
  * can set the voice engine's. Any import of a package is a mistake, so it
  * throws.
@@ -77,7 +83,7 @@ export const launcherManifest = ({
   if (packages.length > 0)
     throw new Error(`the launcher may import only Node's modules: ${packages.join(", ")}`);
   return {
-    name: app.name,
+    name: LAUNCHER_PACKAGE,
     version: app.version,
     ...about(app),
     bin: { "explain-it": "src/launcher/main.js" },
