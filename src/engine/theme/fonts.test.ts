@@ -38,3 +38,27 @@ describe("bundled fonts", () => {
     },
   );
 });
+
+/** Whether a CSS unicode-range ("U+0100-02BA, U+0304") covers a character. */
+const covers = (range: string, char: string): boolean => {
+  const code = char.codePointAt(0) ?? -1;
+  return range.split(",").some((part) => {
+    const [from, to = from] = part.trim().replace(/^U\+/i, "").split("-");
+    return code >= Number.parseInt(from ?? "", 16) && code <= Number.parseInt(to ?? "", 16);
+  });
+};
+
+describe("the bundled fonts' letters", () => {
+  // Turkish, which 9.1's voices speak, needs letters past Latin-1: ğ, ş, İ, ı, and also Ğ, Ş.
+  it.each(FONTS.map((font) => [font.id, font] as const))(
+    "%s draws Turkish letters, at every weight it ships",
+    (_, font) => {
+      for (const char of ["ğ", "Ğ", "ş", "Ş", "İ", "ı", "ç", "ö", "ü", "a"])
+        for (const weight of new Set(font.files.map((f) => f.weight)))
+          expect(
+            font.files.some((f) => f.weight === weight && covers(f.unicodeRange, char)),
+            `${char} at ${weight}`,
+          ).toBe(true);
+    },
+  );
+});

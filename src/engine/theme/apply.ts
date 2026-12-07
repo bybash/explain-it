@@ -17,10 +17,10 @@ export type FontFiles = URL | Readonly<Record<string, string>>;
  * are fitted to the fallback font.
  */
 export const loadFont = async (font: BundledFont, files: FontFiles): Promise<void> => {
-  const faces = font.files.map(({ file, weight }) => {
+  const faces = font.files.map(({ file, weight, unicodeRange }) => {
     const src = files instanceof URL ? new URL(file, files).href : files[file];
     if (src === undefined) throw new Error(`no file for the font ${font.family}: ${file}`);
-    return faceOf(font.family, src, weight);
+    return faceOf(font.family, src, weight, unicodeRange);
   });
   await Promise.all(faces.map((face) => face.load()));
 };
@@ -34,8 +34,8 @@ const bytesOf = (url: string): Uint8Array<ArrayBuffer> => {
 /** Each font face made, by family, weight and file: a page that draws again loads it once. */
 const FACES = new Map<string, FontFace>();
 
-const faceOf = (family: string, src: string, weight: string): FontFace => {
-  const key = `${family}|${weight}|${src}`;
+const faceOf = (family: string, src: string, weight: string, unicodeRange: string): FontFace => {
+  const key = `${family}|${weight}|${unicodeRange}|${src}`;
   const made = FACES.get(key);
   if (made) return made;
   // A data URL's bytes are read here, not fetched, so a page whose policy allows no font source
@@ -43,9 +43,7 @@ const faceOf = (family: string, src: string, weight: string): FontFace => {
   const face = new FontFace(
     family,
     src.startsWith("data:") ? bytesOf(src) : `url(${src}) format("woff2")`,
-    {
-      weight,
-    },
+    { weight, unicodeRange },
   );
   document.fonts.add(face);
   FACES.set(key, face);

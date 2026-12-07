@@ -344,7 +344,9 @@ for frame capture, so what the user approves is what gets rendered.
   generated dark variant that keeps every hue and meets fixed contrast
   (text 7:1, muted text 4.5:1, accent and categories 3:1 on the background).
   Fonts are bundled as woff2 files and loaded before the scene is drawn, since
-  labels are fitted by measuring them.
+  labels are fitted by measuring them. Each ships its Latin and Latin
+  Extended subsets, so languages such as Turkish (ğ, ş, İ) and Polish draw
+  in the chosen font.
 - **Edges.** The routed path is drawn on the floor. `flow` draws it in, then
   sends a dot along it; flowing dashes follow the timeline. The label sits on
   the longest visible segment, in a pill drawn above the nodes. An edge
