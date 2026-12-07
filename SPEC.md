@@ -886,8 +886,9 @@ page follows along. Decision 011 says why.
 A browser opens one event stream to the app, whatever the number of its
 tabs and panels: one tab holds it and passes its events to the others over
 a `BroadcastChannel`, and when that tab closes the next takes over (a Web
-Lock). Chrome allows six open connections to one host across all its tabs,
-so a stream per panel left a reload or a request waiting (decision 077).
+Lock); a browser without these opens one stream per tab. Chrome allows
+six open connections to one host across all its tabs, so a stream per
+panel left a reload or a request waiting (decision 077).
 
 **Explaining a change.** A second prompt, `explain_change` (with an optional
 `change`, such as "pull request #105"), adds to the guide how to explain a

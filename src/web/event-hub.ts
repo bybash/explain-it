@@ -1,6 +1,15 @@
-import { type ServerEvent, ServerEventSchema } from "../schema/api.ts";
+import {
+  type HubMessage,
+  HubMessageSchema,
+  type ServerEvent,
+  ServerEventSchema,
+} from "../schema/api.ts";
 
-/** What a panel hears: `connected` each time the stream (re)opens, and every event. */
+/**
+ * What a panel hears: `connected` when it starts listening and each time the
+ * stream (re)opens, so it reads what it shows (at the start, possibly twice),
+ * and every event.
+ */
 export type ServerListener = {
   readonly connected: () => void;
   readonly event: (event: ServerEvent) => void;
@@ -11,11 +20,6 @@ export type StreamHandlers = {
   readonly ready: () => void;
   readonly event: (event: ServerEvent) => void;
 };
-
-/** What the tab holding the stream passes to the browser's other tabs. */
-export type HubMessage =
-  | { readonly kind: "ready" }
-  | { readonly kind: "event"; readonly event: ServerEvent };
 
 export type HubChannel = {
   readonly post: (message: HubMessage) => void;
@@ -59,18 +63,19 @@ export const createEventHub = ({
   holdLock,
   later = defaultLater,
 }: EventHubDeps) => {
-  const listeners = new Map<ServerListener, { told: boolean }>();
+  /** One entry per subscription, so a listener subscribed twice hears everything twice. */
+  const subscriptions = new Set<{ readonly listener: ServerListener; told: boolean }>();
   let stop: (() => void) | undefined;
-  let stopping: (() => void) | undefined;
+  let cancelLinger: (() => void) | undefined;
 
   const ready = () => {
-    for (const [listener, state] of listeners) {
-      state.told = true;
-      listener.connected();
+    for (const subscription of subscriptions) {
+      subscription.told = true;
+      subscription.listener.connected();
     }
   };
   const deliver = (event: ServerEvent) => {
-    for (const listener of [...listeners.keys()]) listener.event(event);
+    for (const { listener } of [...subscriptions]) listener.event(event);
   };
   const lead = () =>
     openStream({
@@ -86,9 +91,13 @@ export const createEventHub = ({
 
   const start = () => {
     if (!(channel && holdLock)) return lead();
-    const unlisten = channel.listen((message) =>
-      message.kind === "ready" ? ready() : deliver(message.event),
-    );
+    // Another tab may run an older version of the app, so its messages are checked.
+    const unlisten = channel.listen((message) => {
+      const parsed = HubMessageSchema.safeParse(message);
+      if (!parsed.success) return;
+      if (parsed.data.kind === "ready") ready();
+      else deliver(parsed.data.event);
+    });
     const release = holdLock(lead);
     return () => {
       unlisten();
@@ -99,20 +108,21 @@ export const createEventHub = ({
   return {
     /** Listens until the returned function is called. */
     subscribe: (listener: ServerListener): (() => void) => {
-      const state = { told: false };
-      listeners.set(listener, state);
-      stopping?.();
-      stopping = undefined;
+      const subscription = { listener, told: false };
+      subscriptions.add(subscription);
+      cancelLinger?.();
+      cancelLinger = undefined;
       stop ??= start();
       // Read now, unless the stream opening has already said so.
       queueMicrotask(() => {
-        if (listeners.has(listener) && !state.told) listener.connected();
+        if (subscriptions.has(subscription) && !subscription.told) listener.connected();
       });
       return () => {
-        listeners.delete(listener);
-        if (listeners.size > 0 || !stop) return;
-        stopping = later(() => {
-          stopping = undefined;
+        // Leaving twice is leaving once: a second linger would close a stream others still hear.
+        if (!subscriptions.delete(subscription)) return;
+        if (subscriptions.size > 0 || !stop) return;
+        cancelLinger = later(() => {
+          cancelLinger = undefined;
           stop?.();
           stop = undefined;
         });

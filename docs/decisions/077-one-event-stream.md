@@ -11,20 +11,23 @@ Every panel that follows the server's changes opened its own
 chat, the preview, and each panel that reads with `useServerRead`. Each
 stream holds a connection open. Chrome opens at most six HTTP/1.1
 connections to one host, counted across all the browser's tabs, and the
-app is served over plain HTTP on `127.0.0.1`. Two tabs of a project, or one
-next to the IDE's browser, used them up, and any further request waited
-for a connection that never freed.
+app is served over plain HTTP on `127.0.0.1`. Two tabs of a project used
+them up, and any further request waited for a connection that never
+freed.
 
 ## Decision
 
 - **One stream per tab.** `onServerEvents` keeps its signature, but all its
-  listeners share one `EventSource` (`createEventHub`). A listener that
-  joins an open stream is told it is connected, so it reads what it shows,
-  as a new stream's `ready` used to tell it. The stream closes a second
+  listeners share one `EventSource` (`createEventHub`). Every listener is
+  told it is connected when it starts listening, so it reads what it
+  shows, as a new stream's `ready` used to tell it, and again each time
+  the stream opens; at the start a panel may read twice, which is harmless. The stream closes a second
   after its last listener leaves, so changing panels does not reopen it.
 - **One stream per browser.** The tabs take turns holding a Web Lock
   (`navigator.locks`). The tab holding it opens the stream and passes each
-  event, and each `ready`, to the other tabs over a `BroadcastChannel`.
+  event, and each `ready`, to the other tabs over a `BroadcastChannel`
+  (`HubMessageSchema`, checked on arrival, as another tab may run an older
+  version of the app).
   When that tab closes, its lock goes to a waiting tab, which opens the
   stream again; its `ready` makes every tab read again, so nothing missed
   in between stays missed.

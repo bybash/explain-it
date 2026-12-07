@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ServerEvent } from "../schema/api.ts";
-import { createEventHub, type HubMessage, type StreamHandlers } from "./event-hub.ts";
+import type { HubMessage, ServerEvent } from "../schema/api.ts";
+import { createEventHub, type StreamHandlers } from "./event-hub.ts";
 
 const updated = (slug: string): ServerEvent => ({ type: "project-updated", slug });
 
@@ -11,7 +11,9 @@ const fakeServer = () => {
     open,
     openStream: (handlers: StreamHandlers) => {
       open.push(handlers);
-      return () => open.splice(open.indexOf(handlers), 1);
+      return () => {
+        if (open.includes(handlers)) open.splice(open.indexOf(handlers), 1);
+      };
     },
   };
 };
@@ -57,7 +59,7 @@ const fakeBrowser = () => {
       return () => {
         gone = true;
         if (release) release();
-        else waiting.splice(waiting.indexOf(take), 1);
+        else if (waiting.includes(take)) waiting.splice(waiting.indexOf(take), 1);
       };
     },
   };
@@ -84,7 +86,9 @@ const manualLater = () => {
   return {
     later: (run: () => void) => {
       due.push(run);
-      return () => due.splice(due.indexOf(run), 1);
+      return () => {
+        if (due.includes(run)) due.splice(due.indexOf(run), 1);
+      };
     },
     runAll: () => {
       for (const run of due.splice(0)) run();
@@ -146,6 +150,31 @@ describe("createEventHub, in one tab", () => {
     timer.runAll();
     expect(server.open).toHaveLength(0);
   });
+  it("takes leaving twice as leaving once, so the stream stays open for the panels still there", () => {
+    const server = fakeServer();
+    const timer = manualLater();
+    const hub = createEventHub({ openStream: server.openStream, later: timer.later });
+    const leave = hub.subscribe(recorder().listener);
+    leave();
+    leave();
+    const staying = recorder();
+    hub.subscribe(staying.listener);
+    timer.runAll();
+    expect(server.open).toHaveLength(1);
+    server.open[0]?.event(updated("oauth"));
+    expect(staying.seen).toContain("oauth");
+  });
+
+  it("passes each event to the same listener as often as it subscribed", () => {
+    const server = fakeServer();
+    const hub = createEventHub({ openStream: server.openStream });
+    const twice = recorder();
+    hub.subscribe(twice.listener);
+    const once = hub.subscribe(twice.listener);
+    once();
+    server.open[0]?.event(updated("oauth"));
+    expect(twice.seen).toEqual(["oauth"]);
+  });
 });
 
 describe("createEventHub, across tabs", () => {
@@ -174,9 +203,8 @@ describe("createEventHub, across tabs", () => {
     server.open[0]?.ready();
     server.open[0]?.event(updated("oauth"));
     await settle();
-    for (const { seen } of [first, second, third]) expect(seen).toContain("oauth");
-    // Each tab is told it is connected, so it reads what it shows; the leader's tab once more on ready.
-    expect(second.seen.filter((s) => s === "connected").length).toBeGreaterThanOrEqual(1);
+    // Each tab reads once the stream opens, and hears each event once.
+    for (const { seen } of [first, second, third]) expect(seen).toEqual(["connected", "oauth"]);
   });
 
   it("hands the stream on when the tab holding it closes, and the others read again", async () => {
@@ -196,6 +224,31 @@ describe("createEventHub, across tabs", () => {
     server.open[0]?.event(updated("checkout"));
     await settle();
     expect(staying.seen).toEqual(["connected", "checkout"]);
+  });
+
+  it("gives up its turn when a waiting tab closes first", async () => {
+    const server = fakeServer();
+    const browser = fakeBrowser();
+    const timer = manualLater();
+    const holding = tab(browser, server, timer.later).subscribe(recorder().listener);
+    tab(browser, server, timer.later).subscribe(recorder().listener)();
+    timer.runAll();
+    holding();
+    timer.runAll();
+    expect(server.open).toHaveLength(0);
+  });
+
+  it("ignores a message from another tab that is not one of its own, as from an older version", async () => {
+    const server = fakeServer();
+    const browser = fakeBrowser();
+    const heard = recorder();
+    tab(browser, server).subscribe(heard.listener);
+    await settle();
+    heard.seen.length = 0;
+    browser
+      .channel()
+      .post({ kind: "event", event: { type: "renamed-later" } } as unknown as HubMessage);
+    expect(heard.seen).toEqual([]);
   });
 
   it("opens a stream of its own where the browser has no locks or channels", () => {
