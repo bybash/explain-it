@@ -19,7 +19,9 @@ with its video on disk and no way to see it there.
   moves nothing.
 - **Every render counts**, whether the web app, the in-app assistant or an
   agent over MCP started it: they share one queue, and its `done` moves
-  the gate. The app hears `project-updated` and opens on Render.
+  the gate. The app hears `project-updated` and opens on Render. A render
+  from the command line (`explain-it render`) moves the folder it rendered
+  after it finishes (see Left out, then done).
 - **Skipping Preview skips nothing the user needs**: the full checks run
   before every render (SPEC, Checks), and the user can still go back to
   Style or Preview, as to any gate reached.
