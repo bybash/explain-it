@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeMix } from "../audio/fake-mix.testing.ts";
 import { fakeTts } from "../audio/fake-tts.testing.ts";
 import type { RenderRun } from "../render/queue.ts";
 import { createApp } from "./app.ts";
@@ -31,6 +32,7 @@ beforeEach(() => {
     tts: fakeTts().tts,
     renderRun: render,
     missingRenderTools: async () => [],
+    mixSoundtrack: fakeMix().mix,
     runChecks: async () => {
       throw new Error("not checking");
     },
@@ -82,7 +84,7 @@ describe("what the app says in its terminal (6.15)", () => {
     await settle();
     finish();
     await settle();
-    expect(lines).toEqual([
+    expect(lines.filter((line) => line.includes("render") || line.includes("sound"))).toEqual([
       "10:00:00 oauth: render queued",
       "10:00:00 oauth: render started",
       "10:00:00 oauth: mixing the sound",
@@ -104,4 +106,27 @@ describe("what the app says in its terminal (6.15)", () => {
     await call("set_style", { slug: "oauth", config: { font: 7 } });
     expect(lines.at(-1)).toMatch(/^10:00:00 set_style refused: config\.font: /);
   });
+
+  it("says why checks could not run, and what failed on the server, by its first line", async () => {
+    await post("/api/projects/oauth/renders", {});
+    await settle();
+    finish();
+    await expect
+      .poll(() => lines.find((line) => line.includes("checks")), { timeout: 15_000 })
+      .toBe("10:00:00 oauth: the checks could not run: not checking");
+
+    // A projects "folder" that is a file breaks listing it: a bug or a broken disk, not the user's input.
+    writeFileSync(join(projectsDir, "broken"), "");
+    const broken = createApp({
+      projectsDir: join(projectsDir, "broken"),
+      now: () => new Date(2026, 11, 7, 10, 0, 0),
+      tts: fakeTts().tts,
+      settings: settingsStore({ envFile: join(projectsDir, ".env"), environment: {} }),
+      log: (line) => lines.push(line),
+    });
+    const failed = await broken.request("http://127.0.0.1:3975/api/projects");
+    expect(failed.status).toBe(500);
+    expect((await failed.json()).errors[0].message).toContain("terminal");
+    expect(lines.at(-1)).toMatch(/^10:00:00 GET \/api\/projects failed: ENOTDIR/);
+  }, 30_000);
 });

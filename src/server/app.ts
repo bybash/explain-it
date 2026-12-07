@@ -125,6 +125,14 @@ export const createApp = ({
   /** A line for the terminal, with the time it happened. */
   const log: Log = (line) => say(stamped(now(), oneLine(line)));
   const app = new Hono();
+  // A request that fails on a bug or a broken disk: said in the terminal, where whoever
+  // started the app looks, and answered as an error the page can show (6.15).
+  app.onError((error, c) => {
+    log(`${c.req.method} ${new URL(c.req.url).pathname} failed: ${error.message.split("\n")[0]}`);
+    return errorResponse(c, 500, [
+      { path: "(server)", message: "something went wrong in the app; its terminal says what" },
+    ]);
+  });
   const events = createEvents();
   // The preview's sound: the Preview gate's, and the soundtrack a render takes when it is the same mix.
   const sound = previewSound({
@@ -179,6 +187,7 @@ export const createApp = ({
     missingTools: missingRenderTools,
     events,
     reported: (slug, report) => void inChat.full(slug, report),
+    failed: (slug, why) => log(`${slug}: the checks could not run: ${why.split("\n")[0]}`),
   });
   // The in-app assistant works with the same tools as MCP, on the same projects and queue.
   const assistantContext: ToolContext = {
