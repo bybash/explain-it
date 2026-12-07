@@ -8,7 +8,7 @@ import { encodeWav } from "../audio/wav.ts";
 import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
-import { GIF_LIMITS, GIF_SIZES } from "../schema/render.ts";
+import { GIF_LIMITS, GIF_SIZES, STRIP_LIMITS } from "../schema/render.ts";
 import { stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
@@ -158,6 +158,11 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
         CARD_SIZE.width,
         CARD_SIZE.height,
       ]);
+
+      // The storyboard strip: a JPEG that posts to Slack as one image (decision 075).
+      const strip = readFileSync(light.strip);
+      expect([strip[0], strip[1]]).toEqual([0xff, 0xd8]);
+      expect(strip.length).toBeLessThanOrEqual(STRIP_LIMITS.bytes);
 
       const poster = readFileSync(light.poster);
       expect(poster.subarray(1, 4).toString()).toBe("PNG");

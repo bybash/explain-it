@@ -685,6 +685,14 @@ Decision 018 says why.
     show): `card.json`'s headline and points on the left, a still of the
     GIF's scene, all drawn, on the right, in the video's palette and theme;
     long text shrinks until it fits (decision 053).
+  - `storyboard.jpg`: the storyboard strip, the video told without sound
+    in one image, for Slack, a ticket or a pull request: the video's title,
+    then up to eight stills, numbered, each over its step caption, in the
+    video's palette and theme. A video of up to eight beats shows every
+    beat; a longer one, eight spread from the first beat to the last. Each
+    still is the beat's midpoint, as the contact sheet takes it, without the
+    narration. A JPEG aiming under 1 MB, at smaller tiles until it fits
+    (`STRIP_LIMITS`, `STRIP_SIDES`; decision 075).
   - `diagram.svg` and `diagram.png`: the whole graph as one still, every
     node, zone and edge with its label, drawn by the video's renderer in
     its palette and theme, framed together and cut to the drawing. The SVG
@@ -853,7 +861,7 @@ server validates, lays out, checks, previews and renders.
 | `render` | Queues a render of a project whose graph and script the user approved | A job id, or why not |
 | `render_status` | Reads a render job | Progress, then the output paths |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
-| `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card and diagram paths |
+| `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip and diagram paths |
 | `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
 
 The endpoint is stateless: each POST gets a fresh MCP server on the shared

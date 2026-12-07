@@ -23,6 +23,7 @@ const FILE_LABELS: Readonly<Record<RenderFile, string>> = {
   contactSheet: "Contact sheet",
   gif: "One scene as a GIF",
   card: "TL;DR card",
+  strip: "Storyboard strip",
   diagramSvg: "Diagram (.svg)",
   diagramPng: "Diagram (.png)",
   diagramMermaid: "Diagram as Mermaid (.md)",

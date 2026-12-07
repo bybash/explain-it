@@ -2,6 +2,7 @@ import type { PaletteColours } from "../engine/theme/dark.ts";
 import { CARD_LIMITS, type Card } from "../schema/card.ts";
 import type { Size } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import { escapeHtml } from "./html.ts";
 
 /** The card's size: what link previews show, so it can be one too (decision 053). */
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
@@ -27,9 +28,6 @@ export const defaultCard = (title: string, storyboard: Storyboard): Card => ({
     .flatMap((scene) => scene.beats.at(-1)?.caption ?? [])
     .map((caption) => clipped(caption, CARD_LIMITS.bullet)),
 });
-
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * The card as a page for Chrome to capture at `CARD_SIZE`: the title and the

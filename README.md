@@ -42,7 +42,8 @@ Every render writes, in a light theme, a dark one or both:
   pick Vertical in the Look tab, and the same project renders at 9:16,
   with its words at the top, clear of what Shorts lays over a video, and a
   camera that follows each beat.
-- **For a pull request or a chat**: a GIF of one scene, a TL;DR card, the
+- **For a pull request or a chat**: a GIF of one scene, a TL;DR card, a
+  storyboard strip (the video in a few captioned stills, one image), the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
   short summary in Markdown.
 - **A contact sheet** of every beat, and the checks: overlaps, reading
