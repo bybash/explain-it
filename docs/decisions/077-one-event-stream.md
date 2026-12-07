@@ -21,8 +21,9 @@ freed.
   listeners share one `EventSource` (`createEventHub`). Every listener is
   told it is connected when it starts listening, so it reads what it
   shows, as a new stream's `ready` used to tell it, and again each time
-  the stream opens; at the start a panel may read twice, which is harmless. The stream closes a second
-  after its last listener leaves, so changing panels does not reopen it.
+  the stream opens; at the start a panel may read twice, which is
+  harmless. The stream closes a second after its last listener leaves, so
+  changing panels does not reopen it.
 - **One stream per browser.** The tabs take turns holding a Web Lock
   (`navigator.locks`). The tab holding it opens the stream and passes each
   event, and each `ready`, to the other tabs over a `BroadcastChannel`
