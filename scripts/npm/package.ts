@@ -31,7 +31,7 @@ const launcher = join(build, "launcher");
 // The launcher's own files, as tsc writes them into the app's folder. A relative
 // import missing here breaks only the launcher: CI's npx run of it catches that.
 const LAUNCHER = ["src/launcher/main.js", "src/launcher/launcher.js", "src/cli/user-dirs.js"];
-const BUILT = ["dist/web", "dist/render", "dist/explainer"];
+const BUILT = ["dist/web", "dist/render", "dist/explainer", "dist/look-picker"];
 // What the app reads from disk besides its code: fonts, music, the examples, the LLM's prompts.
 const TRACKED = ["assets", "examples", "src/llm/prompts", "LICENSE", "NOTICE.md", "README.md"];
 

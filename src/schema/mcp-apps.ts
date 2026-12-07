@@ -12,4 +12,6 @@ export const MCP_APPS = {
   toolResult: "ui/notifications/tool-result",
   toolCancelled: "ui/notifications/tool-cancelled",
   sizeChanged: "ui/notifications/size-changed",
+  /** A message the page adds to the chat, as the user, for the agent to read (4.8). */
+  message: "ui/message",
 } as const;

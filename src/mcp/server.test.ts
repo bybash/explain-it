@@ -140,6 +140,7 @@ describe("tools", () => {
       "get_guide",
       "get_project",
       "list_projects",
+      "look_sample",
       "render",
       "render_status",
       "set_brief",
@@ -147,6 +148,7 @@ describe("tools", () => {
       "set_storyboard",
       "set_style",
       "show_explainer",
+      "show_look_picker",
       "update_graph",
     ]);
     for (const tool of tools) expect(tool.description?.length, tool.name).toBeGreaterThan(40);

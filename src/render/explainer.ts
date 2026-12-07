@@ -57,6 +57,12 @@ export const explainerHtml = (page: ExplainerPage, data?: ExplainerData): string
   return `${inlined(head)}<script type="application/json" id="${EXPLAINER_DATA_ID}">${data ? inJson(data) : ""}</script>${inlined(tail)}`;
 };
 
+/** A built page as one HTML file, its script and stylesheet inlined: the look picker (4.8). */
+export const inlinedPage = (page: ExplainerPage): string =>
+  page.html
+    .replace(VITE_TAGS.script, () => `<script type="module">${inScript(page.script)}</script>`)
+    .replace(VITE_TAGS.stylesheet, () => `<style>${inStyle(page.style)}</style>`);
+
 /** The project a written interactive page carries, as its JSON; undefined when it has none. */
 export const dataInPage = (html: string): unknown => {
   const open = `<script type="application/json" id="${EXPLAINER_DATA_ID}">`;
