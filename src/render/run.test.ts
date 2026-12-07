@@ -111,6 +111,7 @@ const fakePages = ({ failWith }: { failWith?: string } = {}) => {
         poster: join(folder, "poster.png"),
         gif: join(folder, "scene.gif"),
         card: join(folder, "card.png"),
+        strip: join(folder, "storyboard.jpg"),
         diagramSvg: join(folder, "diagram.svg"),
         diagramPng: join(folder, "diagram.png"),
         diagramMermaid: join(folder, "diagram.md"),

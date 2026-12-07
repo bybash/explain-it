@@ -22,6 +22,7 @@ import {
 import { type Resolution, type Size, stageOf } from "../schema/stage.ts";
 import { defaultCard } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
+import { stripTiles } from "../share/strip.ts";
 import { launchChromium } from "./browser.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
@@ -34,6 +35,7 @@ import type { ExplainerPage } from "./page.ts";
 import { captureInOrder } from "./parallel.ts";
 import { drawSheet } from "./sheet.ts";
 import { type SrtCue, toSrt } from "./srt.ts";
+import { drawStrip } from "./strip.ts";
 
 /** What to render: one video per theme, at one resolution. */
 export type RenderSettings = {
@@ -190,6 +192,7 @@ const renderTheme = async (
     contactSheet: join(dir, RENDER_FILES.contactSheet),
     gif: join(dir, RENDER_FILES.gif),
     card: join(dir, RENDER_FILES.card),
+    strip: join(dir, RENDER_FILES.strip),
     diagramSvg: join(dir, RENDER_FILES.diagramSvg),
     diagramPng: join(dir, RENDER_FILES.diagramPng),
     diagramMermaid: join(dir, RENDER_FILES.diagramMermaid),
@@ -270,6 +273,8 @@ const renderTheme = async (
     const landing = plan.beats.filter((b) => b.scene === clip.scene).at(-1);
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
     await writeCard(browsers[0] as Browser, project, theme, still, files.card);
+    signal?.throwIfAborted();
+    await writeStrip(browsers[0] as Browser, first, project, theme, files.strip);
     // Last: the diagram is drawn over the video on its page.
     signal?.throwIfAborted();
     await writeDiagram(first, files);
@@ -361,6 +366,33 @@ const contactSheetOf = async (browser: Browser, page: Page, stage: Size): Promis
   const stills: Buffer[] = [];
   for (const beat of beats) stills.push(await frameAt(page, stillAt(beat)));
   return drawSheet(browser, { beats, stills, warnings: [], size: "full", stage });
+};
+
+/**
+ * The storyboard strip (decision 075): the stills of `stripTiles`' beats,
+ * without the narration, which the tile's own caption stands for.
+ */
+const writeStrip = async (
+  browser: Browser,
+  page: Page,
+  project: ProjectFiles,
+  theme: ThemeMode,
+  out: string,
+): Promise<void> => {
+  const tiles = stripTiles(await beatsOnPage(page), project.storyboard);
+  const stills: Buffer[] = [];
+  await page.evaluate(() => (window as unknown as Seekable).__captions(false));
+  try {
+    for (const tile of tiles) stills.push(await frameAt(page, tile.at));
+  } finally {
+    await page.evaluate(() => (window as unknown as Seekable).__captions(true));
+  }
+  const colours = orThrow(themeFor(project.config.theme.palette, theme), "the palette").colours;
+  const stage = stageOf(project.config.output.format);
+  await writeFile(
+    out,
+    await drawStrip(browser, { title: project.graph.title, tiles, stills, colours, stage }),
+  );
 };
 
 /**

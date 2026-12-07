@@ -61,6 +61,7 @@ beforeEach(async () => {
         contactSheet: join(projectsDir, request.slug, "out", theme, "contact-sheet.png"),
         gif: join(projectsDir, request.slug, "out", theme, "scene.gif"),
         card: join(projectsDir, request.slug, "out", theme, "card.png"),
+        strip: join(projectsDir, request.slug, "out", theme, "storyboard.jpg"),
         diagramSvg: join(projectsDir, request.slug, "out", theme, "diagram.svg"),
         diagramPng: join(projectsDir, request.slug, "out", theme, "diagram.png"),
         diagramMermaid: join(projectsDir, request.slug, "out", theme, "diagram.md"),

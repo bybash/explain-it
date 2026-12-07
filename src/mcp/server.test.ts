@@ -687,6 +687,7 @@ describe("explaining a change", () => {
       poster: null,
       gif: null,
       card: null,
+      strip: null,
       diagram: null,
       // The graph as Mermaid needs no render: it is there to paste into the pull request.
       mermaid: sharedMermaid(graph),
@@ -721,6 +722,7 @@ describe("explaining a change", () => {
         "light/poster.png",
         "light/scene.gif",
         "dark/card.png",
+        "light/storyboard.jpg",
         "light/diagram.png",
       ])
         writeFileSync(join(dir, file), "x");
@@ -745,6 +747,7 @@ describe("explaining a change", () => {
       gif: join(newest, "light", "scene.gif"),
       // Only the dark theme has a card here, so the dark one is given.
       card: join(newest, "dark", "card.png"),
+      strip: join(newest, "light", "storyboard.jpg"),
       diagram: join(newest, "light", "diagram.png"),
       outdated: false,
     });

@@ -44,6 +44,7 @@ export const RENDER_FILES = {
   contactSheet: "contact-sheet.png",
   gif: "scene.gif",
   card: "card.png",
+  strip: "storyboard.jpg",
   diagramSvg: "diagram.svg",
   diagramPng: "diagram.png",
   diagramMermaid: "diagram.md",
@@ -77,6 +78,23 @@ export const GIF_SIZES = [
 ] as const;
 export type RenderFile = keyof typeof RENDER_FILES;
 
+/**
+ * The storyboard strip (decision 075): the video told in a few stills, each
+ * with its caption, as one image that reads without sound where people post
+ * images (Slack, a pull request, a ticket).
+ */
+export const STRIP_LIMITS = {
+  /** How many stills it shows: every beat of a short video, else this many spread over it. */
+  stills: { min: 4, max: 8 },
+  /** The size it aims under, to post as one image in Slack. */
+  bytes: 1024 * 1024,
+  /** The JPEG quality it is saved at. */
+  quality: 85,
+} as const;
+
+/** A strip tile's longer side, in pixels, tried in order until the strip is under `STRIP_LIMITS.bytes`. */
+export const STRIP_SIDES = [480, 400, 320] as const;
+
 /** How each of a render's files is served. */
 export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   video: "video/mp4",
@@ -87,6 +105,7 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   contactSheet: "image/png",
   gif: "image/gif",
   card: "image/png",
+  strip: "image/jpeg",
   diagramSvg: "image/svg+xml",
   diagramPng: "image/png",
   diagramMermaid: "text/markdown; charset=utf-8",
@@ -119,6 +138,8 @@ export const RenderedThemeSchema = z.object({
   gif: z.string(),
   /** The TL;DR card: a title, its points and a still, as one image (decision 053). */
   card: z.string(),
+  /** The storyboard strip: four to eight stills, each with its caption, as one image (decision 075). */
+  strip: z.string(),
   /** The whole graph as one drawing, as SVG and PNG, and as a Mermaid block (decision 057). */
   diagramSvg: z.string(),
   diagramPng: z.string(),

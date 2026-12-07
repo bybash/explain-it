@@ -38,6 +38,7 @@ const steppedRenderer = () => {
               contactSheet: `/out/${request.slug}/contact-sheet.png`,
               gif: `/out/${request.slug}/scene.gif`,
               card: `/out/${request.slug}/card.png`,
+              strip: `/out/${request.slug}/storyboard.jpg`,
               diagramSvg: `/out/${request.slug}/diagram.svg`,
               diagramPng: `/out/${request.slug}/diagram.png`,
               diagramMermaid: `/out/${request.slug}/diagram.md`,
