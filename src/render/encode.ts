@@ -8,12 +8,14 @@ const scaleTo = (resolution: Resolution, format: Format): string[] => {
   return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
-/**
- * The video's quality: x264's constant rate factor. 23 looks the same as 18
- * on these drawings (SSIM 0.995 on a 2-minute project) at a third of the
- * size (decision 082).
- */
+/** The video's quality: x264's constant rate factor, measured in decision 082. */
 const CRF = 23;
+/**
+ * Reference frames: the animation tune's six would lift 1080p to Level 5.0;
+ * four keep it at Level 4.0, which every phone and TV that plays 1080p
+ * decodes.
+ */
+const REFS = 4;
 /** A keyframe every this many seconds: seeking stays quick, and keyframes no longer fill the file. */
 const KEYFRAME_SECONDS = 2;
 
@@ -25,7 +27,7 @@ const KEYFRAME_SECONDS = 2;
  */
 const h264 = (fps: number): string[] => [
   ...["-c:v", "libx264", "-preset", "medium", "-crf", String(CRF), "-tune", "animation"],
-  ...["-pix_fmt", "yuv420p", "-profile:v", "high", "-bf", "2"],
+  ...["-pix_fmt", "yuv420p", "-profile:v", "high", "-bf", "2", "-refs", String(REFS)],
   ...["-g", String(Math.round(fps * KEYFRAME_SECONDS)), "-flags", "+cgop"],
 ];
 

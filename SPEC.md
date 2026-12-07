@@ -611,10 +611,10 @@ Decision 018 says why.
 - ffmpeg encodes H.264 and AAC. Frames are piped to it as PNGs; 720p is
   captured at 1080p and scaled down. The H.264, in both formats, is High
   profile with two B-frames and closed GOPs, as YouTube recommends for
-  uploads (decision 072), at CRF 23 tuned for animation, with a keyframe
-  every 2 s: about 1 MB for each 10 s at 1080p, the same to the eye as
-  YouTube's half-second keyframes and CRF 18 at less than half the size
-  (decision 082).
+  uploads (decision 072), at CRF 23 tuned for animation, with four
+  reference frames (Level 4.0 at 1080p) and a keyframe every 2 s: about
+  1 MB for each 10 s at 1080p, the same to the eye as YouTube's half-second
+  keyframes and CRF 18 at less than half the size (decision 082).
 - **The format** (`output.format`, decision 067): `landscape`, 1920×1080,
   or `vertical`, 1080×1920, for YouTube Shorts and other phone feeds; the
   resolution names the shorter side, so a vertical 720p video is 720×1280.

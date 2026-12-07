@@ -38,6 +38,8 @@ describe("encodeArgs", () => {
     expect(argAfter(args, "-crf")).toBe("23");
     expect(argAfter(args, "-tune")).toBe("animation");
     expect(argAfter(args, "-g")).toBe("60");
+    // The animation tune's six references would lift 1080p past Level 4.1, which older phones and TVs stop at.
+    expect(argAfter(args, "-refs")).toBe("4");
   });
 
   it("adds the soundtrack as AAC at 192 kbps when there is one, and no audio when not", () => {

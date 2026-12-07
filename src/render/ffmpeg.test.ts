@@ -50,6 +50,8 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
         .trim();
     // High profile, and two B-frames in a row at most (ffprobe's has_b_frames).
     expect(probe("-show_entries stream=profile,has_b_frames -of csv=p=0")).toBe("High,2");
+    // Level 4.1 at most, which every phone and TV that plays 1080p decodes.
+    expect(Number(probe("-show_entries stream=level -of csv=p=0"))).toBeLessThanOrEqual(41);
     // JSON, not lines: ffprobe 5.1, in the Docker image, prints an empty line after the first frame.
     const { frames } = JSON.parse(probe("-show_entries frame=pict_type -of json")) as {
       frames: { pict_type: string }[];
@@ -63,6 +65,7 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
     const gaps = keyframes.slice(1).map((at, i) => at - (keyframes[i] ?? 0));
     expect(keyframes.length).toBeGreaterThan(1);
     expect(Math.max(...gaps)).toBeLessThanOrEqual(2 * FPS);
+    expect(Math.min(...gaps)).toBeGreaterThan(FPS);
   });
 
   it("fails with the feed's error and leaves no video when feeding fails part way", async () => {

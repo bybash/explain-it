@@ -18,7 +18,7 @@ Measured on that video, re-encoded:
 | 23 | 10 s | 10 MB |
 
 Then on the OAuth example, rendered from its frames at 1080p (73 s): 18 MB
-before, 8.0 MB after. The frames of the two compared at 5, 20, 40 and 60 s
+before, 8.0 MB after, at Level 4.0 both. The frames of the two compared at 5, 20, 40 and 60 s
 have an SSIM of 0.999 to 0.9999, and they look the same
 (`docs/screenshots/7.9-crf18-vs-crf23.png`).
 
@@ -26,7 +26,12 @@ have an SSIM of 0.999 to 0.9999, and they look the same
 
 - **One encoding for every video:** CRF 23, `-tune animation` (for flat
   colour and sharp edges), and a keyframe every 2 s. It keeps decision
-  072's High profile, two B-frames and closed GOPs.
+  072's High profile, two B-frames and closed GOPs. The tune's six
+  reference frames would lift 1080p to Level 5.0, past what some older
+  phones and TVs decode; four (`-refs 4`) keep it at Level 4.0, as before,
+  at the same size.
+- **About 2.2 to 2.8 times smaller**, not more: what is left is mostly the
+  first frame of each keyframe interval and the sound (AAC at 192 kbps).
 - **Not a second, larger file for YouTube.** YouTube encodes every upload
   again. Its half-second keyframes and high bit rates are what it would
   like to receive, not what it needs, and on these drawings a lower rate
