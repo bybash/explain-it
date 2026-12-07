@@ -873,34 +873,42 @@ server validates, lays out, checks, previews and renders.
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip and diagram paths |
 | `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
 
-The endpoint is stateless: each POST gets a fresh MCP server on the shared
-projects and answers with JSON; GET and DELETE answer 405. It sits behind
-the same host and origin checks as the API. Tool arguments are checked by
-the project's own schemas, so an error names its place
-(`graph.nodes[2].kind: …`) the way the rest of the app does, and an error
-about a project ends with its preview link. A JSON Patch is RFC 6902.
-`set_style`'s settings merge like a JSON Merge Patch (RFC 7386): objects
-merge, `null` removes, anything else replaces. A logo comes as an absolute
-file path or a data URL and is checked like any logo before it is copied
-into `assets/`; a logo named in the settings must already be there. Graph
-changes are laid out again at once, keeping manual positions, and
-`update_graph` also lists the storyboard lines the new graph breaks. A
-broken `layout.json` or `config.json` that a tool replaces is reported as a
-warning. Changes to one project are made one at a time. Gates only move
-forward, and over MCP only when the user approves the graph, then the
-script (decision 059): a script needs the graph approved, and a style moves
-no gate. Then, over MCP, the user chooses the look (4.7, decision 079):
-approving the script returns a question for each part of the look
-`config.json` leaves open (the format, palette, light or dark, font, logo,
-voice, music, title card and end card), each with its choices and a
-suggestion, for the
-agent to ask as multiple-choice questions; `render` waits until
-`set_style` says `lookChosen`, unless the user approved the Style gate in
-the app, and `check` says the look is still open. A part `config.json`
-has, or the default look the project started from decided, is not asked. A render that finishes also moves the project to the Render gate,
-from Style or Preview, so the app shows its files: its files have arrived,
-and the checks ran before it (decision 078). Every change is announced over
-SSE, so an open preview page follows along. Decision 011 says why.
+A client that initializes gets a session (`Mcp-Session-Id`, decision 080):
+its own MCP server on the shared projects, answering on a stream of
+events, so a tool can ask the user in a form mid-call; GET opens its
+stream and DELETE ends it, and a session unused for an hour is let go. A
+request without a session gets a fresh server and answers with JSON, and
+GET or DELETE without one answer 405. It sits behind the same host and
+origin checks as the API. Tool arguments are checked by the project's own
+schemas, so an error names its place (`graph.nodes[2].kind: …`) the way
+the rest of the app does, and an error about a project ends with its
+preview link. A JSON Patch is RFC 6902. `set_style`'s settings merge like
+a JSON Merge Patch (RFC 7386): objects merge, `null` removes, anything else
+replaces. A logo comes as an absolute file path or a data URL and is
+checked like any logo before it is copied into `assets/`; a logo named in
+the settings must already be there. Graph changes are laid out again at
+once, keeping manual positions, and `update_graph` also lists the
+storyboard lines the new graph breaks. A broken `layout.json` or
+`config.json` that a tool replaces is reported as a warning. Changes to one
+project are made one at a time.
+
+Gates only move forward, and over MCP only when the user approves the
+graph, then the script (decision 059): a script needs the graph approved,
+and a style moves no gate. Then, over MCP, the user chooses the look (4.7,
+decision 079): every part of it `config.json` leaves open (the format,
+palette, light or dark, font, logo, voice, music, title card and end card),
+each with its choices and a suggestion. Where the client shows forms
+(elicitation), approving the script asks them in one form and saves the
+answers (decision 080); otherwise, or when the user declines it, its result
+lists them for the agent to ask as multiple-choice questions. `render`
+waits until `set_style` says `lookChosen`, unless the user approved the
+Style gate in the app, and `check` says the look is still open. A part
+`config.json` has, or the default look the project started from decided,
+is not asked. A render that finishes also moves the project to the Render
+gate, from Style or Preview, so the app shows its files: its files have
+arrived, and the checks ran before it (decision 078). Every change is
+announced over SSE, so an open preview page follows along. Decision 011
+says why.
 
 A browser opens one event stream to the app, whatever the number of its
 tabs and panels: one tab holds it and passes its events to the others over

@@ -339,6 +339,8 @@ not yet tried with this plugin.
    suggestion: landscape or vertical, the palette, light or dark, the font,
    your logo, the voice, the music, the title and end cards. It saves your
    answers with `set_style`, and renders nothing until you have answered.
+   In a client that shows forms (MCP elicitation), the server asks you
+   itself, in one form, when you approve the script.
    Keep the look for your next projects ("Use this look for new projects"
    at the Style gate, or tell the agent), and they ask only about the rest;
    Settings shows it and forgets it.

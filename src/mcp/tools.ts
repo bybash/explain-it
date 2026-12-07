@@ -2,6 +2,8 @@ import type { TtsProvider } from "../audio/tts.ts";
 import { narrationLengths, readCachedVoice } from "../audio/voice.ts";
 import { coloursOf } from "../engine/theme/categories.ts";
 import { authoringGuide } from "../guidance/guide.ts";
+import type { LookQuestion } from "../guidance/look.ts";
+import { type LookFormRequest, lookAnswers, lookForm } from "../guidance/look-form.ts";
 import { graphToMermaid } from "../mermaid/generate.ts";
 import type { RunChecks } from "../render/check.ts";
 import type { MissingTool } from "../render/environment.ts";
@@ -9,7 +11,13 @@ import type { ExplainerPage } from "../render/page.ts";
 import type { RenderQueue } from "../render/queue.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { type Config, DEFAULT_CONFIG } from "../schema/config.ts";
-import { parseWith, under, type Validated, type ValidationError } from "../schema/errors.ts";
+import {
+  formatErrors,
+  parseWith,
+  under,
+  type Validated,
+  type ValidationError,
+} from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import {
@@ -45,6 +53,11 @@ import { lookStep, nextStep, notApproved } from "./approval.ts";
 import { allOf, timingOf } from "./edits.ts";
 import { openLookQuestions } from "./look.ts";
 
+/** What the user did with a form: filled it in, or declined or closed it. */
+export type FormAnswer =
+  | { readonly action: "accept"; readonly content: Readonly<Record<string, unknown>> }
+  | { readonly action: "decline" | "cancel" };
+
 /** What the tools work with: the projects folder, the clock, the event hub and preview links. */
 export type ToolContext = {
   readonly projectsDir: string;
@@ -60,6 +73,12 @@ export type ToolContext = {
   readonly runChecks: RunChecks;
   /** Speaks the narration; Kokoro in the app, a fake in tests. */
   readonly tts: TtsProvider;
+  /**
+   * Asks the user in a form their client shows (MCP elicitation, 4.7b),
+   * during the tool call that asks; missing where the client cannot, and for
+   * the in-app agent, whose user picks the look in the Style gate.
+   */
+  readonly askUser?: (form: LookFormRequest) => Promise<FormAnswer>;
   /**
    * The projects folder as the user's machine names it, when the app runs in
    * a container and sees it elsewhere: the paths in results use it (decision 063).
@@ -303,6 +322,38 @@ export const setStyleTool = async (context: ToolContext, input: Args) => {
 };
 
 /**
+ * Asks the look in a form, where the client shows one (4.7b, decision 080),
+ * and saves the answers as `set_style` with `lookChosen` would. Otherwise,
+ * or when the user declines or the answers cannot be saved, the agent asks
+ * in words (`nextStep`), told why.
+ */
+const askLookInForm = async (
+  context: ToolContext,
+  slug: string,
+  questions: readonly LookQuestion[],
+  title: string,
+): Promise<{ readonly chosen: true } | { readonly chosen: false; readonly nextStep: string }> => {
+  const inWords = (why?: readonly string[]) => ({
+    chosen: false as const,
+    nextStep: why
+      ? `${lookStep(questions)}\nThe answers from the form could not be saved: ${why.join("; ")}.`
+      : lookStep(questions),
+  });
+  if (!context.askUser) return inWords();
+  // A client that answers out of turn, or not at all, leaves the agent to ask.
+  const answer = await context.askUser(lookForm(questions, { title })).catch((error: unknown) => ({
+    action: "failed" as const,
+    why: error instanceof Error ? error.message : String(error),
+  }));
+  if (answer.action === "failed") return inWords([`the form failed: ${answer.why}`]);
+  if (answer.action !== "accept") return inWords();
+  const style = lookAnswers(questions, answer.content);
+  if (!style.ok) return inWords(formatErrors(style.errors));
+  const saved = await setStyleTool(context, { slug, ...style.value, lookChosen: true });
+  return saved.ok ? { chosen: true } : inWords(formatErrors(saved.errors));
+};
+
+/**
  * Records that the user approved the gate the project is at, moving it to
  * the next (decision 059); the agent calls it only on the user's word.
  */
@@ -314,13 +365,11 @@ export const approveGateTool = async (context: ToolContext, input: Args) => {
   if (approval.kind === "missing") return fail([{ path: "slug", message: `no project "${slug}"` }]);
   if (approval.kind !== "approved") return fail(approval.errors);
   context.events.publish({ type: "project-updated", slug });
+  const done = { approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) };
   // Once the script is approved, the look comes next (4.7); the in-app agent never sees this.
   const look =
     gate === "script" ? await openLookQuestions(context.projectsDir, slug, approval.project) : [];
-  return ok({
-    approved: gate,
-    gate: approval.project.gate,
-    preview: context.previewUrl(slug),
-    ...(look.length > 0 ? { nextStep: lookStep(look) } : {}),
-  });
+  if (look.length === 0) return ok(done);
+  const asked = await askLookInForm(context, slug, look, approval.project.name);
+  return ok(asked.chosen ? { ...done, look: "chosen" } : { ...done, nextStep: asked.nextStep });
 };

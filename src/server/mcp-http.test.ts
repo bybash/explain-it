@@ -1,10 +1,18 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { ElicitRequestSchema, type ElicitResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import graphJson from "../../examples/oauth-login/graph.json" with { type: "json" };
+import storyboardJson from "../../examples/oauth-login/storyboard.json" with { type: "json" };
 import { fakeTts } from "../audio/fake-tts.testing.ts";
 import { createApp } from "./app.ts";
 import { settingsStore } from "./settings.ts";
+
+const { $schema: _g, ...graphFile } = graphJson;
+const { $schema: _s, ...storyboardFile } = storyboardJson;
 
 let projectsDir: string;
 let app: ReturnType<typeof createApp>;
@@ -41,7 +49,10 @@ describe("/mcp", () => {
   it("answers an MCP client over Streamable HTTP", async () => {
     const init = await rpc("initialize", INITIALIZE);
     expect(init.status).toBe(200);
-    const body = await init.json();
+    // Initializing opens a session, whose answers come as a stream of events (4.7b).
+    expect(init.headers.get("mcp-session-id")).toBeTruthy();
+    const event = (await init.text()).split("\n").find((line) => line.startsWith("data: "));
+    const body = JSON.parse(event?.slice("data: ".length) ?? "{}");
     expect(body.result.serverInfo.name).toBe("explain-it");
 
     const listed = await (await rpc("tools/list", {})).json();
@@ -90,7 +101,7 @@ describe("/mcp", () => {
     expect(crossSite.status).toBe(403);
   });
 
-  it("answers GET and DELETE with 405, as a server without sessions has no stream to open", async () => {
+  it("answers GET and DELETE without a session with 405: only a session has a stream", async () => {
     for (const method of ["GET", "DELETE"]) {
       const response = await app.request("http://127.0.0.1:3000/mcp", {
         method,
@@ -98,6 +109,11 @@ describe("/mcp", () => {
       });
       expect(response.status, method).toBe(405);
     }
+  });
+
+  it("names a session it does not know, as one that ended or a server that restarted", async () => {
+    const lost = await rpc("tools/list", {}, { "mcp-session-id": "not-a-session" });
+    expect(lost.status).toBe(404);
   });
 
   it("builds preview links on the public address when the app sits behind a proxy", async () => {
@@ -136,5 +152,55 @@ describe("/mcp", () => {
     expect(JSON.parse(body.result.content[0].text).preview).toBe(
       "http://127.0.0.1:3000/#/projects/tiny",
     );
+  });
+});
+
+describe("/mcp with a session (4.7b)", () => {
+  /** The SDK's own client over HTTP, through the app, as Claude Code and Cursor connect. */
+  const connect = async (answer?: (params: unknown) => ElicitResult) => {
+    const client = new Client(
+      { name: "test", version: "1.0.0" },
+      { capabilities: answer ? { elicitation: { form: {} } } : {} },
+    );
+    if (answer) client.setRequestHandler(ElicitRequestSchema, async (r) => answer(r.params));
+    const transport = new StreamableHTTPClientTransport(new URL("http://127.0.0.1:3000/mcp"), {
+      fetch: async (url, init) => app.request(String(url), init),
+    });
+    await client.connect(transport);
+    return { client, transport };
+  };
+  const text = (result: Readonly<Record<string, unknown>>) =>
+    JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}");
+
+  it("keeps a session from initialize on, and ends it on DELETE", async () => {
+    const { client, transport } = await connect();
+    expect(transport.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    const tools = await client.listTools();
+    expect(tools.tools.map((t) => t.name)).toContain("approve_gate");
+    const id = transport.sessionId ?? "";
+    await transport.terminateSession();
+    const ended = await rpc("tools/list", {}, { "mcp-session-id": id });
+    expect(ended.status).toBe(404);
+  });
+
+  it("asks the user in a form during a tool call, over HTTP, and the call waits for the answer", async () => {
+    const asked: unknown[] = [];
+    const { client } = await connect((params) => {
+      asked.push(params);
+      return { action: "decline" };
+    });
+    const { slug } = text(
+      await client.callTool({ name: "create_project", arguments: { graph: graphFile } }),
+    );
+    await client.callTool({ name: "approve_gate", arguments: { slug, gate: "graph" } });
+    await client.callTool({
+      name: "set_storyboard",
+      arguments: { slug, storyboard: storyboardFile },
+    });
+    const approved = text(
+      await client.callTool({ name: "approve_gate", arguments: { slug, gate: "script" } }),
+    );
+    expect(asked).toHaveLength(1);
+    expect(approved.nextStep).toMatch(/^Ask the user about the look/);
   });
 });
