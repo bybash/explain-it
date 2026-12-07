@@ -89,7 +89,12 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
       await tool("approve_gate", { slug, gate: "graph" });
       await tool("set_storyboard", { slug, storyboard: storyboard(3) });
       await tool("approve_gate", { slug, gate: "script" });
-      await tool("set_style", { slug, config: { output: { resolution: "720p" } } });
+      // The user took every suggestion for the look (4.7).
+      await tool("set_style", {
+        slug,
+        config: { output: { resolution: "720p" } },
+        lookChosen: true,
+      });
       expect((await tool("check", { slug })).ready).toBe(true);
 
       const { job } = await tool("render", { slug, theme: "light" });
@@ -115,6 +120,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
       await tool("set_storyboard", { slug, storyboard: storyboard(10) });
       await tool("approve_gate", { slug, gate: "script" });
       // Both themes, cancelled in the second: the first theme's finished files must go too.
+      await tool("set_style", { slug, lookChosen: true });
       const { job } = await tool("render", { slug, theme: "both", resolution: "720p" });
       await follow(
         job.id,
