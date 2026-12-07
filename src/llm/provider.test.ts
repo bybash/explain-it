@@ -162,6 +162,25 @@ describe("providerClient", () => {
   });
 });
 
+describe("providerClient's output cap", () => {
+  it("caps the answer on OpenRouter, which otherwise holds the model's whole output limit against the credit", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: completion("{}") }));
+    const openRouter = providerClient({
+      settings: async () => ({ baseUrl, model: "some/model", apiKey: "sk-test-123" }),
+      maxRetries: 0,
+      cappedHosts: ["127.0.0.1"],
+    });
+    await openRouter.generate(REQUEST);
+    expect(received[0]?.body.max_tokens).toBe(16_000);
+  });
+
+  it("leaves another endpoint's limit to it, as some refuse max_tokens", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: completion("{}") }));
+    await client({ baseUrl }).generate(REQUEST);
+    expect(received[0]?.body).not.toHaveProperty("max_tokens");
+  });
+});
+
 /** A reply from Claude's Messages API whose text is `text`. */
 const message = (text: string) => ({
   id: "msg_1",

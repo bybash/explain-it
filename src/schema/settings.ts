@@ -285,6 +285,15 @@ export const ANTHROPIC_HOST = new URL(
   PROVIDERS.find((p) => p.id === "anthropic")?.baseUrl ?? "https://api.anthropic.com",
 ).hostname;
 
+/**
+ * OpenRouter's host, from its preset. Asked for no output limit, it holds the
+ * model's whole limit against the account's credit, and refuses a call
+ * whose limit would cost more than the credit left.
+ */
+export const OPENROUTER_HOST = new URL(
+  PROVIDERS.find((p) => p.id === "openrouter")?.baseUrl ?? "https://openrouter.ai/api/v1",
+).hostname;
+
 /** The model a provider opens on: its preset, else its first listed model; none for a local or custom endpoint. */
 export const openingModel = (baseUrl: string): string =>
   presetModel(baseUrl) ?? modelChoices(providerOf(baseUrl))[0]?.id ?? "";

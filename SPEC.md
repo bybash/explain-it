@@ -795,7 +795,11 @@ Decision 018 says why.
   settings read on every call. A failed call names its cause so
   the user can act on it: a refused key, an unknown model or base URL, a
   host that cannot be reached, a missing key. An endpoint on this machine
-  (Ollama, LM Studio) needs no key.
+  (Ollama, LM Studio) needs no key. Calls to Claude's API and OpenRouter
+  ask for at most `MAX_OUTPUT_TOKENS` (16,000): asked for no limit,
+  OpenRouter holds the model's whole output limit against the credit and
+  refuses the call when that costs more than the credit left. Other
+  endpoints keep their own limit, as some refuse `max_tokens`.
 - Prompts live in `src/llm/prompts/` as Markdown files.
 - Context: pasted text and uploaded `.md`, `.txt`, `.mmd` and source files
   (`CONTEXT_EXTENSIONS`), kept as text in the project's `context/`, up to
