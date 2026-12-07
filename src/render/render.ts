@@ -274,7 +274,7 @@ const renderTheme = async (
     const still = landing ? await frameAt(first, Math.min(stillAt(landing), duration)) : poster;
     await writeCard(browsers[0] as Browser, project, theme, still, files.card);
     signal?.throwIfAborted();
-    await writeStrip(browsers[0] as Browser, first, project, theme, files.strip);
+    await writeStrip(browsers[0] as Browser, first, project, theme, duration, files.strip);
     // Last: the diagram is drawn over the video on its page.
     signal?.throwIfAborted();
     await writeDiagram(first, files);
@@ -377,13 +377,14 @@ const writeStrip = async (
   page: Page,
   project: ProjectFiles,
   theme: ThemeMode,
+  duration: number,
   out: string,
 ): Promise<void> => {
   const tiles = stripTiles(await beatsOnPage(page), project.storyboard);
   const stills: Buffer[] = [];
   await page.evaluate(() => (window as unknown as Seekable).__captions(false));
   try {
-    for (const tile of tiles) stills.push(await frameAt(page, tile.at));
+    for (const tile of tiles) stills.push(await frameAt(page, Math.min(tile.at, duration)));
   } finally {
     await page.evaluate(() => (window as unknown as Seekable).__captions(true));
   }

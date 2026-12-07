@@ -7,7 +7,7 @@ import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { STRIP_LIMITS } from "../schema/render.ts";
 import { STAGES } from "../schema/stage.ts";
-import { parseStoryboard } from "../schema/storyboard.ts";
+import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { stripHtml, stripLayout, stripTiles } from "./strip.ts";
 
 const graph = orThrow(parseGraph(exampleGraph), "graph");
@@ -18,8 +18,8 @@ const exampleBeats: BeatSpan[] = storyboard.scenes.flatMap((scene) =>
 );
 const beats = (n: number): BeatSpan[] =>
   Array.from({ length: n }, (_, i) => ({ id: `b${i}`, scene: "s", start: i, end: i + 1 }));
-const captioned = (n: number) => ({
-  version: 1 as const,
+const captioned = (n: number): Storyboard => ({
+  version: 1,
   scenes: [
     {
       id: "s",
@@ -37,15 +37,13 @@ describe("stripTiles", () => {
     expect(tiles[0]?.caption).toBe(storyboard.scenes[0]?.beats[0]?.caption);
   });
 
-  it(`picks ${STRIP_LIMITS.stills.max} beats spread over a longer one, from the first to the last`, () => {
-    const tiles = stripTiles(beats(15), captioned(15) as never);
+  it(`picks ${STRIP_LIMITS.stills} beats spread over a longer one, from the first to the last`, () => {
+    const tiles = stripTiles(beats(15), captioned(15));
     expect(tiles.map((t) => t.beat)).toEqual(["b0", "b2", "b4", "b6", "b8", "b10", "b12", "b14"]);
   });
 
   it("takes each beat's still at its midpoint, where the contact sheet looks", () => {
-    expect(stripTiles(beats(4), captioned(4) as never).map((t) => t.at)).toEqual([
-      0.5, 1.5, 2.5, 3.5,
-    ]);
+    expect(stripTiles(beats(4), captioned(4)).map((t) => t.at)).toEqual([0.5, 1.5, 2.5, 3.5]);
   });
 });
 

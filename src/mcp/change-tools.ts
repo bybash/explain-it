@@ -2,7 +2,7 @@ import { changeSummary } from "../guidance/change-summary.ts";
 import { renderFilePath, rendersIn } from "../render/renders.ts";
 import { parseWith } from "../schema/errors.ts";
 import { ExplainChangeArgsSchema, TOOL_NAMES } from "../schema/mcp.ts";
-import { RENDER_FILES } from "../schema/render.ts";
+import { RENDER_FILES, type RenderFile } from "../schema/render.ts";
 import { fail, ok } from "../schema/result.ts";
 import { projectDir } from "../server/projects.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
@@ -35,7 +35,7 @@ export const explainChangeTool = async (context: ToolContext, input: Args) => {
     ]);
   const dir = projectDir(context.projectsDir, slug);
   const [newest] = await rendersIn(dir);
-  const fileOf = async (file: "video" | "poster" | "gif" | "card" | "strip" | "diagramPng") => {
+  const fileOf = async (file: RenderFile) => {
     if (!newest) return null;
     const themes = [
       ...newest.themes.filter((t) => t === "light"),

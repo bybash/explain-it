@@ -1,5 +1,6 @@
 import type { BeatSpan, BeatWarning } from "../schema/checks.ts";
 import type { Size } from "../schema/stage.ts";
+import { escapeHtml } from "../share/html.ts";
 
 /**
  * The moment a beat is looked at: its midpoint, to the millisecond. The
@@ -77,9 +78,6 @@ export const sheetLayout = ({
     tiles,
   };
 };
-
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * The sheet as a page for Chrome to lay out and capture: each still (a data

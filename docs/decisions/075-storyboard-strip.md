@@ -19,7 +19,13 @@ sheet's page and exported from MCP and the render gate.
   It uses the video's palette in that theme, as the card does.
 - **Which beats:** a video of up to eight beats shows them all; a longer
   one, eight spread evenly from the first beat to the last (`stripTiles`).
-  A video of fewer than four beats shows the ones it has.
+  A video of fewer than four beats shows the ones it has: the ROADMAP's "4 to
+  8" is what a video of four beats or more gets, and a still repeated to
+  make up four would add nothing.
+- **Built on the contact sheet's capture, not its page.** The strip takes
+  its stills as the sheet does (`beatsOnPage`, `stillAt`), but its page is
+  its own (`stripHtml`): the sheet's labels are beat ids, times and
+  warnings, for checking, not captions for a reader.
 - **The stills** are the beats' midpoints, where the contact sheet and the
   checks look, without the narration. The tile's caption stands for it,
   and narration is unreadable at tile size.

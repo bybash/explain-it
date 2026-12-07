@@ -687,7 +687,7 @@ Decision 018 says why.
     long text shrinks until it fits (decision 053).
   - `storyboard.jpg`: the storyboard strip, the video told without sound
     in one image, for Slack, a ticket or a pull request: the video's title,
-    then four to eight stills, numbered, each over its step caption, in the
+    then up to eight stills, numbered, each over its step caption, in the
     video's palette and theme. A video of up to eight beats shows every
     beat; a longer one, eight spread from the first beat to the last. Each
     still is the beat's midpoint, as the contact sheet takes it, without the

@@ -84,8 +84,8 @@ export type RenderFile = keyof typeof RENDER_FILES;
  * images (Slack, a pull request, a ticket).
  */
 export const STRIP_LIMITS = {
-  /** How many stills it shows: every beat of a short video, else this many spread over it. */
-  stills: { min: 4, max: 8 },
+  /** The most stills it shows: every beat of a shorter video, else this many spread over it. */
+  stills: 8,
   /** The size it aims under, to post as one image in Slack. */
   bytes: 1024 * 1024,
   /** The JPEG quality it is saved at. */
@@ -138,7 +138,7 @@ export const RenderedThemeSchema = z.object({
   gif: z.string(),
   /** The TL;DR card: a title, its points and a still, as one image (decision 053). */
   card: z.string(),
-  /** The storyboard strip: four to eight stills, each with its caption, as one image (decision 075). */
+  /** The storyboard strip: up to eight stills, each with its caption, as one image (decision 075). */
   strip: z.string(),
   /** The whole graph as one drawing, as SVG and PNG, and as a Mermaid block (decision 057). */
   diagramSvg: z.string(),

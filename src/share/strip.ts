@@ -4,6 +4,7 @@ import type { BeatSpan } from "../schema/checks.ts";
 import { STRIP_LIMITS } from "../schema/render.ts";
 import type { Size } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import { escapeHtml } from "./html.ts";
 
 /** One still of the strip: the beat it shows, the moment taken, and its step caption. */
 export type StripTile = {
@@ -16,14 +17,14 @@ export type StripTile = {
 
 /**
  * The beats the storyboard strip shows (decision 075): every beat of a video
- * with up to `STRIP_LIMITS.stills.max`, else that many spread evenly from the
+ * with up to `STRIP_LIMITS.stills`, else that many spread evenly from the
  * first beat to the last, so the strip tells the whole video.
  */
 export const stripTiles = (
   beats: readonly BeatSpan[],
   storyboard: Storyboard,
 ): readonly StripTile[] => {
-  const { max } = STRIP_LIMITS.stills;
+  const max = STRIP_LIMITS.stills;
   const picked =
     beats.length <= max
       ? beats
@@ -74,9 +75,6 @@ export const stripLayout = ({
     tile: { width: Math.round(stage.width * scale), height: Math.round(stage.height * scale) },
   };
 };
-
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The space around the strip and between its tiles, in pixels. */
 const GAP = 24;
