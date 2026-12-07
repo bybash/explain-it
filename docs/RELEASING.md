@@ -24,5 +24,5 @@ once; the image is built and published by CI from the tag.
    visibility.
 6. **Write the GitHub release** from the tag, with the changelog's section
    as its notes.
-7. **Check it**: `docker run -p 127.0.0.1:3975:3000 ghcr.io/bybash/explain-it:0.1.0`
+7. **Check it**: `docker run -p 127.0.0.1:3975:3975 ghcr.io/bybash/explain-it:0.1.0`
    on a machine without the repository, and open <http://127.0.0.1:3975>.

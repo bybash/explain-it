@@ -3,6 +3,14 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## Unreleased
+
+- **explAIn-it moves to port 3975** (from 3000, which Next.js, Rails and
+  Grafana use too). If you connected your agent before, connect it again
+  from the Connect page (<http://127.0.0.1:3975/#/connect>), or change
+  `3000` to `3975` in its config. With Docker, run the README's line again.
+  `EXPLAIN_IT_PORT` picks another port, and the Claude Code plugin follows it.
+
 ## 0.5.0
 
 0.4.1 was tagged but never published, so this release brings its change

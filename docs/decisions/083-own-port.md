@@ -31,13 +31,15 @@ port was out of the plugin's reach.
   not been shown that Cursor and VS Code expand `${VAR:-default}`, so their
   configs stay literal. On another port, add the server by hand with its
   address, as the Connect page gives it.
-- **Docker keeps 3000 inside the container.** The README's line maps this
-  machine's 3975 to it (`-p 127.0.0.1:3975:3000`), so a container started
-  with the old line keeps working on 3000 after an update.
+- **Docker moves to 3975 inside the container too** (`-p
+  127.0.0.1:3975:3975`), so the address the app prints at start is the one
+  to open. An update means running the README's line again, with the new
+  port.
 - **Everyone set up on 3000 connects again.** An agent configured with
   `claude mcp add … 127.0.0.1:3000/mcp`, or Cursor's one-click config,
   points at the old port. The changelog of the release that brings this
-  says so, with the Connect page's link.
+  says so, with the Connect page's link (in CHANGELOG.md's "Unreleased"
+  until then).
 
 ## Alternatives
 
@@ -46,5 +48,6 @@ port was out of the plugin's reach.
   start.
 - **Keep 3000, and say so better when it is taken.** That does not cover
   the worse case, an agent talking to another app.
-- **Move Docker's inner port too.** Containers started with the old line
-  would stop answering after an update.
+- **Keep 3000 inside the container**, mapped from 3975 outside. The old
+  line would keep working on an update, but the app would print the inner
+  address, 3000, at start, sending people to the wrong port.

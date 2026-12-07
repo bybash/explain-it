@@ -1242,7 +1242,7 @@ in the background, starts again with Docker, keeps the projects in
 `~/explain-it` and the cache and the settings in named volumes:
 
 ```sh
-docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3000 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
 ```
 
 - Inside the container the app listens on every interface (`HOST=0.0.0.0`);

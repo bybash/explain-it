@@ -12,6 +12,10 @@ describe("listenOptions", () => {
       ok: true,
       value: { hostname: "127.0.0.1", port: 4100 },
     });
+    expect(listenOptions({ EXPLAIN_IT_PORT: "", PORT: "8080" })).toEqual({
+      ok: true,
+      value: { hostname: "127.0.0.1", port: 8080 },
+    });
     expect(listenOptions({ EXPLAIN_IT_PORT: "x" })).toEqual({
       ok: false,
       errors: [{ path: "EXPLAIN_IT_PORT", message: '"x" is not a port number from 1 to 65535' }],

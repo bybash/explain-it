@@ -28,10 +28,10 @@ export const listenOptions = (
   env: Readonly<Record<string, string | undefined>>,
 ): Validated<ListenOptions> => {
   const hostname = env.HOST || DEFAULT_HOST;
-  const port =
-    env[PORT_VARIABLE] !== undefined
-      ? portFrom(env, PORT_VARIABLE, DEFAULT_PORT)
-      : portFrom(env, "PORT", DEFAULT_PORT);
+  // Empty is unset, as the plugin's `${EXPLAIN_IT_PORT:-3975}` reads it.
+  const port = env[PORT_VARIABLE]
+    ? portFrom(env, PORT_VARIABLE, DEFAULT_PORT)
+    : portFrom(env, "PORT", DEFAULT_PORT);
   return port.ok ? ok({ hostname, port: port.value }) : port;
 };
 
