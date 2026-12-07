@@ -9,13 +9,24 @@ const scaleTo = (resolution: Resolution, format: Format): string[] => {
 };
 
 /**
- * H.264 as YouTube recommends for uploads (decision 072): High profile, two
- * B-frames, and a closed GOP of half the frame rate, which keeps seeking
- * quick in every player. The same for both formats.
+ * The video's quality: x264's constant rate factor. 23 looks the same as 18
+ * on these drawings (SSIM 0.995 on a 2-minute project) at a third of the
+ * size (decision 082).
+ */
+const CRF = 23;
+/** A keyframe every this many seconds: seeking stays quick, and keyframes no longer fill the file. */
+const KEYFRAME_SECONDS = 2;
+
+/**
+ * H.264 in High profile with two B-frames and closed GOPs, as YouTube
+ * recommends for uploads (decision 072), tuned for animation's flat colour
+ * and sharp edges; a keyframe every 2 s, not YouTube's half second, which
+ * doubled the size (decision 082). The same for both formats.
  */
 const h264 = (fps: number): string[] => [
-  ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
-  ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
+  ...["-c:v", "libx264", "-preset", "medium", "-crf", String(CRF), "-tune", "animation"],
+  ...["-pix_fmt", "yuv420p", "-profile:v", "high", "-bf", "2"],
+  ...["-g", String(Math.round(fps * KEYFRAME_SECONDS)), "-flags", "+cgop"],
 ];
 
 /** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */

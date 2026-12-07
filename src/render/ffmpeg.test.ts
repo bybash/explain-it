@@ -32,10 +32,10 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
     expect(existsSync(video)).toBe(true);
   });
 
-  it("encodes H.264 as YouTube asks: High profile, with B-frames, a keyframe every half second (decision 072)", async () => {
+  it("encodes H.264 in High profile, with B-frames and a keyframe every 2 s (decisions 072, 082)", async () => {
     const video = join(out, "youtube.mp4");
     await pipeFrames(args(video), async (write) => {
-      for (let i = 0; i < 2 * FPS; i++) await write(frame);
+      for (let i = 0; i < 5 * FPS; i++) await write(frame);
     });
     const probe = (entries: string) =>
       execFileSync("ffprobe", [
@@ -56,12 +56,13 @@ describe.skipIf(!hasFfmpeg)("pipeFrames (ffmpeg)", () => {
     };
     const types = frames.map((f) => f.pict_type);
     expect(types).toContain("B");
-    // A keyframe at least every half second, so a player seeks quickly. Only the gaps between
-    // keyframes count: ffmpeg builds differ by a frame in where the clip ends after the last one.
+    // A keyframe at least every 2 s, so a player seeks quickly, and no more, so the file stays
+    // small. Only the gaps between keyframes count: ffmpeg builds differ by a frame in where
+    // the clip ends after the last one.
     const keyframes = types.flatMap((t, i) => (t === "I" ? [i] : []));
     const gaps = keyframes.slice(1).map((at, i) => at - (keyframes[i] ?? 0));
     expect(keyframes.length).toBeGreaterThan(1);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(Math.round(FPS / 2));
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(2 * FPS);
   });
 
   it("fails with the feed's error and leaves no video when feeding fails part way", async () => {

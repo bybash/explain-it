@@ -28,11 +28,16 @@ describe("encodeArgs", () => {
     expect(args.at(-1)).toBe("/tmp/out/video.mp4");
   });
 
-  it("asks x264 for what YouTube recommends: High profile, two B-frames, a closed GOP of half a second (decision 072)", () => {
+  it("asks x264 for High profile, two B-frames and closed GOPs, as YouTube does (decision 072)", () => {
     expect(argAfter(args, "-profile:v")).toBe("high");
     expect(argAfter(args, "-bf")).toBe("2");
-    expect(argAfter(args, "-g")).toBe("15");
     expect(argAfter(args, "-flags")).toBe("+cgop");
+  });
+
+  it("keeps the file small for mostly still drawings: CRF 23, tuned for animation, a keyframe every 2 s (7.9)", () => {
+    expect(argAfter(args, "-crf")).toBe("23");
+    expect(argAfter(args, "-tune")).toBe("animation");
+    expect(argAfter(args, "-g")).toBe("60");
   });
 
   it("adds the soundtrack as AAC at 192 kbps when there is one, and no audio when not", () => {
