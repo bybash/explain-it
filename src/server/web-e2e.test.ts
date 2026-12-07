@@ -26,6 +26,10 @@ const hasFfmpeg = await new Promise<boolean>((done) =>
 
 const root = new URL("../../", import.meta.url).pathname;
 const example = join(root, "examples", "oauth-login");
+/** The example's graph, as an agent sends it to `create_project`. */
+const { $schema: _graphSchema, ...exampleGraph } = JSON.parse(
+  readFileSync(join(example, "graph.json"), "utf8"),
+);
 /** How long a step waits for the page: beside the rest of the suite, the first Mermaid parse is slow. */
 const SOON = { timeout: 15_000 };
 
@@ -301,6 +305,40 @@ const flow = (
       await context.close();
     }
   }, 120_000);
+
+  it("opens a project an IDE's agent made on its panel, without the app's chat; the tab has an icon (3.25)", async () => {
+    const made = await fetch(`${server.url}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "create_project", arguments: { graph: exampleGraph } },
+      }),
+    });
+    const { slug } = JSON.parse((await made.json()).result.content[0].text);
+    const context = await browser.newContext();
+    try {
+      const tab = await context.newPage();
+      await tab.goto(`${server.url}/#/projects/${slug}`);
+      await expect.poll(() => tab.getAttribute(CURRENT_GATE, "href"), SOON).toContain(slug);
+      // The chat stays in the page, hidden, and is a click away.
+      expect(await tab.isVisible("#chat-text")).toBe(false);
+      await tab.click("button:text-is('Chat')");
+      await tab.waitForSelector("#chat-text", { state: "visible", ...SOON });
+
+      const icon = await tab.getAttribute("link[rel=icon]", "href");
+      const served = await fetch(new URL(icon ?? "", server.url));
+      expect(served.status).toBe(200);
+      expect(served.headers.get("content-type")).toContain("image/svg+xml");
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
 
   it("approves a gate, moves on, and can go back to it", async () => {
     exampleAt(projectsDir, "oauth-example", "graph");

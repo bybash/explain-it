@@ -124,7 +124,7 @@ const Opened = ({
     if (requested !== undefined && requested !== viewed)
       location.replace(projectHref(slug, viewed));
   }, [requested, viewed, slug]);
-  const { layout, choices, choose, showPanel } = useLayout();
+  const { layout, choices, choose, showPanel } = useLayout(project.origin);
   // A link to a beat, as the chat's are, shows the panel it opens in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new beat asks for the panel.
   useEffect(() => {

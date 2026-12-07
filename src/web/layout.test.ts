@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutChoices, readLayout, shownLayout, withPanel } from "./layout.ts";
+import { layoutChoices, layoutKey, readLayout, shownLayout, withPanel } from "./layout.ts";
 
 describe("the project page's layout", () => {
   it("is what was chosen, while it fits", () => {
@@ -21,8 +21,17 @@ describe("the project page's layout", () => {
   });
 
   it("starts split, and reads only a layout it knows", () => {
-    expect(readLayout(null)).toBe("split");
-    expect(readLayout("sideways")).toBe("split");
-    expect(readLayout("chat")).toBe("chat");
+    expect(readLayout(null, "web")).toBe("split");
+    expect(readLayout("sideways", "web")).toBe("split");
+    expect(readLayout("chat", "web")).toBe("chat");
+  });
+
+  it("starts a project made in the IDE on its panel, as the IDE's chat is beside it (3.25)", () => {
+    expect(readLayout(null, "mcp")).toBe("panel");
+    expect(readLayout("split", "mcp")).toBe("split");
+  });
+
+  it("keeps the layout chosen for the IDE's projects apart from the app's", () => {
+    expect(layoutKey("mcp")).not.toBe(layoutKey("web"));
   });
 });
