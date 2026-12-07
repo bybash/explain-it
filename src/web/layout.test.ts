@@ -28,6 +28,7 @@ describe("the project page's layout", () => {
 
   it("starts a project made in the IDE on its panel, as the IDE's chat is beside it (3.25)", () => {
     expect(readLayout(null, "mcp")).toBe("panel");
+    expect(readLayout("sideways", "mcp")).toBe("panel");
     expect(readLayout("split", "mcp")).toBe("split");
   });
 

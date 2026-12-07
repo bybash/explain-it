@@ -12,11 +12,17 @@ export const LAYOUT_LABELS: Readonly<Record<Layout, string>> = {
 /** The width from which the chat and the panel fit side by side; `useLayout` watches it. */
 export const WIDE = "(min-width: 861px)";
 /**
- * Where the browser keeps the layout chosen: one for the projects made in the
- * app, one for those an IDE's agent made (3.25), whose chat is in the IDE.
+ * By where a project was made: where the browser keeps the layout chosen,
+ * and the layout to start with. A project an IDE's agent made starts on its
+ * panel alone, its chat being the IDE's beside the app (3.25), and its
+ * choice is kept apart from the app's own projects'.
  */
-export const layoutKey = (origin: Origin): string =>
-  origin === "mcp" ? "explain-it-layout-mcp" : "explain-it-layout";
+const BY_ORIGIN: Readonly<Record<Origin, { readonly key: string; readonly start: Layout }>> = {
+  web: { key: "explain-it-layout", start: "split" },
+  mcp: { key: "explain-it-layout-mcp", start: "panel" },
+};
+
+export const layoutKey = (origin: Origin): string => BY_ORIGIN[origin].key;
 
 type Screen = { readonly wide: boolean };
 
@@ -32,13 +38,6 @@ export const shownLayout = (chosen: Layout, screen: Screen): Layout =>
 export const withPanel = (shown: Layout, screen: Screen): Layout =>
   shown === "chat" ? (screen.wide ? "split" : "panel") : shown;
 
-/**
- * The layout kept from before; else a split, or for a project an IDE's agent
- * made, the panel alone: its chat is the IDE's, beside the app (3.25).
- */
+/** The layout kept from before, or the one a project from that place starts with. */
 export const readLayout = (kept: string | null, origin: Origin): Layout =>
-  kept === "chat" || kept === "panel" || kept === "split"
-    ? kept
-    : origin === "mcp"
-      ? "panel"
-      : "split";
+  kept === "chat" || kept === "panel" || kept === "split" ? kept : BY_ORIGIN[origin].start;
