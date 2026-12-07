@@ -1196,6 +1196,18 @@ One line installs and starts the app with only Node:
   which transformers.js pins) fetches a GPU build that is no longer there,
   and the install fails, unless `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` is set.
   The launcher sets it for the app's install, unless the user set it.
+- npm 11 asks before running a dependency's install script, and npm 12
+  blocks it: the launcher writes a `package.json` in the install's folder
+  whose `allowScripts` allows those the app needs (`onnxruntime-node`,
+  `sharp`, `protobufjs`), and npm shows only its errors (decision 081).
+  The deprecated `boolean` npm used to warn about comes with the voice
+  engine's installer (`global-agent`, through `roarr`).
+- `explain-it service install` starts the app at login, and now: a launchd
+  agent on macOS, its output in `~/Library/Logs/explain-it.log`; a systemd
+  user unit on Linux. It runs `npx -y @bybash/explain-it` with the node and
+  npx it was installed with, so each login takes the newest version.
+  `explain-it service uninstall` stops it and removes the file. Windows
+  keeps it running with Docker.
 - CI packs the app, the launcher and the machine's ffmpeg, runs
   `npx -y` on the launcher from an empty folder, renders an example and
   serves the pages, on Linux (Intel and Arm, the Arm one with no Chrome)

@@ -95,7 +95,10 @@ needs none.
   with its dependencies, the voice engine among them, about 740 MB. It runs
   while the terminal is open, which says what it is doing: an agent
   connecting, a project made, a gate approved, a render and its folder.
-  `npx -y @bybash/explain-it` again starts it. On Windows, use Docker.
+  `npx -y @bybash/explain-it` again starts it, or
+  `npx -y @bybash/explain-it service install` starts it at every login from
+  now on (macOS and Linux; `service uninstall` stops that). On Windows, use
+  Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
 

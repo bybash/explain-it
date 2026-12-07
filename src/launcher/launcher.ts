@@ -37,7 +37,32 @@ export const installArgs = ({
 }: {
   readonly prefix: string;
   readonly specs: readonly string[];
-}): string[] => ["install", "--prefix", prefix, "--omit=dev", "--no-audit", "--no-fund", ...specs];
+}): string[] => [
+  "install",
+  "--prefix",
+  prefix,
+  "--omit=dev",
+  "--no-audit",
+  "--no-fund",
+  // Errors only: a deprecated package deep in the voice engine's tree, and
+  // the like, mean nothing to someone starting the app (6.16).
+  "--loglevel=error",
+  ...specs,
+];
+
+/**
+ * The app's dependencies whose install scripts it needs: the voice engine
+ * (its own and its prebuilt-binary checks) and the image library. npm 11
+ * asks before running a dependency's install script and npm 12 blocks it,
+ * unless the project's package.json allows it (decision 081).
+ */
+const APP_SCRIPTS = ["onnxruntime-node", "sharp", "protobufjs"] as const;
+
+/** The package.json the launcher writes in the folder it installs the app into. */
+export const installManifest = () => ({
+  private: true,
+  allowScripts: Object.fromEntries(APP_SCRIPTS.map((name) => [name, true])),
+});
 
 /**
  * The install's environment. The voice engine's installer (onnxruntime-node)

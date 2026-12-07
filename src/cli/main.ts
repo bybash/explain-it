@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { mkdir } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { voiceProvider } from "../audio/voice-provider.ts";
@@ -23,6 +25,7 @@ import { formatErrors } from "../schema/errors.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
+import { SERVICE_USAGE, serviceCommand } from "./service.ts";
 import { userDirs } from "./user-dirs.ts";
 import { VOICE_USAGE, voiceCommand } from "./voice.ts";
 
@@ -31,7 +34,8 @@ const USAGE = `usage:
   explain-it --help
   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>
-${VOICE_USAGE}`;
+${VOICE_USAGE}
+${SERVICE_USAGE.replace(/^/gm, "  ")}`;
 
 /**
  * Installed (npm runs this file as JavaScript), the app keeps its projects,
@@ -179,6 +183,24 @@ try {
       cacheDir: cacheDir(),
       fetch,
       now: () => new Date(),
+      log: (line) => console.log(line),
+      error: (line) => console.error(line),
+    });
+  else if (command === "service")
+    process.exitCode = await serviceCommand(rest, {
+      platform: process.platform,
+      home: homedir(),
+      uid: process.getuid?.() ?? 0,
+      node: process.execPath,
+      // npm's npx beside this node, as npm installs itself with node.
+      npx: join(dirname(process.execPath), "..", "lib", "node_modules", "npm", "bin", "npx-cli.js"),
+      write: async (file, contents) => {
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, contents);
+      },
+      remove: (file) => rm(file, { force: true }),
+      exists: existsSync,
+      run: ([file, ...args]) => spawnSync(file ?? "", args, { stdio: "inherit" }).status === 0,
       log: (line) => console.log(line),
       error: (line) => console.error(line),
     });

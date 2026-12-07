@@ -90,3 +90,4 @@ later record supersedes an earlier one and says so.
 | [078](078-render-moves-to-render.md) | A finished render moves the project to Render |
 | [079](079-look-questions.md) | The agent asks about the look, and a default look |
 | [080](080-elicitation.md) | MCP sessions, and the look asked in a form |
+| [081](081-launcher-service.md) | Install scripts allowed, and starting at login |

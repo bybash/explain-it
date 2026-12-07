@@ -9,6 +9,7 @@ import {
   ensureApp,
   installArgs,
   installEnv,
+  installManifest,
   npmCommand,
 } from "./launcher.ts";
 
@@ -31,6 +32,7 @@ describe("what the launcher installs", () => {
       "--omit=dev",
       "--no-audit",
       "--no-fund",
+      "--loglevel=error",
       "x@1",
     ]);
   });
@@ -43,6 +45,15 @@ describe("what the launcher installs", () => {
     expect(installEnv({ ONNXRUNTIME_NODE_INSTALL_CUDA: "v12" }).ONNXRUNTIME_NODE_INSTALL_CUDA).toBe(
       "v12",
     );
+  });
+});
+
+describe("installManifest", () => {
+  it("approves the install scripts the app needs, as npm asks before it runs them (6.16)", () => {
+    expect(installManifest()).toEqual({
+      private: true,
+      allowScripts: { "onnxruntime-node": true, sharp: true, protobufjs: true },
+    });
   });
 });
 
