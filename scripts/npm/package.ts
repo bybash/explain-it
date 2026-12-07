@@ -5,7 +5,7 @@
 // prompts), each as git has it, so nothing made locally goes in. Its
 // package.json depends on what the JavaScript imports, and on the ffmpeg
 // packages (decision 064).
-// package-build/launcher, `explain-it` (decision 066): the launcher's
+// package-build/launcher, `@bybash/explain-it` (decisions 066, 074): the launcher's
 // JavaScript alone, with no dependencies.
 // Usage: npm run build && npm run build:engine && npm run package
 // Then: npm pack ./package-build/app ./package-build/launcher, or npm publish each.

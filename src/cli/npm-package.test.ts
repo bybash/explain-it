@@ -53,9 +53,9 @@ describe("the app's npm package", () => {
 describe("the launcher's npm package", () => {
   const manifest = launcherManifest({ app, imported: ["node:fs", "node:child_process"] });
 
-  it("is `explain-it`, of the app's version, with no dependencies", () => {
+  it("is `@bybash/explain-it`, whose command is `explain-it`, of the app's version, with no dependencies", () => {
     expect(manifest).toMatchObject({
-      name: "explain-it",
+      name: "@bybash/explain-it",
       version: "1.2.3",
       bin: { "explain-it": "src/launcher/main.js" },
       type: "module",

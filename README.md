@@ -8,7 +8,7 @@ explAIn-it drafts the graph for you to approve, writes a script, lets you pick
 a palette, font and voice, shows a live preview, and renders an MP4.
 
 - **Any flow**: a login, a CI pipeline, an order, a business process.
-- **Runs on your machine**: `npx -y explain-it`, or Docker. Nothing is hosted.
+- **Runs on your machine**: `npx -y @bybash/explain-it`, or Docker. Nothing is hosted.
 - **Your own LLM key**: OpenRouter or any OpenAI-compatible endpoint,
   including local models.
 - **Open source**: MIT. The videos you make are yours.
@@ -62,7 +62,7 @@ button in the app's preview.
 One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
 
 ```sh
-npx -y explain-it
+npx -y @bybash/explain-it
 ```
 
 Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
@@ -92,7 +92,7 @@ needs none.
   `sudo npx playwright-core install-deps chromium-headless-shell`). The
   first run installs the app into your cache folder, once for each version:
   with its dependencies, the voice engine among them, about 740 MB. It runs
-  while the terminal is open; `npx -y explain-it` again starts it. On
+  while the terminal is open; `npx -y @bybash/explain-it` again starts it. On
   Windows, use Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
@@ -103,7 +103,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.4.0. In the web app, a chat with your own LLM key
+Released: v0.4.1. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -222,9 +222,11 @@ Hugging Face and name it in a project's `config.json`. Supertonic models
 for transformers.js work; Supertonic 3 speaks 31 languages in ten voices.
 
 ```sh
-npx explain-it voice add open-world-group/Supertonic-3-ONNX
-npx explain-it voice list
+npx -y @bybash/explain-it voice add open-world-group/Supertonic-3-ONNX
+npx -y @bybash/explain-it voice list
 ```
+
+From this repository, `npx explain-it voice add …` does the same.
 
 `voice add` downloads only the files the model needs into `cache/voices/`,
 pinned to the model's current commit and checked against the hashes

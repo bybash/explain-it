@@ -1088,8 +1088,9 @@ starts the app, as `npm start` does.
 
 ### npm
 
-One line installs and starts the app with only Node: `npx -y explain-it`
-(decision 065). `explain-it` is a launcher; the app is
+One line installs and starts the app with only Node:
+`npx -y @bybash/explain-it` (decision 065). It is a launcher, whose command is
+`explain-it` (npm refuses the plain name; decision 074); the app is
 `@bybash/explain-it-app` (decision 066).
 
 - **The launcher** has no dependencies, so npx installs it at once. On its
