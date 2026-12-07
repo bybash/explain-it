@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RenderJob } from "../schema/render.ts";
-import { renderLines, stamped } from "./activity.ts";
+import { oneLine, renderLines, stamped } from "./activity.ts";
 
 const job = (over: Partial<RenderJob>): RenderJob => ({
   id: "j1",
@@ -70,5 +70,23 @@ describe("stamped", () => {
     expect(stamped(new Date(2026, 11, 7, 9, 5, 3), "oauth: render queued")).toBe(
       "09:05:03 oauth: render queued",
     );
+  });
+});
+
+describe("oneLine", () => {
+  it("keeps a line to one line of plain text, whatever a client or an error put in it", () => {
+    expect(oneLine("evil\n10:00:00 oauth: render done")).toBe("evil 10:00:00 oauth: render done");
+    expect(oneLine("\u001b[2Jcleared\u0007")).toBe("[2Jcleared");
+    expect(oneLine(`a${"b".repeat(400)}`)).toHaveLength(300);
+  });
+
+  it("keeps only the first line of a long error", () => {
+    expect(
+      renderLines(
+        undefined,
+        job({ state: "failed", error: "ffmpeg stopped\nat frame 9\n…" }),
+        folder,
+      ),
+    ).toEqual(["oauth: render failed: ffmpeg stopped"]);
   });
 });

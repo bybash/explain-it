@@ -372,6 +372,13 @@ Not tried yet: Claude Code Desktop, and the plugin in Cursor.
 
 ## Carried over
 
+### Not placed yet, from 6.15
+
+- **Not every error reaches the terminal.** A render that fails and a tool
+  call over MCP that is refused do; a request to the web app's API that
+  fails (a 4xx, or a 500 from a bug), and checks that fail to run, are
+  answered to the page only. The assistant failing already says so.
+
 ### Not placed yet, from 3.24
 
 - **A render from the command line moves no gate.** `npx explain-it render`

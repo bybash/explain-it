@@ -1093,7 +1093,10 @@ reads its own (`.claude-plugin/plugin.json`, `.mcp.json`). Both are named
   Its terminal says what happens, a line each with the time (6.15): an
   agent connecting over MCP, a project made, a gate approved, and a render
   queued, started, at each step and each quarter of its frames, then done
-  with its folder, failed with why, or cancelled. Nothing is sent anywhere.
+  with its folder, failed with why, or cancelled; and a tool call over MCP
+  it refuses, with its first reason. Each line is one line of plain text,
+  cut at 300 characters, whatever a client's name or an error held.
+  Nothing is sent anywhere.
   `VOICE=tone` swaps Kokoro for a tone a word, with no model, for the
   browser test. `HOST` and `PORT` change where it listens (under `npm run dev`, `PORT` is
   Vite's dev server and `DEV_API_PORT`, 3001 by default, the API behind it), `PROJECTS_DIR` where the

@@ -9,6 +9,7 @@ import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { TtsProvider } from "../audio/tts.ts";
 import type { LlmClient } from "../llm/client.ts";
 import { providerClient } from "../llm/provider.ts";
+import { onHost } from "../mcp/content.ts";
 import { createMcpServer } from "../mcp/server.ts";
 import type { ToolContext } from "../mcp/tools.ts";
 import { checkProjectFolder } from "../render/check.ts";
@@ -24,7 +25,7 @@ import { parseWith } from "../schema/errors.ts";
 import { MCP_PATH } from "../schema/mcp.ts";
 import type { RenderJob } from "../schema/render.ts";
 import { LOCAL_HOSTS } from "../schema/settings.ts";
-import { gateLine, type Log, renderLines, stamped } from "./activity.ts";
+import { gateLine, type Log, oneLine, renderLines, stamped } from "./activity.ts";
 import { runAssistant } from "./assistant.ts";
 import { addChat, appendChat, readChat } from "./chat.ts";
 import { checksChat } from "./checks-chat.ts";
@@ -122,7 +123,7 @@ export const createApp = ({
   log: say = () => {},
 }: AppOptions) => {
   /** A line for the terminal, with the time it happened. */
-  const log: Log = (line) => say(stamped(now(), line));
+  const log: Log = (line) => say(stamped(now(), oneLine(line)));
   const app = new Hono();
   const events = createEvents();
   // The preview's sound: the Preview gate's, and the soundtrack a render takes when it is the same mix.
@@ -145,14 +146,19 @@ export const createApp = ({
   /** Each job as it last was, to say only what changed (`renderLines`). */
   const lastSeen = new Map<string, RenderJob>();
   const where = (slug: string, stamp: string) =>
-    join(hostProjectsDir ?? projectsDir, slug, "out", stamp);
+    onHost(
+      { projectsDir, ...(hostProjectsDir ? { hostProjectsDir } : {}) },
+      join(projectsDir, slug, "out", stamp),
+    );
   const renders = new RenderQueue({
     run:
       renderRun ?? renderFromFolder(projectsDir, now, tts, { soundtrackFor: sound.soundtrackFor }),
     now,
     onChange: (job) => {
       for (const line of renderLines(lastSeen.get(job.id), job, where)) log(line);
-      lastSeen.set(job.id, job);
+      // A job that ended changes no more.
+      if (job.finishedAt) lastSeen.delete(job.id);
+      else lastSeen.set(job.id, job);
       events.publish({
         type: "render",
         job: job.id,
@@ -292,7 +298,7 @@ export const createApp = ({
     const created = await createProject(projectsDir, body.value, now());
     if (!created.ok) return errorResponse(c, 400, created.errors);
     await applyDefaultLook(projectsDir, created.value.slug);
-    log(`${created.value.slug}: project made`);
+    log(`${created.value.slug}: project made in the app`);
     events.publish({ type: "project-created", slug: created.value.slug });
     return c.json(created.value, 201);
   });

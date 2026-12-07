@@ -40,7 +40,8 @@ export const renderLines = (
     if (job.state === "running") lines.push(say("render started"));
     if (job.state === "done")
       lines.push(say(`render done${job.stamp ? `: ${folder(job.slug, job.stamp)}` : ""}`));
-    if (job.state === "failed") lines.push(say(`render failed: ${job.error ?? "no reason given"}`));
+    if (job.state === "failed")
+      lines.push(say(`render failed: ${(job.error ?? "no reason given").split("\n")[0]}`));
     if (job.state === "cancelled") lines.push(say("render cancelled"));
   }
   if (job.state === "running" && job.step && job.step.step !== before?.step?.step)
@@ -60,3 +61,18 @@ export const stamped = (at: Date, line: string): string =>
 /** The line for a gate approved, and where that left the project. */
 export const gateLine = (slug: string, approved: Gate, reached: Gate): string =>
   `${slug}: ${approved} approved, now at ${reached}`;
+
+/** The longest line said: a path or a reason, not a dump. */
+const MAX_LINE = 300;
+
+/**
+ * A line as the terminal shows it: one line of plain text. Control
+ * characters, which a client's name or an error could carry to fake a line
+ * or rewrite the screen, become spaces or go; a long line is cut.
+ */
+export const oneLine = (text: string): string =>
+  text
+    .replace(/[\r\n\t]+/g, " ")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them is the point.
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+    .slice(0, MAX_LINE);

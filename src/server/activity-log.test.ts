@@ -58,7 +58,7 @@ describe("what the app says in its terminal (6.15)", () => {
     );
     await post("/api/projects/oauth/approve", { gate: "graph" });
     expect(lines).toEqual([
-      `10:00:00 ${made.slug}: project made`,
+      `10:00:00 ${made.slug}: project made in the app`,
       "10:00:00 oauth: graph approved, now at script",
     ]);
   });
@@ -88,5 +88,20 @@ describe("what the app says in its terminal (6.15)", () => {
       "10:00:00 oauth: mixing the sound",
       `10:00:00 oauth: render done: ${join(projectsDir, "oauth", "out", "2026-12-07T10-00-00.000Z")}`,
     ]);
+  });
+
+  it("says the same of a render the agent starts over MCP, and of a tool it calls wrongly", async () => {
+    const call = (name: string, args: unknown) =>
+      post("/mcp", {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      });
+    await call("render", { slug: "oauth" });
+    await settle();
+    expect(lines).toContain("10:00:00 oauth: render started");
+    await call("set_style", { slug: "oauth", config: { font: 7 } });
+    expect(lines.at(-1)).toMatch(/^10:00:00 set_style refused: config\.font: /);
   });
 });
