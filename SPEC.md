@@ -99,7 +99,8 @@ Rules:
 - Style can be changed at any later gate without going back.
 - `project.json` keeps the furthest gate reached. Approving moves on from that
   gate only, so a second click or an old tab changes nothing; the graph and
-  script gates need their file, valid. Going back to an earlier gate shows it
+  script gates need their file, valid. A finished render moves the project
+  to the Render gate too (decision 078). Going back to an earlier gate shows it
   (the address names it, `#/projects/<slug>/<gate>`) and keeps it approved.
 - Chat messages are saved to `chat.jsonl`, each with the gate it was sent at.
   The assistant answers each message in the background, one at a time per
@@ -880,9 +881,10 @@ broken `layout.json` or `config.json` that a tool replaces is reported as a
 warning. Changes to one project are made one at a time. Gates only move
 forward, and over MCP only when the user approves the graph, then the
 script (decision 059): a script needs the graph approved, and a style moves
-no gate. A render that finishes moves the project to the Render gate,
-wherever it was, so the app shows its files (3.24). Every change is announced over SSE, so an open preview
-page follows along. Decision 011 says why.
+no gate. A render that finishes also moves the project to the Render gate,
+from Style or Preview, so the app shows its files: its files have arrived,
+and the checks ran before it (decision 078). Every change is announced over
+SSE, so an open preview page follows along. Decision 011 says why.
 
 A browser opens one event stream to the app, whatever the number of its
 tabs and panels: one tab holds it and passes its events to the others over

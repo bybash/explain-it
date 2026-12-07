@@ -122,6 +122,14 @@ export const createApp = ({
     events,
   });
   // One queue for the app: MCP and, from 3.9, the web app's render gate share it.
+  /** A finished render moves its project to the Render gate (decision 078); the app follows. */
+  const renderDone = (slug: string) =>
+    reachRender(projectsDir, slug, now()).then(
+      (moved) => {
+        if (moved) events.publish({ type: "project-updated", slug });
+      },
+      (error: unknown) => console.error(`Moving "${slug}" to the render gate failed:`, error),
+    );
   const renders = new RenderQueue({
     run:
       renderRun ?? renderFromFolder(projectsDir, now, tts, { soundtrackFor: sound.soundtrackFor }),
@@ -134,14 +142,7 @@ export const createApp = ({
         state: job.state,
         ...(job.progress ? { percent: job.progress.percent } : {}),
       });
-      if (job.state === "done")
-        void reachRender(projectsDir, job.slug, now()).then(
-          (moved) => {
-            if (moved) events.publish({ type: "project-updated", slug: job.slug });
-          },
-          (error: unknown) =>
-            console.error(`${job.slug}: could not move it to the render gate:`, error),
-        );
+      if (job.state === "done") void renderDone(job.slug);
     },
   });
   // What the checks find is said in the chat, with fixes (decision 038).
