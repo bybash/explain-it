@@ -46,8 +46,15 @@ user's machine; this plugin connects you to its MCP server at
    `set_storyboard`. Show it with its timing, and ask again. Where the chat
    draws MCP Apps, `show_explainer` lets the user step through the script
    before they approve it.
-4. Set the look with `set_style` when the user wants a palette, a theme, a
-   logo or a vertical video for YouTube Shorts.
+4. **Ask about the look.** Once the script is approved, `approve_gate`'s
+   result lists what is still open (the format, palette, font, logo, voice,
+   music, title card and end card), each with its choices. Ask them with
+   your question tool if you have one (in Claude Code, multiple choice with
+   the suggestion first), otherwise as one numbered list. Never answer for
+   the user. Save their answers with `set_style` and `lookChosen: true`;
+   the render waits until then. Ask whether to keep this look for new
+   projects; if they say yes, add `saveAsDefault: true`, and later projects
+   ask only what that look leaves open.
 5. `check`, then `render`, then follow it with `render_status` until the
    files are written. `cancel_render` stops it.
 

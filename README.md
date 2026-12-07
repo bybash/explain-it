@@ -335,8 +335,13 @@ not yet tried with this plugin.
 4. It agrees the story with you, then writes the script, beat by beat, with
    `set_storyboard` and shows it to you with the estimated timing. Approve
    it, or ask for changes.
-5. It sets the style with `set_style`: light, dark or both, a palette,
-   your logo, the title and end cards.
+5. It asks you about the look, each question with its
+   choices and a suggestion: landscape or vertical, the palette, the font,
+   your logo, the voice, the music, the title and end cards. It saves your
+   answers with `set_style`, and renders nothing until you have answered.
+   Keep the look for your next projects ("Use this look for new projects"
+   at the Style gate, or tell the agent), and they ask only about the rest;
+   Settings shows it and forgets it.
    Where your chat draws MCP Apps (Cursor, VS Code), it can show you the
    interactive page in the chat with `show_explainer`.
 6. It checks the project with `check`, renders it with `render`, and

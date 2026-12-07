@@ -11,8 +11,9 @@ import { CheckArgsSchema, RenderArgsSchema, RenderJobArgsSchema } from "../schem
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { openProject, projectDir } from "../server/projects.ts";
-import { notApproved } from "./approval.ts";
+import { lookNotChosen, notApproved } from "./approval.ts";
 import { timingOf } from "./edits.ts";
+import { openLookQuestions } from "./look.ts";
 import type { ToolContext } from "./tools.ts";
 
 type Args = Readonly<Record<string, unknown>>;
@@ -164,7 +165,11 @@ export const checkTool = async (context: ToolContext, input: Args) => {
 };
 
 /** Queues a render of a project that is ready, with the theme and resolution asked for or configured. */
-export const renderTool = async (context: ToolContext, input: Args) => {
+export const renderTool = async (
+  context: ToolContext,
+  input: Args,
+  { askLook = false }: { readonly askLook?: boolean } = {},
+) => {
   const args = parseWith(RenderArgsSchema, input);
   if (!args.ok) return args;
   const { slug } = args.value;
@@ -172,10 +177,16 @@ export const renderTool = async (context: ToolContext, input: Args) => {
   if (!opened) return noProject(slug);
   // The user approves the graph and the script first (decision 059); the files' problems come after.
   const waiting = opened.ok ? notApproved(opened.value.project.gate) : undefined;
+  // Then, over MCP, they choose the look (4.7); the app's user chooses it in the Style gate.
+  const look =
+    askLook && opened.ok && !waiting
+      ? await openLookQuestions(context.projectsDir, slug, opened.value.project)
+      : [];
   const loaded = await loadProject(projectDir(context.projectsDir, slug));
-  if (waiting || !loaded.ok)
+  if (waiting || look.length > 0 || !loaded.ok)
     return fail([
       ...(waiting ? [{ path: "gate", message: waiting }] : []),
+      ...(look.length > 0 ? [{ path: "look", message: lookNotChosen(look) }] : []),
       ...(loaded.ok ? [] : loaded.errors),
     ]);
   const job = context.renders.add(args.value);

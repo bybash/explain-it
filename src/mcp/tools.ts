@@ -27,6 +27,7 @@ import type { Narration } from "../schema/narration.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import { applyDefaultLook, saveDefaultLook } from "../server/default-look.ts";
 import type { Events } from "../server/events.ts";
 import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
@@ -40,8 +41,9 @@ import {
 import { readHouseRules, saveBrief, saveCard } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";
-import { nextStep, notApproved } from "./approval.ts";
+import { lookStep, nextStep, notApproved } from "./approval.ts";
 import { allOf, timingOf } from "./edits.ts";
+import { openLookQuestions } from "./look.ts";
 
 /** What the tools work with: the projects folder, the clock, the event hub and preview links. */
 export type ToolContext = {
@@ -173,6 +175,7 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
     context.now(),
     { "graph.json": graph.value, "layout.json": layout.value },
   );
+  await applyDefaultLook(context.projectsDir, slug);
   context.events.publish({ type: "project-created", slug });
   return ok({
     slug,
@@ -274,10 +277,15 @@ export const setStyleTool = async (context: ToolContext, input: Args) => {
       context.projectsDir,
       slug,
       opened.value,
-      { ...(config ? { config } : {}), ...(logo ? { logo } : {}) },
+      {
+        ...(config ? { config } : {}),
+        ...(logo ? { logo } : {}),
+        ...(args.value.lookChosen ? { lookChosen: true } : {}),
+      },
       context.now(),
     );
     if (!saved.ok) return saved;
+    if (args.value.saveAsDefault) await saveDefaultLook(context.projectsDir, slug);
     context.events.publish({ type: "project-updated", slug });
     return ok({ ...saved.value, preview: context.previewUrl(slug) });
   });
@@ -295,5 +303,13 @@ export const approveGateTool = async (context: ToolContext, input: Args) => {
   if (approval.kind === "missing") return fail([{ path: "slug", message: `no project "${slug}"` }]);
   if (approval.kind !== "approved") return fail(approval.errors);
   context.events.publish({ type: "project-updated", slug });
-  return ok({ approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) });
+  // Once the script is approved, the look comes next (4.7); the in-app agent never sees this.
+  const look =
+    gate === "script" ? await openLookQuestions(context.projectsDir, slug, approval.project) : [];
+  return ok({
+    approved: gate,
+    gate: approval.project.gate,
+    preview: context.previewUrl(slug),
+    ...(look.length > 0 ? { nextStep: lookStep(look) } : {}),
+  });
 };

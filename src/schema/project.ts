@@ -31,6 +31,12 @@ export const ProjectSchema = z
       .max(MAX_SOURCES)
       .optional()
       .describe("Files the video explains; recorded over MCP, not checked in v1."),
+    lookChosen: z
+      .boolean()
+      .optional()
+      .describe(
+        "The user answered the questions about the look over MCP (4.7), so a render no longer waits for them.",
+      ),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

@@ -68,6 +68,10 @@
         "additionalProperties": false
       }
     },
+    "lookChosen": {
+      "description": "The user answered the questions about the look over MCP (4.7), so a render no longer waits for them.",
+      "type": "boolean"
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",

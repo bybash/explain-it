@@ -130,7 +130,11 @@ const project = async (withStoryboard = true, approved = true) => {
   const { slug } = await succeeds("create_project", { graph: graphFile });
   if (approved) await succeeds("approve_gate", { slug, gate: "graph" });
   if (withStoryboard) await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
-  if (approved && withStoryboard) await succeeds("approve_gate", { slug, gate: "script" });
+  if (approved && withStoryboard) {
+    await succeeds("approve_gate", { slug, gate: "script" });
+    // The user was asked about the look, and took the suggestions (4.7).
+    await succeeds("set_style", { slug, lookChosen: true });
+  }
   return slug as string;
 };
 
@@ -200,6 +204,77 @@ describe("render before the user approves", () => {
     expect(lines[0]).toContain('approve_gate with gate "script"');
     await settle();
     expect(requests).toEqual([]);
+  });
+});
+
+describe("the look, asked before the render (4.7)", () => {
+  /** A project whose graph and script the user approved, and nothing more. */
+  const scripted = async () => {
+    const { slug } = await succeeds("create_project", { graph: graphFile });
+    await succeeds("approve_gate", { slug, gate: "graph" });
+    await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    const approved = await succeeds("approve_gate", { slug, gate: "script" });
+    return { slug: slug as string, nextStep: approved.nextStep as string };
+  };
+
+  it("tells the agent, once the script is approved, to ask about the look, with the choices", async () => {
+    const { nextStep } = await scripted();
+    expect(nextStep).toMatch(/^Ask the user about the look/);
+    for (const asked of ["vertical", "ocean", "barlow", "upbeat", "no music", "title card"])
+      expect(nextStep).toContain(asked);
+    expect(nextStep).toContain("lookChosen");
+    expect(nextStep).toContain("saveAsDefault");
+  });
+
+  it("holds the render back until the user has answered, then renders", async () => {
+    const { slug } = await scripted();
+    const lines = await fails("render", { slug });
+    expect(lines[0]).toMatch(/^look: the user has not chosen the look yet: ask them/);
+    expect(lines[0]).toContain("palette");
+
+    await succeeds("set_style", {
+      slug,
+      config: { theme: { palette: "ocean" }, music: { enabled: false } },
+      lookChosen: true,
+    });
+    await succeeds("render", { slug });
+    await settle();
+    expect(requests).toEqual([{ slug }]);
+  });
+
+  it("asks only what config.json leaves open, and nothing once it has it all", async () => {
+    const { slug } = await scripted();
+    await succeeds("set_style", {
+      slug,
+      config: {
+        output: { format: "landscape" },
+        theme: { palette: "ocean" },
+        font: "inter",
+        voice: { id: "af_heart" },
+        music: { mood: "calm" },
+        cards: { title: { title: "OAuth" }, end: { headline: "Try it" } },
+      },
+    });
+    const lines = await fails("render", { slug });
+    expect(lines[0]).toContain("logo");
+    expect(lines[0]).not.toContain("palette");
+  });
+
+  it("starts a new project from the look saved as the default, and asks only the rest", async () => {
+    const first = await scripted();
+    await succeeds("set_style", {
+      slug: first.slug,
+      config: { output: { format: "vertical" }, theme: { palette: "ocean" } },
+      lookChosen: true,
+      saveAsDefault: true,
+    });
+
+    const second = await scripted();
+    const { config } = await succeeds("get_project", { slug: second.slug });
+    expect(config).toMatchObject({ output: { format: "vertical" }, theme: { palette: "ocean" } });
+    expect(second.nextStep).not.toContain("Landscape (16:9)");
+    expect(second.nextStep).not.toContain("Which colour palette?");
+    expect(second.nextStep).toContain("Which font?");
   });
 });
 
