@@ -43,7 +43,7 @@ Every render writes, in a light theme, a dark one or both:
   with its words at the top, clear of what Shorts lays over a video, and a
   camera that follows each beat.
 - **For a pull request or a chat**: a GIF of one scene, a TL;DR card, a
-  storyboard strip (the video in a few captioned stills, one image), the
+  storyboard strip (new in 0.5.0: the video in a few captioned stills, one image), the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
   short summary in Markdown.
 - **A contact sheet** of every beat, and the checks: overlaps, reading
@@ -104,7 +104,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.4.1. In the web app, a chat with your own LLM key
+Released: v0.5.0. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -289,7 +289,7 @@ offers to connect explAIn-it. Your IDE asks before it trusts them. Older
 versions of VS Code read `.vscode/mcp.json` instead, with `servers` in
 place of `mcpServers`.
 
-### The plugin for Claude Code and Cursor
+### The plugin for Claude Code and Cursor (new in 0.5.0)
 
 The plugin connects explAIn-it and adds a skill that tells the agent when
 to make a video, to wait for your approval, and how to show the page. In
