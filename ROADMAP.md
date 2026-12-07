@@ -349,6 +349,26 @@ From the self-explainer's page on the maintainer's site:
 - ✅ A phone held sideways hid the controls below the stage. The stage
   now fits the height too.
 
+## Feedback (2026-12-07)
+
+From a first run of 0.5.0 installed with `npx -y @bybash/explain-it`, from
+Cursor and the Claude Code CLI. Built in this order, one pull request
+each, stacked.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 3.23 | **One event stream per browser**: every panel opened its own `EventSource`, and Chrome allows six open connections to one host across all tabs, so with two tabs open a reload or the graph's request waited forever. One stream per tab, shared by its panels, and one between tabs (a tab leads and passes events on) | Three tabs of a project stay live, and a reload loads at once: a browser test |
+| 3.24 | **A render moves the project to Render**: over MCP a render needs only the graph and the script approved, but the app showed the Render gate only after Style and Preview, so a project rendered from the IDE stayed at Style; a render that finishes moves the project to the Render gate (files arriving move it forward, never back) | A project rendered over MCP opens on its Render gate with its files |
+| 4.7 | **The agent asks about the look**: after the script, one step asks the palette, the font, the logo, the voice and music, the title and end cards and the format, each with choices and a suggestion; the server asks with MCP elicitation where the client supports it, and the guide and the skill tell the agent to ask with its own question tool (or a numbered list) elsewhere; what the project or the user already decided is not asked again, and a default look in Settings carries over between projects | A project made over MCP is asked about its look before the render, once, and a second project starts from the default look |
+| 3.25 | **The app beside an IDE**: a project made over MCP (`origin: "mcp"`) opens on the Panel view, the chat a click away; the app gets a favicon | A project from the IDE opens without the chat; the tab shows the icon |
+| 6.15 | **The terminal says what happens**: a line when a project is made, a gate approved, a render starts, moves on and ends (with its folder), and for each error | A render over MCP shows its lines in the terminal |
+| 6.16 | **The launcher, after a restart and with a stricter npm**: the launcher approves the install scripts the app needs (`onnxruntime-node`, `sharp`, `protobufjs`), so npm's `allowScripts` warning goes and a later npm that blocks them still installs a working app; `--install-service` starts explAIn-it at login (launchd on macOS, systemd on Linux) and `--uninstall-service` stops that; where the deprecated `boolean` comes from, and whether it can go | After a restart the app is running; the install prints no `allowScripts` warning |
+| 7.9 | **A smaller video to share**: the video is CRF 18 with a keyframe every half second (8.6, as YouTube asks), about 3 Mbit/s at 1080p for a video of mostly still diagrams (44 MB for 2 minutes); keep that one for uploading, and make the one to share smaller (a higher CRF, a keyframe every 2 s, tuned for animation), measured on a real project first | The shared video of the 2-minute project is several times smaller and looks the same at a glance |
+| 4.8 | **A look picker in the chat**: an MCP App, like `show_explainer`, with the palettes as swatches, the music to listen to and a logo to drop, where the chat draws MCP Apps; later | The look is chosen in Cursor's chat from the picker |
+
+Then 7.8b (the plugin in Cursor) and 6.14 (a port of explAIn-it's own).
+Not tried yet: Claude Code Desktop, and the plugin in Cursor.
+
 ## Carried over
 
 ### Not placed yet, from 8.5
