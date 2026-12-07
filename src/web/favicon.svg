@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>explAIn-it</title>
   <!-- An isometric block, as the videos draw a node, in the app's accent. -->
   <rect width="32" height="32" rx="7" fill="#6d28d9"/>
   <path d="M16 6 26 11.5 16 17 6 11.5Z" fill="#ede9fe"/>
