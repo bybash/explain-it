@@ -6,9 +6,11 @@ const transport = () => {
   const closed = { yes: false };
   return {
     closed,
-    transport: { close: async () => void (closed.yes = true) } as unknown as Parameters<
-      ReturnType<typeof mcpSessions>["add"]
-    >[1],
+    transport: {
+      close: async () => {
+        closed.yes = true;
+      },
+    } as unknown as Parameters<ReturnType<typeof mcpSessions>["add"]>[1],
   };
 };
 
