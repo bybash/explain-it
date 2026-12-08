@@ -91,3 +91,4 @@ later record supersedes an earlier one and says so.
 | [079](079-look-questions.md) | The agent asks about the look, and a default look |
 | [080](080-elicitation.md) | MCP sessions, and the look asked in a form |
 | [081](081-launcher-service.md) | Install scripts allowed, and starting at login |
+| [082](082-smaller-video.md) | A smaller video |

@@ -1,5 +1,8 @@
 # 072: H.264 as YouTube asks
 
+Partly superseded by [082](082-smaller-video.md): a keyframe every 2 s, at
+CRF 23 tuned for animation, for a video less than half the size.
+
 ## Context
 
 Slice 8.6, the last of Milestone 8, from #134 by İsa Tanış. The videos were

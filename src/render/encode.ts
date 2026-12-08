@@ -8,14 +8,27 @@ const scaleTo = (resolution: Resolution, format: Format): string[] => {
   return width === stageOf(format).width ? [] : ["-vf", `scale=${width}:${height}:flags=lanczos`];
 };
 
+/** The video's quality: x264's constant rate factor, measured in decision 082. */
+const CRF = 23;
 /**
- * H.264 as YouTube recommends for uploads (decision 072): High profile, two
- * B-frames, and a closed GOP of half the frame rate, which keeps seeking
- * quick in every player. The same for both formats.
+ * Reference frames: the animation tune's six would lift 1080p to Level 5.0;
+ * four keep it at Level 4.0, which every phone and TV that plays 1080p
+ * decodes.
+ */
+const REFS = 4;
+/** A keyframe every this many seconds: seeking stays quick, and keyframes no longer fill the file. */
+const KEYFRAME_SECONDS = 2;
+
+/**
+ * H.264 in High profile with two B-frames and closed GOPs, as YouTube
+ * recommends for uploads (decision 072), tuned for animation's flat colour
+ * and sharp edges; a keyframe every 2 s, not YouTube's half second, which
+ * doubled the size (decision 082). The same for both formats.
  */
 const h264 = (fps: number): string[] => [
-  ...["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"],
-  ...["-profile:v", "high", "-bf", "2", "-g", String(Math.round(fps / 2)), "-flags", "+cgop"],
+  ...["-c:v", "libx264", "-preset", "medium", "-crf", String(CRF), "-tune", "animation"],
+  ...["-pix_fmt", "yuv420p", "-profile:v", "high", "-bf", "2", "-refs", String(REFS)],
+  ...["-g", String(Math.round(fps * KEYFRAME_SECONDS)), "-flags", "+cgop"],
 ];
 
 /** ffmpeg's `scale` for a frame whose longer side is `side`: the other follows, to an even size. */
