@@ -362,7 +362,7 @@ each, stacked.
 | ✅ 4.7 | **The agent asks about the look**: after the script, one step asks the palette, the font, the logo, the voice and music, the title and end cards and the format, each with choices and a suggestion, listed in `approve_gate`'s result for the script, and `render` waits for the answers; the guide and the skill tell the agent to ask with its own question tool (or a numbered list); the server asking itself, with MCP elicitation, needs sessions on `/mcp` and is 4.7b; what the project or the user already decided is not asked again, and a default look in Settings carries over between projects | A project made over MCP is asked about its look before the render, once, and a second project starts from the default look |
 | ✅ 4.7b | **The server asks itself (MCP elicitation)**: `/mcp` keeps sessions (an `Mcp-Session-Id`, a GET stream, DELETE), so a tool can ask the user mid-call; after the script, the server asks 4.7's questions as an elicitation form (each a list of choices), where the client says it supports elicitation, and saves the answers as `set_style` with `lookChosen` would; clients without it keep 4.7's questions in `nextStep` | In a client with elicitation, approving the script shows the form, and the answers are in `config.json`; a client without it is asked as before |
 | ✅ 3.25 | **The app beside an IDE**: a project made over MCP (`origin: "mcp"`) opens on the Panel view, the chat a click away; the app gets a favicon | A project from the IDE opens without the chat; the tab shows the icon |
-| 6.15 | **The terminal says what happens**: a line when a project is made, a gate approved, a render starts, moves on and ends (with its folder), and for each error | A render over MCP shows its lines in the terminal |
+| ✅ 6.15 | **The terminal says what happens**: a line when a project is made, a gate approved, a render starts, moves on and ends (with its folder), and for each error | A render over MCP shows its lines in the terminal |
 | 6.16 | **The launcher, after a restart and with a stricter npm**: the launcher approves the install scripts the app needs (`onnxruntime-node`, `sharp`, `protobufjs`), so npm's `allowScripts` warning goes and a later npm that blocks them still installs a working app; `--install-service` starts explAIn-it at login (launchd on macOS, systemd on Linux) and `--uninstall-service` stops that; where the deprecated `boolean` comes from, and whether it can go | After a restart the app is running; the install prints no `allowScripts` warning |
 | 7.9 | **A smaller video to share**: the video is CRF 18 with a keyframe every half second (8.6, as YouTube asks), about 3 Mbit/s at 1080p for a video of mostly still diagrams (44 MB for 2 minutes); keep that one for uploading, and make the one to share smaller (a higher CRF, a keyframe every 2 s, tuned for animation), measured on a real project first | The shared video of the 2-minute project is several times smaller and looks the same at a glance |
 | 4.8 | **A look picker in the chat**: an MCP App, like `show_explainer`, with the palettes as swatches, the music to listen to and a logo to drop, where the chat draws MCP Apps; later | The look is chosen in Cursor's chat from the picker |
@@ -371,6 +371,13 @@ Then 7.8b (the plugin in Cursor) and 6.14 (a port of explAIn-it's own).
 Not tried yet: Claude Code Desktop, and the plugin in Cursor.
 
 ## Carried over
+
+### Not placed yet, from 6.15
+
+- **Not every error reaches the terminal.** A render that fails and a tool
+  call over MCP that is refused do; a request to the web app's API that
+  fails (a 4xx, or a 500 from a bug), and checks that fail to run, are
+  answered to the page only. The assistant failing already says so.
 
 ### Not placed yet, from 3.24
 

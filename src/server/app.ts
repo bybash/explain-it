@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import type { Context, MiddlewareHandler } from "hono";
@@ -8,6 +9,7 @@ import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { TtsProvider } from "../audio/tts.ts";
 import type { LlmClient } from "../llm/client.ts";
 import { providerClient } from "../llm/provider.ts";
+import { onHost } from "../mcp/content.ts";
 import { createMcpServer } from "../mcp/server.ts";
 import type { ToolContext } from "../mcp/tools.ts";
 import { checkProjectFolder } from "../render/check.ts";
@@ -21,7 +23,9 @@ import { ApproveSchema, MAX_STYLE_BYTES } from "../schema/api.ts";
 import { NewChatMessageSchema } from "../schema/chat.ts";
 import { parseWith } from "../schema/errors.ts";
 import { MCP_PATH } from "../schema/mcp.ts";
+import type { RenderJob } from "../schema/render.ts";
 import { LOCAL_HOSTS } from "../schema/settings.ts";
+import { gateLine, type Log, oneLine, renderLines, stamped } from "./activity.ts";
 import { runAssistant } from "./assistant.ts";
 import { addChat, appendChat, readChat } from "./chat.ts";
 import { checksChat } from "./checks-chat.ts";
@@ -74,6 +78,8 @@ export type AppOptions = {
   readonly settings: SettingsStore;
   /** The assistant's LLM: the endpoint in Settings by default; recorded answers or a fake in tests. */
   readonly llm?: LlmClient;
+  /** Says what happens, for the terminal the app runs in (6.15); quiet when left out. */
+  readonly log?: Log;
 };
 
 /** How often an idle event stream sends a comment, so proxies and browsers keep it open. */
@@ -114,7 +120,10 @@ export const createApp = ({
   settings,
   mixSoundtrack = makeSoundtrack,
   llm = providerClient({ settings: settings.current }),
+  log: say = () => {},
 }: AppOptions) => {
+  /** A line for the terminal, with the time it happened. */
+  const log: Log = (line) => say(stamped(now(), oneLine(line)));
   const app = new Hono();
   const events = createEvents();
   // The preview's sound: the Preview gate's, and the soundtrack a render takes when it is the same mix.
@@ -134,11 +143,22 @@ export const createApp = ({
       },
       (error: unknown) => console.error(`Moving "${slug}" to the render gate failed:`, error),
     );
+  /** Each job as it last was, to say only what changed (`renderLines`). */
+  const lastSeen = new Map<string, RenderJob>();
+  const where = (slug: string, stamp: string) =>
+    onHost(
+      { projectsDir, ...(hostProjectsDir ? { hostProjectsDir } : {}) },
+      join(projectsDir, slug, "out", stamp),
+    );
   const renders = new RenderQueue({
     run:
       renderRun ?? renderFromFolder(projectsDir, now, tts, { soundtrackFor: sound.soundtrackFor }),
     now,
     onChange: (job) => {
+      for (const line of renderLines(lastSeen.get(job.id), job, where)) log(line);
+      // A job that ended changes no more.
+      if (job.finishedAt) lastSeen.delete(job.id);
+      else lastSeen.set(job.id, job);
       events.publish({
         type: "render",
         job: job.id,
@@ -164,6 +184,7 @@ export const createApp = ({
   const assistantContext: ToolContext = {
     projectsDir,
     now,
+    log,
     events,
     renders,
     missingRenderTools,
@@ -231,6 +252,7 @@ export const createApp = ({
       tts,
       previewUrl: (slug) => `${origin}/#/projects/${slug}`,
       ...(hostProjectsDir ? { hostProjectsDir } : {}),
+      log,
     });
   };
   const sessions = mcpSessions(now);
@@ -254,6 +276,7 @@ export const createApp = ({
     const body = await jsonBody(c);
     if (!body.ok) return errorResponse(c, 400, body.errors);
     if (isInitializeRequest(body.value)) {
+      log(`${body.value.params.clientInfo.name} connected over MCP`);
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: () => crypto.randomUUID(),
         onsessioninitialized: (sessionId) => sessions.add(sessionId, transport),
@@ -275,6 +298,7 @@ export const createApp = ({
     const created = await createProject(projectsDir, body.value, now());
     if (!created.ok) return errorResponse(c, 400, created.errors);
     await applyDefaultLook(projectsDir, created.value.slug);
+    log(`${created.value.slug}: project made in the app`);
     events.publish({ type: "project-created", slug: created.value.slug });
     return c.json(created.value, 201);
   });
@@ -393,6 +417,7 @@ export const createApp = ({
       case "refused":
         return errorResponse(c, 409, approval.errors);
       case "approved":
+        log(gateLine(slug, asked.value.gate, approval.project.gate));
         events.publish({ type: "project-updated", slug });
         return c.json({ project: approval.project });
     }

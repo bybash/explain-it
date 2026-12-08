@@ -44,7 +44,10 @@ export const asContent = (result: Validated<unknown>, preview: string | undefine
  * mentions one, or a folder beside it, stays as it is. Unchanged when the
  * app runs on the machine itself.
  */
-export const onHost = <T>(context: ToolContext, value: T): T => {
+export const onHost = <T>(
+  context: Pick<ToolContext, "projectsDir" | "hostProjectsDir">,
+  value: T,
+): T => {
   const { projectsDir, hostProjectsDir } = context;
   if (!hostProjectsDir) return value;
   const host = hostProjectsDir.replace(/[\\/]+$/, "");

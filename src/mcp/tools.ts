@@ -35,6 +35,7 @@ import type { Narration } from "../schema/narration.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import { gateLine, type Log } from "../server/activity.ts";
 import { applyDefaultLook, saveDefaultLook } from "../server/default-look.ts";
 import type { Events } from "../server/events.ts";
 import { approveGate } from "../server/gates.ts";
@@ -79,6 +80,8 @@ export type ToolContext = {
    * the in-app agent, whose user picks the look in the Style gate.
    */
   readonly askUser?: (form: FormRequest) => Promise<FormAnswer>;
+  /** Says what happens in the app's terminal (6.15); quiet when left out, as in tests. */
+  readonly log?: Log;
   /**
    * The projects folder as the user's machine names it, when the app runs in
    * a container and sees it elsewhere: the paths in results use it (decision 063).
@@ -195,6 +198,7 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
     { "graph.json": graph.value, "layout.json": layout.value },
   );
   await applyDefaultLook(context.projectsDir, slug);
+  context.log?.(`${slug}: project made by the agent`);
   context.events.publish({ type: "project-created", slug });
   return ok({
     slug,
@@ -364,6 +368,7 @@ export const approveGateTool = async (context: ToolContext, input: Args) => {
   const approval = await approveGate(context.projectsDir, slug, gate, context.now());
   if (approval.kind === "missing") return fail([{ path: "slug", message: `no project "${slug}"` }]);
   if (approval.kind !== "approved") return fail(approval.errors);
+  context.log?.(gateLine(slug, gate, approval.project.gate));
   context.events.publish({ type: "project-updated", slug });
   const done = { approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) };
   // Once the script is approved, the look comes next (4.7); the in-app agent never sees this.

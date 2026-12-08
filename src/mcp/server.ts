@@ -222,6 +222,9 @@ export const createMcpServer = (context: ToolContext): McpServer => {
           context,
           await tool.run(withForms(server, context, extra.requestId), args),
         );
+        // An agent's call refused says why in the terminal too, by its first reason.
+        if (!result.ok)
+          context.log?.(`${tool.name} refused: ${formatErrors(result.errors)[0] ?? ""}`);
         // The guide is prose for the agent to read, not data, so it goes out as plain text.
         if ("text" in tool && result.ok && typeof result.value === "string")
           return { content: [{ type: "text" as const, text: result.value }] };
