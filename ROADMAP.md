@@ -238,6 +238,31 @@ Proposed and built by İsa Tanış in #133, split after its review.
 | ✅ 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
 | 8.7 | **The camera follows the beats in landscape too, when asked**: vertical videos follow each beat with the camera (8.3, decision 069), switched on only for that format (`FOLLOWS` in `player.ts`); a `camera.follow` setting turns it on for landscape, off by default so landscape videos and their golden stills stay as they are; the shot's zoom and margins tuned for 16:9, so a beat of two nodes does not fill the frame; the toggle in the Look tab, `set_style`, the guide, and 4.7/4.8's look questions ("zoom to each step?"); the in-app assistant's LLM fixtures recorded again, as the config schema is in its guide | A landscape example with the camera on: its contact sheet reads, the checks pass through the camera's window, and a golden still guards it; with it off, the landscape golden stills are unchanged |
 
+## Milestone 10: a tray app
+
+The goal: see at a glance whether explAIn-it is running, and start, stop
+and open it, without a terminal: an icon in the macOS menu bar, and in the
+Windows and Linux trays. Built with Electron, for its reach across systems
+and to stay in TypeScript (decided with the user, 2026-12-08); its size
+(a Chromium of its own) is the price.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 10.1 | **The icon and its state**: an Electron tray app that shows running, stopped or rendering (with progress), from the app's API on its port (`EXPLAIN_IT_PORT`); a menu with Open explAIn-it, Connect your agent, the version and Quit | On macOS the icon follows the app being started, stopped and rendering, and Open shows the app in the browser |
+| 10.2 | **Start, stop and at login**: Start runs the app as the launcher does (`npx -y @bybash/explain-it`, its own node and npx), Stop ends it, and Start at login is `service install` and `uninstall` (6.16) | After a restart the icon is there and the app running; Stop and Start work from the menu |
+| 10.3 | **Signed, notarized and released**: built for macOS (Intel and Arm), Windows and Linux in CI on a release tag; signed and notarized for macOS (an Apple Developer account), signed for Windows where possible; attached to the GitHub release; updates from the releases | A fresh Mac downloads it, opens it without a warning, and is told of the next release |
+| 10.4 | **Windows and Linux trays**: the same menu in the Windows notification area and a Linux tray (AppIndicator), where each system allows | On Windows and on a Linux desktop the icon shows the app's state and starts it |
+
+Open questions, settled in a decision record before 10.1:
+
+- **Where it lives**: a folder of this repository (`tray/`, its own
+  package) or a repository of its own; how it shares the port and the
+  API's types.
+- **Signing**: an Apple Developer account and a Windows certificate are
+  the user's to hold; until then, unsigned builds and the warning they get.
+- **What it bundles**: the app itself (a full desktop app, no npx), or only
+  the tray, starting the app as `npx` does.
+
 ## Feedback (2026-11-24)
 
 From using the app after 5.7, in the user's words where possible. Built
@@ -365,6 +390,7 @@ each, stacked.
 | ✅ 3.25 | **The app beside an IDE**: a project made over MCP (`origin: "mcp"`) opens on the Panel view, the chat a click away; the app gets a favicon | A project from the IDE opens without the chat; the tab shows the icon |
 | ✅ 6.15 | **The terminal says what happens**: a line when a project is made, a gate approved, a render starts, moves on and ends (with its folder), and for each error | A render over MCP shows its lines in the terminal |
 | 6.16 | **The launcher, after a restart and with a stricter npm**: the launcher approves the install scripts the app needs (`onnxruntime-node`, `sharp`, `protobufjs`), so npm's `allowScripts` warning goes and a later npm that blocks them still installs a working app; `explain-it service install` starts explAIn-it at login (launchd on macOS, systemd on Linux) and `service uninstall` stops that; where the deprecated `boolean` comes from, and whether it can go | After a restart the app is running; the install prints no `allowScripts` warning |
+| 6.17 | **`explain-it status`**: says whether explAIn-it is running, on which address and port, which version, and whether it starts at login (`service install`); exits 0 when running, 1 when not, so a script or the tray app (Milestone 10) can ask too | Run with the app up and down, and with a service installed, it says each right; `--json` gives the same for a program |
 | ✅ 7.9 | **A smaller video to share**: the video is CRF 18 with a keyframe every half second (8.6, as YouTube asks), about 3 Mbit/s at 1080p for a video of mostly still diagrams (44 MB for 2 minutes); keep that one for uploading, and make the one to share smaller (a higher CRF, a keyframe every 2 s, tuned for animation), measured on a real project first (built as one encoding for every video, as YouTube encodes uploads again: decision 082) | The shared video of the 2-minute project is several times smaller and looks the same at a glance (2.2 to 2.8 times; the same to the eye, SSIM 0.999) |
 | 4.8 | **A look picker in the chat**: an MCP App, like `show_explainer`, with the palettes as swatches, the music to listen to and a logo to drop, where the chat draws MCP Apps | The look is chosen in Cursor's chat from the picker |
 
