@@ -3,13 +3,41 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
-## Unreleased
+## 0.6.0
 
 - **explAIn-it moves to port 3975** (from 3000, which Next.js, Rails and
   Grafana use too). If you connected your agent before, connect it again
   from the Connect page (<http://127.0.0.1:3975/#/connect>), or change
   `3000` to `3975` in its config. With Docker, run the README's line again.
   `EXPLAIN_IT_PORT` picks another port, and the Claude Code plugin follows it.
+- **Your agent asks about the look before it renders**: landscape or
+  vertical, the palette, light or dark, the font, your logo, the voice, the
+  music, the title and end cards, each with choices and a suggestion. It
+  renders nothing until you have answered.
+  - Where your IDE shows forms, explAIn-it asks you itself, in one form,
+    when you approve the script.
+  - Where the chat draws apps (Cursor, VS Code, Claude Desktop), the agent
+    can show a **look picker** in the chat: palettes as swatches, a ▶ to
+    hear each voice and music mood, a logo to drop.
+  - Elsewhere the agent asks you as multiple-choice questions.
+- **A default look.** Keep a project's look for your next projects ("Use
+  this look for new projects" at the Style gate, in the picker, or tell the
+  agent), and they ask only about the rest. Settings shows it and forgets it.
+- **Videos are less than half the size**, the same to the eye: a
+  2-minute video went from 44 MB to about 16 MB.
+- **The terminal says what happens**: an agent connecting, a project made,
+  a gate approved, a render and its folder, and what failed and why.
+- **Start explAIn-it at login** with
+  `npx -y @bybash/explain-it service install` (macOS and Linux). It retries
+  a minute later when a start fails; `service uninstall` stops it.
+- **A quieter install.** npm no longer warns that the app's install scripts
+  are not allowed, and they keep running on the npm that will block them.
+- **A project made from your IDE opens on its panel,** without the app's
+  chat, which is in your IDE already. The app also has an icon in its tab.
+- **A render shows in the app.** A project rendered from your IDE or from
+  the command line moves to its Render gate, so the app shows its files.
+- **Fixes:** reloading a project's page could hang with two tabs open; it
+  no longer does. The plugin now installs in Cursor by its own manifest.
 
 ## 0.5.0
 

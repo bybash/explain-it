@@ -1,6 +1,6 @@
 {
   "name": "explain-it",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Make isometric explainer videos of flows and code changes from your agent, with explAIn-it running on your machine.",
   "author": {
     "name": "explAIn-it",
