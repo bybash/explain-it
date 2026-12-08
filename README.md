@@ -260,7 +260,7 @@ config for Claude Desktop. Or by hand:
 **Claude Code**, for every repository:
 
 ```sh
-claude mcp add --transport http explain-it http://127.0.0.1:3000/mcp
+claude mcp add --transport http --scope user explain-it http://127.0.0.1:3000/mcp
 ```
 
 **VS Code** (Copilot agent mode) and **Claude Code** read `.mcp.json` at the
@@ -312,11 +312,27 @@ twice.
 /plugin install explain-it@explain-it
 ```
 
-**Cursor** reads the plugin in `plugin/`, an [Agent Plugin](https://agent-plugins.org).
-Copy that folder to `~/.cursor/plugins/local/explain-it`, or, for a team,
-import this repository as a marketplace in Cursor's dashboard (Plugins,
-Add Marketplace, Import from Repo). These are Cursor's documented steps,
-not yet tried with this plugin.
+**Cursor** reads the same folder, `plugin/`, by its own manifest
+(`.cursor-plugin/plugin.json`). Add this repository as a marketplace from
+Cursor's agent on the command line, then pick explAIn-it in `/plugin`'s
+Marketplace tab:
+
+```sh
+cursor-agent plugin marketplace add https://github.com/bybash/explain-it
+```
+
+Or copy the folder in by hand, then reload Cursor's window:
+
+```sh
+git clone --depth 1 https://github.com/bybash/explain-it /tmp/explain-it-src
+cp -R /tmp/explain-it-src/plugin ~/.cursor/plugins/local/explain-it
+```
+
+A team can import this repository as a marketplace in Cursor's dashboard
+(Plugins, Add Marketplace, Import from Repo). Cursor may not pick up a
+newer version of a marketplace it added; removing and adding it again
+does. All three ways are Cursor's documented steps, not yet tried with
+this plugin.
 
 ## Walkthrough: explain a feature of your repository
 

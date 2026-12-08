@@ -1,5 +1,11 @@
 # 076: One plugin for Cursor and Claude Code
 
+Amended by 7.8b: Cursor reads `.cursor-plugin/plugin.json`, not the open
+format's `plugin.json` (as github.com/cursor/plugins shows), so the plugin
+has Cursor's manifest too, pointing at `.mcp.json`: Cursor's own plugins
+give a remote server as `"type": "http"`, and its default, a `mcp.json` at
+the plugin's root, is the open format's `streamable-http`.
+
 ## Context
 
 Slice 7.8. Connecting explAIn-it meant a line of MCP config per IDE, and

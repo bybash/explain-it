@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MCP_PATH, MCP_SERVER_NAME, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
@@ -13,7 +13,7 @@ const json = (path: string) => JSON.parse(read(path)) as Record<string, unknown>
 const AGENT_PLUGINS_SCHEMAS = "https://agent-plugins.org/schemas/1.0.0";
 
 describe("the plugin for Cursor and Claude Code (7.8)", () => {
-  it("is an Agent Plugin, which Cursor reads, named for the MCP server", () => {
+  it("is an Agent Plugin, in the open format, named for the MCP server", () => {
     expect(json("plugin/plugin.json")).toMatchObject({
       $schema: `${AGENT_PLUGINS_SCHEMAS}/plugin.schema.json`,
       name: MCP_SERVER_NAME,
@@ -32,10 +32,30 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
     expect(json("plugin/.mcp.json")).toEqual(json(".mcp.json"));
   });
 
-  it("is of the app's version in both manifests, so an update reaches it", () => {
+  it("is a Cursor plugin too, in Cursor's own manifest, connecting as Claude Code's does (7.8b)", () => {
+    // Cursor reads `.cursor-plugin/plugin.json`, with a server's type "http", as its own plugins do.
+    // It names its servers itself: Cursor's default, `mcp.json`, is the open format's `streamable-http`.
+    const { $schema, author, ...open } = json("plugin/plugin.json");
+    expect(json("plugin/.cursor-plugin/plugin.json")).toEqual({
+      ...open,
+      displayName: "explAIn-it",
+      author: { name: (author as { name: string }).name },
+      logo: "assets/logo.svg",
+      category: "integrations",
+      skills: "./skills/",
+      mcpServers: "./.mcp.json",
+    });
+    expect(existsSync(new URL("../../plugin/assets/logo.svg", import.meta.url))).toBe(true);
+    expect(json("plugin/.mcp.json")).toEqual({
+      mcpServers: { [MCP_SERVER_NAME]: { type: "http", url: MCP_URL } },
+    });
+  });
+
+  it("is of the app's version in every manifest, so an update reaches it", () => {
     const { version } = json("package.json");
     expect(json("plugin/plugin.json").version).toBe(version);
     expect(json("plugin/.claude-plugin/plugin.json").version).toBe(version);
+    expect(json("plugin/.cursor-plugin/plugin.json").version).toBe(version);
   });
 
   it("installs from this repository: each marketplace lists it, in plugin/", () => {

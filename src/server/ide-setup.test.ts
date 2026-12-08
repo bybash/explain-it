@@ -26,7 +26,7 @@ describe("the IDE setup the README and the repository's configs give", () => {
   });
 
   it("gives the Claude Code command, and only the default address", () => {
-    expect(readme).toContain(`claude mcp add --transport http explain-it ${MCP_URL}`);
+    expect(readme).toContain(`claude mcp add --transport http --scope user explain-it ${MCP_URL}`);
     const addresses = [...readme.matchAll(/127\.0\.0\.1:\d+/g)].map((m) => m[0]);
     expect(addresses.length).toBeGreaterThan(0);
     expect(new Set(addresses)).toEqual(new Set([APP_ADDRESS]));

@@ -1,6 +1,11 @@
 {
   "name": "explain-it",
-  "owner": { "name": "explAIn-it" },
+  "owner": {
+    "name": "explAIn-it"
+  },
+  "metadata": {
+    "description": "explAIn-it's plugin: explainer videos of flows and code changes."
+  },
   "plugins": [
     {
       "name": "explain-it",

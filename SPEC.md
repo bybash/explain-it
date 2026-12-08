@@ -1004,9 +1004,11 @@ comes later.
 Claude Code. It carries the MCP server's address and a skill: when to make a
 video, the approvals, when to show the page with `show_explainer`, and in
 Claude Code, publishing `explainer.html` as a claude.ai artifact when the
-user asks. It has two manifests side by side. The open Agent Plugins
-format (`plugin.json`, `mcp.json`) is the one Cursor reads. Claude Code
-reads its own (`.claude-plugin/plugin.json`, `.mcp.json`). Both are named
+user asks. It has three manifests side by side: the open Agent Plugins
+format (`plugin.json`, `mcp.json`); Claude Code's (`.claude-plugin/plugin.json`);
+and Cursor's (`.cursor-plugin/plugin.json`, with a logo), which is what
+Cursor reads, as its own plugins show (7.8b). Claude Code and Cursor both
+connect with `.mcp.json`, a server of type `http`. All are named
 `explain-it` and carry the app's version. The repository is a marketplace for each:
 `.claude-plugin/marketplace.json` and `.cursor-plugin/marketplace.json` list
 `plugin/`. The plugin starts nothing: the app must already be running.
