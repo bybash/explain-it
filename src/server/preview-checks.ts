@@ -52,6 +52,7 @@ export const previewChecks = ({
   missingTools,
   events,
   reported = () => {},
+  failed = () => {},
 }: {
   readonly projectsDir: string;
   readonly sound: PreviewSoundJobs;
@@ -62,12 +63,15 @@ export const previewChecks = ({
   readonly events: Events;
   /** Told of each report the checks write, for the chat to say what they found. */
   readonly reported?: (slug: string, report: CheckReport) => void;
+  /** Told why checks could not run, for the terminal (6.15). */
+  readonly failed?: (slug: string, why: string) => void;
 }) => {
   const jobs = new Map<string, Job>();
 
   const report = (slug: string, job: Job, status: ChecksRun) => {
     if (jobs.get(slug) !== job) return;
     job.status = status;
+    if (status.state === "failed") failed(slug, status.message);
     events.publish({ type: "preview-checks", slug, state: status.state });
   };
 

@@ -4,6 +4,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { streamSSE } from "hono/streaming";
 import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { TtsProvider } from "../audio/tts.ts";
@@ -125,6 +126,18 @@ export const createApp = ({
   /** A line for the terminal, with the time it happened. */
   const log: Log = (line) => say(stamped(now(), oneLine(line)));
   const app = new Hono();
+  // A request that fails on a bug or a broken disk: said in the terminal, where whoever
+  // started the app looks, and answered as an error the page can show (6.15).
+  app.onError((error, c) => {
+    // An HTTP error a route or middleware chose (a 403, a 413) is its answer, as Hono's own handler does.
+    if (error instanceof HTTPException) return error.getResponse();
+    log(`${c.req.method} ${c.req.path} failed: ${error.message.split("\n")[0]}`);
+    // The whole stack too, as Hono printed before: a bug needs it, and it holds no request data.
+    console.error(error);
+    return errorResponse(c, 500, [
+      { path: "(server)", message: "something went wrong in the app; its terminal says what" },
+    ]);
+  });
   const events = createEvents();
   // The preview's sound: the Preview gate's, and the soundtrack a render takes when it is the same mix.
   const sound = previewSound({
@@ -179,6 +192,7 @@ export const createApp = ({
     missingTools: missingRenderTools,
     events,
     reported: (slug, report) => void inChat.full(slug, report),
+    failed: (slug, why) => log(`${slug}: the checks could not run: ${why.split("\n")[0]}`),
   });
   // The in-app assistant works with the same tools as MCP, on the same projects and queue.
   const assistantContext: ToolContext = {
