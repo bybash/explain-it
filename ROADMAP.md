@@ -379,12 +379,6 @@ Not tried yet: Claude Code Desktop, and the plugin in Cursor.
   fails (a 4xx, or a 500 from a bug), and checks that fail to run, are
   answered to the page only. The assistant failing already says so.
 
-### Not placed yet, from 3.24
-
-- **A render from the command line moves no gate.** `npx explain-it render`
-  renders without the app's queue, so a project the app has open stays at
-  its gate until a render from the app or over MCP finishes (decision 078).
-
 ### Not placed yet, from 8.5
 
 - **A stopped step shows no step caption** in the landscape interactive

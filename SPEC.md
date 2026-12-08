@@ -102,7 +102,8 @@ Rules:
 - `project.json` keeps the furthest gate reached. Approving moves on from that
   gate only, so a second click or an old tab changes nothing; the graph and
   script gates need their file, valid. A finished render moves the project
-  to the Render gate too (decision 078). Going back to an earlier gate shows it
+  to the Render gate too, from the app, over MCP or from the command line
+  (decision 078). Going back to an earlier gate shows it
   (the address names it, `#/projects/<slug>/<gate>`) and keeps it approved.
 - Chat messages are saved to `chat.jsonl`, each with the gate it was sent at.
   The assistant answers each message in the background, one at a time per

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { voiceProvider } from "../audio/voice-provider.ts";
 import { cacheDir } from "../render/cache-dir.ts";
 import { checkProjectFolder, skippedChecks } from "../render/check.ts";
@@ -12,6 +12,8 @@ import { missingRenderTools } from "../render/environment.ts";
 import { loadProject } from "../render/load.ts";
 import { renderProjectFolder, withNarration } from "../render/run.ts";
 import { renderSettings } from "../render/settings.ts";
+import { STORY_CHECKS } from "../schema/checks.ts";
+import { formatErrors } from "../schema/errors.ts";
 // The explain-it command line. Usage:
 //   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3975 (see src/server/main.ts)
 //   explain-it --help             this usage
@@ -20,8 +22,7 @@ import { renderSettings } from "../render/settings.ts";
 //   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
-import { STORY_CHECKS } from "../schema/checks.ts";
-import { formatErrors } from "../schema/errors.ts";
+import { reachRender } from "../server/gates.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
@@ -124,6 +125,9 @@ const render = async (argv: readonly string[]): Promise<void> => {
             ...(r.audio ? [r.audio] : []),
           ].join("\n       "),
         );
+      // Its files have arrived: a project folder moves to the Render gate, as one rendered in the app does (decision 078).
+      if (await reachRender(dirname(dir), basename(dir), new Date()))
+        console.log("The project is now at its Render gate.");
     }
   }
 };

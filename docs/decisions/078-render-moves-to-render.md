@@ -19,7 +19,9 @@ with its video on disk and no way to see it there.
   moves nothing.
 - **Every render counts**, whether the web app, the in-app assistant or an
   agent over MCP started it: they share one queue, and its `done` moves
-  the gate. The app hears `project-updated` and opens on Render.
+  the gate. The app hears `project-updated` and opens on Render. A render
+  from the command line (`explain-it render`) moves the folder it rendered
+  after it finishes (see Left out, then done).
 - **Skipping Preview skips nothing the user needs**: the full checks run
   before every render (SPEC, Checks), and the user can still go back to
   Style or Preview, as to any gate reached.
@@ -34,8 +36,10 @@ with its video on disk and no way to see it there.
   approvals before every video, for choices the agent already asked about;
   decision 059 chose the two that matter.
 
-## Left out
+## Left out, then done
 
 `npx explain-it render` from the command line renders without the queue,
-so its files do not move the gate. A project the app has open would show
-them only once a render from the app or MCP finishes.
+so at first its files did not move the gate. It now moves the project
+folder it rendered the same way, after its render. An app that has the
+project open hears nothing, as the command is another process, and shows
+the gate when the page reads the project again.
