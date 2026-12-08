@@ -47,10 +47,13 @@ user's machine; this plugin connects you to its MCP server at
    `set_storyboard`. Show it with its timing, and ask again. Where the chat
    draws MCP Apps, `show_explainer` lets the user step through the script
    before they approve it.
-4. **Ask about the look.** Once the script is approved, where your client
-   shows forms, `approve_gate` asks the user in one form itself (the
+4. **Ask about the look,** once, in the first of these ways that works.
+   Once the script is approved, where your client shows forms, `approve_gate` asks the user in one form itself (the
    look, and whether to keep it for new projects), and says
-   `look: "chosen"` when they filled it in: go on. Otherwise its result
+   `look: "chosen"` when they filled it in: go on. Otherwise, where the
+   chat draws MCP Apps (Cursor, VS Code, Claude Desktop), call
+   `show_look_picker`: the user picks in the chat, and it saves the look
+   and tells you. Otherwise its result
    lists what is still open (the format, palette, font, logo, voice,
    music, title card and end card), each with its choices. Ask them with
    your question tool if you have one (in Claude Code, multiple choice with

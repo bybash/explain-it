@@ -93,3 +93,4 @@ later record supersedes an earlier one and says so.
 | [081](081-launcher-service.md) | Install scripts allowed, and starting at login |
 | [082](082-smaller-video.md) | A smaller video |
 | [083](083-own-port.md) | Port 3975 |
+| [084](084-look-picker.md) | A look picker in the chat |

@@ -878,6 +878,8 @@ server validates, lays out, checks, previews and renders.
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip and diagram paths |
 | `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
+| `show_look_picker` | Shows a picker for the look in the chat, where the host draws MCP Apps (4.8) | The open questions and each palette's colours, in its text and `_meta`, for the picker |
+| `look_sample` | Only for the picker: a few seconds of a voice reading the script, or of a music mood | WAV audio |
 
 A client that initializes gets a session (`Mcp-Session-Id`, decision 080):
 its own MCP server on the shared projects, answering on a stream of
@@ -991,6 +993,22 @@ resource `explain-it://explainer/{slug}{?theme}`, each within 30 seconds,
 and says why when none answers. Its fonts load from bytes, so the host's
 default policy, which allows no font source, does not stop them, and in a
 chat its bar is smaller.
+
+**The look picker** (decision 084). `show_look_picker` draws a page in the
+chat, as `show_explainer` does, for the look: the open questions as
+choices, the palettes as swatches, a ▶ beside each voice and music mood
+that plays a few seconds of it (`look_sample`), a logo to drop, the cards'
+words, and whether to keep the look for new projects. Its data is in the
+tool's text as well as its `_meta`, since some hosts drop `_meta`. Save
+calls `set_style` with `lookChosen` (and `saveAsDefault`), the same tool an
+agent calls, since some hosts keep app-only tools from a page, and the
+answers go through the form's own `lookAnswers`. It is offered when the
+form of decision 080 did not choose the look, so the look is asked once.
+The page then adds a
+message to the chat (`ui/message`) for the agent to go on, or asks the user
+to say so where the host cannot. Save is a button, not a form's submit,
+which a sandbox without forms would block. The page is built like the
+interactive page, into `dist/look-picker`.
 
 **Projects** created over MCP live in the server's `projects/` folder, like any
 other. Exporting a project into the user's repository comes later.
@@ -1276,6 +1294,7 @@ src/
   render/      capture, encode, outputs, job queue
   share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
   explainer/   the interactive page (browser), written into each render
+  look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures

@@ -19,6 +19,9 @@ export const FONTS = join(ROOT, "assets", "fonts");
 const DIST_EXPLAINER = join(ROOT, "dist", "explainer");
 /** The interactive page's path inside its build. */
 const EXPLAINER_PAGE = "src/explainer/explainer.html";
+/** Where `npm run build:engine` writes the look picker (4.8), and its path inside the build. */
+const DIST_LOOK_PICKER = join(ROOT, "dist", "look-picker");
+const LOOK_PICKER_PAGE = "src/look-picker/look-picker.html";
 /** The page's path inside the build, which keeps the source layout. */
 const PAGE = "src/engine/page/render.html";
 const VITE = join(ROOT, "node_modules", ".bin", "vite");
@@ -59,22 +62,52 @@ export const buildRenderPage = async (): Promise<RenderPageBuild> => {
  * returns it read: the page, its one script and its one stylesheet, which
  * each render writes into a single file with the project (decision 060).
  */
-export const buildExplainerPage = async (): Promise<ExplainerPage> => {
+export const buildExplainerPage = (): Promise<ExplainerPage> =>
+  buildPage({
+    config: "vite.explainer.config.ts",
+    dist: DIST_EXPLAINER,
+    page: EXPLAINER_PAGE,
+    what: "the interactive page",
+    name: "explainer",
+  });
+
+/** The look picker (4.8) as built, the same way: an MCP App the chat draws. */
+export const buildLookPickerPage = (): Promise<ExplainerPage> =>
+  buildPage({
+    config: "vite.look-picker.config.ts",
+    dist: DIST_LOOK_PICKER,
+    page: LOOK_PICKER_PAGE,
+    what: "the look picker",
+    name: "look-picker",
+  });
+
+/** A page of one script and one stylesheet, built with Vite when it is installed, else read from `dist`. */
+const buildPage = async ({
+  config,
+  dist,
+  page,
+  what,
+  name,
+}: {
+  readonly config: string;
+  readonly dist: string;
+  readonly page: string;
+  readonly what: string;
+  readonly name: string;
+}): Promise<ExplainerPage> => {
   if (!existsSync(VITE)) {
-    if (!existsSync(join(DIST_EXPLAINER, EXPLAINER_PAGE)))
-      throw new Error(
-        `the interactive page is not built: run \`npm run build:engine\` (${DIST_EXPLAINER})`,
-      );
-    return readExplainerPage(DIST_EXPLAINER);
+    if (!existsSync(join(dist, page)))
+      throw new Error(`${what} is not built: run \`npm run build:engine\` (${dist})`);
+    return readBuiltPage(dist, page);
   }
-  const dir = join(BUILDS, `explainer-${randomUUID()}`);
+  const dir = join(BUILDS, `${name}-${randomUUID()}`);
   try {
     await promisify(execFile)(
       VITE,
-      ["build", "--config", "vite.explainer.config.ts", "--logLevel", "error", "--outDir", dir],
+      ["build", "--config", config, "--logLevel", "error", "--outDir", dir],
       { cwd: ROOT },
     );
-    return await readExplainerPage(dir);
+    return await readBuiltPage(dir, page);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -93,13 +126,13 @@ export type ExplainerPage = {
   readonly style: string;
 };
 
-/** Reads a built interactive page and the one script and one stylesheet it links. */
-const readExplainerPage = async (dir: string): Promise<ExplainerPage> => {
-  const page = join(dir, EXPLAINER_PAGE);
+/** Reads a built page and the one script and one stylesheet it links. */
+const readBuiltPage = async (dir: string, file: string): Promise<ExplainerPage> => {
+  const page = join(dir, file);
   const html = await readFile(page, "utf8");
   const linked = (pattern: RegExp, what: string) => {
     const found = pattern.exec(html)?.[1];
-    if (!found) throw new Error(`the interactive page links no ${what}`);
+    if (!found) throw new Error(`${file} links no ${what}`);
     return readFile(join(page, "..", found), "utf8");
   };
   const [script, style] = await Promise.all([

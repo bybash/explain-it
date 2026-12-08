@@ -42,6 +42,7 @@ export const TOOL_NAMES = {
   explainChange: "explain_change",
   approveGate: "approve_gate",
   showExplainer: "show_explainer",
+  showLookPicker: "show_look_picker",
 } as const;
 
 /** A document argument: anything here, checked by its schema in the tool; but it must be there. */

@@ -89,6 +89,8 @@ export type ToolContext = {
   readonly hostProjectsDir?: string;
   /** The interactive page as built (decision 060); built with Vite when left out. */
   readonly explainerPage?: () => Promise<ExplainerPage>;
+  /** The look picker as built (4.8); built with Vite when left out. */
+  readonly lookPickerPage?: () => Promise<ExplainerPage>;
 };
 
 type Args = Readonly<Record<string, unknown>>;

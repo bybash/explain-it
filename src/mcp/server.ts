@@ -31,6 +31,7 @@ import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
 import { advertised, asContent, onHost, previewOf } from "./content.ts";
 import { registerExplainerApp } from "./explainer-tools.ts";
+import { registerLookPicker } from "./look-picker-tools.ts";
 import {
   cancelRenderTool,
   checkImages,
@@ -235,6 +236,7 @@ export const createMcpServer = (context: ToolContext): McpServer => {
       },
     );
   registerExplainerApp(server, context);
+  registerLookPicker(server, context);
   server.registerPrompt(
     PROMPT_NAMES.explainFlow,
     {

@@ -39,7 +39,7 @@ export const notApproved = (gate: Gate): string | undefined => {
  */
 export const lookStep = (questions: readonly LookQuestion[]): string =>
   [
-    `Ask the user about the look before the render, and before ${TOOL_NAMES.check}, which makes the voice chosen. Use your question tool if you have one (multiple choice, the suggestion first, with room for another answer); otherwise ask in one message as a numbered list. Do not answer for them, and leave out only what they have already told you.`,
+    `Ask the user about the look before the render, and before ${TOOL_NAMES.check}, which makes the voice chosen. Where your chat draws MCP Apps, call ${TOOL_NAMES.showLookPicker} for a picker in the chat instead, and wait for it. Otherwise use your question tool if you have one (multiple choice, the suggestion first, with room for another answer); otherwise ask in one message as a numbered list. Do not answer for them, and leave out only what they have already told you.`,
     ...questions.map(
       (q, i) =>
         `${i + 1}. ${q.question} Choices: ${q.choices.map((c) => (c === q.suggestion ? `${c} (suggested)` : c)).join(", ")}.`,
