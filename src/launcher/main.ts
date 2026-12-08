@@ -4,7 +4,7 @@
 // run, then runs it with the same arguments. In a checkout, run the app's own
 // command (src/cli/main.ts) instead.
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { userDirs } from "../cli/user-dirs.ts";
@@ -14,6 +14,7 @@ import {
   ensureApp,
   installArgs,
   installEnv,
+  installManifest,
   npmCommand,
 } from "./launcher.ts";
 
@@ -25,13 +26,16 @@ const dirs = userDirs({ platform: process.platform, home: homedir(), env: proces
 for (const [name, dir] of Object.entries(dirs)) process.env[name] ||= dir;
 const root = join(process.env.CACHE_DIR || dirs.CACHE_DIR, "app");
 
-// npm's output shows, as the install takes a minute.
+// npm's errors show; the install takes a minute.
 const install = (prefix: string): Promise<void> => {
   const specs = appSpecs({ version, env: process.env });
   console.error(
     `explAIn-it ${version}: installing the app into ${root}, once for this version (about 740 MB)…`,
   );
   const npm = npmCommand({ env: process.env, node: process.execPath });
+  // npm reads which install scripts may run from the folder's package.json.
+  mkdirSync(prefix, { recursive: true });
+  writeFileSync(join(prefix, "package.json"), `${JSON.stringify(installManifest(), null, 2)}\n`);
   return new Promise((done, failed) => {
     spawn(npm.file, [...npm.args, ...installArgs({ prefix, specs })], {
       env: installEnv(process.env),

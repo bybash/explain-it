@@ -40,6 +40,20 @@ export const installArgs = ({
 }): string[] => ["install", "--prefix", prefix, "--omit=dev", "--no-audit", "--no-fund", ...specs];
 
 /**
+ * The app's dependencies whose install scripts it needs: the voice engine
+ * (its own and its prebuilt-binary checks) and the image library. npm 11
+ * asks before running a dependency's install script and npm 12 blocks it,
+ * unless the project's package.json allows it (decision 081).
+ */
+const APP_SCRIPTS = ["onnxruntime-node", "sharp", "protobufjs"] as const;
+
+/** The package.json the launcher writes in the folder it installs the app into. */
+export const installManifest = () => ({
+  private: true,
+  allowScripts: Object.fromEntries(APP_SCRIPTS.map((name) => [name, true])),
+});
+
+/**
  * The install's environment. The voice engine's installer (onnxruntime-node)
  * fetches a GPU build on Linux x64, which is gone, and fails the install
  * without this; a user who set it keeps their own.
