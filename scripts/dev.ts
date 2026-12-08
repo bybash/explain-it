@@ -1,11 +1,11 @@
 // `npm run dev`: the API server restarting on changes, and Vite's dev server
-// for the web app on http://127.0.0.1:3000, which passes /api through to it.
+// for the web app on http://127.0.0.1:3975, which passes /api through to it.
 import { spawn } from "node:child_process";
 import { createServer } from "vite";
 import { formatErrors } from "../src/schema/errors.ts";
-import { DEFAULT_HOST, devApiPort, listenOptions } from "../src/server/listen.ts";
+import { DEFAULT_HOST, devApiPort, listenOptions, PORT_VARIABLE } from "../src/server/listen.ts";
 
-// PORT is where the pages are (3000 by default); DEV_API_PORT is the API behind them (3001).
+// EXPLAIN_IT_PORT or PORT is where the pages are (3975 by default); DEV_API_PORT is the API behind them (3001).
 const listen = listenOptions(process.env);
 const apiPort = devApiPort(process.env);
 if (!listen.ok || !apiPort.ok) {
@@ -25,6 +25,7 @@ const api = spawn(process.execPath, ["--watch-path=src", "src/server/main.ts"], 
     ...process.env,
     HOST: DEFAULT_HOST,
     PORT: String(apiPort.value),
+    [PORT_VARIABLE]: String(apiPort.value),
     API_ONLY: "1",
     PUBLIC_URL: `http://${DEFAULT_HOST}:${listen.value.port}`,
   },

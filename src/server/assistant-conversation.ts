@@ -5,6 +5,7 @@ import { RenderQueue } from "../render/queue.ts";
 import { runAssistant } from "./assistant.ts";
 import { appendChat, readChat } from "./chat.ts";
 import { createEvents } from "./events.ts";
+import { DEFAULT_HOST, DEFAULT_PORT } from "./listen.ts";
 import { makeProject, openProject, projectDir } from "./projects.ts";
 
 /**
@@ -44,7 +45,7 @@ export const playConversation = async (client: LlmClient, projectsDir: string) =
     projectsDir,
     now: () => NOW,
     events: createEvents(),
-    previewUrl: (slug) => `http://127.0.0.1:3000/#/projects/${slug}`,
+    previewUrl: (slug) => `http://${DEFAULT_HOST}:${DEFAULT_PORT}/#/projects/${slug}`,
     missingRenderTools: async () => [],
     runChecks: async () => {
       throw new Error("the recorded conversation runs no checks");

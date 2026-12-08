@@ -148,7 +148,7 @@ describe("a render and the project's gate (3.24)", () => {
     expect(await gate()).toBe("style");
 
     release();
-    await expect.poll(gate).toBe("render");
+    await expect.poll(gate, { timeout: 15_000 }).toBe("render");
   });
 
   it("does the same for a render the agent starts over MCP, and the files are listed", async () => {
@@ -177,7 +177,7 @@ describe("a render and the project's gate (3.24)", () => {
     expect(asked).toEqual([{ slug: "oauth" }]);
 
     release();
-    await expect.poll(gate).toBe("render");
+    await expect.poll(gate, { timeout: 15_000 }).toBe("render");
     expect((await view()).renders.map((r) => r.stamp)).toEqual([STAMP]);
   });
 

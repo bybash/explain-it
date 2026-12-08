@@ -92,3 +92,4 @@ later record supersedes an earlier one and says so.
 | [080](080-elicitation.md) | MCP sessions, and the look asked in a form |
 | [081](081-launcher-service.md) | Install scripts allowed, and starting at login |
 | [082](082-smaller-video.md) | A smaller video |
+| [083](083-own-port.md) | Port 3975 |

@@ -91,12 +91,12 @@ RUN ln -s /app/src/cli/main.ts /usr/local/bin/explain-it \
 # volume, never beside the projects.
 ENV NODE_ENV=production \
   HOST=0.0.0.0 \
-  PORT=3000 \
+  PORT=3975 \
   PROJECTS_DIR=/app/projects \
   CACHE_DIR=/app/cache \
   ENV_FILE=/app/config/.env
 USER node
-EXPOSE 3000
+EXPOSE 3975
 VOLUME ["/app/projects", "/app/cache", "/app/config"]
 LABEL org.opencontainers.image.source="https://github.com/bybash/explain-it" \
   org.opencontainers.image.description="Turn any flow into an isometric explainer video." \

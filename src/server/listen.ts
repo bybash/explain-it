@@ -7,18 +7,31 @@ import { fail, ok } from "../schema/result.ts";
  * 127.0.0.1 outside it.
  */
 export const DEFAULT_HOST = "127.0.0.1";
-export const DEFAULT_PORT = 3000;
+/**
+ * 3975, "EXPL" on a phone keypad (6.14, decision 083): 3000 is the default
+ * of Next.js, Create React App, Rails and Grafana, so the app often found it
+ * taken, or an agent reached another app there.
+ */
+export const DEFAULT_PORT = 3975;
+/**
+ * The port's own variable, which the Claude Code plugin reads too, so an app
+ * started on another port and the plugin agree. `PORT` is read after it.
+ */
+export const PORT_VARIABLE = "EXPLAIN_IT_PORT";
 /** Where `npm run dev` runs the API, behind Vite's dev server on PORT. */
 export const DEFAULT_DEV_API_PORT = 3001;
 
 export type ListenOptions = { readonly hostname: string; readonly port: number };
 
-/** Where the server listens: `HOST` and `PORT` from the environment, else 127.0.0.1:3000. */
+/** Where the server listens: `HOST` and `EXPLAIN_IT_PORT` or `PORT` from the environment, else 127.0.0.1:3975. */
 export const listenOptions = (
   env: Readonly<Record<string, string | undefined>>,
 ): Validated<ListenOptions> => {
   const hostname = env.HOST || DEFAULT_HOST;
-  const port = portFrom(env, "PORT", DEFAULT_PORT);
+  // Empty is unset, as the plugin's `${EXPLAIN_IT_PORT:-3975}` reads it.
+  const port = env[PORT_VARIABLE]
+    ? portFrom(env, PORT_VARIABLE, DEFAULT_PORT)
+    : portFrom(env, "PORT", DEFAULT_PORT);
   return port.ok ? ok({ hostname, port: port.value }) : port;
 };
 
