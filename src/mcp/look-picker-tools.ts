@@ -126,7 +126,7 @@ export const registerLookPicker = (server: McpServer, context: ToolContext): voi
     },
   );
   server.registerTool(
-    TOOL_NAMES.lookSample,
+    LOOK_PICKER_APP.sampleTool,
     {
       description: `Only for the look picker that ${TOOL_NAMES.showLookPicker} draws: a few seconds of a voice reading the script, or of a music mood, as audio. Agents never need it.`,
       inputSchema: advertised(LookSampleArgsSchema),

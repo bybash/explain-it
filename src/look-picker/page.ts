@@ -99,7 +99,7 @@ const playSample = async (args: Record<string, unknown>, button: HTMLButtonEleme
   button.disabled = true;
   button.textContent = "…";
   const answer = answerOf(
-    await ask("tools/call", { name: TOOL_NAMES.lookSample, arguments: args }),
+    await ask("tools/call", { name: LOOK_PICKER_APP.sampleTool, arguments: args }),
   );
   button.disabled = false;
   button.textContent = "▶";

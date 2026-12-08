@@ -14,6 +14,8 @@ export const LOOK_PICKER_APP = {
   uri: "ui://explain-it/look-picker.html",
   mimeType: MCP_APPS.mimeType,
   metaKey: "explain-it/look-picker",
+  /** The picker's own tool for samples: an ordinary one, as some hosts keep app-only tools from a page. */
+  sampleTool: "look_sample",
 } as const;
 
 /** How long a music sample in the picker runs: long enough to hear the mood, light enough to send. */
