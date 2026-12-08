@@ -96,7 +96,7 @@ needs none.
   while the terminal is open, which says what it is doing: an agent
   connecting, a project made, a gate approved, a render and its folder.
   `npx -y @bybash/explain-it` again starts it, or
-  `npx -y @bybash/explain-it service install` starts it now and at every
+  `npx -y @bybash/explain-it service install` (new in 0.6.0) starts it now and at every
   login from then on, on macOS and Linux. It then runs without a terminal;
   on macOS its lines go to `~/Library/Logs/explain-it.log`. Run
   `service install` again to restart it, and `service uninstall` to stop
@@ -110,7 +110,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.5.0. In the web app, a chat with your own LLM key
+Released: v0.6.0. In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -360,7 +360,7 @@ this plugin.
 4. It agrees the story with you, then writes the script, beat by beat, with
    `set_storyboard` and shows it to you with the estimated timing. Approve
    it, or ask for changes.
-5. It asks you about the look, each question with its choices and a
+5. It asks you about the look (new in 0.6.0), each question with its choices and a
    suggestion: landscape or vertical, the palette, light or dark, the font,
    your logo, the voice, the music, the title and end cards. It saves your
    answers with `set_style`, and renders nothing until you have answered.

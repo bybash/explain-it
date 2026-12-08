@@ -1,6 +1,6 @@
 {
   "name": "explain-it",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Turn any flow into an isometric explainer video.",
   "license": "MIT",
   "private": true,
