@@ -130,7 +130,8 @@ const TOOLS = [
   {
     name: TOOL_NAMES.check,
     schema: CheckArgsSchema,
-    run: checkTool,
+    run: (context: ToolContext, input: Readonly<Record<string, unknown>>) =>
+      checkTool(context, input, { askLook: true }),
     images: checkImages,
     description:
       "Checks whether a project can render: every file it needs, read the way the renderer reads it, and Chrome and ffmpeg on this machine. Generates the narration voice for lines not cached yet; the first time, the voice model downloads, so it can take a minute or two. Returns whether it is ready to render, what is missing or broken, the voice (off, ready with its lines, how many were generated or cached and their total seconds, or failed with the reason), the checks (overlaps and anything off the safe area, reading speed and narration fit, by beat, and the loudness of the mix; also written to checks.json in the project folder; they do not stop a render), the contact sheet (one still per beat, beats with warnings outlined; its path, and the small one as an image after the report), the stale beats, the timing measured from the voice, what cannot be checked yet, and a preview link.",
@@ -138,8 +139,9 @@ const TOOLS = [
   {
     name: TOOL_NAMES.render,
     schema: RenderArgsSchema,
-    run: renderTool,
-    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav), a poster, and an interactive page (explainer.html: one HTML file that opens offline, where a reader steps through the video with its subtitles), into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}).`,
+    run: (context: ToolContext, input: Readonly<Record<string, unknown>>) =>
+      renderTool(context, input, { askLook: true }),
+    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav), a poster, and an interactive page (explainer.html: one HTML file that opens offline, where a reader steps through the video with its subtitles), into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}), or whose look they have not chosen (${TOOL_NAMES.setStyle}'s \`lookChosen\`).`,
   },
   {
     name: TOOL_NAMES.renderStatus,

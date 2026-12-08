@@ -153,6 +153,12 @@ describe("a render and the project's gate (3.24)", () => {
 
   it("does the same for a render the agent starts over MCP, and the files are listed", async () => {
     at("style");
+    // The user chose the look when the agent asked (4.7).
+    const file = join(projectsDir, "oauth", "project.json");
+    writeFileSync(
+      file,
+      JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), lookChosen: true }),
+    );
     const called = await app.request("http://127.0.0.1:3000/mcp", {
       method: "POST",
       headers: {

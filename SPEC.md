@@ -239,6 +239,14 @@ characters, in `house-rules.md` in the projects folder. The Settings page
 edits them, and they can be written or shared by hand. The guide puts them
 first, above the advice they override, and `get_project` returns them.
 
+**The default look** is a project's look and its logo, kept in
+`.default-look/look.json` in the projects folder (decision 079): all of its
+`config.json` but the title card, which names one video, and the scenes'
+cameras, with the parts of the look the user decided. Every new
+project, made in the app or over MCP, starts from it. The Style gate keeps
+a project's look as it ("Use this look for new projects"), as does
+`set_style` with `saveAsDefault`; Settings shows it and forgets it.
+
 ### Config (`config.json`)
 
 ```ts
@@ -856,10 +864,10 @@ server validates, lays out, checks, previews and renders.
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
 | `set_storyboard` | Replaces the storyboard or applies a JSON Patch, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step while the script waits for approval |
-| `approve_gate` | Records that the user approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached, or why not |
-| `set_style` | Updates `config.json` | The config, a preview link |
+| `approve_gate` | Records that the user approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; for the script, the questions about the look still open (`nextStep`); or why not |
+| `set_style` | Updates `config.json`; `lookChosen` records that the user answered the questions about the look, `saveAsDefault` keeps the look for new projects | The config, a preview link |
 | `check` | Generates the voice if needed and runs the checks | The report (readiness, the voice, every check by beat, the timing) and the contact sheet as an image |
-| `render` | Queues a render of a project whose graph and script the user approved | A job id, or why not |
+| `render` | Queues a render of a project whose graph and script the user approved, and whose look they chose | A job id, or why not |
 | `render_status` | Reads a render job | Progress, then the output paths |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
 | `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip and diagram paths |
@@ -881,7 +889,15 @@ broken `layout.json` or `config.json` that a tool replaces is reported as a
 warning. Changes to one project are made one at a time. Gates only move
 forward, and over MCP only when the user approves the graph, then the
 script (decision 059): a script needs the graph approved, and a style moves
-no gate. A render that finishes also moves the project to the Render gate,
+no gate. Then, over MCP, the user chooses the look (4.7, decision 079):
+approving the script returns a question for each part of the look
+`config.json` leaves open (the format, palette, light or dark, font, logo,
+voice, music, title card and end card), each with its choices and a
+suggestion, for the
+agent to ask as multiple-choice questions; `render` waits until
+`set_style` says `lookChosen`, unless the user approved the Style gate in
+the app, and `check` says the look is still open. A part `config.json`
+has, or the default look the project started from decided, is not asked. A render that finishes also moves the project to the Render gate,
 from Style or Preview, so the app shows its files: its files have arrived,
 and the checks ran before it (decision 078). Every change is announced over
 SSE, so an open preview page follows along. Decision 011 says why.

@@ -146,6 +146,18 @@ export const SetStyleArgsSchema = z.strictObject({
     })
     .optional()
     .describe("A logo to copy into the project's assets/, for light and dark."),
+  lookChosen: z
+    .literal(true)
+    .optional()
+    .describe(
+      "The user has answered the questions about the look (4.7); render waits until then. Send it with their answers, or alone when they took every suggestion.",
+    ),
+  saveAsDefault: z
+    .literal(true)
+    .optional()
+    .describe(
+      "Keep this project's look (all but its title card and its scenes' cameras) as the default every new project starts from; only when the user says so.",
+    ),
 });
 
 export const CheckArgsSchema = z.strictObject({ slug: SlugSchema });

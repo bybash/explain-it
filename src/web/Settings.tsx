@@ -11,6 +11,7 @@ import {
   type SettingsView,
 } from "../schema/settings.ts";
 import { getSettings, saveSettings } from "./api.ts";
+import { DefaultLook } from "./DefaultLook.tsx";
 import { Errors } from "./Errors.tsx";
 import { FromEnvironment } from "./FromEnvironment.tsx";
 import { HouseRules } from "./HouseRules.tsx";
@@ -193,6 +194,7 @@ export const Settings = () => {
         <Errors errors={errors} />
       </form>
       <HouseRules />
+      <DefaultLook />
     </section>
   );
 };

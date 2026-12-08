@@ -15,6 +15,7 @@ import {
 import { ValidationErrorSchema } from "./errors.ts";
 import { GraphSchema } from "./graph.ts";
 import { LayoutSchema } from "./layout.ts";
+import { DefaultLookSchema } from "./look.ts";
 import { NarrationSchema } from "./narration.ts";
 import { GATES, ProjectSchema } from "./project.ts";
 import {
@@ -260,6 +261,16 @@ export const BriefSavedSchema = z.strictObject({ brief: BriefSchema });
 /** The house rules, as the Settings page reads and writes them. */
 export const HouseRulesBodySchema = z.strictObject({ text: HouseRulesSchema });
 export type HouseRulesBody = z.output<typeof HouseRulesBodySchema>;
+
+/**
+ * The default look every new project starts from (4.7, decision 079): its
+ * settings as config.json writes them and the parts decided, or null.
+ */
+export const DefaultLookBodySchema = z.strictObject({ look: DefaultLookSchema.nullable() });
+export type DefaultLookBody = z.output<typeof DefaultLookBodySchema>;
+
+/** `PUT /api/default-look`: keep this project's look as the default. */
+export const SaveDefaultLookSchema = z.strictObject({ slug: SlugSchema });
 
 export type OpenedProject = z.output<typeof OpenedProjectSchema>;
 export type ServerEvent = z.output<typeof ServerEventSchema>;

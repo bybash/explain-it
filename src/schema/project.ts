@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IdSchema, SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
+import { LookKeySchema } from "./look.ts";
 
 export const GATES = ["graph", "script", "style", "preview", "render"] as const;
 export const ORIGINS = ["web", "mcp"] as const;
@@ -31,6 +32,18 @@ export const ProjectSchema = z
       .max(MAX_SOURCES)
       .optional()
       .describe("Files the video explains; recorded over MCP, not checked in v1."),
+    lookChosen: z
+      .boolean()
+      .optional()
+      .describe(
+        "The user answered the questions about the look over MCP (4.7), so a render no longer waits for them.",
+      ),
+    lookDecided: z
+      .array(LookKeySchema)
+      .optional()
+      .describe(
+        "Parts of the look the user decided in the default look this project started from (decision 079), not asked again.",
+      ),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

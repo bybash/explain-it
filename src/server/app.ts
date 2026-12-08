@@ -26,10 +26,12 @@ import { addChat, appendChat, readChat } from "./chat.ts";
 import { checksChat } from "./checks-chat.ts";
 import { colourRoutes } from "./colour-routes.ts";
 import { contextRoutes } from "./context-routes.ts";
+import { applyDefaultLook } from "./default-look.ts";
 import { createEvents } from "./events.ts";
 import { fixRoutes } from "./fix-routes.ts";
 import { approveGate, reachRender } from "./gates.ts";
 import { graphRoutes } from "./graph-routes.ts";
+import { lookRoutes } from "./look-routes.ts";
 import { previewChecks } from "./preview-checks.ts";
 import { previewRoutes } from "./preview-routes.ts";
 import { previewSound } from "./preview-sound.ts";
@@ -248,6 +250,7 @@ export const createApp = ({
     if (!body.ok) return errorResponse(c, 400, body.errors);
     const created = await createProject(projectsDir, body.value, now());
     if (!created.ok) return errorResponse(c, 400, created.errors);
+    await applyDefaultLook(projectsDir, created.value.slug);
     events.publish({ type: "project-created", slug: created.value.slug });
     return c.json(created.value, 201);
   });
@@ -334,6 +337,7 @@ export const createApp = ({
   styleRoutes(app, { projectsDir, now, events });
   colourRoutes(app, { projectsDir, now, events });
   storyRoutes(app, { projectsDir, now, events });
+  lookRoutes(app, { projectsDir });
   contextRoutes(app, { projectsDir, events });
   storyboardRoutes(app, { projectsDir, now, events, tts });
   fixRoutes(app, { projectsDir, now, events });

@@ -5,6 +5,7 @@ import {
   ChecksRunSchema,
   ColoursSavedSchema,
   CreatedProjectSchema,
+  DefaultLookBodySchema,
   ErrorsResponseSchema,
   GraphReadSchema,
   GraphSavedSchema,
@@ -218,6 +219,21 @@ export const saveHouseRules = (text: string) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text }),
   });
+
+/** The default look every new project starts from (4.7), or null. */
+export const getDefaultLook = () => fetchChecked(DefaultLookBodySchema, "/api/default-look");
+
+/** Keeps a project's saved look as the default for new projects. */
+export const saveDefaultLook = (slug: string) =>
+  fetchChecked(DefaultLookBodySchema, "/api/default-look", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ slug }),
+  });
+
+/** Forgets the default look. */
+export const clearDefaultLook = () =>
+  fetchChecked(DefaultLookBodySchema, "/api/default-look", { method: "DELETE" });
 
 /** The saved logo as data URLs, for the preview, or null without one. */
 export const getLogo = (slug: string) =>

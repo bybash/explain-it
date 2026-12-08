@@ -68,6 +68,7 @@ export const saveStyle = async (
   // A style never moves the gate: only approving the script reaches it (decision 059).
   await writeProjectFile(projectsDir, slug, "project.json", {
     ...before.project,
+    ...(change.lookChosen ? { lookChosen: true } : {}),
     updatedAt: now.toISOString(),
   });
   return ok({ config: config.value, warnings });

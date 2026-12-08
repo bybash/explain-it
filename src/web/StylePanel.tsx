@@ -11,7 +11,7 @@ import {
   parseConfig,
 } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
-import { getLogo, saveColours, saveStyle } from "./api.ts";
+import { getLogo, saveColours, saveDefaultLook, saveStyle } from "./api.ts";
 import { ColoursTab } from "./ColoursTab.tsx";
 import { Errors } from "./Errors.tsx";
 import { CARDS_CLASS, LookTab } from "./LookTab.tsx";
@@ -56,6 +56,8 @@ export const StylePanel = ({
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [keeping, setKeeping] = useState(false);
+  const [keptAsDefault, setKeptAsDefault] = useState(false);
   /** The style was saved elsewhere (MCP, another tab) while this form had changes. */
   const [elsewhere, setElsewhere] = useState(false);
 
@@ -127,6 +129,16 @@ export const StylePanel = ({
       change(next.value);
     };
     reader.readAsDataURL(file);
+  };
+
+  /** Keeps the saved look as the one new projects start from (4.7). */
+  const keepAsDefault = async () => {
+    setKeeping(true);
+    const kept = await saveDefaultLook(slug);
+    setKeeping(false);
+    if (!kept.ok) return setSaveErrors(kept.errors);
+    setSaveErrors([]);
+    setKeptAsDefault(true);
   };
 
   const save = async () => {
@@ -269,6 +281,20 @@ export const StylePanel = ({
           {justSaved && !unsaved && (
             <span className="text-muted" role="status">
               Saved.
+            </span>
+          )}
+          <button
+            className="btn ml-auto"
+            type="button"
+            disabled={unsaved || keeping}
+            title={unsaved ? "Save the style first." : undefined}
+            onClick={() => void keepAsDefault()}
+          >
+            Use this look for new projects
+          </button>
+          {keptAsDefault && !unsaved && (
+            <span className="text-muted" role="status">
+              New projects start from this look.
             </span>
           )}
         </div>

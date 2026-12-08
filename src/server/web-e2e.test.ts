@@ -425,6 +425,35 @@ const flow = (
     expect(await page.getByLabel("Model id").inputValue()).toBe("acme/house-model");
   }, 60_000);
 
+  it("keeps a project's look for new projects, shows it in Settings, and forgets it (4.7)", async () => {
+    exampleAt(projectsDir, "oauth-look", "style");
+    await page.goto(`${server.url}/#/projects/oauth-look/style`);
+    await page.click("text=Use this look for new projects");
+    await expect
+      .poll(() => page.textContent("[role=status]"), SOON)
+      .toContain("New projects start from this look");
+
+    await page.goto(`${server.url}/#/settings`);
+    const kept = "[aria-label='The default look'] li";
+    await expect
+      .poll(() => page.locator(kept).allTextContents(), SOON)
+      .toContain("Music: technical");
+
+    const made = await fetch(`${server.url}/api/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Looks like OAuth" }),
+    });
+    const { slug } = await made.json();
+    const config = JSON.parse(readFileSync(join(projectsDir, slug, "config.json"), "utf8"));
+    expect(config.music).toMatchObject({ mood: "technical" });
+
+    await page.click("text=Forget the default look");
+    await expect
+      .poll(() => page.textContent("[aria-label='Default look']"), SOON)
+      .toContain("None: new projects start");
+  }, 60_000);
+
   it("keeps the story: a brief at the Script gate and house rules in Settings, which an agent then reads", async () => {
     exampleAt(projectsDir, "oauth-story", "script");
     await page.goto(`${server.url}/#/projects/oauth-story/script`);
