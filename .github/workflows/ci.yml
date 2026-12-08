@@ -18,15 +18,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # A change to docs alone runs nothing: the check passes, which main's branch rule
+      # asks for, as the image's job does (6.7). README.md is not docs here: a test reads
+      # its IDE setup. Anything else, or no base to compare with, runs it all.
+      - name: What changed
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          files=$(git diff --name-only "$BASE" HEAD 2>/dev/null) || files=""
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|[^/]+\.md$|LICENSE$)' && ! echo "$files" | grep -qx 'README.md'; then
+            echo "Docs only: lint, typecheck and the tests are skipped."
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v5
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        if: steps.changes.outputs.docs_only != 'true'
       - run: npm run lint
+        if: steps.changes.outputs.docs_only != 'true'
       - run: npm run typecheck
+        if: steps.changes.outputs.docs_only != 'true'
       - run: npm run deps
+        if: steps.changes.outputs.docs_only != 'true'
       - run: npm test
+        if: steps.changes.outputs.docs_only != 'true'
 
   # The tests that need Chromium and ffmpeg, which the runner above lacks
   # (6.3): run in the Docker image's test stage, the same browser and fonts
