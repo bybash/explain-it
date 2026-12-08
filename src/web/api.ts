@@ -19,8 +19,6 @@ import {
   type RenderAsk,
   RendersViewSchema,
   SavedLogoSchema,
-  type ServerEvent,
-  ServerEventSchema,
   StoryboardSavedSchema,
   type StyleEdit,
   StyleSavedSchema,
@@ -36,6 +34,7 @@ import { fail, ok } from "../schema/result.ts";
 import { type SettingsUpdate, type SettingsView, SettingsViewSchema } from "../schema/settings.ts";
 import type { Brief } from "../schema/story.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import { browserEventHub, type ServerListener } from "./event-hub.ts";
 
 /**
  * Calls the API and checks what comes back against its schema. Expected
@@ -287,30 +286,16 @@ export const saveSettings = (update: SettingsUpdate): Promise<Validated<Settings
     body: JSON.stringify(update),
   });
 
+/** The tab's one stream of the server's events (3.23), opened with its first listener. */
+let hub: ReturnType<typeof browserEventHub> | undefined;
+
 /**
  * Listens to the server's events; the returned function stops listening.
- * `connected` runs each time the stream opens or reopens after the server
- * restarts, since events sent while it was down are lost. Unknown events are
- * ignored.
+ * `connected` runs when listening starts, and each time the stream reopens
+ * after the server restarts, since events sent while it was down are lost.
+ * Every panel of every tab shares one stream (`event-hub.ts`).
  */
-export const onServerEvents = ({
-  connected,
-  event: listener,
-}: {
-  readonly connected: () => void;
-  readonly event: (event: ServerEvent) => void;
-}): (() => void) => {
-  const source = new EventSource("/api/events");
-  source.addEventListener("ready", connected);
-  const handle = (message: MessageEvent<string>) => {
-    try {
-      const event = ServerEventSchema.safeParse(JSON.parse(message.data));
-      if (event.success) listener(event.data);
-    } catch {
-      // A message that is not JSON is not one of ours.
-    }
-  };
-  for (const type of ServerEventSchema.options.map((o) => o.shape.type.value))
-    source.addEventListener(type, handle);
-  return () => source.close();
+export const onServerEvents = (listener: ServerListener): (() => void) => {
+  hub ??= browserEventHub();
+  return hub.subscribe(listener);
 };

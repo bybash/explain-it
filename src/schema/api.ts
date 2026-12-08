@@ -263,3 +263,13 @@ export type HouseRulesBody = z.output<typeof HouseRulesBodySchema>;
 
 export type OpenedProject = z.output<typeof OpenedProjectSchema>;
 export type ServerEvent = z.output<typeof ServerEventSchema>;
+
+/**
+ * What the browser tab holding the event stream passes to the app's other
+ * tabs (decision 077): each event, and that the stream (re)opened.
+ */
+export const HubMessageSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("ready") }),
+  z.object({ kind: z.literal("event"), event: ServerEventSchema }),
+]);
+export type HubMessage = z.output<typeof HubMessageSchema>;

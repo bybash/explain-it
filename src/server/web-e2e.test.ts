@@ -269,6 +269,39 @@ const flow = (
     await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(2);
   });
 
+  it("stays live in more tabs of a project than Chrome has connections to a host, and a reload loads (3.23)", async () => {
+    // Chrome opens at most six connections to a host, across all of a browser's tabs;
+    // a project's page has several panels following the server's changes.
+    exampleAt(projectsDir, "oauth-tabs", "graph");
+    const context = await browser.newContext();
+    try {
+      const tabs = await Promise.all(Array.from({ length: 7 }, () => context.newPage()));
+      for (const tab of tabs) {
+        await tab.goto(`${server.url}/#/projects/oauth-tabs`);
+        await expect.poll(() => tab.textContent(DIAGRAM), SOON).toMatch(/Browser/);
+      }
+      const approved = await fetch(`${server.url}/api/projects/oauth-tabs/approve`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ gate: "graph" }),
+      });
+      expect(approved.status).toBe(200);
+      for (const tab of tabs)
+        await expect
+          .poll(() => tab.getAttribute(CURRENT_GATE, "href"), SOON)
+          .toBe("#/projects/oauth-tabs/script");
+
+      const last = tabs[tabs.length - 1];
+      if (!last) throw new Error("no tabs");
+      await last.reload();
+      await expect
+        .poll(() => last.getAttribute(CURRENT_GATE, "href"), SOON)
+        .toBe("#/projects/oauth-tabs/script");
+    } finally {
+      await context.close();
+    }
+  }, 120_000);
+
   it("approves a gate, moves on, and can go back to it", async () => {
     exampleAt(projectsDir, "oauth-example", "graph");
     await page.goto(`${server.url}/#/projects/oauth-example`);
