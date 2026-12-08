@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { MiddlewareHandler } from "hono";
+import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
@@ -32,6 +33,7 @@ import { fixRoutes } from "./fix-routes.ts";
 import { approveGate, reachRender } from "./gates.ts";
 import { graphRoutes } from "./graph-routes.ts";
 import { lookRoutes } from "./look-routes.ts";
+import { mcpSessions } from "./mcp-sessions.ts";
 import { previewChecks } from "./preview-checks.ts";
 import { previewRoutes } from "./preview-routes.ts";
 import { previewSound } from "./preview-sound.ts";
@@ -213,20 +215,13 @@ export const createApp = ({
   app.use("/api/*", guard, (c, next) => (isStyleSave(c.req.path) ? styleLimit : apiLimit)(c, next));
   app.use(MCP_PATH, guard, limit(MAX_MCP_BYTES));
 
-  // MCP over Streamable HTTP, without sessions: each request gets a fresh server on the
-  // shared projects and events, and answers with JSON. Preview links use the address the
-  // client reached the app on, which is the one its user's browser can open.
-  app.on(["GET", "DELETE"], MCP_PATH, (c) =>
-    errorResponse(c, 405, [
-      {
-        path: "method",
-        message: "this MCP endpoint keeps no sessions: send each request as a POST",
-      },
-    ]),
-  );
-  app.post(MCP_PATH, async (c) => {
+  // MCP over Streamable HTTP. A client that initializes gets a session (4.7b, decision 080):
+  // its own server, with a stream for asking its user mid-call (elicitation). A request
+  // without one is answered by a fresh server with JSON, as before. Preview links use the
+  // address the client reached the app on, which is the one its user's browser can open.
+  const mcpServer = (c: Context) => {
     const origin = publicUrl ? new URL(publicUrl).origin : new URL(c.req.url).origin;
-    const server = createMcpServer({
+    return createMcpServer({
       projectsDir,
       now,
       events,
@@ -237,10 +232,39 @@ export const createApp = ({
       previewUrl: (slug) => `${origin}/#/projects/${slug}`,
       ...(hostProjectsDir ? { hostProjectsDir } : {}),
     });
-    // No sessionIdGenerator: the transport is stateless.
+  };
+  const sessions = mcpSessions(now);
+  app.all(MCP_PATH, async (c) => {
+    const id = c.req.header("mcp-session-id");
+    if (id) {
+      const session = sessions.get(id);
+      if (!session)
+        return errorResponse(c, 404, [
+          {
+            path: "mcp-session-id",
+            message: "no such session: it ended, or the app restarted; initialize again",
+          },
+        ]);
+      return session.handleRequest(c.req.raw);
+    }
+    if (c.req.method !== "POST")
+      return errorResponse(c, 405, [
+        { path: "method", message: "only a session has a stream: initialize one, or send a POST" },
+      ]);
+    const body = await jsonBody(c);
+    if (!body.ok) return errorResponse(c, 400, body.errors);
+    if (isInitializeRequest(body.value)) {
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: () => crypto.randomUUID(),
+        onsessioninitialized: (sessionId) => sessions.add(sessionId, transport),
+        onsessionclosed: (sessionId) => sessions.remove(sessionId),
+      });
+      await mcpServer(c).connect(transport);
+      return transport.handleRequest(c.req.raw, { parsedBody: body.value });
+    }
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    await server.connect(transport);
-    return transport.handleRequest(c.req.raw);
+    await mcpServer(c).connect(transport);
+    return transport.handleRequest(c.req.raw, { parsedBody: body.value });
   });
 
   app.get("/api/projects", async (c) => c.json(await listProjects(projectsDir)));

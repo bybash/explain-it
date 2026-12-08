@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { RequestId } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
@@ -164,6 +165,48 @@ const TOOLS = [
   },
 ];
 
+/** How long a form waits for its user before the agent asks in words instead. */
+const FORM_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
+ * The context of one tool call, able to ask its user in a form when the
+ * client says it can show one (4.7b); the form goes out with the call, so
+ * the client shows it while the call waits.
+ */
+const withForms = (server: McpServer, context: ToolContext, requestId: RequestId): ToolContext => {
+  const elicitation = server.server.getClientCapabilities()?.elicitation;
+  // A client that says only `elicitation: {}` predates form and URL modes, and shows forms.
+  if (!elicitation || (Object.keys(elicitation).length > 0 && !("form" in elicitation)))
+    return context;
+  return {
+    ...context,
+    askUser: async (form) => {
+      const { message, requestedSchema } = form;
+      const answer = await server.server.elicitInput(
+        {
+          mode: "form",
+          message,
+          requestedSchema: {
+            type: "object",
+            properties: Object.fromEntries(
+              Object.entries(requestedSchema.properties).map(([key, field]) => [
+                key,
+                { ...field, ...(field.enum ? { enum: [...field.enum] } : {}) },
+              ]),
+            ),
+            required: [...requestedSchema.required],
+          },
+        },
+        // A form of a dozen fields, and a logo to find, takes longer than the SDK's minute.
+        { relatedRequestId: requestId, timeout: FORM_TIMEOUT_MS },
+      );
+      return answer.action === "accept"
+        ? { action: "accept", content: answer.content ?? {} }
+        : { action: answer.action };
+    },
+  };
+};
+
 /**
  * An MCP server with explAIn-it's project tools, working on `context`'s
  * projects folder, and the `explain_flow` and `explain_change` prompts.
@@ -174,8 +217,11 @@ export const createMcpServer = (context: ToolContext): McpServer => {
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: advertised(tool.schema) },
-      async (args: Readonly<Record<string, unknown>>) => {
-        const result = onHost(context, await tool.run(context, args));
+      async (args: Readonly<Record<string, unknown>>, extra) => {
+        const result = onHost(
+          context,
+          await tool.run(withForms(server, context, extra.requestId), args),
+        );
         // The guide is prose for the agent to read, not data, so it goes out as plain text.
         if ("text" in tool && result.ok && typeof result.value === "string")
           return { content: [{ type: "text" as const, text: result.value }] };
