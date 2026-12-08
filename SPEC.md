@@ -1002,7 +1002,9 @@ words, and whether to keep the look for new projects. Its data is in the
 tool's text as well as its `_meta`, since some hosts drop `_meta`. Save
 calls `set_style` with `lookChosen` (and `saveAsDefault`), the same tool an
 agent calls, since some hosts keep app-only tools from a page, and the
-answers go through the form's own `lookAnswers`. The page then adds a
+answers go through the form's own `lookAnswers`. It is offered when the
+form of decision 080 did not choose the look, so the look is asked once.
+The page then adds a
 message to the chat (`ui/message`) for the agent to go on, or asks the user
 to say so where the host cannot. Save is a button, not a form's submit,
 which a sandbox without forms would block. The page is built like the
