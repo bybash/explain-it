@@ -137,3 +137,7 @@ button:disabled {
 [role="alert"] {
   color: #b42318;
 }
+.drop.over {
+  border-color: var(--accent);
+  border-style: dashed;
+}

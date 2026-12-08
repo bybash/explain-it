@@ -1292,6 +1292,7 @@ src/
   render/      capture, encode, outputs, job queue
   share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
   explainer/   the interactive page (browser), written into each render
+  look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures

@@ -13,6 +13,7 @@ import {
   LookSampleArgsSchema,
   PICKER_MUSIC_SECONDS,
   ShowLookPickerArgsSchema,
+  SWATCH_KEYS,
 } from "../schema/look-picker.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
 import { fail, ok } from "../schema/result.ts";
@@ -23,15 +24,13 @@ import { openOrFail, type ToolContext } from "./tools.ts";
 
 type Args = Readonly<Record<string, unknown>>;
 
-/** The colours a swatch is drawn with, from each palette in both modes. */
-const SWATCH = ["background", "surface", "accent", "text"] as const;
 const swatches = (): LookPickerData["palettes"] =>
   Object.fromEntries(
     Object.entries(PALETTES).map(([name, preset]) => [
       name,
       {
-        light: Object.fromEntries(SWATCH.map((key) => [key, preset.light[key]])),
-        dark: Object.fromEntries(SWATCH.map((key) => [key, preset.dark[key]])),
+        light: Object.fromEntries(SWATCH_KEYS.map((key) => [key, preset.light[key]])),
+        dark: Object.fromEntries(SWATCH_KEYS.map((key) => [key, preset.dark[key]])),
       } as LookPickerData["palettes"][string],
     ]),
   );

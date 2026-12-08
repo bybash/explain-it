@@ -6,7 +6,7 @@ import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { lookQuestions } from "../guidance/look.ts";
-import { LOOK_PICKER_APP, type LookPickerData } from "../schema/look-picker.ts";
+import type { LookPickerData } from "../schema/look-picker.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { inlinedPage } from "./explainer.ts";
 import { buildLookPickerPage } from "./page.ts";
@@ -133,9 +133,17 @@ describe.skipIf(!hasChrome)("the look picker in a chat (Chrome, 4.8)", () => {
         cards: { title: { title: "Signing in" }, end: { headline: "Try it" } },
       },
     });
-    expect(received.some((m) => m.method === "ui/message")).toBe(true);
+    // The chat is told, a moment after the page says it saved.
+    await expect
+      .poll(() =>
+        host.evaluate(() =>
+          (window as unknown as { received: { method?: string }[] }).received.some(
+            (m) => m.method === "ui/message",
+          ),
+        ),
+      )
+      .toBe(true);
     expect(errors).toEqual([]);
-    expect(LOOK_PICKER_APP.uri).toMatch(/^ui:\/\//);
     await host.close();
   }, 120_000);
 });

@@ -24,19 +24,39 @@ export const PICKER_MUSIC_SECONDS = 6;
 export const ShowLookPickerArgsSchema = z.strictObject({ slug: SlugSchema });
 
 /** `look_sample`: a few seconds of a voice reading the script (`voice`), or of a music mood (`mood`). */
-export const LookSampleArgsSchema = z.strictObject({
-  slug: SlugSchema,
-  kind: z.enum(["voice", "music"]),
-  voice: z.enum(VOICE_IDS).optional(),
-  mood: z.enum(MUSIC_MOODS).optional(),
-});
+export const LookSampleArgsSchema = z
+  .strictObject({
+    slug: SlugSchema,
+    kind: z.enum(["voice", "music"]),
+    voice: z.enum(VOICE_IDS).optional(),
+    mood: z.enum(MUSIC_MOODS).optional(),
+  })
+  .check((ctx) => {
+    const { kind, voice, mood } = ctx.value;
+    if (kind === "voice" && voice === undefined)
+      ctx.issues.push({
+        code: "custom",
+        path: ["voice"],
+        message: "required for a voice sample",
+        input: ctx.value,
+      });
+    if (kind === "music" && mood === undefined)
+      ctx.issues.push({
+        code: "custom",
+        path: ["mood"],
+        message: "required for a music sample",
+        input: ctx.value,
+      });
+  });
 
-const ColoursSchema = z.strictObject({
-  background: z.string(),
-  surface: z.string(),
-  accent: z.string(),
-  text: z.string(),
-});
+/** The colours a palette's swatch is drawn with, in this order. */
+export const SWATCH_KEYS = ["background", "surface", "accent", "text"] as const;
+const ColoursSchema = z.strictObject(
+  Object.fromEntries(SWATCH_KEYS.map((key) => [key, z.string()])) as Record<
+    (typeof SWATCH_KEYS)[number],
+    z.ZodString
+  >,
+);
 
 /** What the picker shows: the questions still open, and each palette's colours to draw. */
 export const LookPickerDataSchema = z.strictObject({

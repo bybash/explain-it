@@ -4,12 +4,15 @@
 // it reads the questions from the tool's result, plays samples with
 // `look_sample`, saves with `set_style`, and tells the agent in the chat.
 
+import { NO_MUSIC, NO_VOICE } from "../guidance/look.ts";
 import { lookAnswers } from "../guidance/look-form.ts";
+import { LOGO_MAX_BYTES, LOGO_MAX_MB } from "../schema/config.ts";
 import { formatErrors } from "../schema/errors.ts";
 import {
   LOOK_PICKER_APP,
   type LookPickerData,
   LookPickerDataSchema,
+  SWATCH_KEYS,
 } from "../schema/look-picker.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
 import { MCP_APPS } from "../schema/mcp-apps.ts";
@@ -57,7 +60,8 @@ const ask = (method: string, params: unknown): Promise<Message> => {
 /** A tool's first text content, or its error, from the host's answer. */
 const answerOf = (message: Message): { ok: true; result: unknown } | { ok: false; why: string } => {
   const said = field(message.error, "message");
-  if (message.error !== undefined) return { ok: false, why: String(said ?? message.error) };
+  if (message.error !== undefined)
+    return { ok: false, why: typeof said === "string" ? said : JSON.stringify(message.error) };
   const content = field(message.result, "content");
   const first = Array.isArray(content) ? content[0] : undefined;
   if (field(message.result, "isError") === true)
@@ -103,7 +107,8 @@ const playSample = async (args: Record<string, unknown>, button: HTMLButtonEleme
   );
   button.disabled = false;
   button.textContent = "▶";
-  if (!answer.ok) return void (button.title = answer.why);
+  button.title = answer.ok ? "Listen" : `No sample: ${answer.why}`;
+  if (!answer.ok) return;
   const content = field(answer.result, "content");
   const audio = Array.isArray(content) ? content[0] : undefined;
   const data = field(audio, "data");
@@ -151,23 +156,41 @@ const palettes = (data: LookPickerData, picked: string, legend: string) =>
     el(
       "div",
       { className: "choices" },
-      ...Object.entries(data.palettes).map(([name, { light }]) =>
+      ...Object.keys(data.palettes).map((name) =>
         el(
           "label",
           { className: "swatch" },
           el("input", { type: "radio", name: "palette", value: name, checked: name === picked }),
-          el(
-            "div",
-            { className: "stripes" },
-            ...[light.background, light.surface, light.accent, light.text].map((colour) =>
-              el("span", { style: `background:${colour}` } as Record<string, unknown>),
-            ),
-          ),
+          stripesFor(name),
           el("span", {}, name),
         ),
       ),
     ),
   );
+
+/** An empty strip of a palette's colours, which `paint` fills in the mode picked. */
+const stripesFor = (name: string) => {
+  const stripes = el("div", { className: "stripes" });
+  stripes.dataset.palette = name;
+  return stripes;
+};
+
+/** Draws each swatch in the mode picked: dark shows the dark colours, light and both the light ones. */
+const paint = (form: HTMLFormElement, data: LookPickerData) => {
+  const mode = new FormData(form).get("mode") === "dark" ? "dark" : "light";
+  for (const stripes of form.querySelectorAll<HTMLElement>(".stripes")) {
+    const colours = data.palettes[stripes.dataset.palette ?? ""]?.[mode];
+    if (!colours) continue;
+    stripes.replaceChildren(
+      ...SWATCH_KEYS.map((key) => colours[key]).map((colour) => {
+        const stripe = el("span");
+        // A property, not a style attribute's text: a colour cannot add a rule.
+        stripe.style.backgroundColor = colour;
+        return stripe;
+      }),
+    );
+  }
+};
 
 /** Reads a dropped or picked image as a data URL, for `set_style`'s logo. */
 const asDataUrl = (file: File): Promise<string> =>
@@ -190,13 +213,13 @@ const draw = (data: LookPickerData): void => {
     else if (q.key === "voice")
       form.append(
         choices("voice", q.question, q.choices, q.suggestion, (voice) =>
-          voice === "no voice" ? undefined : { slug: data.slug, kind: "voice", voice },
+          voice === NO_VOICE ? undefined : { slug: data.slug, kind: "voice", voice },
         ),
       );
     else if (q.key === "music")
       form.append(
         choices("music", q.question, q.choices, q.suggestion, (mood) =>
-          mood === "no music" ? undefined : { slug: data.slug, kind: "music", mood },
+          mood === NO_MUSIC ? undefined : { slug: data.slug, kind: "music", mood },
         ),
       );
     else if (q.key === "logo") {
@@ -205,19 +228,43 @@ const draw = (data: LookPickerData): void => {
         type: "file",
         accept: "image/svg+xml,image/png,image/jpeg,image/webp",
       });
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0];
-        logo = file ? await asDataUrl(file) : undefined;
-        preview.replaceChildren(...(logo ? [el("img", { src: logo, alt: "The logo" })] : []));
-      });
-      form.append(
+      const take = async (file: File | undefined) => {
+        logo = undefined;
+        if (file && file.size > LOGO_MAX_BYTES)
+          return void preview.replaceChildren(
+            el("span", { role: "alert" }, `larger than ${LOGO_MAX_MB} MB: pick a smaller image`),
+          );
+        logo = file ? await asDataUrl(file).catch(() => undefined) : undefined;
+        preview.replaceChildren(
+          ...(logo
+            ? [el("img", { src: logo, alt: "The logo" })]
+            : file
+              ? [el("span", { role: "alert" }, "could not read that file")]
+              : []),
+        );
+      };
+      input.addEventListener("change", () => void take(input.files?.[0]));
+      const zone = el(
+        "fieldset",
+        { className: "drop" },
         el(
-          "fieldset",
+          "legend",
           {},
-          el("legend", {}, q.question),
-          el("div", { className: "row" }, input, preview),
+          "A logo in a corner of the video? Drop an image here, or pick one; none leaves it out.",
         ),
+        el("div", { className: "row" }, input, preview),
       );
+      zone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        zone.classList.add("over");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+      zone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        zone.classList.remove("over");
+        void take(event.dataTransfer?.files[0]);
+      });
+      form.append(zone);
     } else if (q.key === "titleCard")
       form.append(
         el(
@@ -319,7 +366,7 @@ const draw = (data: LookPickerData): void => {
       status.textContent = answer.why;
       return;
     }
-    status.textContent = "Saved.";
+    status.textContent = "Saved. If the agent does not go on, tell it to.";
     const said = await ask(MCP_APPS.message, {
       role: "user",
       content: [
@@ -330,8 +377,13 @@ const draw = (data: LookPickerData): void => {
       ],
     });
     if (said.error !== undefined) status.textContent = "Saved. Tell the agent to go on.";
+    else status.textContent = "Saved, and the agent was told.";
   });
   main.replaceChildren(el("h1", {}, `How should "${data.title}" look?`), form);
+  paint(form, data);
+  form.addEventListener("change", (event) => {
+    if ((event.target as HTMLInputElement).name === "mode") paint(form, data);
+  });
 };
 
 /** Tells the host the page's size whenever it changes, so the chat makes room. */

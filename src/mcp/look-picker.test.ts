@@ -108,4 +108,16 @@ describe("the look picker (4.8)", () => {
       ).toBe("RIFF");
     }
   });
+
+  it("names what a sample lacks: a mood, a voice, or a project", async () => {
+    const slug = await scripted();
+    const refused = async (args: Record<string, unknown>) => {
+      const result = await client.callTool({ name: "look_sample", arguments: args });
+      expect(result.isError).toBe(true);
+      return (result.content as { text: string }[])[0]?.text ?? "";
+    };
+    expect(await refused({ slug, kind: "music" })).toContain("mood");
+    expect(await refused({ slug, kind: "voice" })).toContain("voice");
+    expect(await refused({ slug: "nope", kind: "voice", voice: "af_heart" })).toContain("nope");
+  });
 });

@@ -34,6 +34,18 @@ do all of that, as the interactive page already does in the chat (decision
   inlined into one page (`buildLookPickerPage`, `inlinedPage`), into
   `dist/look-picker` for the npm package.
 
+- **One way of asking, the first that works.** Approving the script asks
+  in a form where the client shows forms (080). When the user filled it in,
+  the result says `look: "chosen"` and the agent goes on. Otherwise, where
+  the chat draws MCP Apps, the agent shows the picker; elsewhere it asks in
+  words (079). The guide, the skill and `nextStep` say so, so no one is
+  asked twice.
+- **The swatches follow light or dark:** dark draws each palette's dark
+  colours, and light and both its light ones. A colour is set as a style
+  property, never as CSS text.
+- **A logo is dropped on its box, or picked.** One over the logo limit is
+  refused before it is sent.
+
 ## Alternatives
 
 - **Elicitation only (080).** It has no swatches, no sound and no file

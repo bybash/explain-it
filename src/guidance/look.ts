@@ -15,6 +15,10 @@ export type LookQuestion = {
 
 type Raw = Readonly<Record<string, unknown>>;
 
+/** The answers that leave out the voice or the music. */
+export const NO_VOICE = "no voice";
+export const NO_MUSIC = "no music";
+
 /** The value at a path in config.json as written, without the defaults its schema fills in. */
 const at = (raw: Raw, ...path: readonly string[]): unknown =>
   path.reduce<unknown>(
@@ -88,7 +92,7 @@ const QUESTIONS: Readonly<
     ask: () => ({
       question:
         "Which voice reads the narration (a = American, b = British; f = female, m = male), or no voice?",
-      choices: [...VOICE_IDS, "no voice"],
+      choices: [...VOICE_IDS, NO_VOICE],
       suggestion: defaults.voice.id,
     }),
   },
@@ -99,7 +103,7 @@ const QUESTIONS: Readonly<
     ],
     ask: () => ({
       question: "Which music under the voice, or none?",
-      choices: [...MUSIC_MOODS, "no music"],
+      choices: [...MUSIC_MOODS, NO_MUSIC],
       suggestion: defaults.music.mood,
     }),
   },

@@ -1,7 +1,7 @@
 import type { Validated, ValidationError } from "../schema/errors.ts";
 import type { LookKey } from "../schema/look.ts";
 import { fail, ok } from "../schema/result.ts";
-import type { LookQuestion } from "./look.ts";
+import { type LookQuestion, NO_MUSIC, NO_VOICE } from "./look.ts";
 
 /** One field of an MCP elicitation form: the flat kind the protocol allows (text, or text from a list). */
 export type FormField = {
@@ -145,11 +145,10 @@ export const lookAnswers = (
   const font = picked("font");
   if (font) config.font = font;
   const voice = picked("voice");
-  if (voice)
-    config.voice = voice === "no voice" ? { enabled: false } : { enabled: true, id: voice };
+  if (voice) config.voice = voice === NO_VOICE ? { enabled: false } : { enabled: true, id: voice };
   const music = picked("music");
   if (music)
-    config.music = music === "no music" ? { enabled: false } : { enabled: true, mood: music };
+    config.music = music === NO_MUSIC ? { enabled: false } : { enabled: true, mood: music };
   if (asked.has("titleCard") && picked("titleCard", YES_NO) === "yes") {
     const title = text(answers, FIELDS.titleCardText);
     if (title) merge("cards", { title: { title } });
