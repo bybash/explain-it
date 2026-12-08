@@ -75,7 +75,9 @@ export const layoutProblems = (graph: Graph, layout: Layout): string[] => {
     });
     route.slice(1, -2).forEach((a, i) => {
       const b = route[i + 2];
-      if (b && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < GRID)
+      // A step of exactly one grid is no jog: 2.3 - 1.8 is 0.49999999999999978 in floating point,
+      // so the comparison allows for rounding, as the router's own does.
+      if (b && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < GRID - TOLERANCE)
         problems.push(`${edge.id} has a jog at segment ${i + 1}`);
     });
     if (!onBoundary(route[0], boxes.get(edge.from))) problems.push(`${edge.id} starts off its box`);

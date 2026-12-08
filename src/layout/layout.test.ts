@@ -74,4 +74,33 @@ describe("layoutGraph", () => {
       'overrides.ghost: unknown node "ghost"',
     ]);
   });
+
+  it("takes a step of exactly one grid for no jog, whatever floating point makes of it (a case fast-check found)", async () => {
+    const graph = {
+      version: 1,
+      title: "Random",
+      nodes: [
+        { id: "n0", label: "N0", kind: "queue", zone: "z0" },
+        { id: "n1", label: "N1", kind: "actor", zone: "z1" },
+        { id: "n2", label: "N2", kind: "actor", zone: "z1" },
+        { id: "n3", label: "N3", kind: "actor", zone: "z0" },
+      ],
+      edges: [
+        { id: "e0", from: "n2", to: "n1" },
+        { id: "e1", from: "n1", to: "n0" },
+        { id: "e2", from: "n2", to: "n3" },
+        { id: "e3", from: "n1", to: "n2" },
+        { id: "e4", from: "n2", to: "n0" },
+        { id: "e5", from: "n1", to: "n0" },
+        { id: "e6", from: "n1", to: "n2" },
+      ],
+      zones: [
+        { id: "z0", label: "Zone 0" },
+        { id: "z1", label: "Zone 1" },
+      ],
+    } as const satisfies Graph;
+    const result = await layoutGraph(graph, {});
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(layoutProblems(graph, result.value)).toEqual([]);
+  });
 });
