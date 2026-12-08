@@ -5,6 +5,7 @@ import { LookKeySchema } from "./look.ts";
 
 export const GATES = ["graph", "script", "style", "preview", "render"] as const;
 export const ORIGINS = ["web", "mcp"] as const;
+export type Origin = (typeof ORIGINS)[number];
 export const MAX_PROJECT_NAME = 80;
 /** The most source files one video records. */
 export const MAX_SOURCES = 100;

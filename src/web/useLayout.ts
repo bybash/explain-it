@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import type { Origin } from "../schema/project.ts";
 import {
-  LAYOUT_KEY,
   type Layout,
   layoutChoices,
+  layoutKey,
   readLayout,
   shownLayout,
   WIDE,
@@ -10,17 +11,21 @@ import {
 } from "./layout.ts";
 
 /** What the browser kept, or nothing where it keeps nothing (private windows, blocked storage). */
-const kept = (): string | null => {
+const kept = (key: string): string | null => {
   try {
-    return localStorage.getItem(LAYOUT_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 };
 
-/** The project page's layout: the one chosen here before, as far as the screen has room for it. */
-export const useLayout = () => {
-  const [chosen, setChosen] = useState<Layout>(() => readLayout(kept()));
+/**
+ * The project page's layout: the one chosen here before for projects from
+ * the same place (the app, or an IDE), as far as the screen has room for it.
+ */
+export const useLayout = (origin: Origin) => {
+  const key = layoutKey(origin);
+  const [chosen, setChosen] = useState<Layout>(() => readLayout(kept(key), origin));
   const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
   useEffect(() => {
     const media = matchMedia(WIDE);
@@ -31,7 +36,7 @@ export const useLayout = () => {
   const choose = (layout: Layout) => {
     setChosen(layout);
     try {
-      localStorage.setItem(LAYOUT_KEY, layout);
+      localStorage.setItem(key, layout);
     } catch {
       // Kept for this page only.
     }
