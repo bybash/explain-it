@@ -28,7 +28,7 @@ import { colourRoutes } from "./colour-routes.ts";
 import { contextRoutes } from "./context-routes.ts";
 import { createEvents } from "./events.ts";
 import { fixRoutes } from "./fix-routes.ts";
-import { approveGate } from "./gates.ts";
+import { approveGate, reachRender } from "./gates.ts";
 import { graphRoutes } from "./graph-routes.ts";
 import { previewChecks } from "./preview-checks.ts";
 import { previewRoutes } from "./preview-routes.ts";
@@ -122,18 +122,28 @@ export const createApp = ({
     events,
   });
   // One queue for the app: MCP and, from 3.9, the web app's render gate share it.
+  /** A finished render moves its project to the Render gate (decision 078); the app follows. */
+  const renderDone = (slug: string) =>
+    reachRender(projectsDir, slug, now()).then(
+      (moved) => {
+        if (moved) events.publish({ type: "project-updated", slug });
+      },
+      (error: unknown) => console.error(`Moving "${slug}" to the render gate failed:`, error),
+    );
   const renders = new RenderQueue({
     run:
       renderRun ?? renderFromFolder(projectsDir, now, tts, { soundtrackFor: sound.soundtrackFor }),
     now,
-    onChange: (job) =>
+    onChange: (job) => {
       events.publish({
         type: "render",
         job: job.id,
         slug: job.slug,
         state: job.state,
         ...(job.progress ? { percent: job.progress.percent } : {}),
-      }),
+      });
+      if (job.state === "done") void renderDone(job.slug);
+    },
   });
   // What the checks find is said in the chat, with fixes (decision 038).
   const inChat = checksChat({ projectsDir, tts, llm, events, now });

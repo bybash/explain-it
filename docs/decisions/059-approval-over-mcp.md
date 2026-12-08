@@ -1,5 +1,8 @@
 # 059: The user approves over MCP
 
+Partly superseded by [078](078-render-moves-to-render.md): a render that
+finishes now moves the project to the Render gate from Style or Preview.
+
 ## Context
 
 Feedback (2026-12-02): asked to "create a video" of this repository over

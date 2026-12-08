@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -17,11 +17,14 @@ let projectsDir: string;
 let app: ReturnType<typeof createApp>;
 let asked: RenderRequest[];
 let release: () => void;
+/** When set, a render fails at once, as one that cannot finish. */
+let failing: boolean;
 
 /** A render that waits until the test lets it finish, then lies on disk as a real one does. */
 const heldRender: RenderRun = (request, { signal }) =>
   new Promise((resolve, reject) => {
     asked.push(request);
+    if (failing) return reject(new Error("ffmpeg stopped"));
     signal.addEventListener("abort", () => reject(signal.reason));
     release = () => {
       finishedRender(request.slug);
@@ -52,6 +55,7 @@ beforeEach(() => {
   projectsDir = mkdtempSync(join(tmpdir(), "explain-it-render-routes-"));
   copyExample(projectsDir, "oauth");
   asked = [];
+  failing = false;
   app = createApp({
     projectsDir,
     now: () => new Date("2026-11-23T10:30:00.000Z"),
@@ -126,6 +130,65 @@ describe("the render gate's API", () => {
     expect((await broken.json()).errors[0].path).toContain("layout.json");
     expect((await post("/api/projects/nope/renders")).status).toBe(404);
     expect((await app.request("/api/projects/nope/renders")).status).toBe(404);
+  });
+});
+
+describe("a render and the project's gate (3.24)", () => {
+  /** The example moved back to `gate`, as a project made over MCP is when it renders. */
+  const at = (gate: string) => {
+    const file = join(projectsDir, "oauth", "project.json");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), gate }));
+  };
+  const gate = async () => (await (await app.request("/api/projects/oauth")).json()).project.gate;
+
+  it("moves a project at Style to Render once its render is done, so the app shows the files", async () => {
+    at("style");
+    await post("/api/projects/oauth/renders");
+    await settle();
+    expect(await gate()).toBe("style");
+
+    release();
+    await expect.poll(gate).toBe("render");
+  });
+
+  it("does the same for a render the agent starts over MCP, and the files are listed", async () => {
+    at("style");
+    const called = await app.request("http://127.0.0.1:3000/mcp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "render", arguments: { slug: "oauth" } },
+      }),
+    });
+    expect((await called.json()).result.isError).toBeFalsy();
+    await settle();
+    expect(asked).toEqual([{ slug: "oauth" }]);
+
+    release();
+    await expect.poll(gate).toBe("render");
+    expect((await view()).renders.map((r) => r.stamp)).toEqual([STAMP]);
+  });
+
+  it("leaves the project where it is when the render is cancelled or fails", async () => {
+    at("preview");
+    const job = async () => (await view()).jobs[0]?.state;
+    const started = await (await post("/api/projects/oauth/renders")).json();
+    await settle();
+    await post(`/api/projects/oauth/renders/${started.id}/cancel`);
+    await expect.poll(job).toBe("cancelled");
+
+    failing = true;
+    await post("/api/projects/oauth/renders");
+    await expect.poll(job).toBe("failed");
+    // Long enough for a move to have been written, had one started.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(await gate()).toBe("preview");
   });
 });
 

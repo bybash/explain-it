@@ -87,3 +87,4 @@ later record supersedes an earlier one and says so.
 | [075](075-storyboard-strip.md) | The storyboard strip |
 | [076](076-plugin.md) | One plugin for Cursor and Claude Code |
 | [077](077-one-event-stream.md) | One event stream per browser |
+| [078](078-render-moves-to-render.md) | A finished render moves the project to Render |
