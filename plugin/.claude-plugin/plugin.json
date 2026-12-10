@@ -9,5 +9,10 @@
   "homepage": "https://github.com/bybash/explain-it",
   "repository": "https://github.com/bybash/explain-it",
   "license": "MIT",
-  "keywords": ["video", "explainer", "diagram", "mcp"]
+  "keywords": [
+    "video",
+    "explainer",
+    "diagram",
+    "mcp"
+  ]
 }

@@ -10,7 +10,12 @@
   "repository": "https://github.com/bybash/explain-it",
   "license": "MIT",
   "logo": "assets/logo.svg",
-  "keywords": ["video", "explainer", "diagram", "mcp"],
+  "keywords": [
+    "video",
+    "explainer",
+    "diagram",
+    "mcp"
+  ],
   "category": "integrations",
   "skills": "./skills/",
   "mcpServers": {
