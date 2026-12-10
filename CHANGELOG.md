@@ -3,15 +3,33 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
-## [0.7.0](https://github.com/bybash/explain-it/compare/v0.6.0...v0.7.0) (2026-12-10)
+## 0.7.0
 
-
-### Features
-
-* **engine:** a card stays long enough to read [2.10] ([#188](https://github.com/bybash/explain-it/issues/188)) ([95d5f56](https://github.com/bybash/explain-it/commit/95d5f56c2ca2db81d2a4a933b261b6458b4b599c))
-* **engine:** centre the logo on the progress bar ([#185](https://github.com/bybash/explain-it/issues/185)) ([9052ec3](https://github.com/bybash/explain-it/commit/9052ec3ec0c40e78b68758d0d615e49eff8d25a4))
-* **engine:** the camera follows the beats in landscape too, when asked [8.7] ([#189](https://github.com/bybash/explain-it/issues/189)) ([ea135bf](https://github.com/bybash/explain-it/commit/ea135bfff3ec6a8e58a7200a4e5af3c8eea7ead7))
-* **explainer:** click a node or an edge to learn more [7.6e] ([#190](https://github.com/bybash/explain-it/issues/190)) ([edf7d43](https://github.com/bybash/explain-it/commit/edf7d43e5a3ee01acf90409e67c690e9de00b7cc))
+- **Click any node or edge in the interactive page to learn more.** When
+  you point at a box, it lifts with a shadow; when you point at an arrow,
+  its line thickens and its dashes run, so you can tell they can be
+  clicked. A click opens a panel beside the diagram. It says what the part
+  is, what it does in the step you are on, and which steps it appears in;
+  click one of those steps to go there. It works from the keyboard too:
+  Tab to a part, Enter to open it, Escape to close it.
+  - Your agent can add short notes to that panel with the new `set_notes`
+    tool: what each part is, and what it does in a step where its role
+    changes. They are saved with the project as `notes.json` and go into
+    the page, which still opens offline from one file.
+- **Zoom in on each step, in landscape videos too.** Tick **Zoom in on
+  each step** in the Look tab (or answer "zoom to each step" when your
+  agent asks about the look), and the camera moves to what each step is
+  about, as a vertical video already does. It stays further out than in a
+  vertical video, so two boxes never fill the frame. It is off by default,
+  so your existing videos look the same.
+- **Cards stay on screen long enough to read.** A callout card now stays
+  until it can be read, at about 250 words a minute plus a second. When
+  the narration is shorter than the card, the step waits for it; when the
+  narration is longer, nothing changes. The reading-speed check also names
+  a card that goes too fast.
+- **A logo can sit on a vertical video's progress bar.** Set `logo.align`
+  to `progress` and a logo in the top-right corner is centred on the bar,
+  so a wordmark there is no longer cut off. Thanks to İsa Tanış.
 
 ## 0.6.0
 
