@@ -1,7 +1,7 @@
 import type { EndCard, Logo, TitleCard } from "../../schema/config.ts";
 import { END_CARD_QR, type Format } from "../../schema/stage.ts";
 import { type CardPlan, cardTarget } from "../beats/build.ts";
-import { logoBox, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
+import { logoBox, logoLift, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
 import type { State } from "../timeline.ts";
 import { QR_QUIET, qrModules, qrPath, qrPixels } from "./qr.ts";
 import { logoPlaceOf, logoShowsOn } from "./show.ts";
@@ -13,6 +13,7 @@ export type LogoDrawing = {
   readonly show: Logo["show"];
   /** The frame it is drawn in, whose safe area holds its corner. */
   readonly format: Format;
+  readonly align: Logo["align"];
 };
 
 /** Poses a layer from the timeline. */
@@ -39,16 +40,25 @@ const logoElement = (src: string, className: string): HTMLImageElement => {
   return img;
 };
 
-/** The logo fitted inside its corner box and pushed to the box's outer corner. */
+/**
+ * The logo fitted inside its box. A corner logo sits on the outer corner. A
+ * progress-aligned logo is centred in the box, so a mark that does not fill
+ * the 64 px height meets the progress bar.
+ */
 export const logoImage = (logo: LogoDrawing): HTMLImageElement => {
-  const box = logoBox(logo.format, logo.corner);
+  const box = logoBox(logo.format, logo.corner, logo.align);
   const img = logoElement(logo.src, "logo");
+  const lifted = logoLift(logo.format, logo.corner, logo.align) > 0;
   Object.assign(img.style, {
     left: `${box.x}px`,
     top: `${box.y}px`,
     width: `${box.width}px`,
     height: `${box.height}px`,
-    objectPosition: logo.corner === "top-right" ? "right top" : "right bottom",
+    objectPosition: lifted
+      ? "right center"
+      : logo.corner === "top-right"
+        ? "right top"
+        : "right bottom",
   });
   return img;
 };
@@ -72,7 +82,8 @@ const cardLayer = (
   const layer = element("div", `card-layer card-layer-${id}`);
   layer.append(body);
   if (logo && id !== "logo" && logoShowsOn(logo.show, logoPlaceOf(id)))
-    layer.append(logoImage(logo));
+    // The progress bar is only on scene frames, so a card keeps the corner.
+    layer.append(logoImage({ ...logo, align: "corner" }));
   frame.append(layer);
   return fadeLayer(layer, cardTarget(id));
 };

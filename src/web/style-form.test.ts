@@ -39,9 +39,16 @@ describe("styleEdit", () => {
 
   it("sends a new logo file with the name the server will save it under", () => {
     const draft = withFile(DEFAULT_CONFIG, "light", PNG);
-    expect(draft.logo).toEqual({ light: "logo-light.png", corner: "top-right", show: "both" });
+    expect(draft.logo).toEqual({
+      light: "logo-light.png",
+      corner: "top-right",
+      show: "both",
+      align: "corner",
+    });
     expect(styleEdit(DEFAULT_CONFIG, draft, { light: PNG })).toEqual({
-      config: { logo: { light: "logo-light.png", corner: "top-right", show: "both" } },
+      config: {
+        logo: { light: "logo-light.png", corner: "top-right", show: "both", align: "corner" },
+      },
       logo: { light: { dataUrl: PNG } },
     });
   });

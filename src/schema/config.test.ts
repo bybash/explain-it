@@ -184,6 +184,7 @@ describe("parseConfig", () => {
       light: "logo.svg",
       corner: "top-right",
       show: "both",
+      align: "corner",
     });
   });
 

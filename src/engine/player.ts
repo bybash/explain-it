@@ -79,7 +79,13 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
 
   const logo: LogoDrawing | undefined =
     config.logo && input.logo
-      ? { src: input.logo[mode], corner: config.logo.corner, show: config.logo.show, format }
+      ? {
+          src: input.logo[mode],
+          corner: config.logo.corner,
+          show: config.logo.show,
+          align: config.logo.align,
+          format,
+        }
       : undefined;
   const onEveryFrame = logo && logoShowsOn(logo.show, "frames") ? logo : undefined;
   const captions = {
@@ -87,7 +93,8 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     narration: config.captions.narration && input.captionBands !== false,
     step: config.captions.step && input.captionBands !== false,
   };
-  const sized = (lines: number) => stageRegions(format, captions, onEveryFrame?.corner, lines);
+  const sized = (lines: number) =>
+    stageRegions(format, captions, onEveryFrame?.corner, lines, config.logo?.align ?? "corner");
   const regions = withStepLines(sized(1), storyboard, font.family, sized);
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));

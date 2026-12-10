@@ -63,8 +63,18 @@ export const layoutWarnings = (
   where: Where,
   /** The video's frame: what leaves its safe area is off frame (decision 067). */
   format: Format,
+  /**
+   * How far a progress-aligned logo may rise into the top margin. Any other
+   * shape, and a logo past that allowance or past the frame, is still off frame.
+   */
+  logoTopInset = 0,
 ): BeatWarning[] => {
   const safe = safeArea(format);
+  const allowed = (shape: Shape) => {
+    if (!(shape.kind === "overlay" && shape.role === "logo" && logoTopInset > 0)) return safe;
+    const top = Math.max(0, safe.y - logoTopInset);
+    return { ...safe, y: top, height: safe.y + safe.height - top };
+  };
   const of = <K extends Shape["kind"]>(kind: K) =>
     shapes.filter((s): s is Of<K> => s.kind === kind);
   const nodes = of("node");
@@ -124,7 +134,7 @@ export const layoutWarnings = (
 
   for (const shape of shapes) {
     // Measured to the tenth of a pixel it reports: a shape clipped to the camera's window can end a hair past the rounded safe area.
-    const past = outsideBy(outline(shape), safe);
+    const past = outsideBy(outline(shape), allowed(shape));
     if (round(past) > 0)
       warn("off-frame", past, `${nameOf(shape)} leaves the safe area by ${round(past)} px`, [
         shape,

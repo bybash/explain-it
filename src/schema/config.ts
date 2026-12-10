@@ -144,6 +144,11 @@ export const TitleCardSchema = z
 export const LOGO_CORNERS = ["top-right", "bottom-right"] as const;
 /** Where the logo shows: the title card, the end card, both, or every frame. */
 export const LOGO_SHOWS = ["start", "end", "both", "all"] as const;
+/**
+ * How the corner box lines up. "progress" centres a vertical video's top-right
+ * logo on its progress bar; every other combination stays on the safe-area corner.
+ */
+export const LOGO_ALIGNS = ["corner", "progress"] as const;
 export const BYTES_PER_MB = 1024 * 1024;
 /** The largest logo file. */
 export const LOGO_MAX_MB = 2;
@@ -188,6 +193,12 @@ export const LogoSchema = z
     dark: LogoFileSchema.optional().describe("If only one file is given, it serves both modes."),
     corner: z.enum(LOGO_CORNERS).default("top-right"),
     show: z.enum(LOGO_SHOWS).default("both"),
+    align: z
+      .enum(LOGO_ALIGNS)
+      .default("corner")
+      .describe(
+        'Where the box sits: "corner" on the safe-area corner, or "progress" centred on a vertical video\'s top-right progress bar. Anywhere else "progress" stays on the corner.',
+      ),
   })
   .refine((logo) => logo.light !== undefined || logo.dark !== undefined, {
     error: "needs a light or a dark file",

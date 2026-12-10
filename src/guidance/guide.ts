@@ -166,7 +166,7 @@ ${ts(schemaShape("Config", ConfigSchema))}
 - Settings merge into config.json: objects merge, \`null\` removes a setting, anything else replaces it.
 - A scene's \`camera\` (by scene id) zooms in and moves it from where it fits, so a scene with room around it can fill the frame; the layout checks (overlap, off-frame) say whether it still fits. Leave it out to fit the scene. A title card holds ${TITLE_CARD_AUTO_TEXT} by its text (${TITLE_CARD_HOLD.vertical} s in a vertical video), or \`seconds\` when set.
 - A palette is one of ${union(Object.keys(PALETTES))}, or your own colours. A font is one of ${union(FONTS.map((f) => f.id))}.
-- Send a logo in \`${T.setStyle}\`'s \`logo\` argument, \`{ light?, dark?, corner?, show? }\`, each image as \`{ path }\` (an absolute path) or \`{ dataUrl }\`. It is checked and copied into the project; config.json then names its file.`;
+- Send a logo in \`${T.setStyle}\`'s \`logo\` argument, \`{ light?, dark?, corner?, show?, align? }\`, each image as \`{ path }\` (an absolute path) or \`{ dataUrl }\`. \`align\` is \`corner\` (the default) or \`progress\`, which centres a vertical top-right logo on the progress bar. It is checked and copied into the project; config.json then names its file.`;
 
 const EXAMPLE = `## A worked example
 

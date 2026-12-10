@@ -106,14 +106,28 @@ export const safeArea = (format: Format): Rect => {
 };
 
 /** Where the logo sits: its box in a right-hand corner of the safe area. */
-export const logoBox = (format: Format, corner: Logo["corner"]): Rect => {
+export const logoBox = (
+  format: Format,
+  corner: Logo["corner"],
+  align: Logo["align"] = "corner",
+): Rect => {
   const safe = safeArea(format);
+  const lift = logoLift(format, corner, align);
   return {
     x: safe.x + safe.width - LOGO_SIZE.width,
-    y: corner === "top-right" ? safe.y : safe.y + safe.height - LOGO_SIZE.height,
+    y: (corner === "top-right" ? safe.y : safe.y + safe.height - LOGO_SIZE.height) - lift,
     ...LOGO_SIZE,
   };
 };
+
+/**
+ * How far a progress-aligned top-right logo rises into a vertical video's top
+ * margin, so its centre meets the progress bar. Zero for every other placement.
+ */
+export const logoLift = (format: Format, corner: Logo["corner"], align: Logo["align"]): number =>
+  align === "progress" && format === "vertical" && corner === "top-right"
+    ? (LOGO_SIZE.height - PROGRESS_HEIGHT) / 2
+    : 0;
 
 const lines = (font: number, count: number): number => Math.ceil(font * LINE_HEIGHT * count);
 
@@ -131,9 +145,12 @@ export const stageRegions = (
   logoOnEveryFrame?: Logo["corner"],
   /** How many lines the longest step caption needs at the band's width, as the page measures it. */
   stepLines = 1,
+  logoAlign: Logo["align"] = "corner",
 ): StageRegions => {
   const regions = LAYOUTS[format](drawnCaptions(captions, format), stepLines);
-  return logoOnEveryFrame ? clearOf(regions, logoBox(format, logoOnEveryFrame)) : regions;
+  return logoOnEveryFrame
+    ? clearOf(regions, logoBox(format, logoOnEveryFrame, logoAlign))
+    : regions;
 };
 
 /** Each format's layout of the bands, from the captions as it draws them and the step lines needed. */

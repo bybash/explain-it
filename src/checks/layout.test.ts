@@ -119,4 +119,20 @@ describe("layoutWarnings: off frame", () => {
       "the step caption leaves the safe area by 36 px",
     ]);
   });
+
+  it("allows a progress-aligned logo to rise into the top margin, and no further", () => {
+    const logo: Shape = { kind: "overlay", role: "logo", polygon: rect(750, 185, 200, 64) };
+    expect(layoutWarnings([logo], where, "vertical").map((w) => w.message)).toEqual([
+      "the logo leaves the safe area by 26 px",
+    ]);
+    expect(layoutWarnings([logo], where, "vertical", 26)).toEqual([]);
+    const higher: Shape = { kind: "overlay", role: "logo", polygon: rect(750, 175, 200, 64) };
+    expect(layoutWarnings([higher], where, "vertical", 26).map((w) => w.message)).toEqual([
+      "the logo leaves the safe area by 10 px",
+    ]);
+    const title: Shape = { kind: "overlay", role: "title", polygon: rect(80, 185, 400, 40) };
+    expect(layoutWarnings([title], where, "vertical", 26).map((w) => w.message)).toEqual([
+      "the scene title leaves the safe area by 26 px",
+    ]);
+  });
 });

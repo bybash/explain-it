@@ -453,13 +453,19 @@ describe("set_style", () => {
       logo: {
         light: { dataUrl: `data:image/png;base64,${PNG.toString("base64")}` },
         corner: "bottom-right",
+        align: "progress",
       },
     });
     expect(body.preview).toBe(preview(slug));
     const config = orThrow(parseConfig(readProjectFile(slug, "config.json")), "config");
     expect(config.theme).toEqual({ palette: "ocean", mode: "light" });
     expect(config.cards?.title).toEqual({ title: "Sign in" });
-    expect(config.logo).toEqual({ light: "logo-light.png", corner: "bottom-right", show: "both" });
+    expect(config.logo).toEqual({
+      light: "logo-light.png",
+      corner: "bottom-right",
+      show: "both",
+      align: "progress",
+    });
     expect(body.config).toEqual(config);
     expect(readFileSync(join(projectsDir, slug, "assets", "logo-light.png"))).toEqual(PNG);
     // A style moves no gate: the script still waits for the user (decision 059).

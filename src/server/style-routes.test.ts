@@ -68,10 +68,14 @@ describe("PUT /api/projects/:slug/style", () => {
 
   it("copies a logo into assets/ and serves it back for the preview, one file for both modes", async () => {
     const response = await putStyle("oauth", {
-      logo: { light: { dataUrl: png() }, corner: "bottom-right" },
+      logo: { light: { dataUrl: png() }, corner: "bottom-right", align: "progress" },
     });
     expect(response.status).toBe(200);
-    expect(configOnDisk().logo).toEqual({ light: "logo-light.png", corner: "bottom-right" });
+    expect(configOnDisk().logo).toEqual({
+      light: "logo-light.png",
+      corner: "bottom-right",
+      align: "progress",
+    });
     expect(readFileSync(join(projectsDir, "oauth", "assets", "logo-light.png"))).toEqual(PNG);
 
     const logo = await app.request("/api/projects/oauth/logo");
