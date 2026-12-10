@@ -33,6 +33,7 @@ export const TOOL_NAMES = {
   updateGraph: "update_graph",
   setBrief: "set_brief",
   setCard: "set_card",
+  setNotes: "set_notes",
   setStoryboard: "set_storyboard",
   setStyle: "set_style",
   check: "check",
@@ -117,6 +118,11 @@ export const SetBriefArgsSchema = z.strictObject({
 export const SetCardArgsSchema = z.strictObject({
   slug: SlugSchema,
   card: document("The whole card.json: it replaces the one before."),
+});
+
+export const SetNotesArgsSchema = z.strictObject({
+  slug: SlugSchema,
+  notes: document("The whole notes.json: it replaces the one before."),
 });
 
 export const SetStoryboardArgsSchema = z.strictObject({

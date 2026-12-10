@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { TtsProvider } from "../audio/tts.ts";
 import { narrationLengths, readCachedVoice } from "../audio/voice.ts";
 import { coloursOf } from "../engine/theme/categories.ts";
@@ -27,6 +28,7 @@ import {
   ListProjectsArgsSchema,
   SetBriefArgsSchema,
   SetCardArgsSchema,
+  SetNotesArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
   UpdateGraphArgsSchema,
@@ -47,7 +49,7 @@ import {
   projectDir,
   withProjectLock,
 } from "../server/projects.ts";
-import { readHouseRules, saveBrief, saveCard } from "../server/stories.ts";
+import { readHouseRules, saveBrief, saveCard, saveNotes } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";
 import { lookStep, nextStep, notApproved } from "./approval.ts";
@@ -137,38 +139,39 @@ export const guideTool = async (context: ToolContext): Promise<Validated<string>
   return houseRules.ok ? ok(authoringGuide({ houseRules: houseRules.value })) : houseRules;
 };
 
-export const setBriefTool = async (context: ToolContext, input: Args) => {
-  const args = parseWith(SetBriefArgsSchema, input);
-  if (!args.ok) return args;
-  const { slug } = args.value;
-  return withProjectLock(context.projectsDir, slug, async () => {
-    const opened = await openOrFail(context, slug);
-    if (!opened.ok) return opened;
-    const saved = await saveBrief(
-      context.projectsDir,
-      opened.value,
-      args.value.brief,
-      context.now(),
-    );
-    if (!saved.ok) return fail(under("brief", saved.errors));
-    context.events.publish({ type: "project-updated", slug });
-    return ok({ brief: saved.value, preview: context.previewUrl(slug) });
-  });
-};
+/**
+ * A tool that replaces one of a project's documents (brief.json, card.json,
+ * notes.json) with the one sent under `key`: checked, saved under the
+ * project's lock, and announced, with a preview link.
+ */
+const documentTool =
+  <S extends z.ZodType<{ readonly slug: string }>, T>(
+    schema: S,
+    key: string & keyof z.output<S>,
+    save: (
+      projectsDir: string,
+      opened: OpenedProject,
+      data: unknown,
+      now: Date,
+    ) => Promise<Validated<T>>,
+  ) =>
+  async (context: ToolContext, input: Args) => {
+    const args = parseWith(schema, input);
+    if (!args.ok) return args;
+    const { slug } = args.value;
+    return withProjectLock(context.projectsDir, slug, async () => {
+      const opened = await openOrFail(context, slug);
+      if (!opened.ok) return opened;
+      const saved = await save(context.projectsDir, opened.value, args.value[key], context.now());
+      if (!saved.ok) return fail(under(key, saved.errors));
+      context.events.publish({ type: "project-updated", slug });
+      return ok({ [key]: saved.value, preview: context.previewUrl(slug) });
+    });
+  };
 
-export const setCardTool = async (context: ToolContext, input: Args) => {
-  const args = parseWith(SetCardArgsSchema, input);
-  if (!args.ok) return args;
-  const { slug } = args.value;
-  return withProjectLock(context.projectsDir, slug, async () => {
-    const opened = await openOrFail(context, slug);
-    if (!opened.ok) return opened;
-    const saved = await saveCard(context.projectsDir, opened.value, args.value.card, context.now());
-    if (!saved.ok) return fail(under("card", saved.errors));
-    context.events.publish({ type: "project-updated", slug });
-    return ok({ card: saved.value, preview: context.previewUrl(slug) });
-  });
-};
+export const setBriefTool = documentTool(SetBriefArgsSchema, "brief", saveBrief);
+export const setCardTool = documentTool(SetCardArgsSchema, "card", saveCard);
+export const setNotesTool = documentTool(SetNotesArgsSchema, "notes", saveNotes);
 
 /**
  * An agent with one commit for many files may send `sources` as one

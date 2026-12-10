@@ -66,6 +66,8 @@ export const ExplainerDataSchema = z.object({
   config: z.unknown(),
   logo: z.unknown().optional(),
   narration: z.unknown().optional(),
+  /** Notes on the graph's parts (decision 088), checked against the graph and script when the page opens. */
+  notes: z.unknown().optional(),
   mode: RenderedThemeModeSchema,
   /** The narration alone, no music, timed as the video's; none when the video has no voice. */
   voice: z

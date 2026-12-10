@@ -551,3 +551,91 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("the interactive page's voice (Chrome,
     await page.close();
   }, 60_000);
 });
+
+describe.skipIf(!hasChrome)(
+  "a part's drawer in the interactive page (Chrome, decision 088)",
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "explain-it-parts-"));
+    const file = join(dir, "explainer.html");
+    let browser: Browser;
+    const errors: string[] = [];
+    const NOTE = "Any OpenID Connect provider: it holds the password.";
+    const IN_CONSENT = "It asks for the password here.";
+
+    beforeAll(async () => {
+      const project = await example();
+      const notes = {
+        version: 1 as const,
+        nodes: { idp: NOTE },
+        beats: { consent: { nodes: { idp: IN_CONSENT } } },
+      };
+      const [page, data] = await Promise.all([
+        buildExplainerPage(),
+        explainerData({ ...project, notes }, "light"),
+      ]);
+      writeFileSync(file, explainerHtml(page, data));
+      browser = await launchBrowser();
+    }, 120_000);
+    afterAll(async () => {
+      await browser?.close();
+      rmSync(dir, { recursive: true, force: true });
+    }, 60_000);
+
+    const open = async (hash: string) => {
+      const page = await browser.newPage({
+        viewport: { width: 1300, height: 900 },
+        reducedMotion: "reduce",
+      });
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${pathToFileURL(file).href}${hash}`);
+      await page.waitForSelector("body[data-ready]");
+      return page;
+    };
+
+    it("opens a node's drawer on a click: what it is, its notes, what it does in this step, and its steps", async () => {
+      const page = await open("#step=4");
+      await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="idp"]').click();
+      const drawer = page.locator(".part-drawer");
+      await expect.poll(() => drawer.isVisible()).toBe(true);
+      expect(await drawer.locator("h2").textContent()).toBe("Identity provider");
+      expect(await drawer.locator(".part-note").textContent()).toBe(NOTE);
+      const now = await drawer.locator(".part-now li").allTextContents();
+      expect(now).toContain("It is highlighted.");
+      expect(now).toContain(IN_CONSENT);
+      expect(await drawer.locator('.part-steps a[aria-current="step"]').textContent()).toMatch(
+        /^4\. /,
+      );
+      // A step link moves the page there, and the drawer follows it.
+      await drawer.locator(".part-steps a").first().click();
+      await expect.poll(() => page.locator(".count").textContent()).toMatch(/^3 \//);
+      await expect
+        .poll(() => drawer.locator('.part-steps a[aria-current="step"]').textContent())
+        .toMatch(/^3\. /);
+      expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+
+    it("opens an edge's drawer from the keyboard, and Escape gives the focus back", async () => {
+      const page = await open("#step=3");
+      const edge = page.locator(
+        '.scene-layer[data-scene="sign_in"] .edge[data-id="sign_in/login"]',
+      );
+      expect(await edge.getAttribute("role")).toBe("button");
+      expect(await edge.getAttribute("aria-label")).toBe("GET /login: what it does");
+      await edge.focus();
+      await page.keyboard.press("Enter");
+      const drawer = page.locator(".part-drawer");
+      await expect.poll(() => drawer.isVisible()).toBe(true);
+      expect(await drawer.locator(".part-what").textContent()).toBe("From Browser to Web app.");
+      // Enter opened the drawer, not the next step.
+      expect(await page.locator(".count").textContent()).toMatch(/^3 \//);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => drawer.isVisible()).toBe(false);
+      expect(await page.evaluate(() => document.activeElement?.getAttribute("data-id"))).toBe(
+        "sign_in/login",
+      );
+      expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+  },
+);

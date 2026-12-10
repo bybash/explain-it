@@ -11,6 +11,7 @@ import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../s
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
+import { parseNotes } from "../schema/notes.ts";
 import { type Format, stageOf } from "../schema/stage.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import {
@@ -26,7 +27,9 @@ import {
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
+import { aboutPart, type PartRef } from "../share/parts.ts";
 import { inHost, projectFromHost } from "./host.ts";
+import { fillDrawer, partsOn } from "./parts.ts";
 import { Voice } from "./voice.ts";
 
 /**
@@ -62,11 +65,18 @@ const start = async (): Promise<void> => {
   const logo = data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo");
   const narration =
     data.narration === undefined ? undefined : orThrow(parseNarration(data.narration), "narration");
+  const notes =
+    data.notes === undefined
+      ? undefined
+      : orThrow(parseNotes(data.notes, graph, storyboard, { stale: "drop" }), "notes.json");
   document.title = graph.title;
 
   const main = element<HTMLElement>(".explainer");
   const frame = element<HTMLElement>(".frame");
-  frame.setAttribute("aria-label", `${graph.title}: the diagram, as each step draws it`);
+  frame.setAttribute(
+    "aria-label",
+    `${graph.title}: the diagram, as each step draws it; each part opens what it does`,
+  );
   const viewport = element<HTMLElement>(".viewport");
   // The stage's own size, which the page scales to its width, and its shape (decision 067).
   const stage = stageOf(config.output.format);
@@ -100,6 +110,7 @@ const start = async (): Promise<void> => {
       ...(narration ? { narration } : {}),
     });
   let player = await mount();
+  const parts = partsOn(frame, graph, (ref) => openPart(ref));
   const steps = explainerSteps(player.plan);
   const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -127,6 +138,7 @@ const start = async (): Promise<void> => {
 
   const draw = () => {
     player.seek(state.t);
+    parts.follow();
     const here = stepIndex(steps, state.t);
     const step = steps[here];
     count.textContent = `${here + 1} / ${steps.length}`;
@@ -148,7 +160,50 @@ const start = async (): Promise<void> => {
       items[here]?.scrollIntoView({ block: "nearest" });
     // At rest, the address names the step, so a link opens here.
     if (!state.playing) linkTo(here);
+    if (chosen && here !== drawnFor) showPart(chosen, here);
   };
+
+  // A part's drawer (decision 088): what the node or edge is, what it does in the step shown, and the steps it is in.
+  const partDrawer = element<HTMLElement>(".part-drawer");
+  const closePart = element<HTMLButtonElement>(".close-part");
+  const stepOfBeat = new Map(
+    steps.flatMap((step, i) => (step.kind === "beat" ? [[step.id, i] as const] : [])),
+  );
+  let chosen: PartRef | undefined;
+  let drawnFor = -1;
+  const showPart = (ref: PartRef, here: number) => {
+    const about = aboutPart(ref, { graph, storyboard, notes });
+    if (!about) return;
+    drawnFor = here;
+    const step = steps[here];
+    fillDrawer(partDrawer, about, {
+      jump,
+      here,
+      beat: step?.kind === "beat" ? step.id : undefined,
+      stepOfBeat,
+    });
+  };
+  const openPart = (ref: PartRef) => {
+    if (main.classList.contains("with-transcript")) showTranscript(false);
+    chosen = ref;
+    parts.choose(ref);
+    showPart(ref, stepIndex(steps, state.t));
+    partDrawer.hidden = false;
+    main.classList.add("with-part");
+    closePart.focus();
+  };
+  const hidePart = () => {
+    const was = chosen;
+    chosen = undefined;
+    parts.choose(undefined);
+    partDrawer.hidden = true;
+    main.classList.remove("with-part");
+    if (was) parts.focus(was);
+  };
+  closePart.addEventListener("click", hidePart);
+  partDrawer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hidePart();
+  });
 
   const audio = document.createElement("audio");
   audio.className = "voice";
@@ -190,6 +245,8 @@ const start = async (): Promise<void> => {
     mode = mode === "light" ? "dark" : "light";
     try {
       player = await mount();
+      parts.wire();
+      parts.choose(chosen);
     } finally {
       buttons.mode.disabled = false;
     }
@@ -218,6 +275,11 @@ const start = async (): Promise<void> => {
       void toggleFullScreen();
       return;
     }
+    if (event.key === "Escape" && chosen) {
+      event.preventDefault();
+      hidePart();
+      return;
+    }
     const move = KEYS[event.key]?.(state);
     if (!move) return;
     event.preventDefault();
@@ -235,6 +297,7 @@ const start = async (): Promise<void> => {
 
   /** Opens or closes the transcript beside the player; the stage rescales to what is left. */
   const showTranscript = (open: boolean) => {
+    if (open && chosen) hidePart();
     drawer.hidden = !open;
     main.classList.toggle("with-transcript", open);
     buttons.openTranscript.setAttribute("aria-expanded", String(open));

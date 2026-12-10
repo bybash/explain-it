@@ -63,6 +63,22 @@ describe("loadProject", () => {
     expect(result.ok && result.value.config.theme.mode).toBe("light");
   });
 
+  it("reads notes.json when there is one, through its schema, leaving out notes on parts that are gone (decision 088)", async () => {
+    const dir = copyOfExample();
+    writeFileSync(
+      join(dir, "notes.json"),
+      JSON.stringify({ version: 1, nodes: { idp: "Any OpenID provider." } }),
+    );
+    const result = await loadProject(dir);
+    expect(result.ok && result.value.notes?.nodes).toEqual({ idp: "Any OpenID provider." });
+    // A note on a part that is gone is left out, so a renamed part never stops a render.
+    writeFileSync(join(dir, "notes.json"), JSON.stringify({ version: 1, edges: { nope: "x" } }));
+    const stale = await loadProject(dir);
+    expect(stale.ok && stale.value.notes).toEqual({ version: 1, edges: {} });
+    writeFileSync(join(dir, "notes.json"), JSON.stringify({ version: 2 }));
+    expect(await errorsOf(dir)).toEqual(["notes.json: version: must be 1"]);
+  });
+
   it("does not check the storyboard and layout against a broken graph", async () => {
     const dir = copyOfExample();
     writeFileSync(join(dir, "graph.json"), JSON.stringify({ version: 1 }));
