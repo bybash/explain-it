@@ -278,6 +278,7 @@ type Config = {
     light?: string;                     // a file name in assets/ (no folders) ending in lower-case .png, .jpg, .jpeg or .svg, at most 2 MB;
     dark?: string;                      // at least one of the two; one serves both modes
     corner?: "top-right" | "bottom-right";              // default "top-right"
+    align?: "corner" | "progress";      // default "corner"; "progress" centres a vertical top-right logo on the progress bar
     show?: "start" | "end" | "both" | "all";            // the title card, the end card, both (default), or every frame;
                                                         // the title card closing the video counts as the end card
   };
@@ -406,7 +407,15 @@ for frame capture, so what the user approves is what gets rendered.
   step or narration caption.
 - **Logo.** Drawn as an `<img>` (an SVG runs no script that way), fitted
   inside 200×64 px at 1080p in the chosen corner of the safe area, keeping
-  its aspect ratio. On scene frames (`show: "all"`), the band in that
+  its aspect ratio. `align: "corner"` (the default) puts that box on the
+  corner, and the image on the box's outer corner. `align: "progress"`
+  centres it on the progress bar, and only a vertical video's top-right
+  corner has that bar: the box rises into the top margin by half the
+  difference of their heights, the image is centred in the box, it stays
+  inside the frame, and the safe-area check allows that rise. On any other
+  placement it stays on the corner, including a logo drawn on a title or
+  end card. The every-frame logo keeps the lifted place, so it does not
+  jump when a card is up. On scene frames (`show: "all"`), the band in that
   corner leaves room for it. Without an end card and a title card, the
   ending shows it in the middle, fitted inside 480×160 px.
 - **Timeline.** Our own, not GSAP. Tweens with eases, staggers and labels;

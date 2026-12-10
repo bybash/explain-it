@@ -94,3 +94,4 @@ later record supersedes an earlier one and says so.
 | [082](082-smaller-video.md) | A smaller video |
 | [083](083-own-port.md) | Port 3975 |
 | [084](084-look-picker.md) | A look picker in the chat |
+| [085](085-logo-align.md) | A logo centred on the progress bar |

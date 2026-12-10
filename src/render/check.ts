@@ -10,6 +10,7 @@ import { stillAt } from "../checks/sheet.ts";
 import { storyWarnings } from "../checks/story.ts";
 import { loudnessWarnings, narrationFitWarnings, readingWarnings } from "../checks/timing.ts";
 import { projectBeats } from "../engine/beats/build.ts";
+import { logoLift } from "../engine/overlays/regions.ts";
 import {
   type BeatSpan,
   type BeatWarning,
@@ -90,6 +91,13 @@ export const checkLayout = async ({
           shapes.value,
           { scene: beat.scene, beat: beat.id, at },
           project.config.output.format,
+          project.config.logo
+            ? logoLift(
+                project.config.output.format,
+                project.config.logo.corner,
+                project.config.logo.align,
+              )
+            : 0,
         ),
       );
       stills.push(await page.screenshot({ type: "png" }));

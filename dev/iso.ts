@@ -7,7 +7,8 @@
 //   ?list=on                                the step captions listed down the left side
 //   ?place=bottom                           the scene title and step captions in the bottom-left corner
 //   ?size=L     caption size S, M or L;  ?captions=off  no step or narration captions
-//   ?logo=all   the logo on every frame;  ?logo=bottom  in the bottom-right corner;  ?logo=off  none
+//   ?logo=all   the logo on every frame;  ?logo=bottom  in the bottom-right corner;  ?logo=progress  centred on a vertical progress bar;  ?logo=off  none
+//   ?format=vertical   a 9:16 frame (the example's layout was made for 16:9)
 //   ?cards=title  only the title card (it closes the video too);  ?cards=end  only the end card;  ?cards=none
 import configJson from "../examples/oauth-login/config.json" with { type: "json" };
 import graphJson from "../examples/oauth-login/graph.json" with { type: "json" };
@@ -37,6 +38,9 @@ const logoConfig: Config["logo"] =
         ...(logoParam === "bottom"
           ? { show: "all" as const, corner: "bottom-right" as const }
           : {}),
+        ...(logoParam === "progress"
+          ? { show: "all" as const, align: "progress" as const, corner: "top-right" as const }
+          : {}),
       }
     : undefined;
 /** Which of the example's cards to keep: all of them by default. */
@@ -56,6 +60,10 @@ const config: Config = {
   ...exampleStyle,
   ...(logoConfig ? { logo: logoConfig } : {}),
   ...(cards ? { cards } : {}),
+  output: {
+    ...example.output,
+    ...(params.get("format") === "vertical" ? { format: "vertical" as const } : {}),
+  },
   theme: { ...example.theme, palette: params.get("palette") ?? example.theme.palette },
   font: params.get("font") ?? example.font,
   angle: ANGLES.find((a) => a === params.get("angle")) ?? example.angle,

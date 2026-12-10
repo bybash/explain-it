@@ -198,6 +198,20 @@ describe("stageRegions: a vertical frame (decision 067)", () => {
   it("puts the logo in a corner of the vertical safe area", () => {
     expect(logoBox("vertical", "top-right")).toEqual({ x: 750, y: 211, width: 200, height: 64 });
   });
+
+  it("centres a progress-aligned logo on the vertical progress bar", () => {
+    const logo = logoBox("vertical", "top-right", "progress");
+    const bar = stageRegions("vertical", captions, "top-right", 1, "progress").progress;
+    if (!bar) throw new Error("a vertical video has a progress bar");
+    expect(logo).toEqual({ x: 750, y: 185, width: 200, height: 64 });
+    expect(logo.y + logo.height / 2).toBe(bar.y + bar.height / 2);
+    expect(logoBox("landscape", "top-right", "progress")).toEqual(
+      logoBox("landscape", "top-right"),
+    );
+    expect(logoBox("vertical", "bottom-right", "progress")).toEqual(
+      logoBox("vertical", "bottom-right"),
+    );
+  });
 });
 
 describe("stageRegions: the vertical column (decision 070)", () => {

@@ -5,6 +5,7 @@ import { SlugSchema } from "./common.ts";
 import {
   BYTES_PER_MB,
   ConfigSchema,
+  LOGO_ALIGNS,
   LOGO_CORNERS,
   LOGO_MAX_BYTES,
   LOGO_SHOWS,
@@ -95,6 +96,7 @@ export const StyleEditSchema = z.strictObject({
       dark: LogoUploadSchema.optional(),
       corner: z.enum(LOGO_CORNERS).optional(),
       show: z.enum(LOGO_SHOWS).optional(),
+      align: z.enum(LOGO_ALIGNS).optional(),
     })
     .optional(),
 });

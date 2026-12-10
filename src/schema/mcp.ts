@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApproveSchema } from "./api.ts";
 import { SlugSchema } from "./common.ts";
-import { LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
+import { LOGO_ALIGNS, LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
 import { ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
 import { JobIdSchema, RenderedThemeModeSchema, RenderRequestSchema } from "./render.ts";
 import { isThisMachine } from "./settings.ts";
@@ -144,6 +144,7 @@ export const SetStyleArgsSchema = z.strictObject({
       dark: LogoSourceSchema.optional(),
       corner: z.enum(LOGO_CORNERS).optional(),
       show: z.enum(LOGO_SHOWS).optional(),
+      align: z.enum(LOGO_ALIGNS).optional(),
     })
     .optional()
     .describe("A logo to copy into the project's assets/, for light and dark."),

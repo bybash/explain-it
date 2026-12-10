@@ -408,6 +408,15 @@
             "both",
             "all"
           ]
+        },
+        "align": {
+          "default": "corner",
+          "description": "Where the box sits: \"corner\" on the safe-area corner, or \"progress\" centred on a vertical video's top-right progress bar. Anywhere else \"progress\" stays on the corner.",
+          "type": "string",
+          "enum": [
+            "corner",
+            "progress"
+          ]
         }
       },
       "additionalProperties": false,
