@@ -74,6 +74,7 @@ node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, f
 npm run package                                    # the npm packages in package-build/: app/ and launcher/ (after npm run build and build:engine); then npm pack each
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
+node scripts/release-notes.ts 1.2.3                # a version's CHANGELOG.md section, as its GitHub release's notes (CI runs it on a release)
 ```
 
 After changing anything in `src/schema/`, run `npm run schemas` and commit

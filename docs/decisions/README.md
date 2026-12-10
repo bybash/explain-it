@@ -98,3 +98,4 @@ later record supersedes an earlier one and says so.
 | [086](086-callout-reading-time.md) | A callout is held until it is read |
 | [087](087-landscape-camera.md) | The camera follows the beats in landscape too, when asked |
 | [088](088-explore-parts.md) | Click a node or an edge to learn more |
+| [089](089-release-on-merge.md) | Release on merge |

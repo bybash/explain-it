@@ -1,0 +1,77 @@
+# Release on merge (6.18, decision 089). Every push to main runs release-please,
+# which keeps one release PR open with the next version and its CHANGELOG draft;
+# which titles release and which files it bumps are in release-please-config.json.
+# Merging the release PR tags vX.Y.Z and makes the GitHub release, whose notes
+# are then the version's CHANGELOG.md section; the tag starts npm.yml and
+# docker.yml, which publish.
+#
+# It works as a GitHub App (RELEASE_APP_ID as a variable, RELEASE_APP_PRIVATE_KEY
+# as a secret; CONTRIBUTING, Releasing): what the workflow's own GITHUB_TOKEN
+# makes starts no other workflow, so its release PR would run no CI and its tag
+# would publish nothing. Without the app, the job says so and does nothing.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release run at a time, in order: a later push waits rather than racing it.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release PR and release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Without the release app
+        if: vars.RELEASE_APP_ID == ''
+        run: echo "::warning::No RELEASE_APP_ID variable, so no release PR is kept and nothing is released (CONTRIBUTING, Releasing)."
+
+      - name: The release app's token
+        id: app
+        if: vars.RELEASE_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what release-please needs: the branch and tag, the PR, its labels, and workflow files it may carry.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+
+      - name: Keep the release PR, or release it
+        id: release
+        if: steps.app.outcome == 'success'
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Check out the release
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+
+      - uses: actions/setup-node@v5
+        if: steps.release.outputs.release_created == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      # The notes release-please writes are its draft; the CHANGELOG section is what was rewritten for people.
+      - name: The release notes from CHANGELOG.md
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          node scripts/release-notes.ts "$TAG" > notes.md
+          gh release edit "$TAG" --title "explAIn-it ${TAG#v}" --notes-file notes.md

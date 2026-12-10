@@ -1300,6 +1300,12 @@ One line installs and starts the app with only Node:
   serves the pages, on Linux (Intel and Arm, the Arm one with no Chrome)
   and macOS. A release tag publishes the ffmpeg packages, then the app,
   then the launcher.
+- Releases follow the merged PR titles (decision 089): a workflow keeps
+  one release PR open with the next version, by Conventional Commits
+  (before 1.0, `feat` or a breaking change bumps the minor, `fix` and
+  `perf` the patch; other types release nothing), and its CHANGELOG draft. A maintainer rewrites
+  the section for users and merges it, which tags the release, makes the
+  GitHub release from that section, and publishes.
 
 ### Docker
 
