@@ -408,6 +408,16 @@ work embedded in a Notion page).
 | 2.10 | **A card stays long enough to read**: a beat with a callout or a card holds at least its reading time (about 250 words a minute plus a second, as the title card holds by its text), waiting when the narration is shorter and changing nothing when it is longer; the reading-speed check flags a callout that cannot be held, by its beat | A beat whose callout has more words than its line can say is held until the callout reads, and the check names one that is still too fast |
 | 7.6e | **Click a node or an edge to learn more**, in the interactive page: on hover a node lifts with a shadow and an edge's flow runs, so they read as clickable; a click opens a drawer about the part: what it is, what it does in the beat shown (its role changes from beat to beat), and the beats it appears in, each a link to step there; reachable by keyboard and screen reader. The words come first from what the project has (labels, the captions and narration that name the part, its source files), then, optionally, from an LLM: a short note per node and edge, and per beat, written by the in-app assistant or the agent over MCP into the project (`notes.json`, checked as any file, edited at the Script gate); the page carries them, still one file that opens offline | In the example's page every node and edge opens its drawer with what it does in the beat shown; with notes written, the drawer shows them; the page still opens offline from a file |
 
+## Feedback (2026-12-10)
+
+Releases are cut by hand today (the `explain-it-release` skill): bump the
+version in six files, write the CHANGELOG, open and merge a release PR, tag,
+and watch npm and Docker publish from the tag.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
+
 ## Carried over
 
 ### Not placed yet, from 8.5
