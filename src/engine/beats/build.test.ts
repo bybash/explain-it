@@ -20,7 +20,7 @@ import {
   scoped,
 } from "./build.ts";
 import dimFocusFixture from "./dim-focus.fixture.json" with { type: "json" };
-import { estimateNarration, LEAD_IN } from "./timing.ts";
+import { calloutReadingTime, estimateNarration, LEAD_IN } from "./timing.ts";
 
 const unwrap = <T>(result: Validated<T>): T => {
   if (!result.ok) throw new Error(formatErrors(result.errors).join("\n"));
@@ -254,6 +254,45 @@ describe("buildBeats: actions", () => {
     const opacity = (t: number) => at(t, overlayTarget(callout?.id ?? "")).opacity;
     expect(opacity(narrationEnd - 0.35)).toBe(1);
     expect(opacity(narrationEnd)).toBe(0);
+  });
+
+  it("keeps a callout up until it has been read when the narration is shorter", () => {
+    const text =
+      "A long card: the identity provider checks the password, the second factor and the consent screen before it sends the user back with a code.";
+    const board = unwrap(
+      parseStoryboard(
+        {
+          version: 1,
+          scenes: [
+            {
+              id: "s",
+              title: "One",
+              nodes: ["browser", "idp"],
+              beats: [
+                {
+                  id: "read",
+                  caption: "A card to read.",
+                  say: "The provider checks it.",
+                  actions: [{ type: "callout", node: "idp", title: "Checks", text }],
+                },
+                { id: "two", caption: "Then this.", actions: [] },
+                { id: "three", caption: "And this.", actions: [] },
+              ],
+            },
+          ],
+        },
+        graph,
+      ),
+    );
+    const held = buildBeats(board, graph);
+    const callout = held.overlays.find((o) => o.kind === "callout");
+    if (!callout) throw new Error("a callout");
+    const read = calloutReadingTime({ title: "Checks", text });
+    expect(callout.until - callout.at).toBeGreaterThanOrEqual(read - 1e-9);
+    // The line is said well before then, and the beat waits for the card.
+    const narrationEnd = held.cues.filter((c) => c.beat === "read").at(-1)?.end ?? 0;
+    expect(narrationEnd).toBeLessThan(callout.until);
+    expect(spanOf(held.beats, "read").end).toBeGreaterThanOrEqual(callout.until);
   });
 
   it("keeps a badge on its node for the rest of the scene", () => {

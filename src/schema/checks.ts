@@ -10,6 +10,12 @@ export const OVERLAP_PX = 4;
  * also heard, so they use the common subtitle limit (decision 017).
  */
 export const READING_SPEED = { step: 15, narration: 17 } as const;
+/**
+ * SPEC, Timing and Checks: how long a callout card needs on screen to be
+ * read, its title and text at `wordsPerMinute`, plus `extra` seconds to
+ * find it and look back at the scene (decision 086).
+ */
+export const CALLOUT_READING = { wordsPerMinute: 250, extra: 1 } as const;
 /** SPEC, Checks: the most a line may need speeding up to fit its beat. */
 export const NARRATION_FIT = 1.05;
 /** SPEC, Mix and Checks: the mix's integrated loudness and its tolerance, in LUFS, and its highest true peak, in dBTP. */

@@ -1,5 +1,5 @@
 import type { BeatPlan } from "../engine/beats/build.ts";
-import { LEAD_IN } from "../engine/beats/timing.ts";
+import { calloutReadingTime, LEAD_IN } from "../engine/beats/timing.ts";
 import {
   type BeatWarning,
   type CheckWarning,
@@ -62,14 +62,47 @@ export const readingProblems = (plan: BeatPlan): ReadingProblem[] => {
   });
 };
 
-export const readingWarnings = (plan: BeatPlan): BeatWarning[] =>
-  readingProblems(plan).map(({ kind, beat, at, speed }) => ({
-    check: "reading-speed",
+/** A callout card on screen for less than its reading time: whose, when, and how long it shows against how long it needs. */
+type CalloutProblem = {
+  readonly beat: BeatPlan["beats"][number];
+  readonly at: number;
+  readonly shown: number;
+  readonly needed: number;
+};
+
+/**
+ * Callouts that go before they can be read: on screen for less than their
+ * words at `CALLOUT_READING` (decision 086). Beat timing holds every callout
+ * that long, so in a check this guards that rule.
+ */
+const calloutProblems = (plan: BeatPlan): CalloutProblem[] => {
+  const beats = new Map(plan.beats.map((b) => [b.id, b]));
+  return plan.overlays.flatMap((o): CalloutProblem[] => {
+    if (o.kind !== "callout") return [];
+    const beat = beats.get(o.beat);
+    if (!beat) throw new Error(`a callout with no beat: "${o.text}"`);
+    const shown = o.until - o.at;
+    const needed = calloutReadingTime(o);
+    return shown + EPSILON >= needed ? [] : [{ beat, at: o.at, shown, needed }];
+  });
+};
+
+export const readingWarnings = (plan: BeatPlan): BeatWarning[] => [
+  ...readingProblems(plan).map(({ kind, beat, at, speed }) => ({
+    check: "reading-speed" as const,
     scene: beat.scene,
     beat: beat.id,
     at,
     message: `${kind === "step" ? "the step caption" : "a narration caption"} of beat "${beat.id}" needs ${said(speed)} characters a second to read; ${READING_SPEED[kind]} is the most`,
-  }));
+  })),
+  ...calloutProblems(plan).map(({ beat, at, shown, needed }) => ({
+    check: "reading-speed" as const,
+    scene: beat.scene,
+    beat: beat.id,
+    at,
+    message: `the callout of beat "${beat.id}" is on screen ${said(shown)} s; its words need ${said(needed)} s to read`,
+  })),
+];
 
 /** A line longer than the room its beat leaves it: by how much faster it would have to be said. */
 export type FitProblem = { readonly beat: BeatPlan["beats"][number]; readonly ratio: number };

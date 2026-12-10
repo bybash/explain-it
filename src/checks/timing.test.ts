@@ -95,6 +95,39 @@ describe("readingWarnings", () => {
   });
 });
 
+describe("a callout's reading time in the reading-speed check", () => {
+  it("passes the example: every callout is held until it is read", () => {
+    expect(
+      readingWarnings(plan(example.value)).filter((w) => w.message.startsWith("the callout")),
+    ).toEqual([]);
+  });
+
+  it("names a callout that goes before it can be read, by its beat", () => {
+    const timed = plan(example.value);
+    const callout = timed.overlays.find((o) => o.kind === "callout");
+    if (!callout) throw new Error("the example has a callout");
+    // Cut short to a second, as a plan made by other rules might.
+    const cut = {
+      ...timed,
+      overlays: timed.overlays.map((o) => (o === callout ? { ...o, until: o.at + 1 } : o)),
+    };
+    const { beat } = callout;
+    expect(readingWarnings(cut).filter((w) => w.message.startsWith("the callout"))).toEqual([
+      {
+        check: "reading-speed",
+        scene: callout.scene,
+        beat,
+        at: callout.at,
+        message: expect.stringMatching(
+          new RegExp(
+            `^the callout of beat "${beat}" is on screen 1 s; its words need [\\d.]+ s to read$`,
+          ),
+        ),
+      },
+    ]);
+  });
+});
+
 describe("narrationFitWarnings", () => {
   it("passes a voice timed by its own lengths", () => {
     const narration = { start: 3.1 };

@@ -405,10 +405,22 @@ work embedded in a Notion page).
 
 | ID | Slice | Done when |
 |---|---|---|
-| 2.10 | **A card stays long enough to read**: a beat with a callout or a card holds at least its reading time (about 250 words a minute plus a second, as the title card holds by its text), waiting when the narration is shorter and changing nothing when it is longer; the reading-speed check flags a callout that cannot be held, by its beat | A beat whose callout has more words than its line can say is held until the callout reads, and the check names one that is still too fast |
+| ✅ 2.10 | **A card stays long enough to read**: a beat with a callout or a card holds at least its reading time (about 250 words a minute plus a second, as the title card holds by its text), waiting when the narration is shorter and changing nothing when it is longer; the reading-speed check flags a callout that cannot be held, by its beat | A beat whose callout has more words than its line can say is held until the callout reads, and the check names one that is still too fast |
 | 7.6e | **Click a node or an edge to learn more**, in the interactive page: on hover a node lifts with a shadow and an edge's flow runs, so they read as clickable; a click opens a drawer about the part: what it is, what it does in the beat shown (its role changes from beat to beat), and the beats it appears in, each a link to step there; reachable by keyboard and screen reader. The words come first from what the project has (labels, the captions and narration that name the part, its source files), then, optionally, from an LLM: a short note per node and edge, and per beat, written by the in-app assistant or the agent over MCP into the project (`notes.json`, checked as any file, edited at the Script gate); the page carries them, still one file that opens offline | In the example's page every node and edge opens its drawer with what it does in the beat shown; with notes written, the drawer shows them; the page still opens offline from a file |
 
 ## Carried over
+
+### Not placed yet, from 2.10
+
+- **The callout's description still says "shown until the narration
+  ends"** (the storyboard schema), and the guide does not say a long card
+  holds its beat. Both are in the LLM's prompts, which change every
+  recorded fixture that carries them (the guide is in every assistant
+  turn), so 8.7, which records them all again for its own guide change,
+  takes it.
+- **The chat report and the Script gate's hints leave callouts out**: they
+  mark a caption or a line read too fast, and a callout is held so it
+  never is; only the reading-speed check names one.
 
 ### Not placed yet, from 8.5
 

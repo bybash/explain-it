@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { CALLOUT_READING } from "../../schema/checks.ts";
 import { DEFAULT_CONFIG, PACE_TIMINGS } from "../../schema/config.ts";
 import type { Beat } from "../../schema/storyboard.ts";
-import { beatTiming, estimateNarration, LEAD_IN, narrationMode, readingTime } from "./timing.ts";
+import {
+  ACTION_DURATIONS,
+  beatTiming,
+  calloutReadingTime,
+  estimateNarration,
+  LEAD_IN,
+  narrationMode,
+  readingTime,
+} from "./timing.ts";
 
 const beat = (fields: Partial<Beat>): Beat => ({
   id: "b",
@@ -118,6 +127,61 @@ describe("beatTiming", () => {
   it("takes the config's default pace and spoken narration when given none", () => {
     const { pauseAfter } = PACE_TIMINGS[DEFAULT_CONFIG.pacing];
     expect(beatTiming(beat({ say: TEN_WORDS })).duration).toBeCloseTo(LEAD_IN + 4 + pauseAfter);
+  });
+});
+
+describe("a callout's reading time", () => {
+  it("reads its title and text at 250 words a minute, plus a second", () => {
+    const { wordsPerMinute, extra } = CALLOUT_READING;
+    expect([wordsPerMinute, extra]).toEqual([250, 1]);
+    expect(calloutReadingTime({ text: TEN_WORDS })).toBeCloseTo(10 / (wordsPerMinute / 60) + extra);
+    expect(calloutReadingTime({ title: "Two words", text: TEN_WORDS })).toBeCloseTo(
+      12 / (wordsPerMinute / 60) + extra,
+    );
+  });
+
+  // 40 words: 9.6 s to read, more than the 4 s line and the pace leave it.
+  const LONG = Array.from({ length: 4 }, () => TEN_WORDS).join(" ");
+  const read = calloutReadingTime({ text: LONG });
+
+  it("holds a beat until a callout longer than its line is read", () => {
+    const actions: Beat["actions"] = [{ type: "callout", node: "n", text: LONG }];
+    const timing = beatTiming(beat({ say: TEN_WORDS, actions }), { pace: "brisk" });
+    expect(timing.duration).toBeCloseTo(LEAD_IN + read);
+    const slot = timing.actions[0];
+    expect(timing.duration - (slot?.at ?? 0)).toBeGreaterThanOrEqual(read - 1e-9);
+  });
+
+  it("leaves the reading time to a callout after other actions, as the spare time moves it", () => {
+    const actions: Beat["actions"] = [
+      { type: "flow", edge: "a" },
+      { type: "appear", node: "n" },
+      { type: "callout", node: "n", text: LONG },
+    ];
+    const timing = beatTiming(beat({ say: "Short.", actions }), { pace: "relaxed" });
+    const slot = timing.actions[2];
+    if (!slot) throw new Error("three slots");
+    expect(timing.duration - slot.at).toBeCloseTo(read);
+    // The actions keep their order and their normal length.
+    expect(timing.actions.map((a) => a.duration)).toEqual([
+      ACTION_DURATIONS.flow,
+      ACTION_DURATIONS.appear,
+      ACTION_DURATIONS.callout,
+    ]);
+  });
+
+  it("changes nothing when the narration is already longer", () => {
+    const short: Beat["actions"] = [
+      { type: "callout", node: "n", text: "Four words read quickly." },
+    ];
+    const withCallout = beatTiming(beat({ say: TEN_WORDS, actions: short }), { pace: "normal" });
+    const without = beatTiming(
+      beat({ say: TEN_WORDS, actions: [{ type: "highlight", node: "n" }] }),
+      {
+        pace: "normal",
+      },
+    );
+    expect(withCallout.duration).toBeCloseTo(without.duration);
   });
 });
 
