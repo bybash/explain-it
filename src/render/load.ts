@@ -17,6 +17,7 @@ import type { Validated, ValidationError } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { type Layout, parseLayout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
+import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 
@@ -32,6 +33,8 @@ export type ProjectFiles = {
   readonly narration?: Narration;
   /** The TL;DR card (`card.json`), when the project has one; else it is made from the script. */
   readonly card?: Card;
+  /** Notes on the graph's parts (`notes.json`, decision 088), for the interactive page's drawer. */
+  readonly notes?: Notes;
 };
 
 /** Where a missing file's fix is not obvious. */
@@ -69,17 +72,23 @@ export const inFile = (file: string, errors: readonly ValidationError[]): Valida
 
 /**
  * Reads a project folder's graph, storyboard, layout and config, and its
- * card when it has one, each through its schema. A missing config means every
+ * card and notes when it has them, each through its schema. A missing config means every
  * default. The storyboard and layout
  * are checked against the graph, so they are skipped while the graph is broken.
  */
 export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>> => {
-  const [graphFile, storyboardFile, layoutFile, configFile, cardFile] = await Promise.all(
-    ["graph.json", "storyboard.json", "layout.json", "config.json", "card.json"].map((f) =>
-      readJson(dir, f),
-    ),
-  );
-  if (!graphFile || !storyboardFile || !layoutFile || !configFile || !cardFile)
+  const [graphFile, storyboardFile, layoutFile, configFile, cardFile, notesFile] =
+    await Promise.all(
+      [
+        "graph.json",
+        "storyboard.json",
+        "layout.json",
+        "config.json",
+        "card.json",
+        "notes.json",
+      ].map((f) => readJson(dir, f)),
+    );
+  if (!graphFile || !storyboardFile || !layoutFile || !configFile || !cardFile || !notesFile)
     throw new Error("unreachable");
   const errors: ValidationError[] = [];
 
@@ -109,6 +118,14 @@ export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>>
   if (!cardFile.ok && !cardFile.missing) errors.push(cardFile.error);
   else if (card && !card.ok) errors.push(...inFile("card.json", card.errors));
 
+  // Notes are optional too, and name the graph's parts and the script's beats, so they wait for both.
+  const notes =
+    notesFile.ok && storyboard?.ok
+      ? parseNotes(notesFile.data, graph.value, storyboard.value, { stale: "drop" })
+      : undefined;
+  if (!notesFile.ok && !notesFile.missing) errors.push(notesFile.error);
+  else if (notes && !notes.ok) errors.push(...inFile("notes.json", notes.errors));
+
   const logo = config.logo ? await readLogo(dir, config.logo) : undefined;
   if (logo && !logo.ok) errors.push(...inFile("config.json", logo.errors));
 
@@ -120,6 +137,7 @@ export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>>
     config,
     ...(logo?.ok ? { logo: logo.value } : {}),
     ...(card?.ok ? { card: card.value } : {}),
+    ...(notes?.ok ? { notes: notes.value } : {}),
   });
 };
 

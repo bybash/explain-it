@@ -20,11 +20,13 @@ import {
   RenderJobArgsSchema,
   SetBriefArgsSchema,
   SetCardArgsSchema,
+  SetNotesArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
   TOOL_NAMES,
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
+import { NOTE_LIMITS } from "../schema/notes.ts";
 import { RENDER_STATES } from "../schema/render.ts";
 import { RESOLUTIONS } from "../schema/stage.ts";
 import { VERSION } from "../version.ts";
@@ -47,6 +49,7 @@ import {
   listProjectsTool,
   setBriefTool,
   setCardTool,
+  setNotesTool,
   setStoryboardTool,
   setStyleTool,
   type ToolContext,
@@ -107,6 +110,12 @@ const TOOLS = [
     schema: SetCardArgsSchema,
     run: setCardTool,
     description: `Saves a project's TL;DR card, card.json, replacing the one before: a \`title\` of at most ${CARD_LIMITS.title} characters and ${CARD_LIMITS.bullets} \`bullets\` at most, of at most ${CARD_LIMITS.bullet} characters each, such as what changed, why, and what to look at. Every render draws it beside a still of the video as card.png; without one, the card is made from the script. Returns the card and a preview link.`,
+  },
+  {
+    name: TOOL_NAMES.setNotes,
+    schema: SetNotesArgsSchema,
+    run: setNotesTool,
+    description: `Saves a project's notes on its parts, notes.json, replacing the ones before: \`nodes\` and \`edges\`, a note of at most ${NOTE_LIMITS.note} characters each by id, on what the part is; and \`beats\`, by beat id, the same for what a part does in that beat, where its role changes. In the interactive page a reader clicks a node or an edge to open a drawer with what the project says of it, and these notes. Every id must be in the graph and the script. Optional; write them when the user asks for richer pages, from what you know of the code. Returns the notes and a preview link.`,
   },
   {
     name: TOOL_NAMES.setStoryboard,

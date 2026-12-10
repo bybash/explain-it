@@ -3,6 +3,7 @@ import { CardSchema } from "./card.ts";
 import { ConfigSchema } from "./config.ts";
 import { GraphSchema } from "./graph.ts";
 import { LayoutSchema } from "./layout.ts";
+import { NotesSchema } from "./notes.ts";
 import { ProjectSchema } from "./project.ts";
 import { BriefSchema } from "./story.ts";
 import { StoryboardSchema } from "./storyboard.ts";
@@ -15,6 +16,7 @@ const SCHEMAS = {
   layout: LayoutSchema,
   brief: BriefSchema,
   card: CardSchema,
+  notes: NotesSchema,
 } as const;
 
 const SCHEMA_BASE_URL = "https://raw.githubusercontent.com/bybash/explain-it/main/schemas/";

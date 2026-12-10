@@ -5,12 +5,20 @@ import { writeWhole } from "../render/write-whole.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { type Card, parseCard } from "../schema/card.ts";
 import { parseWith, type Validated } from "../schema/errors.ts";
+import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { type Brief, BriefSchema, HouseRulesSchema } from "../schema/story.ts";
 import { writeProjectFile } from "./projects.ts";
 
 /** The house rules' file, in the projects folder beside the projects. */
 export const HOUSE_RULES_FILE = "house-rules.md";
+
+/** Marks the project updated, after one of its files has changed. */
+const touch = (projectsDir: string, opened: OpenedProject, now: Date) =>
+  writeProjectFile(projectsDir, opened.slug, "project.json", {
+    ...opened.project,
+    updatedAt: now.toISOString(),
+  });
 
 /**
  * Replaces a project's story brief with `data`, once it is valid, and marks
@@ -25,10 +33,7 @@ export const saveBrief = async (
   const brief = parseWith(BriefSchema, data);
   if (!brief.ok) return brief;
   await writeProjectFile(projectsDir, opened.slug, "brief.json", brief.value);
-  await writeProjectFile(projectsDir, opened.slug, "project.json", {
-    ...opened.project,
-    updatedAt: now.toISOString(),
-  });
+  await touch(projectsDir, opened, now);
   return brief;
 };
 
@@ -45,11 +50,30 @@ export const saveCard = async (
   const card = parseCard(data);
   if (!card.ok) return card;
   await writeProjectFile(projectsDir, opened.slug, "card.json", card.value);
-  await writeProjectFile(projectsDir, opened.slug, "project.json", {
-    ...opened.project,
-    updatedAt: now.toISOString(),
-  });
+  await touch(projectsDir, opened, now);
   return card;
+};
+
+/**
+ * Replaces a project's notes on its parts with `data`, once they are valid
+ * against its graph and script, and marks the project updated (decision
+ * 088). The interactive page of its next render carries them.
+ */
+export const saveNotes = async (
+  projectsDir: string,
+  opened: OpenedProject,
+  data: unknown,
+  now: Date,
+): Promise<Validated<Notes>> => {
+  if (!opened.graph)
+    return fail([{ path: "graph.json", message: "missing or broken: notes name its parts" }]);
+  if (!opened.storyboard)
+    return fail([{ path: "storyboard.json", message: "missing or broken: notes name its beats" }]);
+  const notes = parseNotes(data, opened.graph, opened.storyboard);
+  if (!notes.ok) return notes;
+  await writeProjectFile(projectsDir, opened.slug, "notes.json", notes.value);
+  await touch(projectsDir, opened, now);
+  return notes;
 };
 
 /**

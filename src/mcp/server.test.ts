@@ -145,6 +145,7 @@ describe("tools", () => {
       "render_status",
       "set_brief",
       "set_card",
+      "set_notes",
       "set_storyboard",
       "set_style",
       "show_explainer",
@@ -620,6 +621,36 @@ describe("set_card", () => {
     });
     expect(lines[0]).toMatch(/^card\.bullets: /);
     expect((await succeeds("get_project", { slug })).card).toBeNull();
+  });
+});
+
+describe("set_notes", () => {
+  const NOTES = {
+    version: 1,
+    nodes: { idp: "Any OpenID Connect provider." },
+    beats: { consent: { nodes: { idp: "It asks for the password here." } } },
+  };
+
+  it("saves the notes as notes.json, which the project's page then carries (decision 088)", async () => {
+    const slug = await exampleProject();
+    expect(await succeeds("set_notes", { slug, notes: NOTES })).toEqual({
+      notes: NOTES,
+      preview: preview(slug),
+    });
+    expect(published).toContainEqual({ type: "project-updated", slug });
+    const loaded = await loadProject(join(projectsDir, slug));
+    expect(loaded.ok && loaded.value.notes).toEqual(NOTES);
+  });
+
+  it("names a note on a part the graph does not have, and saves nothing", async () => {
+    const slug = await exampleProject();
+    const lines = await fails("set_notes", {
+      slug,
+      notes: { version: 1, edges: { nowhere: "No such edge." } },
+    });
+    expect(lines[0]).toBe("notes.edges.nowhere: no such edge");
+    const loaded = await loadProject(join(projectsDir, slug));
+    expect(loaded.ok && loaded.value.notes).toBeUndefined();
   });
 });
 

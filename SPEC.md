@@ -238,6 +238,25 @@ type Card = {
 };
 ```
 
+### Notes on the parts (`notes.json`)
+
+What the interactive page's drawer says of a node or an edge beyond what
+the project says of it (decision 088): a note on what each part is, and,
+by beat, on what it does there, where its role changes from beat to beat.
+It is optional and replaced whole; every id must be in the graph and the
+script when it is written. A note on a part or beat that is gone since is
+left out when the project is read, so a renamed node never stops a
+render. An agent writes it with `set_notes`.
+
+```ts
+type Notes = {
+  version: 1;
+  nodes?: Record<string, string>;   // by node id, each ≤ 280 characters (src/schema/notes.ts)
+  edges?: Record<string, string>;   // by edge id
+  beats?: Record<string, { nodes?: Record<string, string>; edges?: Record<string, string> }>;
+};
+```
+
 **House rules** are the user's rules for every project's story, such as "no
 jargon" or "end with a link to the docs": free text, at most 4000
 characters, in `house-rules.md` in the projects folder. The Settings page
@@ -309,6 +328,7 @@ projects/<slug>/
   storyboard.json
   brief.json          the story brief
   card.json           the TL;DR card (optional)
+  notes.json          notes on the parts, for the interactive page (optional)
   config.json
   assets/             the logo, referred to from config.json
   cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 073)
@@ -759,7 +779,14 @@ Decision 018 says why.
     height allow, in the middle, so the controls stay on screen on a phone
     held sideways; on a narrow or short page the bar is smaller, and a
     button (or F) shows it full screen where the browser allows. The
-    address names the step at rest (`#step=3`), so a link opens on it. It
+    address names the step at rest (`#step=3`), so a link opens on it.
+    Each node and edge can be clicked, or reached with Tab and opened with
+    Enter (decision 088): on hover a node lifts with a shadow and an edge's
+    dashes flow. It opens a drawer in the transcript's place that says what
+    the part is (a node's kind and zone, an edge's ends), its note from
+    `notes.json`, what it does in the step shown (from the beat's actions,
+    its words that name it, and the beat's note), and the steps it is in,
+    each a link to step there. It
     opens in its folder's theme, with a button for the other; with reduced
     motion, each step is shown drawn, and Play shows one step at a time.
     The app serves it sandboxed (`Content-Security-Policy: sandbox
@@ -893,6 +920,7 @@ server validates, lays out, checks, previews and renders.
 | `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step while the graph waits for approval |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
+| `set_notes` | Replaces the notes on the parts, `notes.json` | Errors or the notes, and a preview link |
 | `set_storyboard` | Replaces the storyboard or applies a JSON Patch, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step while the script waits for approval |
 | `approve_gate` | Records that the user approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; for the script, the questions about the look still open (`nextStep`); or why not |
 | `set_style` | Updates `config.json`; `lookChosen` records that the user answered the questions about the look, `saveAsDefault` keeps the look for new projects | The config, a preview link |

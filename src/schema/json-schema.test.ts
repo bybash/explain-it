@@ -8,13 +8,14 @@ const STALE = "schemas/ is out of date: run `npm run schemas` and commit the res
 describe("generated JSON Schemas", () => {
   const generated = jsonSchemaFiles();
 
-  it("cover graph, storyboard, config, project, layout, brief and card", () => {
+  it("cover graph, storyboard, config, project, layout, brief, card and notes", () => {
     expect(Object.keys(generated).toSorted()).toEqual([
       "brief.schema.json",
       "card.schema.json",
       "config.schema.json",
       "graph.schema.json",
       "layout.schema.json",
+      "notes.schema.json",
       "project.schema.json",
       "storyboard.schema.json",
     ]);

@@ -43,8 +43,9 @@ body {
   width: min(100%, var(--stage-fit));
 }
 
-/* The transcript opens beside the player, which narrows to make room. */
-.explainer.with-transcript {
+/* The transcript, or a part's drawer, opens beside the player, which narrows to make room. */
+.explainer.with-transcript,
+.explainer.with-part {
   grid-template-columns: minmax(0, 1fr) 300px;
 }
 
@@ -247,7 +248,8 @@ button.icon:focus-visible,
   outline-offset: 2px;
 }
 
-.transcript {
+.transcript,
+.part-drawer {
   position: sticky;
   top: 12px;
   align-self: start;
@@ -261,7 +263,8 @@ button.icon:focus-visible,
   font-size: 14px;
 }
 
-.transcript[hidden] {
+.transcript[hidden],
+.part-drawer[hidden] {
   display: none;
 }
 
@@ -342,11 +345,13 @@ button.icon:focus-visible,
 
 /* Too narrow to share: the transcript slides over the page from the right. */
 @media (max-width: 760px) {
-  .explainer.with-transcript {
+  .explainer.with-transcript,
+  .explainer.with-part {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .transcript {
+  .transcript,
+  .part-drawer {
     position: fixed;
     top: 0;
     right: 0;
@@ -471,4 +476,154 @@ button.icon:focus-visible,
 [data-format="vertical"] .viewport {
   width: min(100%, var(--stage-fit));
   margin-inline: auto;
+}
+
+/*
+ * A node or an edge can be clicked to learn more (decision 088). On hover or
+ * focus a node lifts with a shadow (`translate` adds to the transform the
+ * engine poses it with), and an edge's dashes flow and its line thickens.
+ * The cards and captions over the scene let the pointer through to it.
+ */
+.frame .overlays {
+  pointer-events: none;
+}
+
+.frame .part-node,
+.frame .part-edge {
+  cursor: pointer;
+  outline: none;
+}
+
+.frame .part-node:hover,
+.frame .part-node:focus-visible,
+.frame .part-node.chosen {
+  translate: 0 -8px;
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.28));
+}
+
+.frame .part-node:focus-visible .face-top,
+.frame .part-edge:focus-visible .edge-line {
+  stroke: var(--accent, #2563eb);
+  stroke-width: 4;
+}
+
+.frame .edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 28;
+  stroke-linecap: round;
+  pointer-events: stroke;
+}
+
+.frame .part-edge:hover .edge-line,
+.frame .part-edge:focus-visible .edge-line,
+.frame .part-edge.chosen .edge-line {
+  stroke-width: 9;
+  stroke-opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame .part-node {
+    transition: translate 160ms ease-out;
+  }
+
+  .frame .part-edge:hover .edge-dashes,
+  .frame .part-edge:focus-visible .edge-dashes,
+  .frame .part-edge.chosen .edge-dashes {
+    animation: part-flow 0.8s linear infinite;
+  }
+}
+
+@keyframes part-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  /* Two periods of the dashes' `1 16` (src/engine/stage.css), so the loop has no seam. */
+  to {
+    stroke-dashoffset: -34;
+  }
+}
+
+/* The drawer is boxed as the transcript is (`.transcript, .part-drawer` above), with more room for prose. */
+.part-drawer {
+  padding: 6px 14px 12px;
+  line-height: 1.45;
+}
+
+.part-drawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.part-drawer h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.part-drawer header button.icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.part-drawer header button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.part-drawer h3 {
+  margin: 14px 0 4px;
+  color: var(--accent, #2563eb);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.part-drawer p,
+.part-drawer ul {
+  margin: 4px 0;
+}
+
+.part-drawer .part-what {
+  color: var(--muted, #555);
+}
+
+.part-drawer .part-note {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--tint);
+}
+
+.part-drawer ul {
+  padding-left: 18px;
+}
+
+.part-drawer ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.part-drawer ol a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.part-drawer ol a:hover {
+  background: color-mix(in srgb, var(--text, #111) 5%, transparent);
+}
+
+.part-drawer ol a[aria-current="step"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 0 var(--accent, #2563eb);
+}
+
+.part-drawer ol a:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
 }

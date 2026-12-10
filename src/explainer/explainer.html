@@ -11,7 +11,7 @@
     <main class="explainer" aria-busy="true">
       <div class="player">
       <div class="viewport">
-        <div class="frame" role="img"></div>
+        <section class="frame"></section>
       </div>
       <div class="progress" aria-hidden="true"></div>
       <p class="subtitle" aria-live="polite"></p>
@@ -59,6 +59,21 @@
           </button>
         </header>
         <ol></ol>
+      </aside>
+      <!-- What a node or edge the reader clicked is, and does (decision 088). -->
+      <aside class="part-drawer" id="part" aria-labelledby="part-title" hidden>
+        <header>
+          <h2 id="part-title">A part</h2>
+          <button type="button" class="icon close-part" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </header>
+        <p class="part-what"></p>
+        <p class="part-note" hidden></p>
+        <h3>In this step</h3>
+        <div class="part-now"></div>
+        <h3>The steps it is in</h3>
+        <ol class="part-steps"></ol>
       </aside>
     </main>
     <!-- The project, filled in when the page is written into a render (decision 060). -->
