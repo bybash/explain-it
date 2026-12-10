@@ -24,6 +24,8 @@ import {
   type BeatTiming,
   beatTiming,
   CAPTION_CHARS_PER_SECOND,
+  type CalloutWords,
+  calloutReadingTime,
   type NarrationMode,
   narrationMode,
 } from "./timing.ts";
@@ -73,6 +75,8 @@ export type PlannedOverlay = Shown &
   (
     | {
         readonly kind: "callout";
+        /** The beat it belongs to, whose callout it is. */
+        readonly beat: string;
         readonly node: string;
         readonly title?: string;
         readonly text: string;
@@ -358,11 +362,12 @@ export const buildBeats = (
               kind: "callout",
               id,
               scene: scene.id,
+              beat: beat.id,
               node: action.node,
               ...(action.title === undefined ? {} : { title: action.title }),
               text: action.text,
               at,
-              until: calloutUntil(at + slot.duration, narrationEnd, beatEnd),
+              until: calloutUntil(at, slot.duration, narrationEnd, beatEnd, action),
             });
             break;
           case "badge":
@@ -442,9 +447,21 @@ const slotOf = (timing: BeatTiming, index: number) => {
   return slot;
 };
 
-/** Callouts stay until the narration ends (SPEC, Timing); one that would barely show stays to the beat's end. */
-const calloutUntil = (entered: number, narrationEnd: number | undefined, beatEnd: number) =>
-  narrationEnd !== undefined && narrationEnd >= entered ? narrationEnd : beatEnd;
+/**
+ * Callouts stay until the narration ends, and at least until they have been
+ * read (SPEC, Timing; decision 086), within their beat, which `beatTiming`
+ * makes long enough; one the narration would barely show stays to the beat's end.
+ */
+const calloutUntil = (
+  at: number,
+  rise: number,
+  narrationEnd: number | undefined,
+  beatEnd: number,
+  callout: CalloutWords,
+) =>
+  narrationEnd !== undefined && narrationEnd >= at + rise
+    ? Math.min(beatEnd, Math.max(narrationEnd, at + calloutReadingTime(callout)))
+    : beatEnd;
 
 /** How long a card is fully shown: its text at reading speed, but at least the minimum. */
 const textHold = (lines: readonly (string | undefined)[]): number =>

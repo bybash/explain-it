@@ -438,8 +438,12 @@ for frame capture, so what the user approves is what gets rendered.
      characters per second, spoken or not (decision 017).
   3. Actions run in order at their default length, with the spare time
      shared out after each; callouts stay until the narration ends, and
-     badges until the scene ends. A `dim` is its beat's focus: from its
-     start, every node it does not keep, and each edge touching one, fades
+     at least until they are read: their title and text at 250 words a
+     minute, plus 1 s. A callout that needs longer than its beat leaves it
+     holds the beat at its end, the actions where they were, with no pause
+     after: its extra second is the pause (decision 086). Badges stay
+     until the scene ends. A `dim` is its beat's focus: from its start,
+     every node it does not keep, and each edge touching one, fades
      back, and what it keeps comes back, so a later dim moves the focus and
      a node both keep stays bright. A beat without a dim brings everything
      back as it starts; the last beat's focus holds through the scene's
@@ -581,7 +585,7 @@ than hiding it. Decision 027 says why.
 |---|---|---|
 | Overlap | Projected node-top polygons and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
 | Off frame | The same shapes | Anything leaves the format's safe area: a 5% margin on 1920×1080; on a vertical 1080×1920, 11% at the top, 12% at the right, 21% at the bottom and 6% at the left, clear of what YouTube Shorts lays over a video |
-| Reading speed | Caption characters ÷ seconds on screen | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard) |
+| Reading speed | Caption characters ÷ seconds on screen; a callout's seconds on screen against its words | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard); a callout on screen for less than its words at 250 a minute plus 1 s |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
 | Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |

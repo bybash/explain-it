@@ -1,4 +1,4 @@
-import { READING_SPEED } from "../../schema/checks.ts";
+import { CALLOUT_READING, READING_SPEED } from "../../schema/checks.ts";
 import { type Config, DEFAULT_CONFIG, PACE_TIMINGS, type Pace } from "../../schema/config.ts";
 import type { ACTION_TYPES, Beat } from "../../schema/storyboard.ts";
 import { EDGE_TIMING } from "../edges/flow.ts";
@@ -35,12 +35,22 @@ export type NarrationMode = "spoken" | "read" | "unseen";
 export const narrationMode = (config: Pick<Config, "voice" | "captions">): NarrationMode =>
   config.voice.enabled ? "spoken" : config.captions.narration ? "read" : "unseen";
 
+/** How many words a text has: runs of anything but space. */
+const words = (text: string): number => text.split(/\s+/).filter((word) => word !== "").length;
+
 /** Seconds a narration line takes to say, estimated from its words. */
-export const estimateNarration = (say: string): number =>
-  say.split(/\s+/).filter((word) => word !== "").length / WORDS_PER_SECOND;
+export const estimateNarration = (say: string): number => words(say) / WORDS_PER_SECOND;
 
 /** Seconds it takes to read a line on screen. */
 export const readingTime = (text: string): number => text.length / CAPTION_CHARS_PER_SECOND;
+
+/** What a callout card says: what its reading time is counted from. */
+export type CalloutWords = { readonly title?: string | undefined; readonly text: string };
+
+/** Seconds a callout card needs on screen to be read: its title and text in words, plus a moment to find it (decision 086). */
+export const calloutReadingTime = (callout: CalloutWords): number =>
+  words(`${callout.title ?? ""} ${callout.text}`) / (CALLOUT_READING.wordsPerMinute / 60) +
+  CALLOUT_READING.extra;
 
 /** When things happen within one beat, in seconds from its start. */
 export type BeatTiming = {
@@ -63,8 +73,10 @@ export type BeatTimingOptions = {
 /**
  * Times one beat. Its narration and actions start after a lead-in; it lasts
  * until the longer of them ends, plus the pace's pause, and at least the
- * pace's shortest beat, and its step caption's reading time. Actions run in order at their default length, with any spare
- * time shared out after each. A spoken line uses its measured length, else
+ * pace's shortest beat, and its step caption's reading time. Actions run
+ * in order at their default length, with any spare time shared
+ * out after each. Then a callout that has not been read by the end holds
+ * the beat until it has (decision 086). A spoken line uses its measured length, else
  * an estimate from its words; an unspoken one its reading time.
  */
 export const beatTiming = (
@@ -100,8 +112,15 @@ export const beatTiming = (
     at += d + spare;
     return slot;
   });
-  return {
+  // A callout that needs longer than the beat leaves it holds the beat at its end, the actions where they were.
+  const held = Math.max(
     duration,
+    ...beat.actions.map((action, i) =>
+      action.type === "callout" ? (actions[i]?.at ?? 0) + calloutReadingTime(action) : 0,
+    ),
+  );
+  return {
+    duration: held,
     ...(narrationLength === undefined
       ? {}
       : { narration: { at: LEAD_IN, length: narrationLength } }),

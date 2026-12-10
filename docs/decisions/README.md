@@ -95,3 +95,4 @@ later record supersedes an earlier one and says so.
 | [083](083-own-port.md) | Port 3975 |
 | [084](084-look-picker.md) | A look picker in the chat |
 | [085](085-logo-align.md) | A logo centred on the progress bar |
+| [086](086-callout-reading-time.md) | A callout is held until it is read |
