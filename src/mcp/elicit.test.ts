@@ -86,6 +86,7 @@ describe("the look, asked by the server in a form (4.7b)", () => {
       action: "accept",
       content: {
         format: "vertical",
+        follow: "each scene whole",
         palette: "ocean",
         mode: "light",
         font: "inter",
@@ -125,6 +126,7 @@ describe("the look, asked by the server in a form (4.7b)", () => {
 
   const filled = {
     format: "landscape",
+    follow: "zoom to each step",
     palette: "default",
     mode: "light",
     font: "inter",
@@ -182,5 +184,7 @@ describe("the look, asked by the server in a form (4.7b)", () => {
     expect(second.approved.nextStep).toBeUndefined();
     const { config } = await call("get_project", { slug: second.slug });
     expect(config.theme).toMatchObject({ palette: "ocean" });
+    // Zooming to each step is part of the look kept (decision 087).
+    expect(config.follow).toBe(true);
   });
 });

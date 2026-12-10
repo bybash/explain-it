@@ -70,6 +70,19 @@ describe("lookAnswers", () => {
     });
   });
 
+  it("zooms to each step when asked, and shows each scene whole when not (decision 087)", () => {
+    const zoom = (follow: string) => lookAnswers(all, { format: "landscape", follow });
+    expect(zoom("zoom to each step")).toMatchObject({
+      ok: true,
+      value: { config: { follow: true } },
+    });
+    expect(zoom("each scene whole")).toMatchObject({
+      ok: true,
+      value: { config: { follow: false } },
+    });
+    expect(zoom("sometimes")).toMatchObject({ ok: false });
+  });
+
   it("leaves out what the user said no to, and keeps no logo for an empty path", () => {
     const style = lookAnswers(all, {
       voice: "no voice",

@@ -209,6 +209,7 @@ describe("/mcp with a session (4.7b)", () => {
       action: "accept",
       content: {
         format: "vertical",
+        follow: "each scene whole",
         palette: "ocean",
         mode: "light",
         font: "inter",

@@ -2,7 +2,7 @@ import { FONTS } from "../engine/theme/fonts.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { ANGLES, type Config, type LogoMode, THEME_MODES } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
-import { FORMATS, type Format, RESOLUTIONS } from "../schema/stage.ts";
+import { FOLLOWS, FORMATS, type Format, follows, RESOLUTIONS } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { CameraCard } from "./CameraCard.tsx";
 import { ANGLE_LABELS, capitalised, FORMAT_LABELS, THEME_MODE_LABELS } from "./labels.ts";
@@ -13,7 +13,8 @@ export const CARDS_CLASS = "grid grid-cols-[1fr] items-start gap-4 @2xl:grid-col
 
 /**
  * The style gate's Look tab (SPEC, User flow): palette and mode, font, the
- * title and end cards, the logo, and the output.
+ * title and end cards, the logo, and the output, with the camera that
+ * follows the beats (decision 087).
  */
 export const LookTab = ({
   draft,
@@ -170,6 +171,21 @@ export const LookTab = ({
           </option>
         ))}
       </select>
+      <label className="mt-3 flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={follows(draft.output.format, draft.follow)}
+          disabled={FOLLOWS[draft.output.format]}
+          // Off is saved as `false`, as the look's question saves it, so it counts as answered.
+          onChange={(e) => change({ ...draft, follow: e.target.checked })}
+        />
+        Zoom in on each step
+      </label>
+      <p className="mt-1 text-sm text-muted">
+        {FOLLOWS[draft.output.format]
+          ? "A vertical video always does, so a scene reads on a phone."
+          : "The camera moves to what each step is about; off, each scene is shown whole."}
+      </p>
       <label className={LABEL_CLASS} htmlFor="style-resolution">
         Resolution
       </label>

@@ -1,9 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FOLLOW } from "../../schema/stage.ts";
+import { FOLLOW, SHOT_LIMITS } from "../../schema/stage.ts";
 import type { Beat } from "../../schema/storyboard.ts";
 import { timeline } from "../timeline.ts";
 import { beatSubjects, boxAround, followTweens, shotOf, WHOLE_SCENE } from "./follow.ts";
+
+const { fill } = SHOT_LIMITS.vertical;
 
 const content = { x: 65, y: 400, width: 885, height: 900 };
 const edgeEnds = new Map([["pay", ["shopper", "app"] as const]]);
@@ -31,20 +33,31 @@ describe("beatSubjects", () => {
 
 describe("shotOf", () => {
   it("sees the scene whole when there is nothing to look at", () => {
-    expect(shotOf(undefined, content, 3)).toEqual(WHOLE_SCENE);
+    expect(shotOf(undefined, content, 3, fill)).toEqual(WHOLE_SCENE);
   });
 
   it("moves in on a small subject, centred in the content area, no closer than allowed", () => {
     const subject = { x: 100, y: 500, width: 200, height: 100 };
-    const shot = shotOf(subject, content, 3);
+    const shot = shotOf(subject, content, 3, fill);
     expect(shot.zoom).toBe(3);
     const centre = (n: number, zoomed: number) => n + zoomed;
     expect(centre(shot.x, 3 * 200)).toBeCloseTo(content.x + content.width / 2, 1);
     expect(centre(shot.y, 3 * 550)).toBeCloseTo(content.y + content.height / 2, 1);
   });
 
+  it("leaves more room round a beat in landscape, so two nodes do not fill the frame (decision 087)", () => {
+    const wide = { x: 96, y: 160, width: 1728, height: 760 };
+    const pair = { x: 800, y: 500, width: 300, height: 160 };
+    const { maxZoom, fill: landscape } = SHOT_LIMITS.landscape;
+    const shot = shotOf(pair, wide, maxZoom, landscape);
+    expect(shot.zoom).toBeLessThanOrEqual(maxZoom);
+    expect(shot.zoom * pair.width).toBeLessThanOrEqual(wide.width * landscape.width + 0.5);
+    expect(shot.zoom * pair.height).toBeLessThanOrEqual(wide.height * landscape.height + 0.5);
+    expect(shotOf(pair, wide, SHOT_LIMITS.vertical.maxZoom, fill).zoom).toBeGreaterThan(shot.zoom);
+  });
+
   it("never pulls back past the scene fitted whole", () => {
-    expect(shotOf({ x: 0, y: 0, width: 2000, height: 300 }, content, 3)).toEqual(WHOLE_SCENE);
+    expect(shotOf({ x: 0, y: 0, width: 2000, height: 300 }, content, 3, fill)).toEqual(WHOLE_SCENE);
   });
 
   it("keeps any subject that fits inside the content area once zoomed", () => {
@@ -56,7 +69,7 @@ describe("shotOf", () => {
     });
     fc.assert(
       fc.property(box, (subject) => {
-        const { zoom, x, y } = shotOf(subject, content, FOLLOW.maxZoom);
+        const { zoom, x, y } = shotOf(subject, content, SHOT_LIMITS.vertical.maxZoom, fill);
         if (zoom === 1) return;
         const left = x + zoom * subject.x;
         const top = y + zoom * subject.y;

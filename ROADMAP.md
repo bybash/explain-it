@@ -236,7 +236,7 @@ Proposed and built by İsa Tanış in #133, split after its review.
 | ✅ 8.4 | **The vertical column**: a progress bar, the scene title, the step caption and the narration at the top, the scene under them; its CSS scoped to the stage, so nothing leaks into `explainer.html` | The interactive page, in landscape, is unchanged and its step row still takes clicks |
 | ✅ 8.5 | **Outputs for vertical**: the interactive page's vertical layout, with nothing drawn twice; the TL;DR card keeps the still's shape; the GIF sized by area | All three outputs of a vertical project look right next to their landscape ones |
 | ✅ 8.6 | **H.264 as YouTube asks**, in both formats: High profile, two B-frames, a closed GOP of half the frame rate | The golden stills are made again in the Docker image and looked at; `ffprobe` shows the new settings |
-| 8.7 | **The camera follows the beats in landscape too, when asked**: vertical videos follow each beat with the camera (8.3, decision 069), switched on only for that format (`FOLLOWS` in `player.ts`); a `camera.follow` setting turns it on for landscape, off by default so landscape videos and their golden stills stay as they are; the shot's zoom and margins tuned for 16:9, so a beat of two nodes does not fill the frame; the toggle in the Look tab, `set_style`, the guide, and 4.7/4.8's look questions ("zoom to each step?"); the in-app assistant's LLM fixtures recorded again, as the config schema is in its guide | A landscape example with the camera on: its contact sheet reads, the checks pass through the camera's window, and a golden still guards it; with it off, the landscape golden stills are unchanged |
+| ✅ 8.7 | **The camera follows the beats in landscape too, when asked**: vertical videos follow each beat with the camera (8.3, decision 069), switched on only for that format (`FOLLOWS` in `player.ts`); a `follow` setting (top-level, as `camera` is keyed by scene) turns it on for landscape, off by default so landscape videos and their golden stills stay as they are; the shot's zoom and margins tuned for 16:9, so a beat of two nodes does not fill the frame; the toggle in the Look tab, `set_style`, the guide, and 4.7/4.8's look questions ("zoom to each step?"); the in-app assistant's LLM fixtures recorded again, as the config schema is in its guide | A landscape example with the camera on: its contact sheet reads, the checks pass through the camera's window, and a golden still guards it; with it off, the landscape golden stills are unchanged |
 
 ## Milestone 10: a tray app
 
@@ -412,12 +412,6 @@ work embedded in a Notion page).
 
 ### Not placed yet, from 2.10
 
-- **The callout's description still says "shown until the narration
-  ends"** (the storyboard schema), and the guide does not say a long card
-  holds its beat. Both are in the LLM's prompts, which change every
-  recorded fixture that carries them (the guide is in every assistant
-  turn), so 8.7, which records them all again for its own guide change,
-  takes it.
 - **The chat report and the Script gate's hints leave callouts out**: they
   mark a caption or a line read too fast, and a callout is held so it
   never is; only the reading-speed check names one.

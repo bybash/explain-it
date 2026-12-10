@@ -4,7 +4,7 @@ import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
-import { CARD_LINES, CARD_SIZES, FOLLOWS, type Format, stageOf } from "../schema/stage.ts";
+import { CARD_LINES, CARD_SIZES, type Format, follows, stageOf } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, beatOptions, buildBeats, type CardPlan } from "./beats/build.ts";
 import {
@@ -99,8 +99,9 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));
   frame.replaceChildren();
-  // A vertical frame is too narrow for a whole scene to read, so its camera follows the beats (decision 069).
-  const follow = FOLLOWS[format] ? followOf(storyboard, graph) : undefined;
+  // A vertical frame is too narrow for a whole scene to read, so its camera follows the beats
+  // (decision 069); a landscape one does when its config asks (decision 087).
+  const follow = follows(format, config.follow) ? followOf(storyboard, graph, format) : undefined;
   const scenes = plan.scenes.map((scene) =>
     drawScene(
       frame,

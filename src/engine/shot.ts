@@ -1,6 +1,6 @@
 import type { Point } from "../checks/geometry.ts";
 import type { Graph } from "../schema/graph.ts";
-import { FOLLOW, type Size } from "../schema/stage.ts";
+import { FOLLOW, type Format, SHOT_LIMITS, type Size } from "../schema/stage.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, type ScenePlan, scoped } from "./beats/build.ts";
 import { beatSubjects, boxAround, type Shot, shotOf, WHOLE_SCENE } from "./iso/follow.ts";
@@ -12,40 +12,69 @@ import type { State } from "./timeline.ts";
 
 /**
  * What a camera that follows the beats looks at (decision 069): the script's
- * beats by id, and each edge's ends.
+ * beats by id, and each edge's ends; and in which format, which sets how
+ * close it goes (decision 087).
  */
 export type Follow = {
   readonly beats: ReadonlyMap<string, Beat>;
   readonly edgeEnds: ReadonlyMap<string, readonly [string, string]>;
+  readonly format: Format;
 };
 
-export const followOf = (storyboard: Storyboard, graph: Graph): Follow => ({
+export const followOf = (storyboard: Storyboard, graph: Graph, format: Format): Follow => ({
   beats: new Map(storyboard.scenes.flatMap((s) => s.beats.map((b) => [b.id, b] as const))),
   edgeEnds: new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const])),
+  format,
 });
 
 /**
- * A scene's shot: `outer` shows the scene from the content area's top,
- * faded in over `FOLLOW.fade` under the words, down to the frame's foot,
- * under what Shorts lays over it, where it fades out over `FOLLOW.tail`
- * (decision 070); `inner`, inside it, is what the camera moves, and the
- * scene and its cards are drawn into it. The checks measure only what lies
- * in the content area.
+ * A scene's shot: `outer` shows the scene through the content area; `inner`,
+ * inside it, is what the camera moves, and the scene and its cards are
+ * drawn into it. In a vertical frame the scene shows from the content area's
+ * top, faded in over `FOLLOW.fade` under the words, down to the frame's
+ * foot, under what Shorts lays over it, where it fades out over
+ * `FOLLOW.tail` (decision 070). In a landscape one it fades over
+ * `FOLLOW.fade` in from each edge of the content area, clear of the
+ * captions round it (decision 087). The checks measure only what lies in
+ * the content area.
  */
 export const shotLayer = (
   content: Rect,
   stage: Size,
+  format: Format,
 ): { outer: HTMLElement; inner: HTMLElement } => {
   const outer = document.createElement("div");
   outer.className = "shot-window";
-  const top = content.y;
-  const mask = `linear-gradient(to bottom, transparent ${top}px, #000 ${top + FOLLOW.fade}px, #000 ${stage.height - FOLLOW.tail}px, transparent ${stage.height}px)`;
-  outer.style.maskImage = mask;
-  outer.style.setProperty("-webkit-mask-image", mask);
+  const { image, intersect } = MASKS[format](content, stage);
+  outer.style.maskImage = image;
+  outer.style.setProperty("-webkit-mask-image", image);
+  if (intersect) {
+    outer.style.maskComposite = "intersect";
+    outer.style.setProperty("-webkit-mask-composite", "source-in");
+  }
   const inner = document.createElement("div");
   inner.className = "shot";
   outer.append(inner);
   return { outer, inner };
+};
+
+/** A shot window's mask by format: its gradients, and whether they are intersected. */
+const MASKS: Readonly<
+  Record<Format, (content: Rect, stage: Size) => { image: string; intersect: boolean }>
+> = {
+  vertical: (content, stage) => ({
+    image: `linear-gradient(to bottom, transparent ${content.y}px, #000 ${content.y + FOLLOW.fade}px, #000 ${stage.height - FOLLOW.tail}px, transparent ${stage.height}px)`,
+    intersect: false,
+  }),
+  // Two gradients, down and across, each fading in from the content area's edges: intersected, they frame it.
+  landscape: (content) => {
+    const along = (direction: string, from: number, size: number) =>
+      `linear-gradient(${direction}, transparent ${from}px, #000 ${from + FOLLOW.fade}px, #000 ${from + size - FOLLOW.fade}px, transparent ${from + size}px)`;
+    return {
+      image: `${along("to bottom", content.y, content.height)}, ${along("to right", content.x, content.width)}`,
+      intersect: true,
+    };
+  },
 };
 
 /** Poses a shot from the timeline: the scene scaled from the stage's corner and moved. */
@@ -53,15 +82,15 @@ export const poseShot = (inner: HTMLElement, { zoom, x, y }: Shot): void => {
   inner.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${zoom.toFixed(4)})`;
 };
 
-/** Whether a point lies within a box grown by `FOLLOW.near` of its size on every side: near what it frames. */
+/** Whether a point lies within a box grown by `near` of its size on every side: near what it frames. */
 const nearBox =
-  (box: Rect | undefined) =>
+  (box: Rect | undefined, near: number) =>
   (p: Point): boolean =>
     box !== undefined &&
-    p.x >= box.x - box.width * FOLLOW.near &&
-    p.x <= box.x + box.width * (1 + FOLLOW.near) &&
-    p.y >= box.y - box.height * FOLLOW.near &&
-    p.y <= box.y + box.height * (1 + FOLLOW.near);
+    p.x >= box.x - box.width * near &&
+    p.x <= box.x + box.width * (1 + near) &&
+    p.y >= box.y - box.height * near &&
+    p.y <= box.y + box.height * (1 + near);
 
 /** A drawn element's box, as two corners, in the stage's pixels before the shot moves it. */
 const corners = (x: number, y: number, width: number, height: number): Point[] => [
@@ -107,7 +136,8 @@ export const sceneShots = ({
       corners(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight),
     ]),
   );
-  const maxZoom = Math.min(FOLLOW.maxZoom, FOLLOW.maxScale / scale);
+  const limits = SHOT_LIMITS[follow.format];
+  const maxZoom = Math.min(limits.maxZoom, limits.maxScale / scale);
   return plan.beats
     .filter((b) => b.scene === scene.id)
     .map((b, i) => {
@@ -119,7 +149,7 @@ export const sceneShots = ({
         const node = nodeAt(id);
         return node ? nodePoints(node) : [];
       });
-      const near = nearBox(boxAround(nodes));
+      const near = nearBox(boxAround(nodes), limits.near);
       const labels = (beat?.actions ?? []).flatMap((a) => {
         if (a.type !== "flow") return [];
         const box = stage
@@ -136,7 +166,12 @@ export const sceneShots = ({
           ? (cardBoxes.get(o.id) ?? [])
           : [],
       );
-      const shot = shotOf(boxAround([...nodes, ...labels, ...cardsShown]), content, maxZoom);
+      const shot = shotOf(
+        boxAround([...nodes, ...labels, ...cardsShown]),
+        content,
+        maxZoom,
+        limits.fill,
+      );
       return { at: i === 0 ? scene.start : b.start, until: b.end, shot };
     });
 };

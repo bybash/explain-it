@@ -53,28 +53,41 @@ export const SAFE_INSETS: Readonly<Record<Format, Insets>> = {
 /**
  * Whether the camera follows the beats, by format (decision 069): a layout is
  * drawn wider than tall at every angle, so a whole scene in a vertical frame
- * is small; there each beat is framed on what it is about. A landscape
- * frame shows the scene whole, as it always has.
+ * is small; there each beat is framed on what it is about. A landscape frame
+ * shows the scene whole unless its config's `follow` asks (decision 087).
  */
 export const FOLLOWS: Readonly<Record<Format, boolean>> = { landscape: false, vertical: true };
 
+/** Whether a video's camera follows the beats: always in a vertical one, in a landscape one when asked (decision 087). */
+export const follows = (format: Format, follow: boolean | undefined): boolean =>
+  FOLLOWS[format] || follow === true;
+
 /** The camera that follows the beats (decision 069). */
 export const FOLLOW = {
-  /** The most it zooms in on a beat, from the scene fitted whole. */
-  maxZoom: 3,
-  /** The most pixels per grid unit it shows, so two boxes never fill the frame. */
-  maxScale: 120,
-  /** The share of the content area's width and height a beat's subjects fill, leaving a margin round them. */
-  fill: { width: 0.94, height: 0.9 },
   /** How long it takes to move from one beat's shot to the next, in seconds. */
   move: 0.8,
-  /** How far round a beat's nodes a flow's label still counts as by them, as a share of their box's size. */
-  near: 0.5,
-  /** How far, in pixels, the scene fades in from the content area's top, under the words. */
+  /** How far, in pixels, the scene fades in from the content area's edges, under the words. */
   fade: 48,
-  /** How far, in pixels, it fades out to the frame's foot, under what Shorts lays over it (decision 070). */
+  /** How far, in pixels, a vertical frame's scene fades out to its foot, under what Shorts lays over it (decision 070). */
   tail: 240,
 } as const;
+
+/** How close the camera goes, by format: a 16:9 frame already shows a scene at a readable size, so it goes less close and leaves more round a beat (decision 087). */
+export type ShotLimits = {
+  /** The most it zooms in on a beat, from the scene fitted whole. */
+  readonly maxZoom: number;
+  /** The most pixels per grid unit it shows, so two boxes never fill the frame. */
+  readonly maxScale: number;
+  /** The share of the content area's width and height a beat's subjects fill, leaving a margin round them. */
+  readonly fill: { readonly width: number; readonly height: number };
+  /** How far round a beat's nodes a flow's label still counts as by them, and is framed with them, as a share of their box's size. */
+  readonly near: number;
+};
+
+export const SHOT_LIMITS: Readonly<Record<Format, ShotLimits>> = {
+  vertical: { maxZoom: 3, maxScale: 120, fill: { width: 0.94, height: 0.9 }, near: 0.5 },
+  landscape: { maxZoom: 1.8, maxScale: 90, fill: { width: 0.6, height: 0.7 }, near: 1 },
+};
 
 /** The type and widths of the cards and callouts, in pixels. */
 export type CardSizes = {

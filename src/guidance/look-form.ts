@@ -1,7 +1,7 @@
 import type { Validated, ValidationError } from "../schema/errors.ts";
 import type { LookKey } from "../schema/look.ts";
 import { fail, ok } from "../schema/result.ts";
-import { type LookQuestion, NO_MUSIC, NO_VOICE } from "./look.ts";
+import { type LookQuestion, NO_MUSIC, NO_VOICE, ZOOM } from "./look.ts";
 
 /** One field of an MCP elicitation form: the flat kind the protocol allows (text, or text from a list). */
 export type FormField = {
@@ -138,6 +138,8 @@ export const lookAnswers = (
 
   const format = picked("format");
   if (format) merge("output", { format });
+  const follow = picked("follow");
+  if (follow) config.follow = follow === ZOOM.on;
   const palette = picked("palette");
   if (palette) merge("theme", { palette });
   const mode = picked("mode");

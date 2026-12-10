@@ -344,6 +344,12 @@ export const ConfigSchema = z
       .record(z.string(), CameraSchema)
       .optional()
       .describe("Each scene's camera, by scene id; a scene not named is framed as it fits."),
+    follow: z
+      .boolean()
+      .optional()
+      .describe(
+        "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
+      ),
   })
   .describe("Style and output settings. Every field has a default.");
 

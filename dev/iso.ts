@@ -9,6 +9,7 @@
 //   ?size=L     caption size S, M or L;  ?captions=off  no step or narration captions
 //   ?logo=all   the logo on every frame;  ?logo=bottom  in the bottom-right corner;  ?logo=progress  centred on a vertical progress bar;  ?logo=off  none
 //   ?format=vertical   a 9:16 frame (the example's layout was made for 16:9)
+//   ?follow=on  the camera follows the beats, as a vertical video's does (decision 087)
 //   ?cards=title  only the title card (it closes the video too);  ?cards=end  only the end card;  ?cards=none
 import configJson from "../examples/oauth-login/config.json" with { type: "json" };
 import graphJson from "../examples/oauth-login/graph.json" with { type: "json" };
@@ -74,6 +75,7 @@ const config: Config = {
     list: params.get("list") === "on" || example.captions.list,
     place: params.get("place") === "bottom" ? "bottom" : example.captions.place,
   },
+  ...(params.get("follow") === "on" ? { follow: true } : {}),
 };
 
 /** The example with "user" moved by hand: layout drops its route, as layoutGraph would. */

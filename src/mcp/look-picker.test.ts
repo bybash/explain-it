@@ -9,6 +9,7 @@ import storyboardJson from "../../examples/oauth-login/storyboard.json" with { t
 import { fakeTts } from "../audio/fake-tts.testing.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { RenderQueue } from "../render/queue.ts";
+import { LOOK_KEYS } from "../schema/look.ts";
 import { LOOK_PICKER_APP } from "../schema/look-picker.ts";
 import { createEvents } from "../server/events.ts";
 import { createMcpServer } from "./server.ts";
@@ -88,7 +89,7 @@ describe("the look picker (4.8)", () => {
     const slug = await scripted();
     await client.callTool({ name: "set_style", arguments: { slug, lookChosen: true } });
     const data = textOf(await client.callTool({ name: "show_look_picker", arguments: { slug } }));
-    expect(data.questions).toHaveLength(9);
+    expect(data.questions).toHaveLength(LOOK_KEYS.length);
   });
 
   it("plays a few seconds of a music mood, and a voice reading the script, as WAV audio", async () => {
