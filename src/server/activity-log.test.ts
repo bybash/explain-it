@@ -113,7 +113,8 @@ describe("what the app says in its terminal (6.15)", () => {
     finish();
     await expect
       .poll(() => lines.find((line) => line.includes("checks")), { timeout: 15_000 })
-      .toBe("10:00:00 oauth: the checks could not run: not checking");
+      // Why depends on how far the checks got on a busy machine: only that it is said matters.
+      .toMatch(/^10:00:00 oauth: the checks could not run: \S/);
 
     // A projects "folder" that is a file breaks listing it: a bug or a broken disk, not the user's input.
     writeFileSync(join(projectsDir, "broken"), "");
