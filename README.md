@@ -110,7 +110,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.6.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
+Released: v0.7.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card

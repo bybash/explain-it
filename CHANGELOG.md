@@ -3,6 +3,16 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.7.0](https://github.com/bybash/explain-it/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **engine:** a card stays long enough to read [2.10] ([#188](https://github.com/bybash/explain-it/issues/188)) ([95d5f56](https://github.com/bybash/explain-it/commit/95d5f56c2ca2db81d2a4a933b261b6458b4b599c))
+* **engine:** centre the logo on the progress bar ([#185](https://github.com/bybash/explain-it/issues/185)) ([9052ec3](https://github.com/bybash/explain-it/commit/9052ec3ec0c40e78b68758d0d615e49eff8d25a4))
+* **engine:** the camera follows the beats in landscape too, when asked [8.7] ([#189](https://github.com/bybash/explain-it/issues/189)) ([ea135bf](https://github.com/bybash/explain-it/commit/ea135bfff3ec6a8e58a7200a4e5af3c8eea7ead7))
+* **explainer:** click a node or an edge to learn more [7.6e] ([#190](https://github.com/bybash/explain-it/issues/190)) ([edf7d43](https://github.com/bybash/explain-it/commit/edf7d43e5a3ee01acf90409e67c690e9de00b7cc))
+
 ## 0.6.0
 
 - **explAIn-it moves to port 3975** (from 3000, which Next.js, Rails and

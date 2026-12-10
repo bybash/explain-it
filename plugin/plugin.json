@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "explain-it",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Make isometric explainer videos of flows and code changes from your agent, with explAIn-it running on your machine.",
   "author": {
     "name": "explAIn-it",
@@ -10,5 +10,10 @@
   "homepage": "https://github.com/bybash/explain-it",
   "repository": "https://github.com/bybash/explain-it",
   "license": "MIT",
-  "keywords": ["video", "explainer", "diagram", "mcp"]
+  "keywords": [
+    "video",
+    "explainer",
+    "diagram",
+    "mcp"
+  ]
 }
