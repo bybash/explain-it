@@ -30,7 +30,9 @@ Every render writes, in a light theme, a dark one or both:
   their own pace: Next plays a step and stops on it, Back goes back, Play
   runs to the end, and the arrow keys and Space do the same. The narration
   shows as text under the diagram. A transcript beside it jumps to any
-  step, and a link can open on one (`explainer.html#step=4`). The voice
+  step, and a link can open on one (`explainer.html#step=4`). Clicking a
+  node or an edge (new in 0.7.0) opens a panel on what it is and what it
+  does in that step, with any notes your agent added. The voice
   is in the file too, off until the reader turns it on. Put the file on
   any static host and embed it in a page with an `<iframe>`.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
@@ -41,7 +43,8 @@ Every render writes, in a light theme, a dark one or both:
 - **A vertical video** (new in 0.4.0) for YouTube Shorts and phone feeds:
   pick Vertical in the Look tab, and the same project renders at 9:16,
   with its words at the top, clear of what Shorts lays over a video, and a
-  camera that follows each beat.
+  camera that follows each beat. A landscape video can follow the beats
+  too (new in 0.7.0): tick **Zoom in on each step** in the Look tab.
 - **For a pull request or a chat**: a GIF of one scene, a TL;DR card, a
   storyboard strip (new in 0.5.0: the video in a few captioned stills, one image), the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a
@@ -110,7 +113,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.6.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
+Released: v0.7.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, waiting for your approval at each step, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card

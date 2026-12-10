@@ -3,6 +3,34 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.7.0
+
+- **Click any node or edge in the interactive page to learn more.** When
+  you point at a box, it lifts with a shadow; when you point at an arrow,
+  its line thickens and its dashes run, so you can tell they can be
+  clicked. A click opens a panel beside the diagram. It says what the part
+  is, what it does in the step you are on, and which steps it appears in;
+  click one of those steps to go there. It works from the keyboard too:
+  Tab to a part, Enter to open it, Escape to close it.
+  - Your agent can add short notes to that panel with the new `set_notes`
+    tool: what each part is, and what it does in a step where its role
+    changes. They are saved with the project as `notes.json` and go into
+    the page, which still opens offline from one file.
+- **Zoom in on each step, in landscape videos too.** Tick **Zoom in on
+  each step** in the Look tab (or answer "zoom to each step" when your
+  agent asks about the look), and the camera moves to what each step is
+  about, as a vertical video already does. It stays further out than in a
+  vertical video, so two boxes never fill the frame. It is off by default,
+  so your existing videos look the same.
+- **Cards stay on screen long enough to read.** A callout card now stays
+  until it can be read, at about 250 words a minute plus a second. When
+  the narration is shorter than the card, the step waits for it; when the
+  narration is longer, nothing changes. The reading-speed check also names
+  a card that goes too fast.
+- **A logo can sit on a vertical video's progress bar.** Set `logo.align`
+  to `progress` and a logo in the top-right corner is centred on the bar,
+  so a wordmark there is no longer cut off. Thanks to İsa Tanış.
+
 ## 0.6.0
 
 - **explAIn-it moves to port 3975** (from 3000, which Next.js, Rails and
