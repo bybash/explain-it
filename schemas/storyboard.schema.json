@@ -162,7 +162,7 @@
                           "text"
                         ],
                         "additionalProperties": false,
-                        "description": "A card with text next to the node, shown until the narration ends."
+                        "description": "A card with text next to the node, shown until the narration ends, and until it is read: a long card holds its beat (decision 086)."
                       },
                       {
                         "type": "object",

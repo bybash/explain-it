@@ -1,5 +1,5 @@
 import type { Point, Rect } from "../../checks/geometry.ts";
-import { FOLLOW } from "../../schema/stage.ts";
+import { FOLLOW, type ShotLimits } from "../../schema/stage.ts";
 import type { Beat } from "../../schema/storyboard.ts";
 import type { TweenSpec } from "../timeline.ts";
 
@@ -49,14 +49,19 @@ export const boxAround = (points: readonly Point[]): Rect | undefined => {
 
 /**
  * The shot that frames `subjects` (a box on the scene as fitted) in the
- * content area: as close as fills `FOLLOW.fill` of it, never further out
- * than the scene fitted whole, nor closer than `maxZoom`; centred on them.
+ * content area: as close as fills `fill` of it, never further out than
+ * the scene fitted whole, nor closer than `maxZoom`; centred on them.
  */
-export const shotOf = (subjects: Rect | undefined, content: Rect, maxZoom: number): Shot => {
+export const shotOf = (
+  subjects: Rect | undefined,
+  content: Rect,
+  maxZoom: number,
+  fill: ShotLimits["fill"],
+): Shot => {
   if (!subjects) return WHOLE_SCENE;
   const fits = Math.min(
-    (content.width * FOLLOW.fill.width) / Math.max(subjects.width, 1),
-    (content.height * FOLLOW.fill.height) / Math.max(subjects.height, 1),
+    (content.width * fill.width) / Math.max(subjects.width, 1),
+    (content.height * fill.height) / Math.max(subjects.height, 1),
   );
   const zoom = Math.max(1, Math.min(maxZoom, fits));
   if (zoom === 1) return WHOLE_SCENE;

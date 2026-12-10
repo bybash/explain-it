@@ -35,7 +35,7 @@ in a pull request that edits this file.
 - Images or whiteboard photos as input; Mermaid diagram types other than `flowchart`.
 - Bundled voices in languages other than English (captions can be any language).
   Voice models for other languages are installed by the user (decision 073).
-- Flat 2D style, camera moves within a landscape scene, GIF output.
+- Flat 2D style, GIF output.
 - Checking a video against source code. Sources are recorded (see Project)
   but not yet checked.
 
@@ -197,7 +197,9 @@ type Action =
   | { type: "badge"; node: string; text: string; tone: "info" | "ok" | "warn" | "error" };
 ```
 
-The camera is fixed within a scene and frames the scene's nodes. A scene's
+The camera frames the scene's nodes, fixed within a scene unless it
+follows the beats, as in a vertical video, or in a landscape one whose
+config's `follow` asks (decision 087). A scene's
 camera in `config.json` zooms in (up to three times as close) and moves the scene
 from where it fits, by a share of the area it is framed in (below the
 titles and above the captions, up to half of it), so a scene
@@ -285,6 +287,7 @@ type Config = {
   angle: "isometric" | "wide" | "high";  // the angle the scenes are seen from; "isometric" by default
   camera?: Record<string, { zoom: number; x: number; y: number }>;
                                         // by scene id: zoom 1–2, x and y −0.5–0.5 (right and down positive)
+  follow?: boolean;                     // landscape: the camera zooms in on each beat; a vertical video always does
 };
 
 type CustomPalette = {
@@ -642,7 +645,15 @@ Decision 018 says why.
   of each flow, every node it names) and the cards on them, in the content
   area, up to 3× closer than the scene fitted whole and at most 120 px a
   grid unit; a beat about nothing
-  in particular sees the scene whole. The camera eases from shot to shot on
+  in particular sees the scene whole. A landscape video follows the beats
+  too when `follow` is on (decision 087), off by default: it goes at most
+  1.8× closer and 90 px a grid unit, its subjects fill 60% of the content
+  area's width and 70% of its height, so a beat of two nodes does not fill
+  the frame, and a flow's label is framed with its nodes when it lies
+  within their box's size of them. The scene fades in over 48 px from each
+  edge of its content area, so nothing shows under the words round it. The
+  Look tab's "Zoom in on each step" sets it, and the agent asks it among
+  the look's questions, except of a vertical video. The camera eases from shot to shot on
   the timeline (0.8 s, or half the beat), so a frame still depends only on
   its time. The scene and the cards on its nodes are seen through the
   content area; the layout checks measure what shows there.

@@ -39,7 +39,9 @@ export const ActionSchema = z.discriminatedUnion("type", [
       title: z.string().min(1).max(MAX_CALLOUT_TITLE).optional(),
       text: z.string().min(1).max(MAX_CALLOUT_TEXT),
     })
-    .describe("A card with text next to the node, shown until the narration ends."),
+    .describe(
+      "A card with text next to the node, shown until the narration ends, and until it is read: a long card holds its beat (decision 086).",
+    ),
   z
     .strictObject({ type: z.literal("dim"), except: z.array(IdSchema).min(1) })
     .describe(

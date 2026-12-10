@@ -2,7 +2,7 @@ import { FONTS } from "../engine/theme/fonts.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { ConfigSchema, MUSIC_MOODS, THEME_MODES } from "../schema/config.ts";
 import { LOOK_KEYS, type LookKey } from "../schema/look.ts";
-import { FORMATS } from "../schema/stage.ts";
+import { FOLLOWS, FORMATS } from "../schema/stage.ts";
 import { VOICE_IDS } from "../schema/voices.ts";
 
 /** One question about the look, with the choices to offer and the one suggested. */
@@ -14,6 +14,9 @@ export type LookQuestion = {
 };
 
 type Raw = Readonly<Record<string, unknown>>;
+
+/** The answers to whether the camera follows the beats in a landscape video (decision 087). */
+export const ZOOM = { on: "zoom to each step", off: "each scene whole" } as const;
 
 /** The answers that leave out the voice or the music. */
 export const NO_VOICE = "no voice";
@@ -40,6 +43,8 @@ const QUESTIONS: Readonly<
       /** Where config.json holds the answer: decided once any of these is set. */
       readonly paths: readonly (readonly string[])[];
       readonly ask: (title: string) => Omit<LookQuestion, "key">;
+      /** Whether config.json makes the question moot, so it is not asked. */
+      readonly skip?: (raw: Raw) => boolean;
     }
   >
 > = {
@@ -50,6 +55,20 @@ const QUESTIONS: Readonly<
       choices: [...FORMATS],
       suggestion: defaults.output.format,
     }),
+  },
+  follow: {
+    paths: [["follow"]],
+    ask: () => ({
+      question:
+        "Zoom in on each step as it plays (a vertical video always does), or show each scene whole?",
+      choices: [ZOOM.on, ZOOM.off],
+      suggestion: ZOOM.off,
+    }),
+    // A vertical video always follows the beats, so there is nothing to ask (decision 087).
+    skip: (raw) => {
+      const format = FORMATS.find((f) => f === at(raw, "output", "format"));
+      return format !== undefined && FOLLOWS[format];
+    },
   },
   palette: {
     paths: [["theme", "palette"]],
@@ -128,7 +147,7 @@ const QUESTIONS: Readonly<
 /**
  * The questions about the look still open, in the order to ask them: none
  * that config.json answers (as written, not the defaults its schema fills
- * in), nor any in `decided`, the parts the user settled without a setting
+ * in), none it makes moot (`skip`), nor any in `decided`, the parts the user settled without a setting
  * to show for it ("no logo") in the default look the project started from.
  */
 export const lookQuestions = (
@@ -138,7 +157,8 @@ export const lookQuestions = (
   LOOK_KEYS.filter(
     (key) =>
       !decided.includes(key) &&
-      QUESTIONS[key].paths.every((path) => at(raw, ...path) === undefined),
+      QUESTIONS[key].paths.every((path) => at(raw, ...path) === undefined) &&
+      !QUESTIONS[key].skip?.(raw),
   ).map((key) => ({ key, ...QUESTIONS[key].ask(title) }));
 
 /** The parts of the look config.json answers, as written. */

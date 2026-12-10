@@ -12,6 +12,7 @@ describe("lookQuestions", () => {
   it("asks about the whole look of a project that has set none of it, in this order", () => {
     expect(keys({})).toEqual([
       "format",
+      "follow",
       "palette",
       "mode",
       "font",
@@ -33,6 +34,12 @@ describe("lookQuestions", () => {
         cards: { end: { headline: "Try it" } },
       }),
     ).toEqual(["mode", "font", "voice", "titleCard"]);
+  });
+
+  it("asks whether to zoom in on each step only of a landscape video, and saves the answer (decision 087)", () => {
+    expect(keys({ output: { format: "landscape" } })).toContain("follow");
+    expect(keys({ output: { format: "vertical" } })).not.toContain("follow");
+    expect(keys({ follow: false })).not.toContain("follow");
   });
 
   it("asks about a part that only has another of its settings, as a theme with only its mode", () => {

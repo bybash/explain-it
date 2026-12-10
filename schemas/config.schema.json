@@ -480,6 +480,10 @@
         "additionalProperties": false,
         "description": "How a scene is framed: zoomed in and moved from where it fits."
       }
+    },
+    "follow": {
+      "description": "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
+      "type": "boolean"
     }
   },
   "additionalProperties": false,

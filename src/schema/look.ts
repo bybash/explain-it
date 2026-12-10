@@ -3,6 +3,7 @@ import { z } from "zod";
 /** The parts of a video's look the user is asked about before its render over MCP (4.7). */
 export const LOOK_KEYS = [
   "format",
+  "follow",
   "palette",
   "mode",
   "font",

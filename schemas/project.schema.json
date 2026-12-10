@@ -79,6 +79,7 @@
         "type": "string",
         "enum": [
           "format",
+          "follow",
           "palette",
           "mode",
           "font",
