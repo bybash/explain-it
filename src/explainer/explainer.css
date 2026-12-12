@@ -647,7 +647,8 @@ button.icon:focus-visible,
 /* A phone does not present, upright or on its side: its bar keeps room for the controls a reader needs. */
 @media (max-width: 520px), (max-height: 500px) and (pointer: coarse) {
   .controls .present,
-  .controls .speaker-notes {
+  .controls .speaker-notes,
+  .controls .make-own {
     display: none;
   }
 }

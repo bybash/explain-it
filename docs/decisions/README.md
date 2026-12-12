@@ -103,3 +103,4 @@ later record supersedes an earlier one and says so.
 | [091](091-explain-format.md) | The `explain` format |
 | [092](092-excalidraw-in.md) | Excalidraw in |
 | [093](093-presenter-mode.md) | Presenter mode |
+| [094](094-make-your-own.md) | Make your own from this |

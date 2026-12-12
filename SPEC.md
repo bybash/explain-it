@@ -788,6 +788,21 @@ Decision 018 says why.
     step: its number and scene, its caption, the spoken line to read, and
     the next step's caption, with Back and Next. In a chat the notes button
     is not shown; neither button shows on a phone.
+    **Make your own from this** (decision 094): a button opens an app's
+    `#/make?explain=<payload>` page in a new tab, the payload being the
+    page's graph and script written as an `explain` block, deflated and
+    base64url, so no server holds it. The app is the local one
+    (`http://127.0.0.1:3975`) unless the page names another: renders write
+    `EXPLAIN_IT_APP_URL` into it. The app's page shows what the link holds
+    (its title, parts, scenes and steps, and the block) and makes the
+    project only when the user clicks Make the project (`POST
+    /api/projects/import`, as `import_explain` does), at its Graph gate,
+    from the default look. The button shows in an embed on any page, but
+    not in a chat, nor on a phone, nor for a project the format cannot
+    carry as it is (11.2's notes). A link opens to at most 256 KiB, and
+    what a chat adds to it (`&utm_source=…`, percent-encoding) is let go.
+    `EXPLAIN_IT_APP_URL` must be http or https with no query or `#`; a
+    render checks it before it starts.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node lifts with a shadow and an edge's
     dashes flow. It opens a drawer in the transcript's place that says what
@@ -1289,7 +1304,9 @@ it starts at its graph gate, and the script is written as for any graph.
   servers' (decision 083). The Claude Code plugin reads `EXPLAIN_IT_PORT`
   too; Cursor's and the repository's configs name 3975. Under `npm run
   dev`, that port is Vite's dev server and `DEV_API_PORT`, 3001 by default,
-  the API behind it. `PROJECTS_DIR` sets where the
+  the API behind it. `EXPLAIN_IT_APP_URL` names the app an interactive
+  page's "Make your own from this" opens (a hosted one, say), the local
+  one by default. `PROJECTS_DIR` sets where the
   projects folder is (`./projects` by default), and `PUBLIC_URL` the
   address preview links use when the app sits behind a proxy, as it does
   under `npm run dev`. With no login, the API

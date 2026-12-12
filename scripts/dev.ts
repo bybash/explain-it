@@ -2,8 +2,9 @@
 // for the web app on http://127.0.0.1:3975, which passes /api through to it.
 import { spawn } from "node:child_process";
 import { createServer } from "vite";
+import { DEFAULT_HOST } from "../src/schema/address.ts";
 import { formatErrors } from "../src/schema/errors.ts";
-import { DEFAULT_HOST, devApiPort, listenOptions, PORT_VARIABLE } from "../src/server/listen.ts";
+import { devApiPort, listenOptions, PORT_VARIABLE } from "../src/server/listen.ts";
 
 // EXPLAIN_IT_PORT or PORT is where the pages are (3975 by default); DEV_API_PORT is the API behind them (3001).
 const listen = listenOptions(process.env);

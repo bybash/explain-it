@@ -122,6 +122,9 @@ export const NewProjectSchema = z.strictObject({ name: ProjectSchema.shape.name 
 
 export const CreatedProjectSchema = z.object({ slug: SlugSchema, project: ProjectSchema });
 
+/** What importing an `explain` block in the app answers (12.4): the new project's slug. */
+export const ImportedProjectSchema = CreatedProjectSchema.pick({ slug: true });
+
 /** What the list shows of a project. Not strict, so it takes a whole project and keeps only these. */
 export const ProjectSummarySchema = z.object({
   ...ProjectSchema.pick({ name: true, gate: true, origin: true, updatedAt: true }).shape,

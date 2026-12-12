@@ -8,6 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIO_RATE } from "../audio/level.ts";
 import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
+import { exportExplain } from "../explain/export.ts";
+import { LOCAL_APP_URL } from "../schema/address.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import {
   EXPLAINER_APP,
@@ -17,9 +19,10 @@ import {
   ExplainerDataSchema,
 } from "../schema/explainer.ts";
 import { explainerSteps, subtitleAt, transcriptOf } from "../share/explainer.ts";
+import { MAKE_ROUTE, textFromPayload } from "../share/link.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { voiceArgs } from "./encode.ts";
-import { dataInPage, explainerData, explainerHtml } from "./explainer.ts";
+import { appAddress, dataInPage, explainerData, explainerHtml } from "./explainer.ts";
 import { runFfmpeg } from "./ffmpeg.ts";
 import { loadProject, type ProjectFiles } from "./load.ts";
 import { buildExplainerPage, type ExplainerPage } from "./page.ts";
@@ -32,6 +35,25 @@ const example = async (): Promise<ProjectFiles> => {
   if (!loaded.ok) throw new Error(formatErrors(loaded.errors).join("\n"));
   return loaded.value;
 };
+
+describe("appAddress (12.4)", () => {
+  it("takes an http or https address from EXPLAIN_IT_APP_URL, and none when it is unset", () => {
+    expect(appAddress({})).toBeUndefined();
+    expect(appAddress({ EXPLAIN_IT_APP_URL: "" })).toBeUndefined();
+    expect(appAddress({ EXPLAIN_IT_APP_URL: "https://app.example/team/" })).toBe(
+      "https://app.example/team/",
+    );
+  });
+
+  it("refuses, naming the variable, what a link cannot be built on", () => {
+    for (const wrong of [
+      "javascript:alert(1)",
+      "https://app.example/?a=1",
+      "https://app.example/#/x",
+    ])
+      expect(() => appAddress({ EXPLAIN_IT_APP_URL: wrong })).toThrow(/EXPLAIN_IT_APP_URL/);
+  });
+});
 
 describe("the interactive page as one file", () => {
   const page: ExplainerPage = {
@@ -429,6 +451,46 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await expect.poll(classes).not.toContain("presenting");
     await expect.poll(() => page.locator(".controls").isVisible()).toBe(true);
     await again.close();
+    await page.close();
+  }, 60_000);
+
+  it("links to the local app with the project as an explain block, to make your own from it (12.4)", async () => {
+    const page = await open();
+    const button = page.locator(".make-own");
+    await expect.poll(() => button.isVisible()).toBe(true);
+    const link = (await button.getAttribute("data-link")) ?? "";
+    const start = `${LOCAL_APP_URL}/${MAKE_ROUTE}`;
+    expect(link.startsWith(start)).toBe(true);
+    expect(await textFromPayload(link.slice(start.length))).toEqual({
+      ok: true,
+      value: exportExplain(project).text,
+    });
+    await page.close();
+  }, 60_000);
+
+  it("offers it in an embed on another page, to the app the page names (12.4)", async () => {
+    const named = join(dir, "named.html");
+    writeFileSync(
+      named,
+      explainerHtml(
+        built,
+        await explainerData(project, "light", undefined, "https://app.example/team/"),
+      ),
+    );
+    const host = join(dir, "embed.html");
+    writeFileSync(
+      host,
+      `<!doctype html><iframe src="named.html" width="900" height="700"></iframe>`,
+    );
+    const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+    await page.goto(pathToFileURL(host).href);
+    const button = page.frameLocator("iframe").locator(".make-own");
+    await expect.poll(() => button.isVisible(), { timeout: 20_000 }).toBe(true);
+    expect(await button.getAttribute("data-link")).toMatch(
+      new RegExp(
+        `^https://app\\.example/team/${MAKE_ROUTE.replace(/[?#]/g, "\\$&")}[A-Za-z0-9_-]+$`,
+      ),
+    );
     await page.close();
   }, 60_000);
 

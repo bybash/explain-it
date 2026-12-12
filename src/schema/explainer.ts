@@ -69,6 +69,16 @@ export const ExplainerDataSchema = z.object({
   /** Notes on the graph's parts (decision 088), checked against the graph and script when the page opens. */
   notes: z.unknown().optional(),
   mode: RenderedThemeModeSchema,
+  /** Where "Make your own from this" opens the project (12.4); the local app when none is named. */
+  app: z
+    .url({ protocol: /^https?$/ })
+    .refine(
+      (url) => !URL.canParse(url) || (new URL(url).search === "" && new URL(url).hash === ""),
+      {
+        error: "must be an http or https address with no query or #",
+      },
+    )
+    .optional(),
   /** The narration alone, no music, timed as the video's; none when the video has no voice. */
   voice: z
     .string()

@@ -9,11 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasChrome } from "../render/chrome.testing.ts";
 import { isProjectOutput } from "../render/project-output.ts";
 import { launchBrowser } from "../render/render.ts";
+import { DEFAULT_HOST } from "../schema/address.ts";
 import { MAX_PROJECT_NAME } from "../schema/project.ts";
 import { SUGGESTED_MODEL } from "../schema/settings.ts";
+import { linkPayload, MAKE_ROUTE } from "../share/link.ts";
 import { clockTime } from "../web/preview-time.ts";
 import { CONVERSATION, CONVERSATION_PROJECT } from "./assistant-conversation.ts";
-import { DEFAULT_HOST } from "./listen.ts";
 
 // The web app in a real browser (AGENTS.md, Tests, layer 5): skipped without Chrome, as on CI.
 
@@ -215,6 +216,20 @@ const flow = (
     expect(await page.textContent(`${MESSAGES}[data-role=user]`)).toContain("Explain how OAuth");
     // A restart under the whole suite's load takes longer than the default 5 s.
   }, 60_000);
+
+  it("makes a project from a 'make your own' link, only when asked (12.4)", async () => {
+    const text = readFileSync(join(root, "src/explain/fixtures/checkout.explain"), "utf8");
+    await page.goto(`${server.url}/${MAKE_ROUTE}${await linkPayload(text)}`);
+    await expect.poll(() => page.textContent("main"), SOON).toContain("Checkout in our shop");
+    await page.click("text=Make the project");
+    await page.waitForURL(/#\/projects\/checkout-in-our-shop$/);
+    await expect
+      .poll(() => page.getAttribute(CURRENT_GATE, "href"), SOON)
+      .toBe("#/projects/checkout-in-our-shop/graph");
+    // A link that carries nothing says so.
+    await page.goto(`${server.url}/${MAKE_ROUTE}broken`);
+    await expect.poll(() => page.textContent("main"), SOON).toContain("not a link this app made");
+  });
 
   it("edits the graph as Mermaid: drawn as it is typed, saved, and approved", async () => {
     await page.goto(`${server.url}/#/projects/oauth-login/graph`);

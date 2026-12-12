@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_HOST, DEFAULT_PORT } from "../schema/address.ts";
 import { MCP_PATH, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
-import { DEFAULT_HOST, DEFAULT_PORT } from "./listen.ts";
 
 /** Where an IDE finds the MCP endpoint of an app started with the defaults. */
 const APP_ADDRESS = `${DEFAULT_HOST}:${DEFAULT_PORT}`;

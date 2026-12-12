@@ -2,8 +2,9 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { DEFAULT_HOST } from "./src/schema/address.ts";
 import { formatErrors } from "./src/schema/errors.ts";
-import { DEFAULT_HOST, devApiPort, listenOptions } from "./src/server/listen.ts";
+import { devApiPort, listenOptions } from "./src/server/listen.ts";
 
 /** The dev server listens on EXPLAIN_IT_PORT or PORT (3975 by default) and passes the API through to DEV_API_PORT (3001). */
 const listen = listenOptions(process.env);
