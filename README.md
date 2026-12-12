@@ -284,6 +284,11 @@ npx explain-it export projects/paying      # any project back as a block
 
 Agents over MCP can send a block with `import_explain`.
 
+A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
+boxes become the graph's nodes, its arrows the edges and its frames the
+zones (`npx explain-it import system.excalidraw`, or `import_excalidraw`
+over MCP). Write a kind after a box's text, as in `Stock (database)`.
+
 ## Use it from your IDE
 
 The app serves MCP at `http://127.0.0.1:3975/mcp`. Add it to your IDE once:

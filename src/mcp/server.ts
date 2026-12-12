@@ -6,6 +6,7 @@ import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import { CARD_LIMITS } from "../schema/card.ts";
 import { THEME_MODES } from "../schema/config.ts";
 import { formatErrors } from "../schema/errors.ts";
+import { shapeKindsInWords } from "../schema/excalidraw.ts";
 import {
   ApproveGateArgsSchema,
   CheckArgsSchema,
@@ -13,6 +14,7 @@ import {
   ExplainChangeArgsSchema,
   GetGuideArgsSchema,
   GetProjectArgsSchema,
+  ImportExcalidrawArgsSchema,
   ImportExplainArgsSchema,
   ListProjectsArgsSchema,
   MCP_SERVER_NAME,
@@ -47,6 +49,7 @@ import {
   createProjectTool,
   getProjectTool,
   guideTool,
+  importExcalidrawTool,
   importExplainTool,
   listProjectsTool,
   setBriefTool,
@@ -97,6 +100,12 @@ const TOOLS = [
     schema: ImportExplainArgsSchema,
     run: importExplainTool,
     description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. The project starts at the graph gate: show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}).`,
+  },
+  {
+    name: TOOL_NAMES.importExcalidraw,
+    schema: ImportExcalidrawArgsSchema,
+    run: importExcalidrawTool,
+    description: `Creates a project from an Excalidraw drawing (the .excalidraw file's JSON): shapes become nodes named by their text (a kind in brackets, \`Stock (database)\`, sets the kind; else ${shapeKindsInWords()}), arrows joined to shapes at both ends become edges labelled by their text, and frames become zones. Returns the slug, the graph as Mermaid, the next step, a preview link and \`notes\` naming what was skipped or cut. The project starts at the graph gate with no script: show the user the Mermaid and the notes, and wait for their approval (then ${TOOL_NAMES.approveGate}).`,
   },
   {
     name: TOOL_NAMES.updateGraph,

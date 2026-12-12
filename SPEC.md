@@ -917,6 +917,7 @@ server validates, lays out, checks, previews and renders.
 | `list_projects` | Lists projects | Names, gates, last update |
 | `get_project` | Reads one project | Its files, the current gate, the house rules, and what each colour category looks like in its palette (`colours`) |
 | `create_project` | Creates a project from a graph, with optional `sources` (a list of `{ path, commit }`) | Validation errors or the Mermaid, the next step, and a preview link |
+| `import_excalidraw` | Creates a project from an Excalidraw drawing's graph, at the graph gate | Errors, or the Mermaid, the notes on what was skipped, the next step, and a preview link |
 | `import_explain` | Creates a project from an `explain` block: its graph and storyboard, at the graph gate | Errors by line and column, or the Mermaid, the next step, and a preview link |
 | `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step while the graph waits for approval |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
@@ -1235,6 +1236,26 @@ Our shop: zone [id shop, colour c3]
   the graph laid out and the storyboard, from the default look, at the
   graph gate: the user still approves the graph and the script.
 
+## Excalidraw
+
+A drawing made in Excalidraw imports as a graph (decision 092), with
+`explain-it import drawing.excalidraw` or the MCP tool
+`import_excalidraw`. The core reads the file's JSON (or what Excalidraw
+copies to the clipboard) and keeps only what a graph can hold:
+
+| In the drawing | In the graph |
+|---|---|
+| A rectangle, ellipse or diamond | A node named by its text: a service, an actor or a decision, unless the text ends with a kind in brackets (`Stock (database)`) |
+| An arrow (or line) joined to two such shapes | An edge labelled by its text; a head only at the start points it the other way |
+| A frame | A zone named by the frame's name (`Frame 1` when it has none); the shapes in it are in the zone |
+| Anything else (free text, pictures, freehand, a loose arrow) | Skipped |
+
+Ids are made from the labels, as the `explain` format makes them. A label
+longer than the schema takes is cut at a word. Each skipped element, cut
+label, unnamed shape and two-headed arrow is a note that names it, which
+the CLI prints and the MCP result returns. The project has no storyboard:
+it starts at its graph gate, and the script is written as for any graph.
+
 ## App and stack
 
 - Node 24 LTS, TypeScript (strict), one npm package.
@@ -1310,7 +1331,7 @@ explain-it [start]
 explain-it --help
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
-explain-it import <file> [--name <name>]   a project from an explain block, at its graph gate
+explain-it import <file> [--name <name>]   a project from an explain block or a .excalidraw drawing, at its graph gate
 explain-it export <project> [--out <file>] a project as an explain block; what it cannot say goes to stderr
 explain-it voice add <owner/name>[@revision]   install a voice model (decision 073)
 explain-it voice list
@@ -1435,6 +1456,7 @@ src/
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
   explain/     the `explain` format: read and write
+  excalidraw/  an Excalidraw drawing as a graph
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures
   mcp/         MCP endpoint and tools
