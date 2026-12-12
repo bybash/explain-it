@@ -1158,6 +1158,76 @@ connect with `.mcp.json`, a server of type `http`. All are named
   it. Each finished render plays each theme's video inline, its poster
   first, and lists every file with its size to download (decision 028).
 
+## The `explain` format
+
+One block of plain text that holds a graph and the story told over it,
+easy to write by hand or with any chatbot (decision 091). It is read in
+the core (`src/explain/`), into the graph and the storyboard, and written
+back from them; the same schemas check it, so its limits are theirs.
+
+````text
+```explain
+title: Checkout in our shop
+
+Shopper: actor
+Web app: service [in Our shop]
+Stock: database [in Our shop, icon box]
+Our shop: zone [id shop, colour c3]
+
+# Checkout
+- The shopper clicks pay in the web app.
+  "Can a paid order run out of stock?"
+  show Shopper, Web app
+  Shopper -> Web app: Pay
+- The app holds the stock first.
+  show Stock
+  Web app -> Stock: Reserve stock [colour c2]
+  callout Stock: Held first | Stock is held before any payment is taken.
+  badge Stock: Held [tone ok]
+- The shopper's order is placed.
+  dim all but Shopper, Stock
+```
+````
+
+- **One statement a line.** `title:`, `nodes:` and `notes:` are keywords
+  (outside a step, `Notes: document` still declares a node). Blank lines, `//` comments and a code fence
+  around the block are skipped. Indentation is free; a step's lines are
+  indented only to read well.
+- **The graph.** `title: …` names it (else the first scene's title).
+  `Name: kind` declares a node (`actor`, `service`, `database`, `queue`,
+  `document`, `decision`, `external`) or a zone (`Name: zone`).
+  `A -> B: label` adds an edge; a node an arrow names and nothing declares
+  is a service.
+- **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`
+  and `colour` on a node; `id` and `colour` on a zone or an edge; `id` on a
+  scene or a step; `tone` on a badge (`info` unless set).
+- **Names.** A node or zone is named by its id, or else by its label, in
+  any case; a label several share is an error that asks for the id. Ids
+  not given are made from the name: its words in lower case joined
+  by `_` (`Web app` → `web_app`), numbered when taken, and never one the
+  text gives elsewhere. An edge's comes from its label, else
+  `<from>_to_<to>`; a step's from its caption.
+- **The story.** `# Title` starts a scene; `- Caption` starts a step (a
+  beat). Under a step: a line in double quotes is spoken (several join with
+  a space); `notes: …` are the author's own; `show A, B` makes nodes
+  appear; `A -> B` sends a flow along the edge between them, and adds it if
+  there is none (`A -> B: label | flow label` gives the flow its own label;
+  `[id …]` picks one edge of several); `highlight A`; `callout A: title |
+  text` (the title is optional); `badge A: text [tone ok]`;
+  `dim all but A, B`. The actions keep their order. A failure edge is an
+  edge with a colour of its own (`All passed? -> GitHub Actions: failed
+  [colour c4]` in `ci-pipeline`), often with an error badge.
+- **A scene's nodes** are those its steps name, in the order they name
+  them, unless `nodes: A, B, …` under its title lists them. Nodes a scene
+  lists and does not `show` are there from its start (Engine).
+- **Errors** name the line and column: what the format cannot read first,
+  then what the schemas refuse, at the line that wrote it
+  (`line 7, column 1: caption: 74 characters, max 60`).
+- **Writing it back** declares every node, zone and edge first, in the
+  graph's order, then the scenes. It writes an id, a scene's nodes or an
+  arrow's id only where the reader would not arrive at them by itself, so
+  text → project → text gives the same text.
+
 ## App and stack
 
 - Node 24 LTS, TypeScript (strict), one npm package.
@@ -1354,6 +1424,7 @@ src/
   explainer/   the interactive page (browser), written into each render
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
+  explain/     the `explain` format: read and write
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures
   mcp/         MCP endpoint and tools

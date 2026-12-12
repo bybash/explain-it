@@ -1,0 +1,77 @@
+title: CI pipeline: push to staging
+
+Developer: actor [id dev, icon user]
+GitHub: external [icon globe]
+GitHub Actions: service [id actions, icon server, in CI pipeline]
+Lint: service [icon server, in CI pipeline, colour c3]
+Tests: service [icon server, in CI pipeline, colour c3]
+Build: service [icon server, in CI pipeline, colour c3]
+All passed?: decision [id gate, in CI pipeline]
+Image registry: database [id registry, icon package]
+Staging: service [icon cloud]
+CI pipeline: zone [id ci, colour muted]
+
+// Every edge, in the order the graph keeps them.
+Developer -> GitHub: push branch [id push]
+GitHub -> GitHub Actions: webhook [id trigger]
+GitHub Actions -> Lint: run [id run_lint, colour c3]
+GitHub Actions -> Tests: run [id run_tests, colour c3]
+GitHub Actions -> Build: run [id run_build, colour c3]
+Lint -> All passed?: pass [id lint_done, colour c3]
+Tests -> All passed?: pass [id tests_done, colour c3]
+Build -> All passed?: pass [id build_done, colour c3]
+All passed? -> Image registry: push image [id publish]
+Image registry -> Staging: deploy image [id deploy]
+All passed? -> GitHub Actions: failed [id report_failure, colour c4]
+
+# From push to checks [id to_checks]
+nodes: Developer, GitHub, GitHub Actions, Lint, Tests, Build
+- A developer pushes a branch. [id push]
+  "How does a pushed change reach staging safely?"
+  show Developer, GitHub
+  Developer -> GitHub
+- GitHub starts the pipeline. [id trigger]
+  "GitHub sends a webhook, and GitHub Actions starts the pipeline."
+  show GitHub Actions
+  GitHub -> GitHub Actions
+- Lint and the tests start. [id checks]
+  "Actions starts the lint and the tests side by side."
+  show Lint, Tests
+  GitHub Actions -> Lint
+  GitHub Actions -> Tests
+- The build runs alongside them. [id build]
+  "At the same time, it builds the app."
+  show Build
+  GitHub Actions -> Build
+
+# The gate
+nodes: GitHub Actions, Lint, Tests, Build, All passed?, Image registry, Staging
+- Each check reports to the gate. [id report]
+  "Lint and the tests report their results to one gate."
+  show All passed?
+  Lint -> All passed?
+  Tests -> All passed?
+  callout All passed?: All three | Every check must pass before the gate opens.
+- The build reports last. [id build_done]
+  "The build reports too, and the gate asks: did all three pass?"
+  Build -> All passed?
+- One failure stops the release. [id one_failure]
+  "If any check fails, the gate stays shut, and the run fails in GitHub Actions."
+  show GitHub Actions
+  dim all but All passed?, Lint, Tests, Build, GitHub Actions
+  badge All passed?: blocked [tone error]
+  All passed? -> GitHub Actions
+- A full pass publishes the image. [id full_pass]
+  "When all three pass, the image goes to the registry."
+  show Image registry
+  dim all but All passed?, Image registry
+  All passed? -> Image registry
+- The image is deployed to staging. [id deploy]
+  "The registry hands the image to staging."
+  show Staging
+  dim all but Image registry, Staging
+  Image registry -> Staging
+- Staging runs the new version. [id live]
+  "Only a change that passed every check reaches staging."
+  dim all but Staging
+  badge Staging: live [tone ok]
