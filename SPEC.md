@@ -780,6 +780,14 @@ Decision 018 says why.
     held sideways; on a narrow or short page the bar is smaller, and a
     button (or F) shows it full screen where the browser allows. The
     address names the step at rest (`#step=3`), so a link opens on it.
+    **Presenting** (decision 093): Present (or P) shows the stage alone,
+    full screen, with the voice off and the clock stopped, so the presenter
+    speaks; the arrows and a clicker's PageDown and PageUp step it (those
+    two scroll the page otherwise), and P again, or leaving full screen,
+    ends it. Speaker notes (or N) open a second window that follows the
+    step: its number and scene, its caption, the spoken line to read, and
+    the next step's caption, with Back and Next. In a chat the notes button
+    is not shown; neither button shows on a phone.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node lifts with a shadow and an edge's
     dashes flow. It opens a drawer in the transcript's place that says what
