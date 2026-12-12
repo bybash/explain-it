@@ -23,7 +23,7 @@ import { renderFromFolder } from "../render/run.ts";
 import { ApproveSchema, MAX_STYLE_BYTES } from "../schema/api.ts";
 import { NewChatMessageSchema } from "../schema/chat.ts";
 import { parseWith } from "../schema/errors.ts";
-import { MCP_PATH } from "../schema/mcp.ts";
+import { ImportExplainArgsSchema, MCP_PATH } from "../schema/mcp.ts";
 import type { RenderJob } from "../schema/render.ts";
 import { LOCAL_HOSTS } from "../schema/settings.ts";
 import { gateLine, type Log, oneLine, renderLines, stamped } from "./activity.ts";
@@ -37,6 +37,7 @@ import { createEvents } from "./events.ts";
 import { fixRoutes } from "./fix-routes.ts";
 import { approveGate, reachRender } from "./gates.ts";
 import { graphRoutes } from "./graph-routes.ts";
+import { importExplain } from "./import.ts";
 import { lookRoutes } from "./look-routes.ts";
 import { mcpSessions } from "./mcp-sessions.ts";
 import { previewChecks } from "./preview-checks.ts";
@@ -315,6 +316,20 @@ export const createApp = ({
     log(`${created.value.slug}: project made in the app`);
     events.publish({ type: "project-created", slug: created.value.slug });
     return c.json(created.value, 201);
+  });
+
+  // A project from an `explain` block, as a "make your own" link carries it (12.4).
+  app.post("/api/projects/import", async (c) => {
+    const body = await jsonBody(c);
+    if (!body.ok) return errorResponse(c, 400, body.errors);
+    const args = parseWith(ImportExplainArgsSchema, body.value);
+    if (!args.ok) return errorResponse(c, 400, args.errors);
+    const imported = await importExplain(projectsDir, { ...args.value, origin: "web" }, now());
+    if (!imported.ok) return errorResponse(c, 400, imported.errors);
+    const { slug } = imported.value;
+    log(`${slug}: project made in the app from a link`);
+    events.publish({ type: "project-created", slug });
+    return c.json({ slug }, 201);
   });
 
   app.get("/api/projects/:slug", async (c) => {

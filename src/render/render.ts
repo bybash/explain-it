@@ -26,7 +26,7 @@ import { stripTiles } from "../share/strip.ts";
 import { launchChromium } from "./browser.ts";
 import { drawCard } from "./card.ts";
 import { encodeArgs, gifArgs, posterArgs, voiceArgs } from "./encode.ts";
-import { explainerData, explainerHtml } from "./explainer.ts";
+import { appAddress, explainerData, explainerHtml } from "./explainer.ts";
 import { pipeFrames, runFfmpeg } from "./ffmpeg.ts";
 import { FPS, frameTimes, gifClip, posterTime } from "./frames.ts";
 import { headlessShell } from "./headless-shell.ts";
@@ -116,6 +116,7 @@ export const launchBrowser = (): Promise<Browser> =>
  * page that fails, is a broken environment, so it throws.
  */
 export const renderProject = async (options: RenderOptions): Promise<RenderedTheme[]> => {
+  const app = appAddress(process.env);
   // A browser per page: pages in one browser share its screenshot pipeline and barely speed up.
   const browsers = await allOrClose(
     Array.from({ length: Math.max(1, options.pages ?? PAGES) }, launchBrowser),
@@ -129,7 +130,11 @@ export const renderProject = async (options: RenderOptions): Promise<RenderedThe
     for (const [themeIndex, theme] of themes.entries()) {
       options.signal?.throwIfAborted();
       rendered.push(
-        await renderTheme(browsers, { theme, themeIndex, themes: themes.length, voice }, options),
+        await renderTheme(
+          browsers,
+          { theme, themeIndex, themes: themes.length, voice, app },
+          options,
+        ),
       );
     }
     return rendered;
@@ -168,7 +173,14 @@ const renderTheme = async (
     themeIndex,
     themes,
     voice,
-  }: { theme: ThemeMode; themeIndex: number; themes: number; voice: Buffer | undefined },
+    app,
+  }: {
+    theme: ThemeMode;
+    themeIndex: number;
+    themes: number;
+    voice: Buffer | undefined;
+    app: string | undefined;
+  },
   {
     project,
     settings,
@@ -281,7 +293,7 @@ const renderTheme = async (
     await writeFile(files.diagramMermaid, sharedMermaid(project.graph));
     await writeFile(
       files.explainer,
-      explainerHtml(explainerPage, await explainerData(project, theme, voice)),
+      explainerHtml(explainerPage, await explainerData(project, theme, voice, app)),
     );
     return files;
   } finally {

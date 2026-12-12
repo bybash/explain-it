@@ -319,7 +319,7 @@ meeting.
 | 12.1 | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
 | 12.2 | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
 | 12.3 ✅ | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
-| 12.4 | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
+| 12.4 ✅ | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
 | 12.5 | **The core as packages**: the schemas, the `explain` format, layout and the engine published on npm with a stated public API, so other apps build on them; the dependency rules say what each may import | A sample app outside the repository installs the packages and renders the example |
 
 ## Milestone 13: a sketchy isometric theme
@@ -511,18 +511,24 @@ and watch npm and Docker publish from the tag.
   of its nodes an id (`A -> DB`, then `DB: database [id store]` keeps
   `a_to_db`). The project reads the same; only the written text adds the
   id.
-- **The app has no import or export yet**: the Graph gate could take a
-  pasted block or an Excalidraw drawing (11.4 asked for the drawing in the
-  app's chat), and the render's files could include the block. The CLI
-  and MCP have them. `explain-it import` writes the folder without telling
-  a running app (it shows the project once its list reloads) and records
-  the project as made in the app (`origin: "web"`).
+- **The app imports a block only from a link** (12.4): the Graph gate
+  could take a pasted block or an Excalidraw drawing (11.4 asked for the
+  drawing in the app's chat), and the render's files could include the
+  block. The CLI and MCP have them. `explain-it import` writes the
+  folder without telling a running app (it shows the project once its
+  list reloads) and records the project as made in the app
+  (`origin: "web"`).
 - **Export needs the script**: a project before its Script gate has no
   storyboard, and a block without steps does not read. A block of
   declarations and arrows alone could be allowed.
 - **Export names only the lines that do not read** when the written block
   fails to read; the parts that would come back different are named once
   those lines are fixed.
+- **A "make your own" link carries the graph and script only** (12.4,
+  decision 094): the look (palette, logo, voice) and the layout start
+  from the reader's own. A project the format cannot carry as it is
+  shows no button; quoting labels would let it. Very long projects
+  (past 256 KiB as a block) would need an upload, for the hosted app.
 - **An Excalidraw drawing's positions, colours and icons** are not used:
   the layout is made from the graph, as for Mermaid, and ids come from the
   labels (decision 092). A drawing of the checkout example reads to its
