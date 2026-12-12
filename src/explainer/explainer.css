@@ -627,3 +627,27 @@ button.icon:focus-visible,
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
 }
+
+/* Presenting (12.3): the stage alone, as big as the screen allows; the keys, a clicker or the notes window step it. */
+.presenting .explainer,
+.presenting .explainer.with-transcript,
+.presenting .explainer.with-part {
+  --around-stage: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.presenting .progress,
+.presenting .subtitle,
+.presenting .controls,
+.presenting .transcript,
+.presenting .part-drawer {
+  display: none;
+}
+
+/* A phone does not present, upright or on its side: its bar keeps room for the controls a reader needs. */
+@media (max-width: 520px), (max-height: 500px) and (pointer: coarse) {
+  .controls .present,
+  .controls .speaker-notes {
+    display: none;
+  }
+}

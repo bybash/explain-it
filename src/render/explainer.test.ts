@@ -16,7 +16,7 @@ import {
   type ExplainerData,
   ExplainerDataSchema,
 } from "../schema/explainer.ts";
-import { explainerSteps, subtitleAt } from "../share/explainer.ts";
+import { explainerSteps, subtitleAt, transcriptOf } from "../share/explainer.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { voiceArgs } from "./encode.ts";
 import { dataInPage, explainerData, explainerHtml } from "./explainer.ts";
@@ -376,6 +376,59 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.keyboard.press("f");
     await expect.poll(full).toBe(false);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    await page.close();
+  }, 60_000);
+
+  it("presents full screen from the keyboard, steps with a clicker's keys, and the notes window follows (12.3)", async () => {
+    const page = await open();
+    const lines = transcriptOf(steps(), project.storyboard, project.config.cards);
+    const full = () => page.evaluate(() => document.fullscreenElement !== null);
+    const classes = () => page.locator("body").getAttribute("class");
+    const count = () => text(page, ".count");
+    // Outside presenting, a clicker's keys are the page's: they scroll.
+    await page.keyboard.press("PageDown");
+    expect(await count()).toBe(`1 / ${steps().length}`);
+    await page.keyboard.press("p");
+    await expect.poll(full).toBe(true);
+    await expect.poll(classes).toContain("presenting");
+    await expect.poll(() => page.locator(".controls").isVisible()).toBe(false);
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await expect.poll(count).toBe(`3 / ${steps().length}`);
+
+    const [notes] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.keyboard.press("n"),
+    ]);
+    await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[2]?.caption);
+    expect(await notes.locator(".coming").textContent()).toBe(`Next: ${lines[3]?.caption}`);
+    await notes.keyboard.press("PageDown");
+    await expect.poll(count).toBe(`4 / ${steps().length}`);
+    await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[3]?.caption);
+    await notes.getByRole("button", { name: "Back" }).click();
+    await expect.poll(count).toBe(`3 / ${steps().length}`);
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[1]?.caption);
+
+    // Closed by the presenter, the notes open again with one press.
+    await notes.close();
+    const [again] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.keyboard.press("n"),
+    ]);
+    await expect.poll(() => again.locator("h1").textContent()).toBe(lines[1]?.caption);
+
+    // P ends presenting and the full screen it began; then leaving full screen ends it too.
+    await page.bringToFront();
+    await page.keyboard.press("p");
+    await expect.poll(classes).not.toContain("presenting");
+    await expect.poll(full).toBe(false);
+    await page.keyboard.press("p");
+    await expect.poll(classes).toContain("presenting");
+    await page.evaluate(() => document.exitFullscreen());
+    await expect.poll(classes).not.toContain("presenting");
+    await expect.poll(() => page.locator(".controls").isVisible()).toBe(true);
+    await again.close();
     await page.close();
   }, 60_000);
 

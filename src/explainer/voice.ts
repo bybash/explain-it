@@ -31,6 +31,12 @@ export class Voice {
     return this.on;
   }
 
+  /** Turns the voice off, as a presenter speaks for it. */
+  off(): void {
+    this.on = false;
+    this.say(undefined);
+  }
+
   /** Says `span` when the voice is on, or falls silent. */
   say(span: VoiceSpan | undefined): void {
     if (!this.carried || !this.on || !span) {
