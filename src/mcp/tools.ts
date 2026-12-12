@@ -19,12 +19,13 @@ import {
   type Validated,
   type ValidationError,
 } from "../schema/errors.ts";
-import { parseGraph } from "../schema/graph.ts";
+import { type Graph, parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import {
   ApproveGateArgsSchema,
   CreateProjectArgsSchema,
   GetProjectArgsSchema,
+  ImportExcalidrawArgsSchema,
   ImportExplainArgsSchema,
   ListProjectsArgsSchema,
   SetBriefArgsSchema,
@@ -41,9 +42,9 @@ import type { Storyboard } from "../schema/storyboard.ts";
 import { gateLine, type Log } from "../server/activity.ts";
 import { applyDefaultLook, saveDefaultLook } from "../server/default-look.ts";
 import type { Events } from "../server/events.ts";
-import { importExplain } from "../server/explain-import.ts";
 import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
+import { importExcalidraw, importExplain } from "../server/import.ts";
 import {
   listProjects,
   makeProject,
@@ -205,14 +206,7 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
     { "graph.json": graph.value, "layout.json": layout.value },
   );
   await applyDefaultLook(context.projectsDir, slug);
-  context.log?.(`${slug}: project made by the agent`);
-  context.events.publish({ type: "project-created", slug });
-  return ok({
-    slug,
-    mermaid: graphToMermaid(graph.value),
-    nextStep: nextStep("graph"),
-    preview: context.previewUrl(slug),
-  });
+  return ok(projectMade(context, { slug, graph: graph.value }, "made by the agent"));
 };
 
 /** A project from an `explain` block: its graph and its script at once, at the graph gate. */
@@ -225,15 +219,45 @@ export const importExplainTool = async (context: ToolContext, input: Args) => {
     context.now(),
   );
   if (!imported.ok) return imported;
-  const { slug, graph } = imported.value;
-  context.log?.(`${slug}: project imported by the agent`);
-  context.events.publish({ type: "project-created", slug });
+  return ok(projectMade(context, imported.value, "imported by the agent"));
+};
+
+/** A project from an Excalidraw drawing: its graph alone, at the graph gate, with notes on what it skipped. */
+export const importExcalidrawTool = async (context: ToolContext, input: Args) => {
+  const args = parseWith(ImportExcalidrawArgsSchema, input);
+  if (!args.ok) return args;
+  let drawing: unknown;
+  try {
+    drawing = JSON.parse(args.value.drawing);
+  } catch {
+    return fail([{ path: "drawing", message: "not valid JSON" }]);
+  }
+  const imported = await importExcalidraw(
+    context.projectsDir,
+    { drawing, name: args.value.name, origin: "mcp" },
+    context.now(),
+  );
+  if (!imported.ok) return imported;
   return ok({
+    ...projectMade(context, imported.value, "drawn in Excalidraw"),
+    notes: imported.value.notes,
+  });
+};
+
+/** Tells the app a project was made, and what the agent shows the user next. */
+const projectMade = (
+  context: ToolContext,
+  { slug, graph }: { readonly slug: string; readonly graph: Graph },
+  how: string,
+) => {
+  context.log?.(`${slug}: project ${how}`);
+  context.events.publish({ type: "project-created", slug });
+  return {
     slug,
     mermaid: graphToMermaid(graph),
     nextStep: nextStep("graph"),
     preview: context.previewUrl(slug),
-  });
+  };
 };
 
 export const updateGraphTool = async (context: ToolContext, input: Args) => {

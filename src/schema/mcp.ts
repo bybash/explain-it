@@ -31,6 +31,7 @@ export const TOOL_NAMES = {
   getProject: "get_project",
   createProject: "create_project",
   importExplain: "import_explain",
+  importExcalidraw: "import_excalidraw",
   updateGraph: "update_graph",
   setBrief: "set_brief",
   setCard: "set_card",
@@ -114,6 +115,16 @@ export const ImportExplainArgsSchema = z.strictObject({
   name: ProjectSchema.shape.name
     .optional()
     .describe("The project's name; the block's title by default."),
+});
+
+export const ImportExcalidrawArgsSchema = z.strictObject({
+  drawing: z
+    .string()
+    .min(1)
+    .describe("The .excalidraw file's text, or what Excalidraw copies to the clipboard: JSON."),
+  name: ProjectSchema.shape.name
+    .optional()
+    .describe("The project's name, also the graph's title; \"Drawn in Excalidraw\" by default."),
 });
 
 /** Exactly one of the whole file or a patch; the tool says which is missing or doubled. */
