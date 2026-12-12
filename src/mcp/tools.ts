@@ -25,6 +25,7 @@ import {
   ApproveGateArgsSchema,
   CreateProjectArgsSchema,
   GetProjectArgsSchema,
+  ImportExplainArgsSchema,
   ListProjectsArgsSchema,
   SetBriefArgsSchema,
   SetCardArgsSchema,
@@ -40,6 +41,7 @@ import type { Storyboard } from "../schema/storyboard.ts";
 import { gateLine, type Log } from "../server/activity.ts";
 import { applyDefaultLook, saveDefaultLook } from "../server/default-look.ts";
 import type { Events } from "../server/events.ts";
+import { importExplain } from "../server/explain-import.ts";
 import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
 import {
@@ -208,6 +210,27 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
   return ok({
     slug,
     mermaid: graphToMermaid(graph.value),
+    nextStep: nextStep("graph"),
+    preview: context.previewUrl(slug),
+  });
+};
+
+/** A project from an `explain` block: its graph and its script at once, at the graph gate. */
+export const importExplainTool = async (context: ToolContext, input: Args) => {
+  const args = parseWith(ImportExplainArgsSchema, input);
+  if (!args.ok) return args;
+  const imported = await importExplain(
+    context.projectsDir,
+    { text: args.value.text, name: args.value.name, origin: "mcp" },
+    context.now(),
+  );
+  if (!imported.ok) return imported;
+  const { slug, graph } = imported.value;
+  context.log?.(`${slug}: project imported by the agent`);
+  context.events.publish({ type: "project-created", slug });
+  return ok({
+    slug,
+    mermaid: graphToMermaid(graph),
     nextStep: nextStep("graph"),
     preview: context.previewUrl(slug),
   });

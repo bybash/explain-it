@@ -1,0 +1,76 @@
+import type { Graph } from "../schema/graph.ts";
+import type { Storyboard } from "../schema/storyboard.ts";
+import { type Explained, parseExplain } from "./parse.ts";
+import { writeExplain } from "./write.ts";
+
+/** A project as an `explain` block, and what the block cannot say as it is. */
+export type Exported = { readonly text: string; readonly notes: readonly string[] };
+
+/**
+ * A graph and storyboard as an `explain` block (SPEC, The `explain`
+ * format), with a note for each part that would read back differently:
+ * the block is read again and compared, so a note names exactly what the
+ * format could not carry, such as a label with a comma.
+ */
+export const exportExplain = (project: Explained): Exported => {
+  // `$schema` is for editors, not part of the project.
+  const { $schema: _graph, ...graph } = project.graph;
+  const { $schema: _story, ...storyboard } = project.storyboard;
+  const text = writeExplain({ graph, storyboard });
+  const back = parseExplain(text);
+  const lines = text.split("\n");
+  if (!back.ok)
+    return {
+      text,
+      notes: back.errors.map((e) => {
+        const line = Number(/^line (\d+)/.exec(e.path)?.[1]);
+        const written = lines[line - 1]?.trim();
+        return `${e.path}${written ? ` ("${written}")` : ""} does not read back: ${e.message}`;
+      }),
+    };
+  return {
+    text,
+    notes: [
+      ...graphNotes(project.graph, back.value.graph),
+      ...storyNotes(project.storyboard, back.value.storyboard),
+    ],
+  };
+};
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const changed = (what: string, before: unknown, after: unknown) =>
+  `${what} reads back as ${JSON.stringify(after)}, not ${JSON.stringify(before)}`;
+
+const graphNotes = (before: Graph, after: Graph): string[] => {
+  const notes: string[] = [];
+  if (before.title !== after.title) notes.push(changed("the title", before.title, after.title));
+  const lists = [
+    ["node", before.nodes, after.nodes],
+    ["edge", before.edges, after.edges],
+    ["zone", before.zones, after.zones],
+  ] as const;
+  for (const [what, was, now] of lists) {
+    was.forEach((thing, i) => {
+      const back = now[i];
+      if (!same(thing, back)) notes.push(changed(`${what} "${thing.id}"`, thing, back ?? null));
+    });
+    if (now.length > was.length) notes.push(`${now.length - was.length} more ${what}s read back`);
+  }
+  return notes;
+};
+
+const storyNotes = (before: Storyboard, after: Storyboard): string[] => {
+  const notes: string[] = [];
+  before.scenes.forEach((scene, s) => {
+    const back = after.scenes[s];
+    const { beats, ...rest } = scene;
+    const { beats: backBeats = [], ...backRest } = back ?? { beats: [] };
+    if (!same(rest, backRest))
+      notes.push(changed(`scene "${scene.id}"`, rest, back ? backRest : null));
+    beats.forEach((beat, b) => {
+      if (!same(beat, backBeats[b]))
+        notes.push(changed(`step "${beat.id}"`, beat, backBeats[b] ?? null));
+    });
+  });
+  return notes;
+};

@@ -304,7 +304,7 @@ name). The grammar is in the SPEC (The `explain` format) and decision 091.
 | ID | Slice | Done when |
 |---|---|---|
 | 11.1 ✅ | **The grammar and its parser**: nodes, edges and their labels, a step per line, its narration, scenes, and the few options a step needs (a callout, a badge, a failure edge); parsed in the core into the graph and the storyboard, with errors that name the line and column; the grammar in the SPEC, its limits from the zod schemas | Test first: the three examples written in the format parse to graphs and storyboards that validate and render; a broken line gets an error naming it; a property test round-trips format → project → format |
-| 11.2 | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
+| 11.2 ✅ | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
 | 11.3 | **The format in the authoring guide**: the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
 | 11.4 | **Excalidraw in**: an Excalidraw file as a graph, in the core beside Mermaid: shapes as nodes, arrows bound at both ends as edges, the others skipped with a warning naming each; in the app's chat, MCP and `explain-it import` | An Excalidraw drawing of the checkout example imports to its graph |
 
@@ -499,19 +499,29 @@ and watch npm and Docker publish from the tag.
 
 ## Carried over
 
-### For 11.2, from 11.1
+### Not placed yet, from 11.1 and 11.2
 
-- **What the format cannot say is not reported yet.** `writeExplain`
-  writes any project, but these read back differently: a label with `,`,
-  `:`, `|`, `[`, `]` or `->` where the format reads them; a label, title
-  or caption starting with `#`, `//`, a code fence, `- ` or a keyword
-  (`show`, `badge`, `title:`); a graph title that is a kind (`service`); a
-  spoken line or notes with a line break or spaces at either end. 11.2
-  names each one when it exports.
+- **Some labels cannot be written as they are**: a label with `->`, or a
+  label, title or caption starting with `#`, `//`, a code fence, `- ` or a
+  keyword (`show`, `badge`, `title:`); a graph title that is a kind
+  (`service`); a spoken line or notes with a line break or spaces at
+  either end. `explain-it export` names each one; a way to quote them
+  would let the format carry them.
 - **An edge's made id is not remade** when a later declaration gives one
   of its nodes an id (`A -> DB`, then `DB: database [id store]` keeps
   `a_to_db`). The project reads the same; only the written text adds the
   id.
+- **The app has no import or export yet**: the Graph gate could take a
+  pasted block, and the render's files could include the block. The CLI
+  and MCP have them. `explain-it import` writes the folder without telling
+  a running app (it shows the project once its list reloads) and records
+  the project as made in the app (`origin: "web"`).
+- **Export needs the script**: a project before its Script gate has no
+  storyboard, and a block without steps does not read. A block of
+  declarations and arrows alone could be allowed.
+- **Export names only the lines that do not read** when the written block
+  fails to read; the parts that would come back different are named once
+  those lines are fixed.
 
 ### Not placed yet, from 6.18
 

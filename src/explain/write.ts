@@ -124,12 +124,15 @@ const unique = (things: readonly Named[], thing: Named): boolean =>
   things.filter((t) => t.label.toLowerCase() === thing.label.toLowerCase()).length === 1 &&
   !things.some((t) => t !== thing && t.id === thing.label);
 
-/** How a node or zone is named: its label when that alone finds it, else its id, which always does. */
+/** How a node or zone is named: its label when that alone finds it and reads back, else its id, which always does. */
 const nameOf = (things: readonly Named[], id: string): string => {
   const thing = things.find((t) => t.id === id);
   if (!thing) return id;
-  return unique(things, thing) ? thing.label : id;
+  return unique(things, thing) && canName(thing.label) ? thing.label : id;
 };
+
+/** A label that reads back as itself where a line names a thing: in a list, after a keyword, around an arrow. */
+const canName = (label: string): boolean => !/[,:|[\]]|->/.test(label) && label === label.trim();
 
 /**
  * Writes `id x` only where the reader would give the thing another id: the

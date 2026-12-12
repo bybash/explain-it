@@ -256,6 +256,34 @@ own licence, shown by `voice add`; check it before you publish what it
 says. In Docker, run it as
 `docker run --rm -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it voice add <owner/name>`.
 
+## Write it as text
+
+One block of plain text can hold the diagram and the script: a step per
+`- ` line with its caption, the spoken line in quotes under it, and arrows
+for what flows. The SPEC (The `explain` format) has the whole grammar.
+
+````text
+```explain
+# Paying
+- The shopper pays in the web app.
+  "The shopper pays in the web app."
+  show Shopper, Web app
+  Shopper -> Web app: pays for the order
+- The app asks the payment service to charge the card.
+  show Payments
+  Web app -> Payments: charges the card
+- The card is charged.
+  badge Payments: paid [tone ok]
+```
+````
+
+```sh
+npx explain-it import paying.explain       # a new project, at its Graph gate in the app
+npx explain-it export projects/paying      # any project back as a block
+```
+
+Agents over MCP can send a block with `import_explain`.
+
 ## Use it from your IDE
 
 The app serves MCP at `http://127.0.0.1:3975/mcp`. Add it to your IDE once:
