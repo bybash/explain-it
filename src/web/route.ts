@@ -1,9 +1,12 @@
 import { GATES, type Gate } from "../schema/project.ts";
+import { MAKE_ROUTE } from "../share/link.ts";
 
 export type Route =
   | { readonly page: "list" }
   | { readonly page: "settings" }
   | { readonly page: "connect" }
+  /** A project carried in a "make your own" link (12.4), as its payload. */
+  | { readonly page: "make"; readonly payload: string }
   | {
       readonly page: "project";
       readonly slug: string;
@@ -16,12 +19,14 @@ export type Route =
  * The page an address names: `#/projects/<slug>` opens a project at the
  * gate it has reached, `#/projects/<slug>/<gate>` at that gate,
  * `#/projects/<slug>/script/<beat>` at a beat of the script, and
- * `#/settings` the settings, `#/connect` how to connect a coding agent;
+ * `#/settings` the settings, `#/connect` how to connect a coding agent,
+ * `#/make?explain=<payload>` a project a link carries;
  * anything else lists the projects.
  */
 export const route = (hash: string): Route => {
   if (hash === "#/settings") return { page: "settings" };
   if (hash === "#/connect") return { page: "connect" };
+  if (hash.startsWith(MAKE_ROUTE)) return { page: "make", payload: hash.slice(MAKE_ROUTE.length) };
   const match = /^#\/projects\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/.exec(hash);
   if (!match?.[1]) return { page: "list" };
   const slug = decodeURIComponent(match[1]);

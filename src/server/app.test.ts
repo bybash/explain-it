@@ -105,6 +105,36 @@ describe("POST /api/projects", () => {
   });
 });
 
+describe("POST /api/projects/import (12.4)", () => {
+  const post = (body: unknown) =>
+    app.request("/api/projects/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("makes a project from an explain block, at its graph gate, with its script", async () => {
+    const text = readFileSync(
+      new URL("../explain/fixtures/checkout.explain", import.meta.url),
+      "utf8",
+    );
+    const response = await post({ text });
+    expect(response.status).toBe(201);
+    const { slug } = await response.json();
+    const project = JSON.parse(readFileSync(join(projectsDir, slug, "project.json"), "utf8"));
+    expect(project).toMatchObject({ name: "Checkout in our shop", gate: "graph", origin: "web" });
+    expect(existsSync(join(projectsDir, slug, "storyboard.json"))).toBe(true);
+  });
+
+  it("names the line of a block that does not read, and what is missing", async () => {
+    const broken = await post({ text: "Stock: databse" });
+    expect(broken.status).toBe(400);
+    expect((await broken.json()).errors[0].path).toBe("line 1, column 8");
+    const empty = await post({});
+    expect((await empty.json()).errors.map((e: { path: string }) => e.path)).toEqual(["text"]);
+  });
+});
+
 describe("GET /api/projects", () => {
   it("lists the projects, the most recently updated first", async () => {
     copyExample("oauth-example");

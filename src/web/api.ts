@@ -10,6 +10,7 @@ import {
   GraphReadSchema,
   GraphSavedSchema,
   HouseRulesBodySchema,
+  ImportedProjectSchema,
   MeasuredLinesSchema,
   type OpenedProject,
   OpenedProjectSchema,
@@ -121,6 +122,14 @@ export const createProject = (name: string) =>
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name }),
+  });
+
+/** A project from an `explain` block, as a "make your own" link carries it (12.4). */
+export const importExplainProject = (text: string) =>
+  fetchChecked(ImportedProjectSchema, "/api/projects/import", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
   });
 
 export const getChat = (slug: string): Promise<Validated<Chat>> =>

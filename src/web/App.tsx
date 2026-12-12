@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Connect } from "./Connect.tsx";
+import { MakeFromLink } from "./MakeFromLink.tsx";
 import { ProjectList } from "./ProjectList.tsx";
 import { ProjectView } from "./ProjectView.tsx";
 import { route } from "./route.ts";
@@ -46,6 +47,8 @@ export const App = () => {
           <Settings />
         ) : current.page === "connect" ? (
           <Connect />
+        ) : current.page === "make" ? (
+          <MakeFromLink payload={current.payload} />
         ) : (
           <ProjectList />
         )}

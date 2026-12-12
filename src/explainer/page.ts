@@ -5,6 +5,9 @@
 
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
+import { exportExplain } from "../explain/export.ts";
+import type { Explained } from "../explain/parse.ts";
+import { LOCAL_APP_URL } from "../schema/address.ts";
 import { parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
 import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
@@ -28,6 +31,7 @@ import {
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
+import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { inHost, projectFromHost } from "./host.ts";
 import { fillDrawer, partsOn } from "./parts.ts";
@@ -94,6 +98,7 @@ const start = async (): Promise<void> => {
     full: element<HTMLButtonElement>(".full"),
     present: element<HTMLButtonElement>(".present"),
     notes: element<HTMLButtonElement>(".speaker-notes"),
+    makeOwn: element<HTMLButtonElement>(".make-own"),
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
@@ -280,7 +285,7 @@ const start = async (): Promise<void> => {
   /** Whether presenting went full screen itself, so ending it leaves a full screen the reader chose. */
   let presentedFull = false;
   buttons.present.hidden = !document.fullscreenEnabled;
-  buttons.notes.hidden = inHost();
+  buttons.notes.hidden = inChat();
   const showPresenting = (on: boolean) => {
     document.body.classList.toggle("presenting", on);
     buttons.present.setAttribute("aria-pressed", String(on));
@@ -382,7 +387,33 @@ const start = async (): Promise<void> => {
   draw();
   main.removeAttribute("aria-busy");
   document.body.dataset.ready = "true";
+  // After the page is ready, since the link takes a moment to compress.
+  void offerMakeOwn(buttons.makeOwn, { graph, storyboard }, data.app ?? LOCAL_APP_URL);
 };
+
+/**
+ * Make your own from this (12.4, decision 094): the project as an explain
+ * block in a link to an app. Offered only where the block reads back as the
+ * project (a label the format cannot carry would make another one), where
+ * the browser can compress it, and not in a chat, which has no page of its
+ * own to leave (an embed on any other page has).
+ */
+const offerMakeOwn = async (
+  button: HTMLButtonElement,
+  project: Explained,
+  app: string,
+): Promise<void> => {
+  if (inChat() || typeof CompressionStream !== "function") return;
+  const { text, notes } = exportExplain(project);
+  if (notes.length > 0) return;
+  const link = makeOwnLink(app, await linkPayload(text));
+  button.addEventListener("click", () => window.open(link, "_blank", "noopener"));
+  button.dataset.link = link;
+  button.hidden = false;
+};
+
+/** Whether the page is in a chat, which gave it its project (decision 062), rather than any other page's frame. */
+const inChat = (): boolean => document.body.classList.contains("in-chat");
 
 /**
  * Names the step in the page's address, so a link opens on it. A page in a

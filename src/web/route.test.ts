@@ -6,6 +6,7 @@ describe("route", () => {
     expect(route("")).toEqual({ page: "list" });
     expect(route("#/settings")).toEqual({ page: "settings" });
     expect(route("#/connect")).toEqual({ page: "connect" });
+    expect(route("#/make?explain=abc_-1")).toEqual({ page: "make", payload: "abc_-1" });
     expect(route("#/projects/oauth-login")).toEqual({ page: "project", slug: "oauth-login" });
     expect(route("#/projects/oauth-login/style")).toEqual({
       page: "project",
