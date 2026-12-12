@@ -227,7 +227,7 @@ describe("the documented examples", () => {
       ),
     ].map((m) => m[1] ?? "");
 
-  it.each(["SPEC.md", "ROADMAP.md"])("every explain block in %s reads", (file) => {
+  it.each(["SPEC.md", "ROADMAP.md", "README.md"])("every explain block in %s reads", (file) => {
     const found = blocks(file);
     expect(found.length).toBeGreaterThan(0);
     for (const block of found) expect(errorsOf(block)).toEqual([]);

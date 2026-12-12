@@ -30,6 +30,7 @@ export const TOOL_NAMES = {
   listProjects: "list_projects",
   getProject: "get_project",
   createProject: "create_project",
+  importExplain: "import_explain",
   updateGraph: "update_graph",
   setBrief: "set_brief",
   setCard: "set_card",
@@ -101,6 +102,18 @@ export const CreateProjectArgsSchema = z.strictObject({
   sources: ProjectSchema.shape.sources.describe(
     `Files in your repository that the video explains: a list with one { path, commit } per file, such as ${SOURCES_EXAMPLE}.`,
   ),
+});
+
+export const ImportExplainArgsSchema = z.strictObject({
+  text: z
+    .string()
+    .min(1)
+    .describe(
+      "The whole `explain` block: the graph and the story, with or without its code fence.",
+    ),
+  name: ProjectSchema.shape.name
+    .optional()
+    .describe("The project's name; the block's title by default."),
 });
 
 /** Exactly one of the whole file or a patch; the tool says which is missing or doubled. */
