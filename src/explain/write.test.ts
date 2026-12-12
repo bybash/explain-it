@@ -1,0 +1,181 @@
+import { readFileSync } from "node:fs";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { NODE_KINDS } from "../schema/graph.ts";
+import { BADGE_TONES, MAX_BEATS } from "../schema/storyboard.ts";
+import { type Explained, parseExplain } from "./parse.ts";
+import { defaultId } from "./syntax.ts";
+import { writeExplain } from "./write.ts";
+
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/${name}.explain`, import.meta.url), "utf8");
+
+const read = (text: string): Explained => {
+  const result = parseExplain(text);
+  if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join("\n"));
+  return result.value;
+};
+
+/** Words the format can carry as a label: no `,` `:` `|` `[` `]` or `->`, and not a keyword at the start. */
+const word = fc.constantFrom(
+  "Web",
+  "app",
+  "Order",
+  "service",
+  "Stock",
+  "Queue",
+  "end",
+  "Café",
+  "API",
+  "2FA",
+  "the",
+  "user",
+  "Graph",
+  "cache",
+);
+const label = (max: number) =>
+  fc
+    .array(word, { minLength: 1, maxLength: 3 })
+    .map((words) => words.join(" ").slice(0, max).trim())
+    .filter((text) => text !== "");
+/** Ids, some of them also another node's label: an id finds its node before a label does. */
+const id = fc.oneof(
+  fc.stringMatching(/^[a-z][a-z0-9]{0,6}_[0-9]{1,2}$/),
+  fc.constantFrom("user", "cache", "app", "the", "stock"),
+);
+
+/** Projects valid by construction, with ids that are and are not their labels' defaults. */
+const projects: fc.Arbitrary<Explained> = fc
+  .record({
+    nodes: fc.uniqueArray(
+      fc.record({ id, label: label(24), kind: fc.constantFrom(...NODE_KINDS) }),
+      {
+        minLength: 2,
+        maxLength: 8,
+        selector: (n) => n.id,
+      },
+    ),
+    zoneLabel: label(24),
+    useDefaults: fc.boolean(),
+  })
+  .chain(({ nodes, zoneLabel, useDefaults }) => {
+    const taken = new Set<string>();
+    const all = useDefaults
+      ? nodes.map((n) => {
+          const given = defaultId(n.label, taken);
+          taken.add(given);
+          return { ...n, id: given };
+        })
+      : nodes;
+    const nodeIds = all.map((n) => n.id);
+    const node = fc.constantFrom(...nodeIds);
+    const edges = fc
+      .array(fc.record({ from: node, to: node, label: fc.option(label(24), { nil: undefined }) }), {
+        minLength: 1,
+        maxLength: 6,
+      })
+      .map((list) =>
+        list.map((e, i) => ({
+          id: `edge_${i}`,
+          from: e.from,
+          to: e.to,
+          ...(e.label !== undefined ? { label: e.label } : {}),
+        })),
+      );
+    return fc.record({ edges, nodes: fc.constant(all), zoneLabel: fc.constant(zoneLabel) });
+  })
+  .chain(({ nodes, edges, zoneLabel }) => {
+    const nodeIds = nodes.map((n) => n.id);
+    const node = fc.constantFrom(...nodeIds);
+    const action = fc.oneof(
+      node.map((n) => ({ type: "appear" as const, node: n })),
+      node.map((n) => ({ type: "highlight" as const, node: n })),
+      fc
+        .record({
+          type: fc.constant("callout" as const),
+          node,
+          title: fc.option(label(40), { nil: undefined }),
+          text: label(140),
+        })
+        .map(({ title, ...rest }) => (title === undefined ? rest : { ...rest, title })),
+      fc.record({
+        type: fc.constant("badge" as const),
+        node,
+        text: label(16),
+        tone: fc.constantFrom(...BADGE_TONES),
+      }),
+      fc
+        .uniqueArray(node, { minLength: 1, maxLength: 3 })
+        .map((except) => ({ type: "dim" as const, except })),
+      fc
+        .record({
+          edge: fc.constantFrom(...edges.map((e) => e.id)),
+          label: fc.option(label(60), { nil: undefined }),
+        })
+        .map(({ edge, label }) => ({
+          type: "flow" as const,
+          edge,
+          ...(label !== undefined ? { label } : {}),
+        })),
+    );
+    const beat = fc.record({
+      caption: label(60),
+      say: fc.option(label(300), { nil: undefined }),
+      notes: fc.option(label(60), { nil: undefined }),
+      actions: fc.array(action, { maxLength: 4 }),
+    });
+    const scene = fc.record({
+      title: label(60),
+      beats: fc.array(beat, { minLength: 3, maxLength: MAX_BEATS }),
+    });
+    return fc.array(scene, { minLength: 1, maxLength: 3 }).map(
+      (scenes): Explained => ({
+        graph: {
+          version: 1,
+          title: "A random flow",
+          nodes: nodes.map((n, i) => (i === 0 ? { ...n, zone: "zone_a" } : n)),
+          edges,
+          zones: [{ id: "zone_a", label: zoneLabel }],
+        },
+        storyboard: {
+          version: 1,
+          scenes: scenes.map((s, si) => ({
+            id: `scene_${si}`,
+            title: s.title,
+            // Every node, in the graph's order: often not the order the steps name them.
+            nodes: nodeIds,
+            beats: s.beats.map((b, bi) => ({
+              id: `s${si}_b${bi}`,
+              caption: b.caption,
+              ...(b.say !== undefined ? { say: b.say } : {}),
+              actions: b.actions,
+              ...(b.notes !== undefined ? { notes: b.notes } : {}),
+            })),
+          })),
+        },
+      }),
+    );
+  });
+
+describe("writeExplain", () => {
+  it.each(["checkout", "ci-pipeline", "oauth-login"])(
+    "writes the %s example so it reads back the same",
+    (name) => {
+      const project = read(fixture(name));
+      expect(read(writeExplain(project))).toEqual(project);
+    },
+  );
+
+  it("round-trips format → project → format", () => {
+    fc.assert(
+      fc.property(projects, (project) => {
+        const text = writeExplain(project);
+        const back = parseExplain(text);
+        expect(back.ok ? [] : back.errors).toEqual([]);
+        if (!back.ok) return;
+        expect(back.value).toEqual(project);
+        expect(writeExplain(back.value)).toBe(text);
+      }),
+    );
+  });
+});

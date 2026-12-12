@@ -1,0 +1,56 @@
+title: Signing in with OAuth
+
+// The things in the flow: a name, then its kind.
+User: actor [icon user]
+Browser: service [icon globe]
+Web app: service [id app, icon app-window, in Your backend]
+Sessions: database [icon database, in Your backend]
+Photos API: service [id api, icon image, in Your backend]
+Identity provider: external [id idp, icon shield-check]
+Your backend: zone [id backend]
+
+# Sign in
+- A user wants to sign in. [id start]
+  "A user opens the app and clicks Sign in."
+  show User, Browser
+  User -> Browser: Sign in [id click]
+- The app hands off to the identity provider. [id hand_off]
+  "The app never sees the password. It sends the browser to an identity provider instead."
+  show Web app
+  Browser -> Web app: GET /login [id login]
+  show Identity provider
+  Browser -> Identity provider: authorize
+- The user signs in with the provider. [id consent]
+  "The user signs in there, and agrees to share their photos with the app."
+  callout Identity provider: One password | The user signs in with an account they already have.
+  highlight Identity provider
+- The provider sends back a one-time code. [id code]
+  "The provider sends the browser back with a code that works only once."
+  Identity provider -> Browser: authorization code [id code]
+  badge Browser: code
+- The browser passes the code to the app. [id callback]
+  "The browser hands that code to the app."
+  Browser -> Web app: callback with code [id callback]
+
+# Token exchange [id exchange]
+nodes: Browser, Web app, Identity provider, Sessions, Photos API
+- The app swaps the code for a token. [id swap]
+  "Now the app talks to the provider directly, server to server, and swaps the code for a token."
+  Web app -> Identity provider: code + client secret [id exchange]
+  callout Web app: Back channel | The client secret never reaches the browser.
+- The provider returns an access token. [id token]
+  "The provider checks the code and the secret, and returns an access token."
+  Identity provider -> Web app: access token [id token]
+  badge Web app: token [tone ok]
+- The app starts a session. [id session]
+  "The app saves a session, so the user stays signed in."
+  show Sessions
+  Web app -> Sessions: save session [id store]
+- The token unlocks the user's photos. [id fetch]
+  "With the token, the app can fetch the user's photos, and nothing else."
+  show Photos API
+  Web app -> Photos API: GET /photos + token [id fetch]
+  highlight Photos API
+- Signed in, without sharing a password. [id done]
+  "The user is in, and their password never touched the app."
+  dim all but Browser, Web app, Photos API
