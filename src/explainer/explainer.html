@@ -37,6 +37,9 @@
           <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5ZM22 9l-6 6M16 9l6 6" /></svg>
           <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5ZM16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8" /></svg>
         </button>
+        <button type="button" class="icon ask" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></svg>
+        </button>
         <button type="button" class="icon open-transcript" aria-label="Transcript" aria-controls="transcript" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13" /></svg>
         </button>
@@ -69,7 +72,7 @@
         </header>
         <ol></ol>
       </aside>
-      <!-- What a node or edge the reader clicked is, and does (decision 088). -->
+      <!-- What a node or edge the reader clicked is, as its author describes it (decisions 088, 095). -->
       <aside class="part-drawer" id="part" aria-labelledby="part-title" hidden>
         <header>
           <h2 id="part-title">A part</h2>
@@ -79,10 +82,10 @@
         </header>
         <p class="part-what"></p>
         <p class="part-note" hidden></p>
-        <h3>In this step</h3>
-        <div class="part-now"></div>
-        <h3>The steps it is in</h3>
-        <ol class="part-steps"></ol>
+        <p class="part-now" hidden></p>
+        <p class="part-more">
+          <button type="button" class="ask-part" hidden></button>
+        </p>
       </aside>
     </main>
     <!-- The project, filled in when the page is written into a render (decision 060). -->

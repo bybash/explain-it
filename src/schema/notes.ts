@@ -10,6 +10,9 @@ export const NOTE_LIMITS = { note: 280 } as const;
 
 const NoteSchema = z.string().trim().min(1).max(NOTE_LIMITS.note);
 
+/** A link to read more about a part: the drawer opens it in a new tab (decision 095). */
+const LinkSchema = z.url({ protocol: /^https?$/ });
+
 /** Notes by node and by edge id. */
 const PartNotesSchema = z.strictObject({
   nodes: z.record(IdSchema, NoteSchema).optional().describe("A note per node, by its id."),
@@ -32,6 +35,13 @@ export const NotesSchema = z
       .record(IdSchema, PartNotesSchema)
       .optional()
       .describe("By beat id: what a node or edge does in that beat, where it differs."),
+    links: z
+      .strictObject({
+        nodes: z.record(IdSchema, LinkSchema).optional(),
+        edges: z.record(IdSchema, LinkSchema).optional(),
+      })
+      .optional()
+      .describe("By node and edge id: an http or https address to read more about it."),
   })
   .describe("Notes on the graph's parts, for the interactive page's drawer.");
 
@@ -62,13 +72,17 @@ export const parseNotes = (
   const edges = new Set(graph.edges.map((e) => e.id));
   const beats = new Set(storyboard.scenes.flatMap((s) => s.beats.map((b) => b.id)));
   const errors: ValidationError[] = [];
-  const known = (at: string, notes: z.output<typeof PartNotesSchema>) => {
+  const known = (
+    at: string,
+    notes: { readonly nodes?: object | undefined; readonly edges?: object | undefined },
+  ) => {
     for (const id of Object.keys(notes.nodes ?? {}))
       if (!nodes.has(id)) errors.push({ path: `${at}nodes.${id}`, message: "no such node" });
     for (const id of Object.keys(notes.edges ?? {}))
       if (!edges.has(id)) errors.push({ path: `${at}edges.${id}`, message: "no such edge" });
   };
   known("", parsed.value);
+  if (parsed.value.links) known("links.", parsed.value.links);
   for (const [id, notes] of Object.entries(parsed.value.beats ?? {})) {
     if (!beats.has(id)) errors.push({ path: `beats.${id}`, message: "no such beat" });
     else known(`beats.${id}.`, notes);
@@ -77,15 +91,16 @@ export const parseNotes = (
   if (stale === "fail") return fail(errors);
   const keep = <T>(record: Readonly<Record<string, T>> | undefined, known: ReadonlySet<string>) =>
     record && Object.fromEntries(Object.entries(record).filter(([id]) => known.has(id)));
-  const parts = (notes: PartNotes): PartNotes => {
+  const parts = <P extends PartNotes | NonNullable<Notes["links"]>>(notes: P): P => {
     const kept = { nodes: keep(notes.nodes, nodes), edges: keep(notes.edges, edges) };
-    return Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined));
+    return Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)) as P;
   };
-  const { beats: beatNotes, ...rest } = parsed.value;
+  const { beats: beatNotes, links, ...rest } = parsed.value;
   const keptBeats = keep(beatNotes, beats);
   return ok({
     ...rest,
     ...parts(rest),
+    ...(links ? { links: parts(links) } : {}),
     ...(keptBeats
       ? { beats: Object.fromEntries(Object.entries(keptBeats).map(([id, n]) => [id, parts(n)])) }
       : {}),

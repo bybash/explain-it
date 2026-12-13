@@ -178,6 +178,76 @@ describe("parseExplain, a small block", () => {
     expect(result.value.storyboard.scenes[0]?.beats[0]?.notes).toBe("document");
   });
 
+  it("reads about: and link: under a declaration or an arrow as notes on that part", () => {
+    const result = parseExplain(
+      [
+        "IdP: external",
+        "  about: Google, Okta or any OpenID provider.",
+        "  link: https://openid.net/developers/how-connect-works/",
+        "App: service",
+        "App -> IdP: redirect",
+        "  about: The browser carries the user over.",
+        "# S",
+        "- One.",
+        "  show App",
+        "- Two.",
+        "- Three.",
+      ].join("\n"),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.notes).toEqual({
+      version: 1,
+      nodes: { idp: "Google, Okta or any OpenID provider." },
+      edges: { redirect: "The browser carries the user over." },
+      links: { nodes: { idp: "https://openid.net/developers/how-connect-works/" } },
+    });
+    const plain = parseExplain("A: actor\n# S\n- One.\n  show A\n- Two.\n- Three.");
+    expect(plain.ok && plain.value.notes).toBeUndefined();
+  });
+
+  it("names an about: with no part above it, a second one, one in a step, and a link that is not http", () => {
+    const block = (lines: string) => `${lines}\n# S\n- One.\n  show A\n- Two.\n- Three.`;
+    expect(
+      errorsOf(block("title: T\n  about: Nothing.\nA: actor\n  about: One.\n  about: Two.")),
+    ).toEqual([
+      {
+        path: "line 2, column 3",
+        message: "about: describes a part: put it under a node's declaration or an arrow",
+      },
+      { path: "line 5, column 3", message: '"A" has one about: line' },
+    ]);
+    expect(
+      errorsOf("A: actor\n# S\n- One.\n  show A\n  about: In a step.\n- Two.\n- Three."),
+    ).toEqual([
+      {
+        path: "line 5, column 3",
+        message:
+          "about: describes a part: put it under the part's declaration or arrow, before the steps",
+      },
+    ]);
+    expect(errorsOf(block("A: actor\n  link: ftp://x.org"))).toEqual([
+      { path: "line 2, column 3", message: expect.stringMatching(/url|URL/) },
+    ]);
+  });
+
+  it("reads an about: under a part as its description, even one that ends like a kind", () => {
+    const result = parseExplain(
+      "Shop: service\n  about: Its store: queue\n# S\n- One.\n  show Shop\n- Two.\n- Three.",
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.graph.nodes.map((n) => n.label)).toEqual(["Shop"]);
+    expect(result.value.notes?.nodes).toEqual({ shop: "Its store: queue" });
+  });
+
+  it("reads `About: document` as a node, as it does `Notes: document`, even after another part", () => {
+    const after = parseExplain(
+      "A: actor\nAbout: document\n# S\n- One.\n  show About\n- Two.\n- Three.",
+    );
+    expect(after.ok && after.value.graph.nodes.map((n) => n.label)).toEqual(["A", "About"]);
+    const result = parseExplain("About: document\n# S\n- One.\n  show About\n- Two.\n- Three.");
+    expect(result.ok && result.value.graph.nodes[0]?.label).toBe("About");
+  });
+
   it("refuses a title in a step, and a callout with two `|`", () => {
     expect(errorsOf("A: actor\n# S\n- One.\n  title: T\n  callout A: a | b | c")).toEqual([
       {

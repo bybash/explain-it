@@ -1,5 +1,6 @@
 import type { Validated } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
+import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { buildGraph } from "./graph.ts";
@@ -8,8 +9,13 @@ import { readStatements } from "./statements.ts";
 import { buildStoryboard } from "./story.ts";
 import { meaningfulLines } from "./syntax.ts";
 
-/** A graph and the story told over it: what one `explain` block holds. */
-export type Explained = { readonly graph: Graph; readonly storyboard: Storyboard };
+/** A graph and the story told over it, and what its parts are (decision 095): what one `explain` block holds. */
+export type Explained = {
+  readonly graph: Graph;
+  readonly storyboard: Storyboard;
+  /** What `about:` and `link:` lines say of the parts; none when the block has neither. */
+  readonly notes?: Notes;
+};
 
 /**
  * An `explain` block as a graph and a storyboard (SPEC, The `explain`
@@ -34,5 +40,12 @@ export const parseExplain = (text: string): Validated<Explained> => {
     );
   const storyboard = parseStoryboard(story.value, graph.value);
   if (!storyboard.ok) return fail(locate(storyboard.errors, places, "storyboard", lines[0]));
-  return ok({ graph: graph.value, storyboard: storyboard.value });
+  const described = built.value.notes;
+  if (!described) return ok({ graph: graph.value, storyboard: storyboard.value });
+  const notes = parseNotes({ version: 1, ...described }, graph.value, storyboard.value);
+  if (!notes.ok) {
+    const inNotes = notes.errors.map((e) => ({ ...e, path: `notes.${e.path}` }));
+    return fail(locate(inNotes, places, "notes", lines[0]));
+  }
+  return ok({ graph: graph.value, storyboard: storyboard.value, notes: notes.value });
 };

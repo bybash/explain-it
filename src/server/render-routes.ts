@@ -46,8 +46,12 @@ const fileResponse = async (c: Context, path: string, download: string | undefin
     "cache-control": "private, max-age=31536000, immutable",
     ...(download ? { "content-disposition": `attachment; filename="${download}"` } : {}),
     // The interactive page runs its own script: sandboxed, in an origin of its own, never as the app (decision 060).
+    // It may open a tab, as Read more and Make your own do (decision 095), and that tab is a page like any other.
     ...(typeOf(basename(path)).startsWith("text/html")
-      ? { "content-security-policy": "sandbox allow-scripts" }
+      ? {
+          "content-security-policy":
+            "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+        }
       : {}),
   };
   const header = c.req.header("range");

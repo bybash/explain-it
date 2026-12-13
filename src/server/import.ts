@@ -2,6 +2,7 @@ import { excalidrawToGraph } from "../excalidraw/parse.ts";
 import { parseExplain } from "../explain/parse.ts";
 import { parseWith, under, type Validated } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
+import type { Notes } from "../schema/notes.ts";
 import { type Origin, ProjectSchema } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
@@ -39,6 +40,7 @@ const saveImported = async (
   graph: Graph,
   storyboard: Storyboard | undefined,
   now: Date,
+  notes?: Notes,
 ): Promise<Validated<Imported>> => {
   const layout = await laidOut(graph, null);
   if (!layout.ok) return layout;
@@ -46,6 +48,7 @@ const saveImported = async (
     "graph.json": graph,
     "layout.json": layout.value,
     ...(storyboard ? { "storyboard.json": storyboard } : {}),
+    ...(notes ? { "notes.json": notes } : {}),
   });
   await applyDefaultLook(projectsDir, slug);
   return ok({ slug, graph, notes: [] });
@@ -65,7 +68,14 @@ export const importExplain = async (
   if (!name.ok) return name;
   const read = parseExplain(text);
   if (!read.ok) return read;
-  return saveImported(projectsDir, source, read.value.graph, read.value.storyboard, now);
+  return saveImported(
+    projectsDir,
+    source,
+    read.value.graph,
+    read.value.storyboard,
+    now,
+    read.value.notes,
+  );
 };
 
 /**

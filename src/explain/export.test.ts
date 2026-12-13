@@ -67,4 +67,22 @@ describe("exportExplain", () => {
     const { notes } = exportExplain({ graph: project.graph, storyboard });
     expect(notes[0]).toContain('(""Two")');
   });
+
+  it("carries what the parts are, and names what of the notes the block cannot carry", () => {
+    const project = example("checkout");
+    const node = project.graph.nodes[0]?.id ?? "";
+    const beat = project.storyboard.scenes[0]?.beats[0]?.id ?? "";
+    const notes = {
+      version: 1 as const,
+      nodes: { [node]: "Who pays.\nOnline." },
+      links: { nodes: { [node]: "https://example.com/shopper" } },
+      beats: { [beat]: { nodes: { [node]: "Clicks pay." } } },
+    };
+    const { text, notes: lost } = exportExplain({ ...project, notes });
+    expect(text).toContain("  about: Who pays. Online.\n  link: https://example.com/shopper\n");
+    expect(lost).toEqual([
+      `the about: of node "${node}" reads back as "Who pays. Online.", not "Who pays.\\nOnline."`,
+      "the notes on parts in a step have no line in the format, so they are left out",
+    ]);
+  });
 });

@@ -73,7 +73,7 @@ body {
   fill: none;
   stroke: var(--cat);
   stroke-opacity: 0.85;
-  stroke-width: 6;
+  stroke-width: 10;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -81,10 +81,10 @@ body {
 .edge-dashes {
   fill: none;
   stroke: var(--surface);
-  stroke-width: 2.4;
+  stroke-width: 3.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1 16;
+  stroke-dasharray: 1 20;
 }
 
 .edge-arrow {

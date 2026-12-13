@@ -15,73 +15,47 @@ const graph = unwrap(parseGraph(graphJson));
 const storyboard = unwrap(parseStoryboard(storyboardJson, graph));
 
 describe("aboutPart", () => {
-  it("says what a node is and what each beat it is in does with it, in story order", () => {
-    const idp = aboutPart({ kind: "node", id: "idp" }, { graph, storyboard });
-    expect(idp?.label).toBe("Identity provider");
-    expect(idp?.what).toBe("An outside service.");
-    const beats = idp?.beats.map((b) => b.beat);
-    expect(beats?.slice(0, 3)).toEqual(["hand_off", "consent", "code"]);
-    const consent = idp?.beats.find((b) => b.beat === "consent");
-    expect(consent?.doing).toContain("It is highlighted.");
-    expect(consent?.doing.some((d) => d.startsWith("It shows a card:"))).toBe(true);
-    expect(idp?.beats.find((b) => b.beat === "code")?.doing[0]).toMatch(/^It sends/);
+  it("names a node and its kind, and says nothing more of it than its author wrote", () => {
+    const idp = aboutPart({ kind: "node", id: "idp" }, { graph });
+    expect(idp).toEqual({
+      kind: "node",
+      id: "idp",
+      label: "Identity provider",
+      what: "Outside service",
+    });
   });
 
-  it("names a node's zone, and a beat that keeps it in focus", () => {
-    const app = aboutPart({ kind: "node", id: "app" }, { graph, storyboard });
-    expect(app?.what).toBe("A service, in Your backend.");
-    expect(app?.beats.find((b) => b.beat === "done")?.doing).toContain(
-      "The beat keeps it in focus.",
+  it("names a node's zone, and an edge's ends", () => {
+    expect(aboutPart({ kind: "node", id: "app" }, { graph })?.what).toBe(
+      "Service · in Your backend",
     );
-  });
-
-  it("says where an edge goes and the beat that flows it, with its label", () => {
-    const login = aboutPart({ kind: "edge", id: "login" }, { graph, storyboard });
+    const login = aboutPart({ kind: "edge", id: "login" }, { graph });
     expect(login?.label).toBe("GET /login");
-    expect(login?.what).toBe("From Browser to Web app.");
-    expect(login?.beats).toEqual([
-      {
-        beat: "hand_off",
-        caption: "The app hands off to the identity provider.",
-        doing: ['It carries "GET /login" from Browser to Web app.'],
-      },
-    ]);
+    expect(login?.what).toBe("From Browser to Web app");
   });
 
-  it("adds the notes from notes.json, on the part and for a beat", () => {
+  it("adds the author's description, link, and note for the beat on screen", () => {
     const notes = unwrap(
       parseNotes(
         {
           version: 1,
           nodes: { idp: "Google, Okta or any OpenID provider." },
+          links: { nodes: { idp: "https://openid.net/developers/how-connect-works/" } },
           beats: { consent: { nodes: { idp: "Asks for the password, once." } } },
         },
         graph,
         storyboard,
       ),
     );
-    const idp = aboutPart({ kind: "node", id: "idp" }, { graph, storyboard, notes });
+    const idp = aboutPart({ kind: "node", id: "idp" }, { graph, notes }, "consent");
     expect(idp?.note).toBe("Google, Okta or any OpenID provider.");
-    expect(idp?.beats.find((b) => b.beat === "consent")?.note).toBe("Asks for the password, once.");
-  });
-
-  it("has something to say of every node and edge of the example, in a beat it is in", () => {
-    const refs = [
-      ...graph.nodes.map((n) => ({ kind: "node" as const, id: n.id })),
-      ...graph.edges.map((e) => ({ kind: "edge" as const, id: e.id })),
-    ];
-    for (const ref of refs) {
-      const about = aboutPart(ref, { graph, storyboard });
-      expect(about?.beats.length, `${ref.kind} ${ref.id}`).toBeGreaterThan(0);
-      expect(
-        about?.beats.some((b) => b.doing.length > 0),
-        `${ref.kind} ${ref.id}`,
-      ).toBe(true);
-    }
+    expect(idp?.link).toBe("https://openid.net/developers/how-connect-works/");
+    expect(idp?.now).toBe("Asks for the password, once.");
+    expect(aboutPart({ kind: "node", id: "idp" }, { graph, notes }, "code")?.now).toBeUndefined();
   });
 
   it("knows nothing of a part the graph does not have", () => {
-    expect(aboutPart({ kind: "node", id: "nope" }, { graph, storyboard })).toBeUndefined();
+    expect(aboutPart({ kind: "node", id: "nope" }, { graph })).toBeUndefined();
   });
 });
 
@@ -118,6 +92,30 @@ describe("parseNotes", () => {
       ok: true,
       value: { version: 1, nodes: { idp: "Kept." }, beats: { consent: { edges: {} } } },
     });
+  });
+
+  it("takes only http and https links, to parts the graph has", () => {
+    const parsed = parseNotes(
+      {
+        version: 1,
+        links: { nodes: { idp: "javascript:alert(1)", ghost: "https://example.com" } },
+      },
+      graph,
+      storyboard,
+    );
+    expect(parsed.ok ? [] : formatErrors(parsed.errors).map((e) => e.split(":")[0])).toEqual([
+      "links.nodes.idp",
+    ]);
+    const stale = parseNotes(
+      {
+        version: 1,
+        links: { nodes: { idp: "https://example.com", ghost: "https://example.com" } },
+      },
+      graph,
+      storyboard,
+      { stale: "drop" },
+    );
+    expect(stale.ok && stale.value.links).toEqual({ nodes: { idp: "https://example.com" } });
   });
 
   it("keeps a note short enough to read at a glance", () => {
