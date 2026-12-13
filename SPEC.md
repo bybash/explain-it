@@ -786,7 +786,9 @@ Decision 018 says why.
     two scroll the page otherwise), and P again, or leaving full screen,
     ends it. Speaker notes (or N) open a second window that follows the
     step: its number and scene, its caption, the spoken line to read, and
-    the next step's caption, with Back and Next. In a chat the notes button
+    the next step's caption, with Back and Next. Open them before
+    presenting: some browsers (Chrome on Linux) leave full screen when a
+    window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node lifts with a shadow and an edge's

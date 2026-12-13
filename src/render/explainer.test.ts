@@ -385,9 +385,19 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const full = () => page.evaluate(() => document.fullscreenElement !== null);
     const classes = () => page.locator("body").getAttribute("class");
     const count = () => text(page, ".count");
+    const windows = () => page.context().pages().length;
     // Outside presenting, a clicker's keys are the page's: they scroll.
     await page.keyboard.press("PageDown");
     expect(await count()).toBe(`1 / ${steps().length}`);
+
+    // The notes first, as a presenter sets up: opening a window leaves full screen in some
+    // browsers (Chrome on Linux), which ends presenting as Esc does.
+    const [notes] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.keyboard.press("n"),
+    ]);
+    await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[0]?.caption);
+    await page.bringToFront();
     await page.keyboard.press("p");
     await expect.poll(full).toBe(true);
     await expect.poll(classes).toContain("presenting");
@@ -395,11 +405,6 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.keyboard.press("PageDown");
     await page.keyboard.press("PageDown");
     await expect.poll(count).toBe(`3 / ${steps().length}`);
-
-    const [notes] = await Promise.all([
-      page.context().waitForEvent("page"),
-      page.keyboard.press("n"),
-    ]);
     await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[2]?.caption);
     expect(await notes.locator(".coming").textContent()).toBe(`Next: ${lines[3]?.caption}`);
     await notes.keyboard.press("PageDown");
@@ -409,14 +414,6 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await expect.poll(count).toBe(`3 / ${steps().length}`);
     await page.keyboard.press("PageUp");
     await expect.poll(() => notes.locator("h1").textContent()).toBe(lines[1]?.caption);
-
-    // Closed by the presenter, the notes open again with one press.
-    await notes.close();
-    const [again] = await Promise.all([
-      page.context().waitForEvent("page"),
-      page.keyboard.press("n"),
-    ]);
-    await expect.poll(() => again.locator("h1").textContent()).toBe(lines[1]?.caption);
 
     // P ends presenting and the full screen it began; then leaving full screen ends it too.
     await page.bringToFront();
@@ -428,7 +425,21 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.evaluate(() => document.exitFullscreen());
     await expect.poll(classes).not.toContain("presenting");
     await expect.poll(() => page.locator(".controls").isVisible()).toBe(true);
-    await again.close();
+
+    // Closed by the presenter, the notes open again with N, once the page sees them gone.
+    await notes.close();
+    await expect
+      .poll(async () => {
+        if (windows() < 2) await page.keyboard.press("n");
+        return windows();
+      })
+      .toBe(2);
+    const again = page
+      .context()
+      .pages()
+      .find((p) => p !== page);
+    await expect.poll(() => again?.locator("h1").textContent()).toBe(lines[1]?.caption);
+    await again?.close();
     await page.close();
   }, 60_000);
 
