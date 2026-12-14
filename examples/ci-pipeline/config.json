@@ -17,8 +17,7 @@
     "end": {
       "headline": "Read how our pipeline is set up",
       "link": "https://example.com/docs/ci",
-      "where": "Docs › Engineering › CI",
-      "credit": "Made with explAIn-it"
+      "where": "Docs › Engineering › CI"
     }
   },
   "logo": {

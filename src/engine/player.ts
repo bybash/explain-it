@@ -4,7 +4,14 @@ import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
-import { CARD_LINES, CARD_SIZES, type Format, follows, stageOf } from "../schema/stage.ts";
+import {
+  CARD_LINES,
+  CARD_SIZES,
+  type Format,
+  follows,
+  SAFE_INSETS,
+  stageOf,
+} from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, beatOptions, buildBeats, type CardPlan } from "./beats/build.ts";
 import {
@@ -13,9 +20,10 @@ import {
   renderEndCard,
   renderLogoCard,
   renderLogoLayer,
+  renderMarkLayer,
   renderTitleCard,
 } from "./cards/html.ts";
-import { logoShowsOn } from "./cards/show.ts";
+import { closingCardOf, logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
 import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type StageRegions, stageRegions } from "./overlays/regions.ts";
@@ -123,6 +131,8 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const progress = regions.progress;
   if (progress) posers.push(renderProgress(frame, progress, plan.beats.length));
   for (const card of plan.cards) posers.push(drawCard(frame, card.id, config, logo));
+  const closing = closingCardOf(plan.cards);
+  if (config.mark && closing) posers.push(renderMarkLayer(frame, closing.id, logo));
   if (onEveryFrame) posers.push(renderLogoLayer(frame, onEveryFrame));
   await Promise.all([...frame.querySelectorAll("img")].map((img) => img.decode()));
   const tl = [
@@ -156,6 +166,8 @@ const applyStage = (root: HTMLElement, format: Format): void => {
   for (const [key, px] of Object.entries(CARD_SIZES[format]))
     root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, `${px}px`);
   root.style.setProperty("--card-lines", String(CARD_LINES[format]));
+  // The safe area's bottom margin: the made-with mark sits on it, clear of what Shorts lays over a vertical video.
+  root.style.setProperty("--safe-bottom", `${SAFE_INSETS[format].bottom * height}px`);
   root.dataset.format = format;
 };
 

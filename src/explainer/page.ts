@@ -8,7 +8,7 @@ import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { exportExplain } from "../explain/export.ts";
 import type { Explained } from "../explain/parse.ts";
 import { LOCAL_APP_URL } from "../schema/address.ts";
-import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { MADE_WITH, parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
 import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
@@ -388,6 +388,10 @@ const start = async (): Promise<void> => {
   main.removeAttribute("aria-busy");
   document.body.dataset.ready = "true";
   // After the page is ready, since the link takes a moment to compress.
+  if (config.mark) {
+    element(".controls").after(markLink());
+    main.classList.add("with-mark");
+  }
   void offerMakeOwn(
     buttons.makeOwn,
     { graph, storyboard, ...blockNotes(notes) },
@@ -414,6 +418,17 @@ const offerMakeOwn = async (
   button.addEventListener("click", () => window.open(link, "_blank", "noopener"));
   button.dataset.link = link;
   button.hidden = false;
+};
+
+/** The made-with mark under the controls (12.2, decision 090): a link a reader can follow, where the video can only name it. */
+const markLink = (): HTMLAnchorElement => {
+  const link = document.createElement("a");
+  link.className = "made-with";
+  link.textContent = MADE_WITH.text;
+  link.href = MADE_WITH.url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
 };
 
 /** Whether the page is in a chat, which gave it its project (decision 062), rather than any other page's frame. */

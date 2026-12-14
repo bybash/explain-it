@@ -484,6 +484,11 @@
     "follow": {
       "description": "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
       "type": "boolean"
+    },
+    "mark": {
+      "default": true,
+      "description": "Shows \"Made with explAIn-it\" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).",
+      "type": "boolean"
     }
   },
   "additionalProperties": false,

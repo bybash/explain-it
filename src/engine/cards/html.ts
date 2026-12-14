@@ -1,10 +1,10 @@
-import type { EndCard, Logo, TitleCard } from "../../schema/config.ts";
+import { type EndCard, type Logo, MADE_WITH, type TitleCard } from "../../schema/config.ts";
 import { END_CARD_QR, type Format } from "../../schema/stage.ts";
 import { type CardPlan, cardTarget } from "../beats/build.ts";
 import { logoBox, logoLift, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
 import type { State } from "../timeline.ts";
 import { QR_QUIET, qrModules, qrPath, qrPixels } from "./qr.ts";
-import { logoPlaceOf, logoShowsOn } from "./show.ts";
+import { logoBottomRightOn, logoPlaceOf, logoShowsOn } from "./show.ts";
 
 /** The logo to draw: the image for the current mode, and where and when it shows. */
 export type LogoDrawing = {
@@ -15,6 +15,9 @@ export type LogoDrawing = {
   readonly format: Format;
   readonly align: Logo["align"];
 };
+
+/** Between the made-with mark and a logo it rises above, in px at 1080p. */
+const MARK_GAP = 16;
 
 /** Poses a layer from the timeline. */
 export type Poser = (state: State) => void;
@@ -156,6 +159,25 @@ export const renderEndCard = (
   if (card.where !== undefined) body.append(element("p", "card-where", card.where));
   if (card.credit !== undefined) body.append(element("p", "card-credit", card.credit));
   return cardLayer(frame, "end", body, logo);
+};
+
+/**
+ * The made-with mark on the card that closes the video (12.2, decision 090):
+ * its words and where to find it, small along the bottom, fading with the
+ * card. A video has no link to click, so the address is written out.
+ */
+export const renderMarkLayer = (
+  frame: HTMLElement,
+  card: CardPlan["id"],
+  logo: LogoDrawing | undefined,
+): Poser => {
+  const layer = element("div", "card-layer card-layer-mark");
+  // Above a bottom-right logo, which a narrow frame's centred line would reach.
+  if (logo && logoBottomRightOn(logo, card))
+    layer.style.paddingBottom = `calc(var(--safe-bottom) + ${logoBox(logo.format, logo.corner, logo.align).height + MARK_GAP}px)`;
+  layer.append(element("p", "card-mark", `${MADE_WITH.text} · ${MADE_WITH.address}`));
+  frame.append(layer);
+  return fadeLayer(layer, cardTarget(card));
 };
 
 /** Draws the closing card made of the logo alone, in the middle, larger than in its corner. */

@@ -310,6 +310,7 @@ type Config = {
   camera?: Record<string, { zoom: number; x: number; y: number }>;
                                         // by scene id: zoom 1–2, x and y −0.5–0.5 (right and down positive)
   follow?: boolean;                     // landscape: the camera zooms in on each beat; a vertical video always does
+  mark: boolean;                        // "Made with explAIn-it" on the closing card and the interactive page; true by default (decision 090)
 };
 
 type CustomPalette = {
@@ -436,6 +437,12 @@ for frame capture, so what the user approves is what gets rendered.
   required; every other line, and the logo, can be left out. Text wraps, to
   at most three lines for a title, headline or description. Cards have no
   step or narration caption.
+- **The made-with mark** (decision 090). Unless `mark` is false, the card
+  that closes the video (the end card, the title card again, or the logo
+  alone) says "Made with explAIn-it" and the project's address, small and
+  muted, centred on the safe area's bottom edge (clear of what Shorts lays
+  over a vertical video), above a bottom-right logo, and fading with the
+  card. A video that ends on its last scene has no card to carry it.
 - **Logo.** Drawn as an `<img>` (an SVG runs no script that way), fitted
   inside 200×64 px at 1080p in the chosen corner of the safe area, keeping
   its aspect ratio. `align: "corner"` (the default) puts that box on the
@@ -797,7 +804,9 @@ Decision 018 says why.
     the next step's caption, with Back and Next. Open them before
     presenting: some browsers (Chrome on Linux) leave full screen when a
     window opens, which ends presenting. In a chat the notes button
-    is not shown; neither button shows on a phone.
+    is not shown; neither button shows on a phone. Unless the project's
+    `mark` is false, a quiet "Made with explAIn-it" link to the project sits
+    under the controls (hidden while presenting).
     **Make your own from this** (decision 094): a button opens an app's
     `#/make?explain=<payload>` page in a new tab, the payload being the
     page's graph and script written as an `explain` block, deflated and
