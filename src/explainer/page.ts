@@ -27,6 +27,7 @@ import {
   startOf,
   stepFromHash,
   stepIndex,
+  stepShare,
   subtitleAt,
   type TranscriptLine,
   transcriptOf,
@@ -163,12 +164,20 @@ const start = async (): Promise<void> => {
       fitSubtitle(subtitle, player.subtitle.fontSize);
     }
     buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
+    // For a host that plays the page from its own buttons (12.9): its label is for people, and may change.
+    if (state.playing) document.body.dataset.playing = "";
+    else delete document.body.dataset.playing;
     buttons.prev.disabled = here === 0 && !state.playing;
     buttons.next.disabled = here === steps.length - 1;
     segments.forEach((segment, i) => {
       segment.classList.toggle("played", i < here);
       segment.classList.toggle("here", i === here);
     });
+    // As a story's bar does (12.9): the reader sees how much of the step is left.
+    segments[here]?.style.setProperty(
+      "--fill",
+      `${((step ? stepShare(step, state.t) : 1) * 100).toFixed(1)}%`,
+    );
     items.forEach((item, i) => {
       if (i === here) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");

@@ -558,6 +558,24 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("fills the playing step's segment as it plays, and full at rest (12.9)", async () => {
+    const page = await open("", "no-preference");
+    const fill = () =>
+      page
+        .locator(".progress span.here")
+        .evaluate((e) => parseFloat(e.style.getPropertyValue("--fill")));
+    expect(await fill()).toBe(100);
+    const playing = () => page.evaluate(() => document.body.dataset.playing !== undefined);
+    expect(await playing()).toBe(false);
+    await page.locator(".play").click();
+    await expect.poll(fill).toBeLessThan(100);
+    await expect.poll(fill).toBeGreaterThan(0);
+    expect(await playing()).toBe(true);
+    await page.locator(".play").click();
+    await expect.poll(playing).toBe(false);
+    await page.close();
+  }, 60_000);
+
   it("shows a step's narration on the stage, and none on a card (12.8)", async () => {
     const beat = steps().findIndex((_, i) => i > 0 && subtitleOf(i) !== "");
     const onBeat = await open(`#step=${beat + 1}`);

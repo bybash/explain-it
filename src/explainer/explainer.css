@@ -86,12 +86,19 @@ body {
   transition: background-color 0.2s;
 }
 
+/* Played steps are as full as the one filling, as a story's bars are (12.9). */
 .progress span.played {
-  background: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
+  background: var(--accent, #2563eb);
 }
 
+/* The step on screen fills as it plays, as a story's bar does (12.9); the page sets --fill. */
 .progress span.here {
-  background: var(--accent, #2563eb);
+  background: linear-gradient(
+    to right,
+    var(--accent, #2563eb) var(--fill, 100%),
+    color-mix(in srgb, var(--accent, #2563eb) 20%, var(--line)) 0
+  );
+  transition: none;
 }
 
 /* The step's narration on the stage (12.8): a layer the stage's size, scaled with it; the page places the line. */

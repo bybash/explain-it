@@ -42,6 +42,14 @@ export const stepIndex = (steps: readonly Step[], t: number): number => {
   return Math.max(0, after - 1);
 };
 
+/**
+ * How much of a step has played at `t`, from 0 to 1: its segment in the
+ * progress row fills by it as the step plays, as a story's bar does (12.9).
+ * A step resting at its end, or past it in a crossfade, is full.
+ */
+export const stepShare = (step: Step, t: number): number =>
+  step.end <= step.start ? 1 : Math.min(1, Math.max(0, (t - step.start) / (step.end - step.start)));
+
 /** Where the clock is, whether it runs, and where it stops. */
 export type Playback = { readonly t: number; readonly playing: boolean; readonly until: number };
 
