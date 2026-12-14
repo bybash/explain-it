@@ -1,8 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_HOST, DEFAULT_PORT } from "../schema/address.ts";
 import { MCP_PATH, MCP_SERVER_NAME, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
-import { DEFAULT_HOST, DEFAULT_PORT, PORT_VARIABLE } from "./listen.ts";
+import { PORT_VARIABLE } from "./listen.ts";
 
 /** Where the plugin finds the app's MCP endpoint: the app started with its defaults. */
 const MCP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}${MCP_PATH}`;

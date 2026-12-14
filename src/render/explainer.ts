@@ -2,25 +2,44 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fontFor } from "../engine/theme/fonts.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
-import { orThrow } from "../schema/errors.ts";
+import { orThrow, parseWith } from "../schema/errors.ts";
 import {
   EXPLAINER_DATA_ID,
   EXPLAINER_LIMITS,
   type ExplainerData,
+  ExplainerDataSchema,
   VOICE_PREFIX,
 } from "../schema/explainer.ts";
 import type { ProjectFiles } from "./load.ts";
 import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
+/** The variable that names the app "Make your own from this" opens (12.4): a hosted app, say. */
+export const APP_URL_VARIABLE = "EXPLAIN_IT_APP_URL";
+
+/**
+ * The app address the environment names, checked; none means the page's own
+ * default, the local app. A wrong one is a broken environment: read it before
+ * the work starts, so a render stops at once rather than at its last file.
+ */
+export const appAddress = (
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined => {
+  const named = env[APP_URL_VARIABLE];
+  return named
+    ? orThrow(parseWith(ExplainerDataSchema.shape.app, named), APP_URL_VARIABLE)
+    : undefined;
+};
+
 /**
  * The data the page is written with: the project, the theme it opens in, its
- * font's files, and the voice when there is one (decision 061), left out past
- * `EXPLAINER_LIMITS.voiceBytes`.
+ * font's files, the voice when there is one (decision 061), left out past
+ * `EXPLAINER_LIMITS.voiceBytes`, and the app its "Make your own" opens.
  */
 export const explainerData = async (
   project: ProjectFiles,
   mode: ThemeMode,
   voice?: Buffer,
+  app?: string,
 ): Promise<ExplainerData> => {
   const font = orThrow(fontFor(project.config.font), "font");
   const files = await Promise.all(
@@ -35,6 +54,7 @@ export const explainerData = async (
     mode,
     fonts: Object.fromEntries(files),
     ...(carried ? { voice: `${VOICE_PREFIX}${voice.toString("base64")}` } : {}),
+    ...(app ? { app } : {}),
   };
 };
 

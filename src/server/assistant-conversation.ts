@@ -2,10 +2,10 @@ import type { TtsProvider } from "../audio/tts.ts";
 import type { LlmClient } from "../llm/client.ts";
 import type { ToolContext } from "../mcp/tools.ts";
 import { RenderQueue } from "../render/queue.ts";
+import { DEFAULT_HOST, DEFAULT_PORT } from "../schema/address.ts";
 import { runAssistant } from "./assistant.ts";
 import { appendChat, readChat } from "./chat.ts";
 import { createEvents } from "./events.ts";
-import { DEFAULT_HOST, DEFAULT_PORT } from "./listen.ts";
 import { makeProject, openProject, projectDir } from "./projects.ts";
 
 /**

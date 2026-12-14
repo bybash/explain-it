@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { type McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { dataInPage, explainerData, explainerHtml } from "../render/explainer.ts";
+import { appAddress, dataInPage, explainerData, explainerHtml } from "../render/explainer.ts";
 import { loadProject } from "../render/load.ts";
 import { buildExplainerPage } from "../render/page.ts";
 import { PageVoices } from "../render/page-voice.ts";
@@ -91,7 +91,7 @@ export const showExplainerTool = async (context: ToolContext, input: Args) => {
       data: rendered.data,
     });
   const { project, voice } = await voices.of(dir, loaded.value, context.tts);
-  const data = await explainerData(project, theme, voice);
+  const data = await explainerData(project, theme, voice, appAddress(process.env));
   return ok({ shown: { ...shown, from: fromWords(data), file: null }, data });
 };
 
