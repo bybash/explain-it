@@ -335,6 +335,10 @@
               "type": "integer",
               "minimum": 2,
               "maximum": 10
+            },
+            "again": {
+              "description": "Whether it closes the video too, when there is no end card; true when missing. False leaves the close to the logo, or else to the last scene fading out.",
+              "type": "boolean"
             }
           },
           "required": [

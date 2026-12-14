@@ -139,6 +139,12 @@ export const TitleCardSchema = z
       .describe(
         `How long it holds, in seconds; by its text when missing (${TITLE_CARD_AUTO_TEXT}).`,
       ),
+    again: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether it closes the video too, when there is no end card; true when missing. False leaves the close to the logo, or else to the last scene fading out.",
+      ),
   })
   .describe("Opens the video: the title in the middle, the description under it.");
 

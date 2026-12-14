@@ -154,6 +154,20 @@ export const CardFields = ({
                 </option>
               ))}
             </select>
+            <label className="mt-3 flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={title.again !== false}
+                disabled={end !== undefined}
+                onChange={(e) =>
+                  change({
+                    ...cards,
+                    title: withField(title, "again", e.target.checked ? undefined : false),
+                  })
+                }
+              />
+              Show it again at the end{end ? " (the end card closes it now)" : ""}
+            </label>
           </>
         )}
       </Section>

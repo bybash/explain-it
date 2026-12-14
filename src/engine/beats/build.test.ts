@@ -516,6 +516,24 @@ describe("buildBeats: ending", () => {
     expect(buildBeats(storyboard, graph).cards).toEqual([]);
   });
 
+  it("does not close on the title card again when it says so: the logo closes, else the last scene fades out (12.7)", () => {
+    const once = { ...title, again: false };
+    expect(closing(buildBeats(storyboard, graph, { titleCard: once, logo: true }))?.id).toBe(
+      "logo",
+    );
+    expect(buildBeats(storyboard, graph, { titleCard: once }).cards.map((c) => c.id)).toEqual([
+      "title",
+    ]);
+    // An end card still closes it.
+    expect(closing(buildBeats(storyboard, graph, { titleCard: once, endCard: end }))?.id).toBe(
+      "end",
+    );
+    // Saying so is the same as leaving it out.
+    expect(
+      closing(buildBeats(storyboard, graph, { titleCard: { ...title, again: true } }))?.id,
+    ).toBe("title-again");
+  });
+
   it("fades the last scene out as the closing card fades in, then holds the card to the last frame", () => {
     const plan = buildBeats(storyboard, graph, { endCard: end });
     const at = seeker(plan);

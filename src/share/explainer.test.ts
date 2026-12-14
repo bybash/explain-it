@@ -68,6 +68,25 @@ describe("the steps", () => {
   });
 });
 
+describe("the closing step", () => {
+  const graph = orThrow(parseGraph(exampleGraph), "graph");
+  // The example's logo would close the video in the title card's place: left out here.
+  const { logo: _logo, ...noLogo } = exampleConfig;
+  const planWith = (title: Record<string, unknown>) =>
+    projectBeats({
+      graph,
+      storyboard: orThrow(parseStoryboard(exampleStoryboard, graph), "storyboard"),
+      config: orThrow(parseConfig({ ...noLogo, cards: { title } }), "config"),
+    });
+  it("is the title card again without an end card, and no step at all when the title card says not again (12.7)", () => {
+    const title = exampleConfig.cards.title;
+    expect(explainerSteps(planWith(title)).at(-1)?.id).toBe("title-again");
+    const steps = explainerSteps(planWith({ ...title, again: false }));
+    expect(steps.at(-1)?.kind).toBe("beat");
+    expect(steps.filter((s) => s.kind === "card").map((s) => s.id)).toEqual(["title"]);
+  });
+});
+
 describe("moving through them", () => {
   it("plays the next step from where the last one rests, then stops", () => {
     expect(move(at(2), { type: "next" })).toEqual(at(2, true, 5));

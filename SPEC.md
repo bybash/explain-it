@@ -290,7 +290,7 @@ type Config = {
   output: { resolution: "1080p" | "720p"; format: "landscape" | "vertical" };
                                         // format: 16:9, or 9:16 for YouTube Shorts (decision 067)
   cards?: {
-    title?: { title: string; description?: string; seconds?: number }; // ≤ 100 and ≤ 160 characters, wrapped; seconds: 2–10
+    title?: { title: string; description?: string; seconds?: number; again?: boolean }; // ≤ 100 and ≤ 160 characters, wrapped; seconds: 2–10; again: closes the video too without an end card (true when missing)
     end?: {
       headline: string;                 // ≤ 100 characters, wrapped
       link?: string;                    // an http(s) URL, ≤ 200 characters; also drawn as a QR code
@@ -454,8 +454,8 @@ for frame capture, so what the user approves is what gets rendered.
   placement it stays on the corner, including a logo drawn on a title or
   end card. The every-frame logo keeps the lifted place, so it does not
   jump when a card is up. On scene frames (`show: "all"`), the band in that
-  corner leaves room for it. Without an end card and a title card, the
-  ending shows it in the middle, fitted inside 480×160 px.
+  corner leaves room for it. Without an end card, and without a title card
+  shown again (`again: false`, decision 096), the ending shows it in the middle, fitted inside 480×160 px.
 - **Timeline.** Our own, not GSAP. Tweens with eases, staggers and labels;
   `seek(t)` sets the whole scene from `t` alone, so any frame can be rendered
   in any order. The page exposes `__seek(t)`, `__duration` and `__cues`.
@@ -511,8 +511,9 @@ for frame capture, so what the user approves is what gets rendered.
   and fades out over the scene transition (0.8 s) as the first scene fades
   in. The video ends the same way: the last scene fades out over the scene
   transition as the closing card fades in, and the card holds to the last
-  frame. The closing card is the end card, or else the title card again,
-  or else the logo in the middle. With none of them, the last scene fades
+  frame. The closing card is the end card, or else the title card again
+  (unless its `again` is false, decision 096), or else the logo in the
+  middle. With none of them, the last scene fades
   to the empty background, which holds for 1.2 s.
 
 ## Audio
@@ -1176,7 +1177,8 @@ connect with `.mcp.json`, a server of type `http`. All are named
   new logo files and writes `config.json` the way MCP's `set_style` does;
   the gate cannot be approved while changes are unsaved (decision 024).
   Its Look tab sets how long the title card holds (Auto, which is 2 s in a
-  vertical video, or 2 to 10 s), and
+  vertical video, or 2 to 10 s), and whether it shows again at the end when
+  there is no end card (decision 096), and
   has a Camera card: Zoom, Left or right and Up or down sliders for one
   scene at a time, with Reset (decision 044).
   Its Colours tab lists the nodes, edges and areas (zones), each with the

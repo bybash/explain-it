@@ -100,7 +100,7 @@ export type PlannedOverlay = Shown &
 /**
  * A card on screen: fully shown from `start` to `end`, gone by `until`. The
  * title card opens the video; the closing card is the end card, or else the
- * title card again, or else the logo in the middle.
+ * title card again (unless its `again` is false), or else the logo in the middle.
  */
 export type CardPlan = Span & {
   readonly id: "title" | "end" | "title-again" | "logo";
@@ -137,7 +137,7 @@ export type BuildOptions = {
   readonly titleCard?: TitleCard;
   /** Closes the video, after the last scene. */
   readonly endCard?: EndCard;
-  /** Whether there is a logo, which closes the video when there is no card. */
+  /** Whether there is a logo, which closes the video when no card does. */
   readonly logo?: boolean;
   /** Whether the step captions are listed down the left side (decision 048). */
   readonly list?: boolean;
@@ -489,7 +489,8 @@ const closingCard = (
   format: Format,
 ): { id: CardPlan["id"]; hold: number } | undefined => {
   if (endCard) return { id: "end", hold: textHold(endText(endCard)) };
-  if (titleCard) return { id: "title-again", hold: titleHold(titleCard, format) };
+  if (titleCard && titleCard.again !== false)
+    return { id: "title-again", hold: titleHold(titleCard, format) };
   if (logo) return { id: "logo", hold: CARD_MIN_HOLD };
   return undefined;
 };
