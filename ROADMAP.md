@@ -318,7 +318,7 @@ meeting.
 |---|---|---|
 | 12.1 | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
 | 12.2 | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
-| 12.3 | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
+| 12.3 ✅ | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
 | 12.4 | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
 | 12.5 | **The core as packages**: the schemas, the `explain` format, layout and the engine published on npm with a stated public API, so other apps build on them; the dependency rules say what each may import | A sample app outside the repository installs the packages and renders the example |
 

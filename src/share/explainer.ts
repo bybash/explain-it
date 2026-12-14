@@ -160,6 +160,29 @@ export type TranscriptLine = {
   readonly say?: string;
 };
 
+/** What a presenter reads beside the step on show (12.3): where it is, what to say, and what comes next. */
+export type SpeakerNote = {
+  readonly count: string;
+  readonly scene?: string;
+  readonly caption: string;
+  readonly say?: string;
+  readonly next?: string;
+};
+
+/** The speaker note for step `here`, from the transcript's lines. */
+export const speakerNote = (lines: readonly TranscriptLine[], here: number): SpeakerNote => {
+  const line = lines[here];
+  const scene = lines.slice(0, here + 1).findLast((l) => l.scene !== undefined)?.scene;
+  const next = lines[here + 1]?.caption;
+  return {
+    count: `${here + 1} / ${lines.length}`,
+    ...(scene !== undefined ? { scene } : {}),
+    caption: line?.caption ?? "",
+    ...(line?.say ? { say: line.say } : {}),
+    ...(next !== undefined ? { next } : {}),
+  };
+};
+
 /** What each card says, from the config that draws it. */
 const cardCaption = (id: string, cards: Config["cards"]): string => {
   switch (id) {

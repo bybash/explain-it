@@ -12,6 +12,7 @@ import {
   moved,
   type Playback,
   type Step,
+  speakerNote,
   startOf,
   stepFromHash,
   stepIndex,
@@ -206,5 +207,44 @@ describe("the voice", () => {
     expect(span(at(12), at(5), true, { type: "jump", to: 1 })).toEqual({ from: 2, to: 5 });
     expect(span(at(8), at(5), true, { type: "prev" })).toBeUndefined();
     expect(span(at(5), at(5), true)).toBeUndefined();
+  });
+});
+
+describe("speakerNote", () => {
+  const lines = [
+    { caption: "Title" },
+    { scene: "Signing in", caption: "The user signs in.", say: "The user opens the app." },
+    { caption: "The app asks for a code." },
+    { scene: "Tokens", caption: "Tokens come back.", say: "Tokens come back." },
+  ];
+
+  it("gives the step's count, its scene, what to say, and the next step's caption", () => {
+    expect(speakerNote(lines, 2)).toEqual({
+      count: "3 / 4",
+      scene: "Signing in",
+      caption: "The app asks for a code.",
+      next: "Tokens come back.",
+    });
+    expect(speakerNote(lines, 1)).toEqual({
+      count: "2 / 4",
+      scene: "Signing in",
+      caption: "The user signs in.",
+      say: "The user opens the app.",
+      next: "The app asks for a code.",
+    });
+  });
+
+  it("has no scene before the first and no next step after the last", () => {
+    expect(speakerNote(lines, 0)).toEqual({
+      count: "1 / 4",
+      caption: "Title",
+      next: "The user signs in.",
+    });
+    expect(speakerNote(lines, 3)).toEqual({
+      count: "4 / 4",
+      scene: "Tokens",
+      caption: "Tokens come back.",
+      say: "Tokens come back.",
+    });
   });
 });

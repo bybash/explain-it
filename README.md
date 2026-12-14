@@ -33,7 +33,9 @@ Every render writes, in a light theme, a dark one or both:
   step, and a link can open on one (`explainer.html#step=4`). Clicking a
   node or an edge (new in 0.7.0) opens a panel on what it is and what it
   does in that step, with any notes your agent added. The voice
-  is in the file too, off until the reader turns it on. Put the file on
+  is in the file too, off until the reader turns it on. To present it in
+  a meeting, press P: the diagram fills the screen, a clicker steps it,
+  and N opens your speaker notes in a second window. Put the file on
   any static host and embed it in a page with an `<iframe>`.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the

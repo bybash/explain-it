@@ -5,7 +5,7 @@
 
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
-import { type Config, parseConfig, parseLogoImages } from "../schema/config.ts";
+import { parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
 import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
@@ -13,23 +13,25 @@ import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
 import { parseNotes } from "../schema/notes.ts";
 import { type Format, stageOf } from "../schema/stage.ts";
-import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
+import { parseStoryboard } from "../schema/storyboard.ts";
 import {
   explainerSteps,
   type Move,
   moved,
   type Playback,
-  type Step,
+  speakerNote,
   startOf,
   stepFromHash,
   stepIndex,
   subtitleAt,
+  type TranscriptLine,
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { inHost, projectFromHost } from "./host.ts";
 import { fillDrawer, partsOn } from "./parts.ts";
+import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
 import { Voice } from "./voice.ts";
 
 /**
@@ -90,6 +92,8 @@ const start = async (): Promise<void> => {
     next: element<HTMLButtonElement>(".next"),
     mode: element<HTMLButtonElement>(".mode"),
     full: element<HTMLButtonElement>(".full"),
+    present: element<HTMLButtonElement>(".present"),
+    notes: element<HTMLButtonElement>(".speaker-notes"),
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
@@ -127,7 +131,8 @@ const start = async (): Promise<void> => {
     : startOf(steps);
 
   const jump = (to: number) => go({ type: "jump", to });
-  const items = transcript(steps, storyboard, config.cards, jump);
+  const lines = transcriptOf(steps, storyboard, config.cards);
+  const items = transcript(lines, jump);
   // The progress row, for the pointer only: the transcript is the way to a step by keyboard.
   const segments = steps.map((_, i) => {
     const segment = document.createElement("span");
@@ -161,6 +166,8 @@ const start = async (): Promise<void> => {
     // At rest, the address names the step, so a link opens here.
     if (!state.playing) linkTo(here);
     if (chosen && here !== drawnFor) showPart(chosen, here);
+    if (notesWindow?.closed()) notesWindow = undefined;
+    notesWindow?.show(speakerNote(lines, here));
   };
 
   // A part's drawer (decision 088): what the node or edge is, what it does in the step shown, and the steps it is in.
@@ -265,14 +272,68 @@ const start = async (): Promise<void> => {
   buttons.full.addEventListener("click", () => toggleFullScreen());
   document.addEventListener("fullscreenchange", () => {
     buttons.full.setAttribute("aria-pressed", String(document.fullscreenElement !== null));
+    // Leaving full screen (Escape) ends presenting too.
+    if (!document.fullscreenElement && presenting()) void present(false);
   });
+  // Presenting (12.3): the presenter speaks, so the page's voice goes quiet.
+  let notesWindow: NotesWindow | undefined;
+  /** Whether presenting went full screen itself, so ending it leaves a full screen the reader chose. */
+  let presentedFull = false;
+  buttons.present.hidden = !document.fullscreenEnabled;
+  buttons.notes.hidden = inHost();
+  const showPresenting = (on: boolean) => {
+    document.body.classList.toggle("presenting", on);
+    buttons.present.setAttribute("aria-pressed", String(on));
+  };
+  const present = async (on: boolean) => {
+    if (!on) {
+      showPresenting(false);
+      if (presentedFull && document.fullscreenElement) await document.exitFullscreen();
+      presentedFull = false;
+      return;
+    }
+    go({ type: "pause" });
+    voice.off();
+    buttons.sound.setAttribute("aria-pressed", "false");
+    if (!document.fullscreenElement) {
+      // A browser that refuses full screen leaves the page as it was.
+      const full = await document.documentElement.requestFullscreen().then(
+        () => true,
+        () => false,
+      );
+      if (!full) return;
+      presentedFull = true;
+    }
+    showPresenting(true);
+  };
+  const presenting = () => document.body.classList.contains("presenting");
+  buttons.present.addEventListener("click", () => void present(true));
+  const openNotes = () => {
+    if (notesWindow?.closed()) notesWindow = undefined;
+    notesWindow ??= openNotesWindow(graph.title, (move) => go({ type: move }));
+    draw();
+  };
+  buttons.notes.addEventListener("click", openNotes);
+  window.addEventListener("pagehide", () => notesWindow?.close());
   document.addEventListener("keydown", (event) => {
     // A focused button or link answers Space and Enter itself.
     if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
       if (event.key === " " || event.key === "Enter") return;
-    if ((event.key === "f" || event.key === "F") && !buttons.full.hidden) {
+    // Cmd or Ctrl with a letter is the browser's (print, a new window), never the page's.
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (plain && (event.key === "f" || event.key === "F") && !buttons.full.hidden) {
       event.preventDefault();
       void toggleFullScreen();
+      return;
+    }
+    if (plain && (event.key === "p" || event.key === "P") && !buttons.present.hidden) {
+      event.preventDefault();
+      void present(!presenting());
+      return;
+    }
+    if (plain && (event.key === "n" || event.key === "N") && !buttons.notes.hidden) {
+      event.preventDefault();
+      openNotes();
       return;
     }
     if (event.key === "Escape" && chosen) {
@@ -280,7 +341,10 @@ const start = async (): Promise<void> => {
       hidePart();
       return;
     }
-    const move = KEYS[event.key]?.(state);
+    // A clicker's keys step while presenting, or with the notes open; otherwise they scroll.
+    const clicker =
+      presenting() || notesWindow !== undefined ? PRESENTER_KEYS[event.key] : undefined;
+    const move = clicker ? { type: clicker } : KEYS[event.key]?.(state);
     if (!move) return;
     event.preventDefault();
     go(move);
@@ -341,13 +405,11 @@ const KEYS: Readonly<Record<string, (state: Playback) => Move>> = {
 
 /** The transcript's list: a button a step, under its scene's title where a scene starts. */
 const transcript = (
-  steps: readonly Step[],
-  storyboard: Storyboard,
-  cards: Config["cards"],
+  lines: readonly TranscriptLine[],
   jump: (to: number) => void,
 ): HTMLButtonElement[] => {
   const list = element<HTMLOListElement>(".transcript ol");
-  return transcriptOf(steps, storyboard, cards).map((line, i) => {
+  return lines.map((line, i) => {
     const item = document.createElement("li");
     if (line.scene) {
       const heading = document.createElement("h3");
