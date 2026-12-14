@@ -108,6 +108,9 @@ export const GraphSchema = z
   })
   .describe("The structure of a flow. Mermaid is generated from it.");
 
+/** The name an edge's id is made from when nothing else names it: `<from>_to_<to>`. */
+export const edgeIdBase = (from: string, to: string): string => `${from}_to_${to}`;
+
 export type Graph = z.output<typeof GraphSchema>;
 export type GraphNode = z.output<typeof GraphNodeSchema>;
 export type GraphEdge = z.output<typeof GraphEdgeSchema>;

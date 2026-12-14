@@ -284,20 +284,26 @@ diagram; explain-it tells the story.
 
 ````text
 ```explain
-Shopper -> Web app: pays for the order
+# Paying
+- The shopper pays in the web app.
   "The shopper pays in the web app."
-Web app -> Payments: charges the card
-  "The app asks the payment service to charge the card."
+  show Shopper, Web app
+  Shopper -> Web app: pays for the order
+- The app asks the payment service to charge the card.
+  show Payments
+  Web app -> Payments: charges the card
+- The card is charged.
+  badge Payments: paid [tone ok]
 ```
 ````
 
-Each line is a step; its arrow is an edge (and the nodes it names), and the
-quoted line under it is that step's narration. The grammar is settled in
-11.1's decision record; the sketch above is where it starts.
+Each `- ` line is a step, with its caption; the quoted line under it is
+spoken, and its arrows send flows (adding the edges and the nodes they
+name). The grammar is in the SPEC (The `explain` format) and decision 091.
 
 | ID | Slice | Done when |
 |---|---|---|
-| 11.1 | **The grammar and its parser**: nodes, edges and their labels, a step per line, its narration, scenes, and the few options a step needs (a callout, a badge, a failure edge); parsed in the core into the graph and the storyboard, with errors that name the line and column; the grammar in the SPEC, its limits from the zod schemas | Test first: the three examples written in the format parse to graphs and storyboards that validate and render; a broken line gets an error naming it; a property test round-trips format → project → format |
+| 11.1 ✅ | **The grammar and its parser**: nodes, edges and their labels, a step per line, its narration, scenes, and the few options a step needs (a callout, a badge, a failure edge); parsed in the core into the graph and the storyboard, with errors that name the line and column; the grammar in the SPEC, its limits from the zod schemas | Test first: the three examples written in the format parse to graphs and storyboards that validate and render; a broken line gets an error naming it; a property test round-trips format → project → format |
 | 11.2 | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
 | 11.3 | **The format in the authoring guide**: the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
 | 11.4 | **Excalidraw in**: an Excalidraw file as a graph, in the core beside Mermaid: shapes as nodes, arrows bound at both ends as edges, the others skipped with a warning naming each; in the app's chat, MCP and `explain-it import` | An Excalidraw drawing of the checkout example imports to its graph |
@@ -492,6 +498,20 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### For 11.2, from 11.1
+
+- **What the format cannot say is not reported yet.** `writeExplain`
+  writes any project, but these read back differently: a label with `,`,
+  `:`, `|`, `[`, `]` or `->` where the format reads them; a label, title
+  or caption starting with `#`, `//`, a code fence, `- ` or a keyword
+  (`show`, `badge`, `title:`); a graph title that is a kind (`service`); a
+  spoken line or notes with a line break or spaces at either end. 11.2
+  names each one when it exports.
+- **An edge's made id is not remade** when a later declaration gives one
+  of its nodes an id (`A -> DB`, then `DB: database [id store]` keeps
+  `a_to_db`). The project reads the same; only the written text adds the
+  id.
 
 ### Not placed yet, from 6.18
 

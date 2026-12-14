@@ -1,0 +1,235 @@
+import { readFileSync } from "node:fs";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { parseExplain } from "./parse.ts";
+
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/${name}.explain`, import.meta.url), "utf8");
+const example = (name: string, file: string) => {
+  const { $schema: _, ...rest } = JSON.parse(
+    readFileSync(new URL(`../../examples/${name}/${file}.json`, import.meta.url), "utf8"),
+  );
+  return rest;
+};
+
+describe("parseExplain", () => {
+  it.each(["checkout", "ci-pipeline", "oauth-login"])(
+    "reads the %s example to its graph and storyboard",
+    (name) => {
+      const result = parseExplain(fixture(name));
+      expect(result.ok ? [] : result.errors).toEqual([]);
+      if (!result.ok) return;
+      expect(result.value.graph).toEqual(example(name, "graph"));
+      expect(result.value.storyboard).toEqual(example(name, "storyboard"));
+    },
+  );
+});
+
+const errorsOf = (text: string) => {
+  const result = parseExplain(text);
+  return result.ok ? [] : result.errors;
+};
+
+describe("parseExplain, a small block", () => {
+  it("reads the arrows, the steps and the spoken lines, inside a code fence", () => {
+    const result = parseExplain(
+      [
+        "```explain",
+        "# Paying",
+        "- The shopper pays.",
+        "  show Shopper, Web app",
+        "  Shopper -> Web app: pays",
+        '  "The shopper pays in the web app."',
+        "- The app charges the card.",
+        "  show Payments",
+        "  Web app -> Payments: charge",
+        "- Done.",
+        "  badge Payments: paid [tone ok]",
+        "```",
+      ].join("\n"),
+    );
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    if (!result.ok) return;
+    const { graph, storyboard } = result.value;
+    expect(graph.title).toBe("Paying");
+    expect(graph.nodes.map((n) => [n.id, n.kind])).toEqual([
+      ["shopper", "service"],
+      ["web_app", "service"],
+      ["payments", "service"],
+    ]);
+    expect(graph.edges).toEqual([
+      { id: "pays", from: "shopper", to: "web_app", label: "pays" },
+      { id: "charge", from: "web_app", to: "payments", label: "charge" },
+    ]);
+    const [scene] = storyboard.scenes;
+    expect(scene?.nodes).toEqual(["shopper", "web_app", "payments"]);
+    expect(scene?.beats[0]).toEqual({
+      id: "the_shopper_pays",
+      caption: "The shopper pays.",
+      say: "The shopper pays in the web app.",
+      actions: [
+        { type: "appear", node: "shopper" },
+        { type: "appear", node: "web_app" },
+        { type: "flow", edge: "pays" },
+      ],
+    });
+  });
+
+  it("joins spoken lines and notes that run over several lines", () => {
+    const result = parseExplain(
+      [
+        "A: actor",
+        "# S",
+        "- One.",
+        '  "First half."',
+        '  "Second half."',
+        "  notes: a",
+        "  notes: b",
+        "  show A",
+        "- Two.",
+        "- Three.",
+      ].join("\n"),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.storyboard.scenes[0]?.beats[0]).toMatchObject({
+      say: "First half. Second half.",
+      notes: "a\nb",
+    });
+  });
+
+  it("names the line of a line it cannot read", () => {
+    expect(errorsOf("title: T\n\nthis is not anything")).toEqual([
+      { path: "line 3, column 1", message: expect.stringContaining("not a line the format knows") },
+    ]);
+  });
+
+  it("names the line and column of a kind it does not know", () => {
+    expect(errorsOf("Stock: databse")).toEqual([
+      { path: "line 1, column 8", message: expect.stringContaining('"databse" is not a kind') },
+    ]);
+  });
+
+  it("names the column of an option it does not know", () => {
+    expect(errorsOf("Stock: database [icon box, size 3]")).toEqual([
+      { path: "line 1, column 28", message: 'unknown option "size": use id, icon, in, colour' },
+    ]);
+  });
+
+  it("names a node a step uses but nothing declares", () => {
+    expect(errorsOf("Stock: database\n# S\n- One.\n  highlight Stok\n- Two.\n- Three.")).toEqual([
+      { path: "line 4, column 3", message: expect.stringContaining('no node "Stok"') },
+    ]);
+  });
+
+  it("names a zone a node is in but nothing declares", () => {
+    expect(errorsOf("Stock: database [in Shop]")).toEqual([
+      { path: "line 1, column 18", message: 'no zone "Shop": declare it with "Shop: zone"' },
+    ]);
+  });
+
+  it("says what the schema refuses at the line that wrote it", () => {
+    const long = "A caption much longer than sixty characters, which is the most.";
+    expect(errorsOf(`A: actor\n# S\n- ${long}\n  show A\n- Two.\n- Three.`)).toEqual([
+      { path: "line 3, column 1", message: `caption: ${long.length} characters, max 60` },
+    ]);
+    expect(errorsOf("A: actor\n# S\n- One.\n  show A\n- Two.")).toEqual([
+      { path: "line 2, column 1", message: "beats: 2 items, min 3" },
+    ]);
+  });
+
+  it("asks for an id when an arrow could mean two edges", () => {
+    expect(errorsOf("A -> B: x\nA -> B: y\n# S\n- One.\n  A -> B\n- Two.\n- Three.")).toEqual([
+      { path: "line 5, column 3", message: '2 edges go from "A" to "B": name one with [id …]' },
+    ]);
+  });
+
+  it("refuses a node declared twice without ids", () => {
+    expect(errorsOf("A: service\nA: actor")).toEqual([
+      { path: "line 2, column 1", message: '"A" is declared twice: give each its own [id …]' },
+    ]);
+  });
+
+  it("asks for an id when a name could mean two nodes", () => {
+    expect(
+      errorsOf(
+        "Web: service [id w1]\nWeb: service [id w2]\n# S\n- One.\n  show Web\n- Two.\n- Three.",
+      ),
+    ).toEqual([
+      { path: "line 5, column 3", message: '"Web" could be w1 or w2: name it by its id' },
+    ]);
+  });
+
+  it("finds a node by its id before another node's label", () => {
+    const result = parseExplain(
+      "Store: database [id user]\nUser: actor [id u1]\n# S\n- One.\n  show user\n- Two.\n- Three.",
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.storyboard.scenes[0]?.beats[0]?.actions).toEqual([
+      { type: "appear", node: "user" },
+    ]);
+  });
+
+  it("reads `Notes: document` outside a step as a node, and notes: inside one as notes", () => {
+    const result = parseExplain(
+      "Notes: document\n# S\n- One.\n  notes: document\n  show Notes\n- Two.\n- Three.",
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.graph.nodes).toEqual([{ id: "notes", label: "Notes", kind: "document" }]);
+    expect(result.value.storyboard.scenes[0]?.beats[0]?.notes).toBe("document");
+  });
+
+  it("refuses a title in a step, and a callout with two `|`", () => {
+    expect(errorsOf("A: actor\n# S\n- One.\n  title: T\n  callout A: a | b | c")).toEqual([
+      {
+        path: "line 4, column 3",
+        message: "the title belongs before the first scene, not in a step",
+      },
+      {
+        path: "line 5, column 3",
+        message: "a callout takes one `|`: `callout Node: title | text`",
+      },
+    ]);
+  });
+
+  it("never throws, whatever the text", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.oneof(
+            fc.string(),
+            fc.constantFrom(
+              "# S",
+              "- One.",
+              "  show A",
+              "A -> B: x",
+              "A: zone",
+              '  "hi"',
+              "[id x]",
+            ),
+          ),
+          { maxLength: 12 },
+        ),
+        (lines) => {
+          const result = parseExplain(lines.join("\n"));
+          if (!result.ok)
+            for (const e of result.errors) expect(e.path).toMatch(/^line \d+, column \d+$/);
+        },
+      ),
+    );
+  });
+});
+
+describe("the documented examples", () => {
+  const blocks = (file: string) =>
+    [
+      ...readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").matchAll(
+        /```explain\n([\s\S]*?)```/g,
+      ),
+    ].map((m) => m[1] ?? "");
+
+  it.each(["SPEC.md", "ROADMAP.md"])("every explain block in %s reads", (file) => {
+    const found = blocks(file);
+    expect(found.length).toBeGreaterThan(0);
+    for (const block of found) expect(errorsOf(block)).toEqual([]);
+  });
+});

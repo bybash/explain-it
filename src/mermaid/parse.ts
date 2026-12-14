@@ -1,5 +1,11 @@
 import type { ValidationError } from "../schema/errors.ts";
-import { type Graph, type GraphEdge, type NodeKind, parseGraph } from "../schema/graph.ts";
+import {
+  edgeIdBase,
+  type Graph,
+  type GraphEdge,
+  type NodeKind,
+  parseGraph,
+} from "../schema/graph.ts";
 import { fail, ok, type Result } from "../schema/result.ts";
 import { KIND_SHAPES } from "./generate.ts";
 
@@ -153,7 +159,7 @@ export const diagramToGraph = (
       );
       id = match?.id;
       if (id === undefined) {
-        const base = `${edge.from}_to_${edge.to}`;
+        const base = edgeIdBase(edge.from, edge.to);
         let n = 1;
         while (taken.has(numbered(base, n))) n++;
         id = numbered(base, n);

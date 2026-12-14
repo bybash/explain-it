@@ -93,6 +93,7 @@ export type Storyboard = z.output<typeof StoryboardSchema>;
 export type Scene = z.output<typeof SceneSchema>;
 export type Beat = z.output<typeof BeatSchema>;
 export type Action = z.output<typeof ActionSchema>;
+export type BadgeTone = (typeof BADGE_TONES)[number];
 
 /** Validates shape first, then every reference against `graph`. */
 export const parseStoryboard = (data: unknown, graph: Graph): Validated<Storyboard> => {
