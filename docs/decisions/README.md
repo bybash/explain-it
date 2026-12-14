@@ -99,3 +99,4 @@ later record supersedes an earlier one and says so.
 | [087](087-landscape-camera.md) | The camera follows the beats in landscape too, when asked |
 | [088](088-explore-parts.md) | Click a node or an edge to learn more |
 | [089](089-release-on-merge.md) | Release on merge |
+| [090](090-spread-first.md) | Spread first |

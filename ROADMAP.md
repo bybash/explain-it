@@ -49,6 +49,8 @@ Slices keep their IDs, but after Milestone 1 they are built in this order:
    camera) before 6.2, so the new examples can use them.
 6. **Milestone 7**, share outputs: not placed in the order yet. Its open
    questions (below the table) are settled first, in a decision record.
+7. **Milestones 11 to 17**, spread first (decision 090): the order is in
+   **Direction (2026-12-12)**, below Milestone 10.
 
 Audio waits because the engine already renders a complete silent video.
 MCP needs only the server to reach a finished video from the IDE, whereas
@@ -262,6 +264,77 @@ Open questions, settled in a decision record before 10.1:
   the user's to hold; until then, unsigned builds and the warning they get.
 - **What it bundles**: the app itself (a full desktop app, no npx), or only
   the tray, starting the app as `npx` does.
+
+## Direction (2026-12-12): spread first
+
+Decided with the user over 2026-12-10 to 12 (decision 090). explAIn-it
+grows by people sharing what they make: the format and the player go
+where people already read and write (docs, Notion, agent chats), and the
+core is published as packages others can build on. The agent plugin in
+the marketplaces (7.8, 7.8b) is part of it.
+
+Order: **11**, **12**, **13**, **7.8** and **7.8b**, then **14**.
+
+## Milestone 11: the `explain` format
+
+The goal: one block of plain text that is both the diagram and the
+script, easy to write by hand or with any chatbot, and the thing the
+player, the docs plugins and the app all read. Mermaid draws the
+diagram; explain-it tells the story.
+
+````text
+```explain
+Shopper -> Web app: pays for the order
+  "The shopper pays in the web app."
+Web app -> Payments: charges the card
+  "The app asks the payment service to charge the card."
+```
+````
+
+Each line is a step; its arrow is an edge (and the nodes it names), and the
+quoted line under it is that step's narration. The grammar is settled in
+11.1's decision record; the sketch above is where it starts.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 11.1 | **The grammar and its parser**: nodes, edges and their labels, a step per line, its narration, scenes, and the few options a step needs (a callout, a badge, a failure edge); parsed in the core into the graph and the storyboard, with errors that name the line and column; the grammar in the SPEC, its limits from the zod schemas | Test first: the three examples written in the format parse to graphs and storyboards that validate and render; a broken line gets an error naming it; a property test round-trips format → project → format |
+| 11.2 | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
+| 11.3 | **The format in the authoring guide**: the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
+| 11.4 | **Excalidraw in**: an Excalidraw file as a graph, in the core beside Mermaid: shapes as nodes, arrows bound at both ends as edges, the others skipped with a warning naming each; in the app's chat, MCP and `explain-it import` | An Excalidraw drawing of the checkout example imports to its graph |
+
+## Milestone 12: the player, to embed and present
+
+The goal: the interactive page as a small player any page can load, so
+explainers live where people read, and the presenter's own screen in a
+meeting.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 12.1 | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
+| 12.2 | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
+| 12.3 | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
+| 12.4 | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
+| 12.5 | **The core as packages**: the schemas, the `explain` format, layout and the engine published on npm with a stated public API, so other apps build on them; the dependency rules say what each may import | A sample app outside the repository installs the packages and renders the example |
+
+## Milestone 13: a sketchy isometric theme
+
+The goal: a hand-drawn look, free, that people want to share. The same
+isometric geometry, layout, camera and checks; only the drawing changes.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 13.1 | **Rough strokes**: boxes, edges and areas drawn with rough, hand-drawn strokes from a seeded generator (Rough.js, MIT, takes a seed), so a frame at time t is always the same; a hand-drawn font with an open licence; a theme in the Look tab and `set_style` | An example in the theme renders twice to the same frames; its contact sheet reads; the other themes' golden stills are unchanged |
+| 13.2 | **Lines that draw themselves in**: a node's outline and an edge sketched in as they appear, on the timeline | A golden still mid-sketch guards it; seeking in any order gives the same frame |
+
+## Milestone 14: docs plugins
+
+The goal: an `explain` block in the docs people already write plays as
+the player.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 14.1 | **Docusaurus, VitePress and Astro Starlight**: a plugin each that renders an `explain` fenced block with the player | A sample site of each plays the example from a fenced block |
+| 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the GIF and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
 
 ## Feedback (2026-11-24)
 
@@ -821,6 +894,14 @@ publish workflow for the first time), and making the GHCR package public.
 
 ## Later
 
+- **A long video from several projects, and Shorts from one (2026-12-10).**
+  A series: a list of projects joined into one long video, a chapter card
+  between them, the captions shifted, the music blended, and the YouTube
+  chapters written from where each starts. Each project is already the
+  length of a Short. A Shorts cutter (one scene as a vertical clip) is the
+  smaller half. Ideas to keep a long video watchable, from the same talk: a
+  system map between chapters, opening a node into its own diagram, a code
+  screen, sound effects, a second voice.
 - **A hosted sharing service, to revisit (2026-12-03).** The user's own
   host (7.6d) needs a host; a service of ours would give a link and an
   `<iframe>` from one `share` step, for Notion, Confluence and chats.
