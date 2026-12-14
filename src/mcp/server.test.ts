@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -139,6 +139,7 @@ describe("tools", () => {
       "explainer_data",
       "get_guide",
       "get_project",
+      "import_excalidraw",
       "import_explain",
       "list_projects",
       "look_sample",
@@ -177,6 +178,29 @@ describe("import_explain", () => {
   it("names the line and column of a block it cannot read", async () => {
     const lines = await fails("import_explain", { text: "Stock: databse" });
     expect(lines).toEqual([expect.stringContaining("line 1, column 8")]);
+  });
+});
+
+describe("import_excalidraw", () => {
+  it("makes a project from a drawing's graph, at the graph gate, with no script", async () => {
+    const drawing = readFileSync(
+      new URL("../excalidraw/fixtures/checkout.excalidraw", import.meta.url),
+      "utf8",
+    );
+    const body = await succeeds("import_excalidraw", { drawing, name: "Drawn checkout" });
+    expect(body.notes).toEqual([]);
+    expect(readProjectFile(body.slug, "graph.json").nodes).toHaveLength(6);
+    expect(readProjectFile(body.slug, "project.json")).toMatchObject({
+      gate: "graph",
+      origin: "mcp",
+    });
+    expect(existsSync(join(projectsDir, body.slug, "storyboard.json"))).toBe(false);
+  });
+
+  it("refuses a drawing that is not JSON", async () => {
+    expect(await fails("import_excalidraw", { drawing: "{", name: "X" })).toEqual([
+      "drawing: not valid JSON",
+    ]);
   });
 });
 

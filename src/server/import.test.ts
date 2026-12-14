@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { importExplain } from "./explain-import.ts";
+import { importExcalidraw, importExplain } from "./import.ts";
 
 let projectsDir: string;
 beforeEach(() => {
@@ -43,5 +43,35 @@ describe("importExplain", () => {
   it("returns the block's errors by line and column, making nothing", async () => {
     const result = await importExplain(projectsDir, { text: "A: actr", origin: "mcp" }, now);
     expect(result.ok ? [] : result.errors.map((e) => e.path)).toEqual(["line 1, column 4"]);
+  });
+});
+
+describe("importExcalidraw", () => {
+  const drawing = {
+    type: "excalidraw",
+    elements: [
+      { id: "a", type: "rectangle" },
+      { id: "a-t", type: "text", text: "API", containerId: "a" },
+      { id: "pen", type: "freedraw" },
+    ],
+  };
+
+  it("makes a project from the drawing's graph alone, at its graph gate, with its notes", async () => {
+    const result = await importExcalidraw(projectsDir, { drawing, origin: "web" }, now);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { slug, notes } = result.value;
+    expect(read(slug, "project.json")).toMatchObject({
+      name: "Drawn in Excalidraw",
+      gate: "graph",
+    });
+    expect(read(slug, "graph.json").nodes).toEqual([{ id: "api", label: "API", kind: "service" }]);
+    expect(existsSync(join(projectsDir, slug, "storyboard.json"))).toBe(false);
+    expect(notes).toEqual([expect.stringMatching(/^freedraw "pen" is skipped/)]);
+  });
+
+  it("refuses what is not a drawing, making nothing", async () => {
+    const result = await importExcalidraw(projectsDir, { drawing: [], origin: "mcp" }, now);
+    expect(result.ok).toBe(false);
+    expect(readdirSync(projectsDir)).toEqual([]);
   });
 });

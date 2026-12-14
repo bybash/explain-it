@@ -45,6 +45,35 @@ describe("explain-it export and import", () => {
     },
   );
 
+  it("imports an Excalidraw drawing's graph, named after the file, with no script", async () => {
+    const drawing = join(import.meta.dirname, "../excalidraw/fixtures/checkout.excalidraw");
+    expect(await importCommand([drawing], io())).toBe(0);
+    const [slug] = readdirSync(projectsDir);
+    if (!slug) throw new Error("no project made");
+    expect(json(join(projectsDir, slug, "project.json"))).toMatchObject({
+      name: "checkout",
+      gate: "graph",
+    });
+    expect(json(join(projectsDir, slug, "graph.json")).zones).toEqual([
+      { id: "our_shop", label: "Our shop" },
+    ]);
+    expect(errors).toEqual([]);
+  });
+
+  it("prints a drawing's notes, reads the extension in any case, and refuses a file that is not JSON", async () => {
+    const drawing = join(dir, "Sketch.EXCALIDRAW");
+    writeFileSync(
+      drawing,
+      JSON.stringify({ type: "excalidraw", elements: [{ id: "a", type: "rectangle" }] }),
+    );
+    expect(await importCommand([drawing], io())).toBe(0);
+    expect(errors).toEqual(['note: rectangle "a" has no name, so it is "rectangle 1"']);
+    const empty = join(dir, "empty.excalidraw");
+    writeFileSync(empty, "");
+    expect(await importCommand([empty], io())).toBe(1);
+    expect(errors.at(-1)).toBe(`${empty}: file: not valid JSON`);
+  });
+
   it("prints the block when no file is given", async () => {
     expect(await exportCommand([example("checkout")], io())).toBe(0);
     expect(out.join("\n")).toContain("title: Checkout in our shop");

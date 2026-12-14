@@ -1,13 +1,14 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 import { exportExplain } from "../explain/export.ts";
 import { inFile, readJson } from "../render/load.ts";
-import { formatErrors } from "../schema/errors.ts";
+import { formatErrors, type Validated } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
+import { fail } from "../schema/result.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
-import { importExplain } from "../server/explain-import.ts";
+import { type Imported, importExcalidraw, importExplain } from "../server/import.ts";
 
-export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, into the projects folder
+export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
   explain-it export <project> [--out <file>]         a project as an explain block, to the terminal or a file`;
 
 type Io = {
@@ -31,8 +32,9 @@ const parseArgs = (
 };
 
 /**
- * `explain-it import`: an `explain` block from a file as a new project, at
- * its graph gate. Returns the exit code: 0, 1 when the block does not read,
+ * `explain-it import`: an `explain` block, or an Excalidraw drawing's
+ * graph (a `.excalidraw` file), as a new project at its graph gate; what the
+ * drawing could not say goes to the error stream. Returns the exit code: 0, 1 when the file does not read,
  * 2 for bad usage.
  */
 export const importCommand = async (argv: readonly string[], io: Io): Promise<number> => {
@@ -47,19 +49,44 @@ export const importCommand = async (argv: readonly string[], io: Io): Promise<nu
     io.error(`${file}: cannot be read`);
     return 1;
   }
-  const imported = await importExplain(
-    io.projectsDir,
-    // The command line makes projects for the app, as the app does.
-    { text, name: args.value, origin: "web" },
-    io.now(),
-  );
+  // The command line makes projects for the app, as the app does.
+  const source = { name: args.value, origin: "web" } as const;
+  const drawn = extname(file).toLowerCase() === ".excalidraw";
+  const imported: Validated<Imported> = drawn
+    ? await importDrawing(io.projectsDir, file, text, source, io.now())
+    : await importExplain(io.projectsDir, { ...source, text }, io.now());
   if (!imported.ok) {
     for (const line of formatErrors(imported.errors)) io.error(`${file}: ${line}`);
     return 1;
   }
+  for (const note of imported.value.notes) io.error(`note: ${note}`);
   io.log(`made ${resolve(io.projectsDir, imported.value.slug)}`);
-  io.log("Open it in the app to approve its graph and script.");
+  io.log(
+    `Open it in the app to approve its graph${drawn ? ", then write its script" : " and script"}.`,
+  );
   return 0;
+};
+
+/** An Excalidraw file's drawing, named after the file unless a name is given. */
+const importDrawing = async (
+  projectsDir: string,
+  file: string,
+  text: string,
+  source: { readonly name?: string | undefined; readonly origin: "web" },
+  now: Date,
+): Promise<Validated<Imported>> => {
+  const drawing = readJsonText(text);
+  if (drawing === undefined) return fail([{ path: "file", message: "not valid JSON" }]);
+  const name = source.name ?? basename(file, extname(file));
+  return importExcalidraw(projectsDir, { ...source, name, drawing }, now);
+};
+
+const readJsonText = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 };
 
 /**
