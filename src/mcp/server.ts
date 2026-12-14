@@ -13,6 +13,7 @@ import {
   ExplainChangeArgsSchema,
   GetGuideArgsSchema,
   GetProjectArgsSchema,
+  ImportExplainArgsSchema,
   ListProjectsArgsSchema,
   MCP_SERVER_NAME,
   PROMPT_NAMES,
@@ -46,6 +47,7 @@ import {
   createProjectTool,
   getProjectTool,
   guideTool,
+  importExplainTool,
   listProjectsTool,
   setBriefTool,
   setCardTool,
@@ -89,6 +91,12 @@ const TOOLS = [
     description:
       `Creates a project from a graph.json (nodes, edges, zones), lays it out, and returns its slug, the graph as Mermaid, the next step and a preview link. Show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}) before writing the storyboard. Pass \`sources\` to record which files of the repository the video explains. ` +
       graphSummary(),
+  },
+  {
+    name: TOOL_NAMES.importExplain,
+    schema: ImportExplainArgsSchema,
+    run: importExplainTool,
+    description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. The project starts at the graph gate: show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}).`,
   },
   {
     name: TOOL_NAMES.updateGraph,

@@ -19,6 +19,7 @@ import { formatErrors } from "../schema/errors.ts";
 //   explain-it --help             this usage
 //   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
+//   explain-it import <file> | export <project>   a project from or as an explain block (SPEC, The `explain` format)
 //   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
@@ -26,6 +27,7 @@ import { reachRender } from "../server/gates.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
+import { EXPLAIN_USAGE, exportCommand, importCommand } from "./explain.ts";
 import { npxOf, SERVICE_USAGE, serviceCommand } from "./service.ts";
 import { userDirs } from "./user-dirs.ts";
 import { VOICE_USAGE, voiceCommand } from "./voice.ts";
@@ -35,6 +37,7 @@ const USAGE = `usage:
   explain-it --help
   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>
+${EXPLAIN_USAGE}
 ${VOICE_USAGE}
 ${SERVICE_USAGE.replace(/^/gm, "  ")}`;
 
@@ -182,7 +185,15 @@ try {
   else if (command === undefined || command === "start") await start();
   else if (command === "render") await render(rest);
   else if (command === "check") await check(rest);
-  else if (command === "voice")
+  else if (command === "import" || command === "export") {
+    const io = {
+      projectsDir: resolve(process.env.PROJECTS_DIR ?? "projects"),
+      now: () => new Date(),
+      log: (line: string) => console.log(line),
+      error: (line: string) => console.error(line),
+    };
+    process.exitCode = await (command === "import" ? importCommand : exportCommand)(rest, io);
+  } else if (command === "voice")
     process.exitCode = await voiceCommand(rest, {
       cacheDir: cacheDir(),
       fetch,

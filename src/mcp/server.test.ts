@@ -139,6 +139,7 @@ describe("tools", () => {
       "explainer_data",
       "get_guide",
       "get_project",
+      "import_explain",
       "list_projects",
       "look_sample",
       "render",
@@ -153,6 +154,29 @@ describe("tools", () => {
       "update_graph",
     ]);
     for (const tool of tools) expect(tool.description?.length, tool.name).toBeGreaterThan(40);
+  });
+});
+
+describe("import_explain", () => {
+  it("makes a project from an explain block, its graph and storyboard as the example's", async () => {
+    const text = readFileSync(
+      new URL("../explain/fixtures/oauth-login.explain", import.meta.url),
+      "utf8",
+    );
+    const body = await succeeds("import_explain", { text, name: "Imported login" });
+    expect(readProjectFile(body.slug, "graph.json")).toEqual(graphFile);
+    expect(readProjectFile(body.slug, "storyboard.json")).toEqual(storyboardFile);
+    expect(readProjectFile(body.slug, "project.json")).toMatchObject({
+      name: "Imported login",
+      gate: "graph",
+      origin: "mcp",
+    });
+    expect(body.mermaid).toContain("flowchart");
+  });
+
+  it("names the line and column of a block it cannot read", async () => {
+    const lines = await fails("import_explain", { text: "Stock: databse" });
+    expect(lines).toEqual([expect.stringContaining("line 1, column 8")]);
   });
 });
 

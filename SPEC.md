@@ -917,6 +917,7 @@ server validates, lays out, checks, previews and renders.
 | `list_projects` | Lists projects | Names, gates, last update |
 | `get_project` | Reads one project | Its files, the current gate, the house rules, and what each colour category looks like in its palette (`colours`) |
 | `create_project` | Creates a project from a graph, with optional `sources` (a list of `{ path, commit }`) | Validation errors or the Mermaid, the next step, and a preview link |
+| `import_explain` | Creates a project from an `explain` block: its graph and storyboard, at the graph gate | Errors by line and column, or the Mermaid, the next step, and a preview link |
 | `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step while the graph waits for approval |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
@@ -1226,7 +1227,13 @@ Our shop: zone [id shop, colour c3]
 - **Writing it back** declares every node, zone and edge first, in the
   graph's order, then the scenes. It writes an id, a scene's nodes or an
   arrow's id only where the reader would not arrive at them by itself, so
-  text → project → text gives the same text.
+  text → project → text gives the same text. A label that cannot name its
+  thing on a line (a comma, a colon, `|`, brackets or `->`) names it by its
+  id. Exporting reads the block again and names each part that comes back
+  different, or the line that does not read (CLI `export`).
+- **Importing** (CLI `import`, MCP `import_explain`) makes a project with
+  the graph laid out and the storyboard, from the default look, at the
+  graph gate: the user still approves the graph and the script.
 
 ## App and stack
 
@@ -1303,11 +1310,14 @@ explain-it [start]
 explain-it --help
 explain-it render <project> [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
+explain-it import <file> [--name <name>]   a project from an explain block, at its graph gate
+explain-it export <project> [--out <file>] a project as an explain block; what it cannot say goes to stderr
 explain-it voice add <owner/name>[@revision]   install a voice model (decision 073)
 explain-it voice list
 ```
 
-Creating and editing projects happens in the web UI. `explain-it` alone
+Creating and editing projects happens in the web UI, or from an
+`explain` block with `import`. `explain-it` alone
 starts the app, as `npm start` does.
 
 ### npm
