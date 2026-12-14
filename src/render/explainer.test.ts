@@ -558,6 +558,25 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("shows a step's narration on the stage, and none on a card (12.8)", async () => {
+    const beat = steps().findIndex((_, i) => i > 0 && subtitleOf(i) !== "");
+    const onBeat = await open(`#step=${beat + 1}`);
+    await expect.poll(() => onBeat.locator(".subtitle span").textContent()).toBe(subtitleOf(beat));
+    const [box, stage] = await Promise.all([
+      onBeat.locator(".subtitle span").boundingBox(),
+      onBeat.locator(".viewport").boundingBox(),
+    ]);
+    if (!box || !stage) throw new Error("no box");
+    expect(box.y).toBeGreaterThan(stage.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+    // Back on the title card, a card says nothing there.
+    await onBeat.evaluate(() => {
+      location.hash = "#step=1";
+    });
+    await expect.poll(() => onBeat.locator(".subtitle span").isVisible()).toBe(false);
+    await onBeat.close();
+  }, 60_000);
+
   it("links to explAIn-it under the controls and on the closing card, unless the project turns the mark off (12.2)", async () => {
     const page = await open();
     const link = page.locator(".made-with");

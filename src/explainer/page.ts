@@ -3,6 +3,7 @@
 // subtitle and the moves are pure (share/explainer.ts), and this file keeps
 // the clock, draws, and listens.
 
+import { LINE_HEIGHT } from "../engine/overlays/regions.ts";
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { exportExplain } from "../explain/export.ts";
@@ -87,7 +88,7 @@ const start = async (): Promise<void> => {
   // The stage's own size, which the page scales to its width, and its shape (decision 067).
   const stage = stageOf(config.output.format);
   document.documentElement.style.setProperty("--stage-aspect", `${stage.width} / ${stage.height}`);
-  const subtitle = element<HTMLElement>(".subtitle");
+  const subtitle = element<HTMLElement>(".subtitle span");
   const count = element<HTMLElement>(".count");
   const sceneName = element<HTMLElement>(".scene");
   const buttons = {
@@ -120,6 +121,7 @@ const start = async (): Promise<void> => {
       ...(narration ? { narration } : {}),
     });
   let player = await mount();
+  placeSubtitle(element<HTMLElement>(".subtitle"), player.subtitle, stage);
   const parts = partsOn(frame, graph, (ref) => openPart(ref));
   const steps = explainerSteps(player.plan);
   const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
@@ -155,7 +157,11 @@ const start = async (): Promise<void> => {
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";
-    subtitle.textContent = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    const said = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    if (subtitle.textContent !== said) {
+      subtitle.textContent = said;
+      fitSubtitle(subtitle, player.subtitle.fontSize);
+    }
     buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
     buttons.prev.disabled = here === 0 && !state.playing;
     buttons.next.disabled = here === steps.length - 1;
@@ -429,6 +435,44 @@ const markLink = (): HTMLAnchorElement => {
   link.target = "_blank";
   link.rel = "noopener";
   return link;
+};
+
+/**
+ * Puts the subtitle where the player says, in stage pixels: its layer is the
+ * stage's size and scales with it, so the text keeps the video's proportions.
+ */
+const placeSubtitle = (
+  line: HTMLElement,
+  { box, fontSize }: Player["subtitle"],
+  stage: { readonly width: number; readonly height: number },
+): void => {
+  const layer = line.parentElement;
+  if (layer) Object.assign(layer.style, { width: `${stage.width}px`, height: `${stage.height}px` });
+  Object.assign(line.style, {
+    left: `${box.x}px`,
+    top: `${box.y}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    fontSize: `${fontSize}px`,
+    lineHeight: String(LINE_HEIGHT),
+  });
+};
+
+/** The smallest a subtitle's text gets, of its size, to fit its box. */
+const SUBTITLE_MIN_SCALE = 0.6;
+
+/**
+ * Keeps a step's narration inside its box: at rest the page shows the whole
+ * step's narration, which can be longer than the video's two lines (a cue
+ * each), so the text gets smaller until it fits, never below a share of its size.
+ */
+const fitSubtitle = (text: HTMLElement, fontSize: number): void => {
+  const line = text.parentElement;
+  if (!line) return;
+  for (let scale = 1; scale >= SUBTITLE_MIN_SCALE; scale -= 0.1) {
+    line.style.fontSize = `${fontSize * scale}px`;
+    if (line.scrollHeight <= line.clientHeight) return;
+  }
 };
 
 /** Whether the page is in a chat, which gave it its project (decision 062), rather than any other page's frame. */
