@@ -172,7 +172,9 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       const svg = readFileSync(light.diagramSvg, "utf8");
       expect(svg).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
       expect(svg).toContain(`<title>${project.graph.title}</title>`);
-      for (const node of project.graph.nodes) expect(svg).toContain(`>${node.label}</text>`);
+      // A label is one line, or two split at a space (decision 095).
+      const text = svg.replace(/<\/tspan><tspan[^>]*>/g, " ").replace(/<\/?tspan[^>]*>/g, "");
+      for (const node of project.graph.nodes) expect(text).toContain(`>${node.label}</text>`);
       expect(svg).not.toMatch(/var\(|color\(|color-mix|class=/);
       const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(svg) ?? [];
       const diagram = readFileSync(light.diagramPng);

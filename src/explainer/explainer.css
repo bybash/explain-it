@@ -573,57 +573,62 @@ button.icon:focus-visible,
   height: 16px;
 }
 
-.part-drawer h3 {
-  margin: 14px 0 4px;
-  color: var(--accent, #2563eb);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.part-drawer p,
-.part-drawer ul {
+.part-drawer p {
   margin: 4px 0;
 }
 
 .part-drawer .part-what {
   color: var(--muted, #555);
+  font-size: 13px;
 }
 
 .part-drawer .part-note {
+  margin-top: 10px;
+}
+
+.part-drawer .part-now {
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--tint);
 }
 
-.part-drawer ul {
-  padding-left: 18px;
+/* Read more, and the host's question button (decision 095): each only when there is one. */
+.part-drawer .part-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.part-drawer ol {
-  margin: 0;
-  padding-left: 0;
-  list-style: none;
+.part-drawer .part-more[hidden],
+.part-drawer .part-more [hidden] {
+  display: none;
 }
 
-.part-drawer ol a {
-  display: block;
-  padding: 5px 8px;
-  border-radius: 8px;
-  color: inherit;
-  text-decoration: none;
+.part-drawer .part-link {
+  color: var(--accent, #2563eb);
+  font-weight: 600;
 }
 
-.part-drawer ol a:hover {
-  background: color-mix(in srgb, var(--text, #111) 5%, transparent);
+.part-drawer .ask-part {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--text, #111) 18%, transparent);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.part-drawer ol a[aria-current="step"] {
+.part-drawer .ask-part:hover {
   background: var(--tint);
-  box-shadow: inset 3px 0 0 var(--accent, #2563eb);
 }
 
-.part-drawer ol a:focus-visible {
+.part-drawer .ask-part:focus-visible,
+.part-drawer .part-link:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
 }

@@ -3,9 +3,10 @@ import { basename, extname, resolve } from "node:path";
 import { exportExplain } from "../explain/export.ts";
 import { inFile, readJson } from "../render/load.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
-import { parseGraph } from "../schema/graph.ts";
+import { type Graph, parseGraph } from "../schema/graph.ts";
+import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail } from "../schema/result.ts";
-import { parseStoryboard } from "../schema/storyboard.ts";
+import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { type Imported, importExcalidraw, importExplain } from "../server/import.ts";
 
 export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
@@ -127,7 +128,12 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     for (const line of formatErrors(errors)) io.error(`${dir}: ${line}`);
     return 1;
   }
-  const { text, notes } = exportExplain({ graph: graph.value, storyboard: storyboard.value });
+  const partNotes = await readPartNotes(dir, graph.value, storyboard.value);
+  const { text, notes } = exportExplain({
+    graph: graph.value,
+    storyboard: storyboard.value,
+    ...(partNotes ? { notes: partNotes } : {}),
+  });
   if (args.value === undefined) io.log(text.trimEnd());
   else {
     const out = resolve(args.value);
@@ -143,4 +149,20 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
   }
   for (const note of notes) io.error(`not kept: ${note}`);
   return 0;
+};
+
+/**
+ * The project's notes on its parts, for the block's `about:` and `link:`
+ * lines (decision 095); none when it has no notes.json, or one that does
+ * not read, which is the render's to report, not the export's.
+ */
+const readPartNotes = async (
+  dir: string,
+  graph: Graph,
+  storyboard: Storyboard,
+): Promise<Notes | undefined> => {
+  const file = await readJson(dir, "notes.json");
+  if (!file.ok) return undefined;
+  const notes = parseNotes(file.data, graph, storyboard, { stale: "drop" });
+  return notes.ok ? notes.value : undefined;
 };

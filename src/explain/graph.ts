@@ -1,5 +1,6 @@
 import type { ValidationError } from "../schema/errors.ts";
 import { edgeIdBase, type Graph, type NodeKind } from "../schema/graph.ts";
+import type { Notes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Places } from "./places.ts";
 import { option, type Statement } from "./statements.ts";
@@ -34,6 +35,20 @@ export type Built = {
   readonly graph: Omit<Graph, "$schema">;
   readonly nodeNamed: (name: string) => Found<NodeDraft>;
   readonly flows: ReadonlyMap<Statement, EdgeDraft>;
+  /** What `about:` and `link:` lines say of the parts, as notes.json holds it (decision 095). */
+  readonly notes?: Described;
+};
+
+/** Notes and links on nodes and edges, by id: notes.json without its version or its notes by beat. */
+export type Described = Omit<Notes, "$schema" | "version" | "beats">;
+
+/** One `about:` or `link:` line, and the part it describes. */
+type Description = {
+  readonly kind: "node" | "edge";
+  readonly part: Thing;
+  readonly field: "about" | "link";
+  readonly value: string;
+  readonly at: Line;
 };
 
 export const buildGraph = (statements: readonly Statement[], places: Places) => {
@@ -43,6 +58,12 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
   const edges: EdgeDraft[] = [];
   const flows = new Map<Statement, EdgeDraft>();
   let title: { text: string; at: Line } | undefined;
+  // The part the last declaration or arrow outside a step made, which `about:` and `link:` describe.
+  let described:
+    | { readonly kind: "node"; readonly part: NodeDraft }
+    | { readonly kind: "edge"; readonly part: EdgeDraft }
+    | undefined;
+  const descriptions: Description[] = [];
 
   // Ids the text gives are reserved first, so a default never takes one.
   const taken = new Set(
@@ -89,6 +110,24 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
   };
 
   for (const s of statements) {
+    if (s.type === "about" || s.type === "link") {
+      const field = s.type;
+      const value = s.type === "about" ? s.text : s.url;
+      const twice = descriptions.some((d) => d.part === described?.part && d.field === field);
+      if (!described)
+        errors.push({
+          path: at(s.at.line, s.at.column),
+          message: `${field}: describes a part: put it under a node's declaration or an arrow`,
+        });
+      else if (twice)
+        errors.push({
+          path: at(s.at.line, s.at.column),
+          message: `"${described.part.label}" has one ${field}: line`,
+        });
+      else descriptions.push({ ...described, field, value, at: s.at });
+      continue;
+    }
+    described = undefined;
     if (s.type === "title") title = { text: s.text, at: s.at };
     if (s.type === "declare" && s.what === "zone") {
       const given = option(s.options, "id");
@@ -139,6 +178,7 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
       if (icon !== undefined) node.icon = icon;
       if (category !== undefined) node.category = category;
       if (zone) node.zone = { name: zone.value, column: zone.column };
+      if (s.what !== "zone") described = { kind: "node", part: node };
     } else if (s.type === "arrow") {
       const from = nodeFor(s.from, s.at);
       const to = nodeFor(s.to, s.at);
@@ -162,6 +202,7 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
         edges.push(edge);
       }
       if (inBeat) flows.set(s, edge);
+      else described = { kind: "edge", part: edge };
     }
   }
 
@@ -213,7 +254,13 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
       ...(z.category !== undefined ? { category: z.category } : {}),
     })),
   };
-  return ok<Built>({ graph, nodeNamed: (name) => findNamed(nodes, name), flows });
+  const notes = describedNotes(descriptions, places);
+  return ok<Built>({
+    graph,
+    nodeNamed: (name) => findNamed(nodes, name),
+    flows,
+    ...(notes ? { notes } : {}),
+  });
 };
 
 /** The edge an arrow in a step flows along: the one it names, or the one between its ends. */
@@ -234,4 +281,21 @@ const matchEdge = (
   if (between.length > 1)
     return `${between.length} edges go from "${from.label}" to "${to.label}": name one with [id …]`;
   return between[0];
+};
+
+/** The `about:` and `link:` lines as notes, each placed at its line for the schema's errors. */
+const describedNotes = (
+  descriptions: readonly Description[],
+  places: Places,
+): Described | undefined => {
+  if (descriptions.length === 0) return undefined;
+  const notes: Record<string, Record<string, string>> = {};
+  const links: Record<string, Record<string, string>> = {};
+  for (const d of descriptions) {
+    const group = d.kind === "node" ? "nodes" : "edges";
+    const into = d.field === "about" ? notes : links;
+    into[group] = { ...into[group], [d.part.id]: d.value };
+    places.set(`notes.${d.field === "link" ? "links." : ""}${group}.${d.part.id}`, d.at);
+  }
+  return { ...notes, ...(Object.keys(links).length > 0 ? { links } : {}) };
 };

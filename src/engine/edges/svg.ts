@@ -30,8 +30,8 @@ export type EdgeDrawing = {
 /** Sets every edge from the timeline's state; edges missing from it stay hidden. */
 export type ApplyEdges = (state: State) => void;
 
-/** Arrowhead length and half-width, in pixels. */
-const ARROW = { length: 16, halfWidth: 7 };
+/** Arrowhead length and half-width, in pixels: wide enough to read beside the boxes, past the line's own width. */
+const ARROW = { length: 26, halfWidth: 12 };
 /** Space around a label inside its pill, in pixels. */
 const PILL_PADDING = { x: 12, y: 7 };
 
@@ -61,7 +61,7 @@ export const renderEdges = (
     const line = element("polyline", { class: "edge-line" }, g);
     const dashes = element("polyline", { class: "edge-dashes" }, g);
     const arrow = element("polygon", { class: "edge-arrow" }, g);
-    const dot = element("circle", { class: "edge-dot", r: 8 }, g);
+    const dot = element("circle", { class: "edge-dot", r: 11 }, g);
     const pill = label ? labelPill(layers.labels, id, label, geometry, style, avoid) : undefined;
 
     return (state: State): void => {

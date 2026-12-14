@@ -46,7 +46,7 @@ export const partsOn = (
       el.addEventListener("click", () => open(ref));
       el.setAttribute("tabindex", "0");
       el.setAttribute("role", "button");
-      el.setAttribute("aria-label", `${labels.get(keyOf(ref)) ?? ref.id}: what it does`);
+      el.setAttribute("aria-label", `${labels.get(keyOf(ref)) ?? ref.id}: what it is`);
       el.addEventListener("keydown", (event) => {
         const key = (event as KeyboardEvent).key;
         if (key !== "Enter" && key !== " ") return;
@@ -89,32 +89,16 @@ export const partsOn = (
   };
 };
 
-const listItem = (child: Node | string): HTMLLIElement => {
-  const li = document.createElement("li");
-  li.append(child);
-  return li;
-};
-
 /**
- * Writes what the drawer says of a part: what it is, its note, what it does
- * in the step shown (`beat`, none for a card), and the steps it is in, each
- * a link to step there.
+ * Writes what the drawer says of a part (decision 095): its name and kind,
+ * and the author's description, link and note for the step shown, each only
+ * when there is one. `ask`, when the host offers it, is a button that asks
+ * the host about the part.
  */
 export const fillDrawer = (
   drawer: HTMLElement,
   about: PartAbout,
-  {
-    here,
-    beat,
-    stepOfBeat,
-    jump,
-  }: {
-    /** Steps there: a link's own address may not move a page in a chat, nor one already at it. */
-    readonly jump: (step: number) => void;
-    readonly here: number;
-    readonly beat: string | undefined;
-    readonly stepOfBeat: ReadonlyMap<string, number>;
-  },
+  ask: AskHook | undefined,
 ): void => {
   const find = <T extends HTMLElement>(selector: string): T => {
     const found = drawer.querySelector<T>(selector);
@@ -123,33 +107,35 @@ export const fillDrawer = (
   };
   find("h2").textContent = about.label;
   find(".part-what").textContent = about.what;
-  const note = find(".part-note");
-  note.hidden = about.note === undefined;
-  note.textContent = about.note ?? "";
-  const now = about.beats.find((b) => b.beat === beat);
-  const lines = now ? [...now.doing, ...(now.note ? [now.note] : [])] : [];
-  let said: HTMLElement;
-  if (lines.length > 0) {
-    said = document.createElement("ul");
-    said.append(...lines.map(listItem));
-  } else {
-    said = document.createElement("p");
-    said.textContent = now ? "It is on screen." : "It does nothing in this step.";
+  const shown = (selector: string, text: string | undefined) => {
+    const el = find(selector);
+    el.hidden = text === undefined;
+    el.textContent = text ?? "";
+  };
+  shown(".part-note", about.note);
+  shown(".part-now", about.now);
+  // The link is made here, with its address: the page's markup has none to give it.
+  drawer.querySelector(".part-link")?.remove();
+  const button = find<HTMLButtonElement>(".ask-part");
+  if (about.link) {
+    const link = document.createElement("a");
+    link.className = "part-link";
+    link.href = about.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Read more";
+    button.before(link);
   }
-  find(".part-now").replaceChildren(said);
-  find(".part-steps").replaceChildren(
-    ...about.beats.flatMap((b) => {
-      const at = stepOfBeat.get(b.beat);
-      if (at === undefined) return [];
-      const link = document.createElement("a");
-      link.href = `#step=${at + 1}`;
-      link.textContent = `${at + 1}. ${b.caption}`;
-      if (at === here) link.setAttribute("aria-current", "step");
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        jump(at);
-      });
-      return [listItem(link)];
-    }),
-  );
+  button.hidden = ask === undefined;
+  button.textContent = ask?.label ?? "";
+  button.onclick = ask
+    ? () => ask.ask({ kind: about.kind, id: about.id, label: about.label })
+    : null;
+  find(".part-more").hidden = !about.link && button.hidden;
+};
+
+/** A host's question button (decision 095): its label, and what a press tells the host. */
+export type AskHook = {
+  readonly label: string;
+  readonly ask: (part?: PartRef & { readonly label: string }) => void;
 };

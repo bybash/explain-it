@@ -14,7 +14,7 @@ import { EXPLAINER_DATA_ID, type ExplainerData, ExplainerDataSchema } from "../s
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
-import { parseNotes } from "../schema/notes.ts";
+import { type Notes, parseNotes } from "../schema/notes.ts";
 import { type Format, stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import {
@@ -34,7 +34,7 @@ import {
 import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { inHost, projectFromHost } from "./host.ts";
-import { fillDrawer, partsOn } from "./parts.ts";
+import { type AskHook, fillDrawer, partsOn } from "./parts.ts";
 import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
 import { Voice } from "./voice.ts";
 
@@ -101,6 +101,7 @@ const start = async (): Promise<void> => {
     makeOwn: element<HTMLButtonElement>(".make-own"),
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
+    ask: element<HTMLButtonElement>(".ask"),
     closeTranscript: element<HTMLButtonElement>(".close-transcript"),
   };
   const drawer = element<HTMLElement>(".transcript");
@@ -175,25 +176,24 @@ const start = async (): Promise<void> => {
     notesWindow?.show(speakerNote(lines, here));
   };
 
-  // A part's drawer (decision 088): what the node or edge is, what it does in the step shown, and the steps it is in.
+  // A part's drawer (decisions 088, 095): what the node or edge is, as its author describes it.
   const partDrawer = element<HTMLElement>(".part-drawer");
   const closePart = element<HTMLButtonElement>(".close-part");
-  const stepOfBeat = new Map(
-    steps.flatMap((step, i) => (step.kind === "beat" ? [[step.id, i] as const] : [])),
-  );
+  const ask = askHook(data.ask);
+  buttons.ask.hidden = ask === undefined;
+  if (ask) {
+    buttons.ask.setAttribute("aria-label", ask.label);
+    buttons.ask.title = ask.label;
+    buttons.ask.addEventListener("click", () => ask.ask());
+  }
   let chosen: PartRef | undefined;
   let drawnFor = -1;
   const showPart = (ref: PartRef, here: number) => {
-    const about = aboutPart(ref, { graph, storyboard, notes });
+    const step = steps[here];
+    const about = aboutPart(ref, { graph, notes }, step?.kind === "beat" ? step.id : undefined);
     if (!about) return;
     drawnFor = here;
-    const step = steps[here];
-    fillDrawer(partDrawer, about, {
-      jump,
-      here,
-      beat: step?.kind === "beat" ? step.id : undefined,
-      stepOfBeat,
-    });
+    fillDrawer(partDrawer, about, ask);
   };
   const openPart = (ref: PartRef) => {
     if (main.classList.contains("with-transcript")) showTranscript(false);
@@ -388,7 +388,11 @@ const start = async (): Promise<void> => {
   main.removeAttribute("aria-busy");
   document.body.dataset.ready = "true";
   // After the page is ready, since the link takes a moment to compress.
-  void offerMakeOwn(buttons.makeOwn, { graph, storyboard }, data.app ?? LOCAL_APP_URL);
+  void offerMakeOwn(
+    buttons.makeOwn,
+    { graph, storyboard, ...blockNotes(notes) },
+    data.app ?? LOCAL_APP_URL,
+  );
 };
 
 /**
@@ -472,3 +476,29 @@ start().catch((error: unknown) => {
   }
   document.body.dataset.error = message;
 });
+
+/** What a press of an ask button sends the host (decision 095). */
+const ASK_MESSAGE = "explain-it:ask";
+
+/**
+ * The host's question buttons, when the page's data offers them (decision
+ * 095): a press tells the frame's host by a message, and a page that holds
+ * the player by an event, which part it is about, if any. The page itself
+ * asks nothing: with no `ask` in its data, it shows no button.
+ */
+const askHook = (offer: { readonly label: string } | undefined): AskHook | undefined =>
+  offer && {
+    label: offer.label,
+    ask: (part) => {
+      const detail = { type: ASK_MESSAGE, ...(part ? { part } : {}) };
+      window.dispatchEvent(new CustomEvent(ASK_MESSAGE, { detail }));
+      if (window.parent !== window) window.parent.postMessage(detail, "*");
+    },
+  };
+
+/** The notes a block can carry: what the parts are and their links, not a step's notes on them. */
+const blockNotes = (notes: Notes | undefined): { notes?: Notes } => {
+  if (!notes) return {};
+  const { beats: _, ...parts } = notes;
+  return parts.nodes || parts.edges || parts.links ? { notes: parts } : {};
+};

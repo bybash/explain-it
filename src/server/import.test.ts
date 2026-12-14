@@ -33,6 +33,26 @@ describe("importExplain", () => {
     ).not.toHaveLength(0);
   });
 
+  it("keeps what the block says the parts are as notes.json, and writes none without", async () => {
+    const described = block.replace(
+      /^(Shopper: actor.*)$/m,
+      "$1\n  about: Who pays.\n  link: https://example.com/shopper",
+    );
+    const result = await importExplain(projectsDir, { text: described, origin: "web" }, now);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(read(result.value.slug, "notes.json")).toMatchObject({
+      nodes: { shopper: "Who pays." },
+      links: { nodes: { shopper: "https://example.com/shopper" } },
+    });
+    const plain = await importExplain(
+      projectsDir,
+      { text: block, name: "Plain", origin: "web" },
+      now,
+    );
+    if (!plain.ok) throw new Error(JSON.stringify(plain.errors));
+    expect(existsSync(join(projectsDir, plain.value.slug, "notes.json"))).toBe(false);
+  });
+
   it("refuses a name the project cannot have, making nothing", async () => {
     const result = await importExplain(projectsDir, { text: block, name: "", origin: "web" }, now);
     expect(result.ok ? [] : result.errors).toEqual([

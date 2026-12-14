@@ -1,4 +1,5 @@
 import type { Graph } from "../schema/graph.ts";
+import type { Notes } from "../schema/notes.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { type Explained, parseExplain } from "./parse.ts";
 import { writeExplain } from "./write.ts";
@@ -16,7 +17,11 @@ export const exportExplain = (project: Explained): Exported => {
   // `$schema` is for editors, not part of the project.
   const { $schema: _graph, ...graph } = project.graph;
   const { $schema: _story, ...storyboard } = project.storyboard;
-  const text = writeExplain({ graph, storyboard });
+  const text = writeExplain({
+    graph,
+    storyboard,
+    ...(project.notes ? { notes: project.notes } : {}),
+  });
   const back = parseExplain(text);
   const lines = text.split("\n");
   if (!back.ok)
@@ -33,6 +38,7 @@ export const exportExplain = (project: Explained): Exported => {
     notes: [
       ...graphNotes(project.graph, back.value.graph),
       ...storyNotes(project.storyboard, back.value.storyboard),
+      ...lostNotes(project.notes, back.value.notes),
     ],
   };
 };
@@ -72,5 +78,33 @@ const storyNotes = (before: Storyboard, after: Storyboard): string[] => {
         notes.push(changed(`step "${beat.id}"`, beat, backBeats[b] ?? null));
     });
   });
+  return notes;
+};
+
+/** What the parts' notes lose: a beat's notes have no line in the format, and a note's line breaks become spaces. */
+const lostNotes = (before: Notes | undefined, after: Notes | undefined): string[] => {
+  const notes: string[] = [];
+  for (const group of ["nodes", "edges"] as const) {
+    for (const [id, note] of Object.entries(before?.[group] ?? {}))
+      if (after?.[group]?.[id] !== note)
+        notes.push(
+          changed(
+            `the about: of ${group.slice(0, -1)} "${id}"`,
+            note,
+            after?.[group]?.[id] ?? null,
+          ),
+        );
+    for (const [id, link] of Object.entries(before?.links?.[group] ?? {}))
+      if (after?.links?.[group]?.[id] !== link)
+        notes.push(
+          changed(
+            `the link: of ${group.slice(0, -1)} "${id}"`,
+            link,
+            after?.links?.[group]?.[id] ?? null,
+          ),
+        );
+  }
+  if (Object.keys(before?.beats ?? {}).length > 0)
+    notes.push("the notes on parts in a step have no line in the format, so they are left out");
   return notes;
 };

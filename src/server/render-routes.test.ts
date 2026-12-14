@@ -221,7 +221,9 @@ describe("a render's files", () => {
     writeFileSync(join(folder, "explainer.html"), "<!doctype html><p>Steps</p>");
     const page = await file("explainer.html");
     expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
-    expect(page.headers.get("content-security-policy")).toBe("sandbox allow-scripts");
+    expect(page.headers.get("content-security-policy")).toBe(
+      "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+    );
     expect((await file("video.mp4")).headers.get("content-security-policy")).toBeNull();
   });
 

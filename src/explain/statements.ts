@@ -27,6 +27,10 @@ export type Statement = { readonly at: Line } & (
   | { readonly type: "beat"; readonly caption: string; readonly options: readonly Option[] }
   | { readonly type: "say"; readonly text: string }
   | { readonly type: "notes"; readonly text: string }
+  /** What the part declared, or the arrow drawn, on the lines just above is (decision 095). */
+  | { readonly type: "about"; readonly text: string }
+  /** Where to read more about that part. */
+  | { readonly type: "link"; readonly url: string }
   | { readonly type: "show"; readonly names: readonly string[] }
   | { readonly type: "highlight"; readonly name: string }
   | {
@@ -77,14 +81,20 @@ export const readStatements = (
   const statements: Statement[] = [];
   const errors: ValidationError[] = [];
   let inBeat = false;
+  // Indented under a part, `about:` and `link:` describe it, even when what they say ends like a kind.
+  let underPart = false;
   for (const line of lines) {
-    const read = readLine(line, inBeat);
+    const read = readLine(line, inBeat, underPart);
     if ("error" in read) {
       errors.push({ path: at(line.line, read.column ?? line.column), message: read.error });
       continue;
     }
     if (read.type === "scene") inBeat = false;
     if (read.type === "beat") inBeat = true;
+    underPart =
+      read.type === "declare" ||
+      (read.type === "arrow" && !read.inStep) ||
+      ((read.type === "about" || read.type === "link") && underPart);
     errors.push(...optionErrors(read));
     statements.push(read);
   }
@@ -93,7 +103,7 @@ export const readStatements = (
 
 type Read = Statement | { readonly error: string; readonly column?: number };
 
-const readLine = (line: Line, inBeat: boolean): Read => {
+const readLine = (line: Line, inBeat: boolean, underPart = false): Read => {
   const text = line.text;
   const rest = (prefix: number) => text.slice(prefix).trim();
   if (text.startsWith("#")) {
@@ -104,14 +114,22 @@ const readLine = (line: Line, inBeat: boolean): Read => {
     const { body, options } = splitOptions({ ...line, column: line.column + 2, text: rest(1) });
     return { at: line, type: "beat", caption: body.trim(), options };
   }
-  const keyed = /^(title|nodes|notes)\s*:\s*(.*)$/i.exec(text);
-  if (keyed && (inBeat || !isDeclaration(splitOptions(line).body))) {
+  const keyed = /^(title|nodes|notes|about|link)\s*:\s*(.*)$/i.exec(text);
+  // Indented under a part, so `About: document` on a line of its own still declares a node.
+  const describes = underPart && line.column > 1 && /^(about|link)$/i.test(keyed?.[1] ?? "");
+  if (keyed && (inBeat || describes || !isDeclaration(splitOptions(line).body))) {
     const key = keyed[1]?.toLowerCase();
     const value = keyed[2] ?? "";
     if (key === "title" && inBeat)
       return { error: "the title belongs before the first scene, not in a step" };
     if (key === "title") return { at: line, type: "title", text: value };
     if (key === "nodes") return { at: line, type: "sceneNodes", names: names(value) };
+    if ((key === "about" || key === "link") && inBeat)
+      return {
+        error: `${key}: describes a part: put it under the part's declaration or arrow, before the steps`,
+      };
+    if (key === "about") return { at: line, type: "about", text: value.trim() };
+    if (key === "link") return { at: line, type: "link", url: value.trim() };
     if (!inBeat) return { error: "notes belong to a step: put them under a `- ` line" };
     return { at: line, type: "notes", text: value };
   }

@@ -166,6 +166,15 @@ describe("writeExplain", () => {
     },
   );
 
+  it("writes what the parts are under them, so the notes read back", () => {
+    const project = read(
+      "A: actor\n  about: Who starts it.\n  link: https://example.com/a\nA -> B\n  about: A call.\n# S\n- One.\n  show A\n- Two.\n- Three.",
+    );
+    const text = writeExplain(project);
+    expect(text).toContain("A: actor\n  about: Who starts it.\n  link: https://example.com/a\n");
+    expect(read(text)).toEqual(project);
+  });
+
   it("round-trips format → project → format", () => {
     fc.assert(
       fc.property(projects, (project) => {

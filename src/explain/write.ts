@@ -13,7 +13,7 @@ type Named = { readonly id: string; readonly label: string };
  * written only where the reader would not arrive at them by itself, so
  * `parseExplain` reads the text back to the same graph and storyboard.
  */
-export const writeExplain = ({ graph, storyboard }: Explained): string => {
+export const writeExplain = ({ graph, storyboard, notes }: Explained): string => {
   const out: string[] = [`title: ${graph.title}`, ""];
   const ids = idWriter();
   const nodeName = (id: string) => nameOf(graph.nodes, id);
@@ -27,6 +27,7 @@ export const writeExplain = ({ graph, storyboard }: Explained): string => {
         node.zone && `in ${zoneName(node.zone)}`,
         node.category && `colour ${node.category}`,
       ])}`,
+      ...described(notes?.nodes?.[node.id], notes?.links?.nodes?.[node.id]),
     );
   for (const zone of graph.zones)
     out.push(
@@ -39,6 +40,7 @@ export const writeExplain = ({ graph, storyboard }: Explained): string => {
         ids.option({ id: edge.id, label: edge.label ?? edgeIdBase(edge.from, edge.to) }),
         edge.category && `colour ${edge.category}`,
       ])}`,
+      ...described(notes?.edges?.[edge.id], notes?.links?.edges?.[edge.id]),
     );
 
   const steps = idWriter();
@@ -56,6 +58,12 @@ export const writeExplain = ({ graph, storyboard }: Explained): string => {
   }
   return `${out.join("\n")}\n`;
 };
+
+/** A part's `about:` and `link:` lines, under it (decision 095); a note's line breaks become spaces. */
+const described = (about: string | undefined, link: string | undefined): string[] => [
+  ...(about !== undefined ? [`  about: ${about.replace(/\s*\n\s*/g, " ")}`] : []),
+  ...(link !== undefined ? [`  link: ${link}`] : []),
+];
 
 const writeBeat = (
   beat: Beat,

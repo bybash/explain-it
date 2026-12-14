@@ -241,10 +241,12 @@ type Card = {
 ### Notes on the parts (`notes.json`)
 
 What the interactive page's drawer says of a node or an edge beyond what
-the project says of it (decision 088): a note on what each part is, and,
-by beat, on what it does there, where its role changes from beat to beat.
-It is optional and replaced whole; every id must be in the graph and the
-script when it is written. A note on a part or beat that is gone since is
+the project says of it (decisions 088, 095): a note on what each part is,
+a link to read more about it, and, by beat, a note on what it does there,
+where its role changes from beat to beat. It is optional and replaced
+whole; every id must be in the graph and the script when it is written,
+and a link is http or https. An `explain` block carries the notes on the
+parts and their links (`about:` and `link:`), not the notes by beat. A note on a part or beat that is gone since is
 left out when the project is read, so a renamed node never stops a
 render. An agent writes it with `set_notes`.
 
@@ -254,6 +256,7 @@ type Notes = {
   nodes?: Record<string, string>;   // by node id, each ≤ 280 characters (src/schema/notes.ts)
   edges?: Record<string, string>;   // by edge id
   beats?: Record<string, { nodes?: Record<string, string>; edges?: Record<string, string> }>;
+  links?: { nodes?: Record<string, string>; edges?: Record<string, string> };   // http or https
 };
 ```
 
@@ -367,7 +370,11 @@ for frame capture, so what the user approves is what gets rendered.
   saved, so the page never lays out.
 - **Isometric drawing.** One projection function maps grid positions to the
   screen. A node is three faces of a box with a flat top carrying the icon and
-  label. The floor is a dotted grid. Elements are depth-sorted.
+  label. A label too long for one line splits at the space that keeps its
+  longer line shortest, and only then takes a smaller font; the icon and
+  label are centred together on the top, so a wide, shallow box has the
+  same room above as below, and on a box too shallow for both the icon
+  gives way first (decision 095). The floor is a dotted grid. Elements are depth-sorted.
   The `angle` setting draws the scenes flatter or deeper than isometric
   (decision 047): wide draws the floor as it looks from 25° above it, so a
   layout fills a 16:9 frame with larger boxes; high as from 50°, for a tall
@@ -383,7 +390,8 @@ for frame capture, so what the user approves is what gets rendered.
   labels are fitted by measuring them. Each ships its Latin and Latin
   Extended subsets, so languages such as Turkish (ğ, ş, İ) and Polish draw
   in the chosen font.
-- **Edges.** The routed path is drawn on the floor. `flow` draws it in, then
+- **Edges.** The routed path is drawn on the floor, 10 px wide with a
+  26 px arrowhead, so it reads beside the boxes (decision 095). `flow` draws it in, then
   sends a dot along it; flowing dashes follow the timeline. The label sits on
   the longest visible segment, in a pill drawn above the nodes. An edge
   that arrives from behind its target box would end where the box hides its
@@ -807,15 +815,23 @@ Decision 018 says why.
     render checks it before it starts.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node lifts with a shadow and an edge's
-    dashes flow. It opens a drawer in the transcript's place that says what
-    the part is (a node's kind and zone, an edge's ends), its note from
-    `notes.json`, what it does in the step shown (from the beat's actions,
-    its words that name it, and the beat's note), and the steps it is in,
-    each a link to step there. It
+    dashes flow. It opens a drawer in the transcript's place with the
+    part's name, a short line on what kind of thing it is (a node's kind
+    and zone, an edge's ends), and only what its author wrote of it
+    (decision 095): its note from `notes.json`, the note for the step
+    shown, and a Read more link, each only when there is one; a part with
+    none shows its name and kind alone. A host can offer a question button
+    (the page's data `ask: { label }`, at most 24 characters): it shows in
+    the controls and on the drawer, and a press posts
+    `{ type: "explain-it:ask", part? }` to the frame's parent and
+    dispatches it as an `explain-it:ask` event on the window; the page
+    asks nothing itself and shows no button without it. It
     opens in its folder's theme, with a button for the other; with reduced
     motion, each step is shown drawn, and Play shows one step at a time.
     The app serves it sandboxed (`Content-Security-Policy: sandbox
-    allow-scripts`), so its script never runs as the app. It carries the
+    allow-scripts allow-popups allow-popups-to-escape-sandbox`), so its
+    script never runs as the app; a link it opens, such as Read more, opens
+    in a tab of its own. It carries the
     voice when the video has one: the narration alone, mixed as the
     soundtrack is but without music, as mono AAC at 48 kbps (about 0.36 MB
     a minute), up to 4 MiB of audio (about 11 minutes; a third more once
@@ -1216,15 +1232,19 @@ Our shop: zone [id shop, colour c3]
 ```
 ````
 
-- **One statement a line.** `title:`, `nodes:` and `notes:` are keywords
-  (outside a step, `Notes: document` still declares a node). Blank lines, `//` comments and a code fence
+- **One statement a line.** `title:`, `nodes:`, `notes:`, `about:` and
+  `link:` are keywords (outside a step, `Notes: document` still declares a
+  node). Blank lines, `//` comments and a code fence
   around the block are skipped. Indentation is free; a step's lines are
   indented only to read well.
 - **The graph.** `title: …` names it (else the first scene's title).
   `Name: kind` declares a node (`actor`, `service`, `database`, `queue`,
   `document`, `decision`, `external`) or a zone (`Name: zone`).
   `A -> B: label` adds an edge; a node an arrow names and nothing declares
-  is a service.
+  is a service. Indented under a node's declaration or an arrow outside a
+  step, `about: …` says what the part is and `link: https://…` where to read
+  more (decision 095); they become `notes.json`'s note and link for it,
+  one of each a part, and the writer puts them back under it.
 - **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`
   and `colour` on a node; `id` and `colour` on a zone or an edge; `id` on a
   scene or a step; `tone` on a badge (`info` unless set).

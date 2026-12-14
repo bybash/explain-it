@@ -109,15 +109,9 @@ export const renderScene = (
     element("polygon", { class: "face-top", points: points(node.faces.top) }, g);
     const { width, depth, transform } = node.topContent;
     const top = element("g", { transform: `matrix(${transform.join(",")})` }, g);
+    const label = element("text", { class: "label", "text-anchor": "middle" }, top);
     const icon = lucideIcon(node.icon);
-    if (icon) drawIcon(top, icon, width, depth);
-    const label = element(
-      "text",
-      { class: "label", x: width / 2, y: depth * LABEL_LINE, "text-anchor": "middle" },
-      top,
-    );
-    label.textContent = node.label;
-    fitWidth(label as SVGTextElement, width * LABEL_WIDTH);
+    placeTop(top, label as SVGTextElement, node.label, icon, width, depth);
     return poseNode(g, targets.node(node.id));
   });
 
@@ -153,26 +147,21 @@ const unit = (a: ScreenPoint, b: ScreenPoint): ScreenPoint => {
   return { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
 };
 
-/** Where the label's baseline sits, as a share of the top face's depth; the icon is above it. */
-const LABEL_LINE = 0.76;
-
-/** The icon's centre, as a share of the top face's depth, and its largest size as shares of the face. */
-const ICON = { centre: 0.4, ofWidth: 0.34, ofDepth: 0.4 };
+/** The icon's largest size, as shares of the top face's width and depth. */
+const ICON = { ofWidth: 0.34, ofDepth: 0.4 };
 
 /** Lucide draws on a 24 by 24 grid with 2-unit strokes. */
 const LUCIDE_GRID = 24;
 const LUCIDE_STROKE = 2;
 
-/** Draws a Lucide icon centred above the label, lying flat on the top face like the label. */
-const drawIcon = (parent: Element, icon: IconNode, width: number, depth: number): void => {
-  const size = Math.min(width * ICON.ofWidth, depth * ICON.ofDepth);
-  const scale = size / LUCIDE_GRID;
+/** Draws a Lucide icon of `size`, its top left at (x, y), lying flat on the top face like the label. */
+const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: number): void => {
   const g = element(
     "g",
     {
       class: "icon",
       "stroke-width": LUCIDE_STROKE,
-      transform: `translate(${(width - size) / 2},${depth * ICON.centre - size / 2}) scale(${scale})`,
+      transform: `translate(${x},${y}) scale(${size / LUCIDE_GRID})`,
     },
     parent,
   );
@@ -181,13 +170,82 @@ const drawIcon = (parent: Element, icon: IconNode, width: number, depth: number)
   }
 };
 
-/** Share of the top face's width a label may use. */
+/** Share of the top face's width a label may use, and of its depth the icon and label may fill together. */
 const LABEL_WIDTH = 0.82;
+const CONTENT_DEPTH = 0.84;
+/** A label's line height, and the gap between the icon and the label, as shares of its font size. */
+const LINE_HEIGHT = 1.12;
+const ICON_GAP = 0.35;
+/** Where a line's baseline sits below its top, as a share of the font size. */
+const ASCENT = 0.8;
+/** How far the last line reaches below its baseline, as a share of the font size. */
+const DESCENT = 0.25;
 
-/** Shrinks a label's font until it fits `maxWidth`; it only measures, so it needs a live DOM. */
-const fitWidth = (text: SVGTextElement, maxWidth: number): void => {
-  const width = text.getComputedTextLength();
-  if (width <= maxWidth) return;
-  const size = Number.parseFloat(getComputedStyle(text).fontSize);
-  text.style.fontSize = `${(size * maxWidth) / width}px`;
+/**
+ * The label in one line, or two split at the space that keeps the longer
+ * line shortest; `measure` gives a text's width at the current size.
+ */
+export const labelLines = (
+  label: string,
+  fits: number,
+  measure: (text: string) => number,
+): readonly string[] => {
+  if (measure(label) <= fits) return [label];
+  const words = label.split(" ");
+  let best: readonly string[] = [label];
+  let longest = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    const wider = Math.max(...lines.map(measure));
+    if (wider < longest) [best, longest] = [lines, wider];
+  }
+  return best;
+};
+
+/**
+ * Lays the icon and the label out on the top face: the label in one line,
+ * or two when one is too long, and only then a smaller font; the icon above
+ * it; the two centred together, so a wide, shallow box has the same space
+ * above as below. It measures, so it needs a live DOM.
+ */
+const placeTop = (
+  top: Element,
+  label: SVGTextElement,
+  text: string,
+  icon: IconNode | undefined,
+  width: number,
+  depth: number,
+): void => {
+  const fits = width * LABEL_WIDTH;
+  let size = Number.parseFloat(getComputedStyle(label).fontSize);
+  const measure = (t: string) => {
+    label.textContent = t;
+    return label.getComputedTextLength();
+  };
+  const lines = labelLines(text, fits, measure);
+  const wider = Math.max(...lines.map(measure));
+  if (wider > fits) size *= fits / wider;
+  let iconSize = icon ? Math.min(width * ICON.ofWidth, depth * ICON.ofDepth) : 0;
+  const textHeight = () => size * (ASCENT + LINE_HEIGHT * (lines.length - 1) + DESCENT);
+  const total = () => iconSize + (icon ? size * ICON_GAP : 0) + textHeight();
+  const room = depth * CONTENT_DEPTH;
+  // A shallow box: the icon gives way first, then the label.
+  if (total() > room && icon) iconSize = Math.max(0, iconSize - (total() - room));
+  if (total() > room) size *= room / total();
+  const start = (depth - total()) / 2;
+  if (icon && iconSize > 0) drawIcon(top, icon, (width - iconSize) / 2, start, iconSize);
+  const first = start + (icon ? iconSize + size * ICON_GAP : 0) + size * ASCENT;
+  label.style.fontSize = `${size}px`;
+  label.setAttribute("x", String(width / 2));
+  label.setAttribute("y", String(first));
+  // One line stays plain text, as posters and checks read it; two are a tspan each.
+  label.textContent = lines.length === 1 ? (lines[0] ?? "") : "";
+  if (lines.length > 1)
+    lines.forEach((line, i) => {
+      const span = document.createElementNS(SVG_NS, "tspan");
+      span.setAttribute("x", String(width / 2));
+      span.setAttribute("y", String(first + i * size * LINE_HEIGHT));
+      span.textContent = line;
+      label.appendChild(span);
+    });
 };

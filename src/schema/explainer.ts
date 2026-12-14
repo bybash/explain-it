@@ -44,6 +44,8 @@ export const EXPLAINER_DATA_ID = "explainer-project";
 export const EXPLAINER_LIMITS = {
   voiceKbps: 48,
   voiceBytes: 4 * 1024 * 1024,
+  /** A host's question button's label: a word or two, as a control's tooltip and the drawer's button. */
+  askLabel: 24,
 } as const;
 
 /**
@@ -78,6 +80,13 @@ export const ExplainerDataSchema = z.object({
         error: "must be an http or https address with no query or #",
       },
     )
+    .optional(),
+  /**
+   * A host's question button (decision 095): shown in the controls and on a
+   * part's drawer only when the host offers it; a press tells the host.
+   */
+  ask: z
+    .strictObject({ label: z.string().trim().min(1).max(EXPLAINER_LIMITS.askLabel) })
     .optional(),
   /** The narration alone, no music, timed as the video's; none when the video has no voice. */
   voice: z
