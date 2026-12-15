@@ -16,8 +16,7 @@
     "end": {
       "headline": "Add sign-in with OAuth to your app",
       "link": "https://example.com/docs/oauth",
-      "where": "Settings › Authentication › Identity providers",
-      "credit": "Made with explAIn-it"
+      "where": "Settings › Authentication › Identity providers"
     }
   },
   "logo": {

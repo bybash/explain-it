@@ -1,4 +1,5 @@
 import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
+import { PROJECT_URL } from "../schema/address.ts";
 
 /** What the app's npm package needs from the repository's package.json. */
 export type AppPackage = {
@@ -21,8 +22,8 @@ const packageOf = (specifier: string) =>
 const about = (app: AppPackage) => ({
   description: app.description,
   license: app.license,
-  repository: { type: "git", url: "git+https://github.com/bybash/explain-it.git" },
-  homepage: "https://github.com/bybash/explain-it#readme",
+  repository: { type: "git", url: `git+${PROJECT_URL}.git` },
+  homepage: `${PROJECT_URL}#readme`,
   type: "module",
   engines: app.engines,
 });

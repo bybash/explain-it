@@ -1,6 +1,6 @@
 import { FONTS } from "../engine/theme/fonts.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
-import { ANGLES, type Config, type LogoMode, THEME_MODES } from "../schema/config.ts";
+import { ANGLES, type Config, type LogoMode, MADE_WITH, THEME_MODES } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { FOLLOWS, FORMATS, type Format, follows, RESOLUTIONS } from "../schema/stage.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
@@ -134,6 +134,20 @@ export const LookTab = ({
         change(rest);
       }}
     />
+
+    <Section title={MADE_WITH.text}>
+      <label className="mt-3 flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={draft.mark}
+          onChange={(e) => change({ ...draft, mark: e.target.checked })}
+        />
+        Show the mark
+      </label>
+      <p className="mt-1 text-sm text-muted">
+        A small line on the video's closing card, and a link under the interactive page's controls.
+      </p>
+    </Section>
 
     {scenes.length > 0 && (
       <CameraCard

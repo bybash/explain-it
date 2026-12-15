@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROJECT_ADDRESS, PROJECT_URL } from "./address.ts";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
 import { FORMATS, type Format, RESOLUTIONS } from "./stage.ts";
@@ -281,6 +282,13 @@ const PaletteNameSchema = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, { error: "must be a palette name like default or ocean" });
 
+/** The made-with mark (12.2, decision 090): what it says, where it links, and that address as the video writes it. */
+export const MADE_WITH = {
+  text: "Made with explAIn-it",
+  url: PROJECT_URL,
+  address: PROJECT_ADDRESS,
+} as const;
+
 export const ConfigSchema = z
   .strictObject({
     $schema: SchemaKeySchema,
@@ -349,6 +357,12 @@ export const ConfigSchema = z
       .optional()
       .describe(
         "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
+      ),
+    mark: z
+      .boolean()
+      .default(true)
+      .describe(
+        `Shows "${MADE_WITH.text}" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).`,
       ),
   })
   .describe("Style and output settings. Every field has a default.");

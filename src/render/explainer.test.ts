@@ -10,6 +10,7 @@ import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
 import { exportExplain } from "../explain/export.ts";
 import { LOCAL_APP_URL } from "../schema/address.ts";
+import { MADE_WITH } from "../schema/config.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import {
   EXPLAINER_APP,
@@ -424,6 +425,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await expect.poll(full).toBe(true);
     await expect.poll(classes).toContain("presenting");
     await expect.poll(() => page.locator(".controls").isVisible()).toBe(false);
+    await expect.poll(() => page.locator(".made-with").isVisible()).toBe(false);
     await page.keyboard.press("PageDown");
     await page.keyboard.press("PageDown");
     await expect.poll(count).toBe(`3 / ${steps().length}`);
@@ -447,6 +449,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.evaluate(() => document.exitFullscreen());
     await expect.poll(classes).not.toContain("presenting");
     await expect.poll(() => page.locator(".controls").isVisible()).toBe(true);
+    await expect.poll(() => page.locator(".made-with").isVisible()).toBe(true);
 
     // Closed by the presenter, the notes open again with N, once the page sees them gone.
     await notes.close();
@@ -553,6 +556,35 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const box = await page.locator(".viewport").boundingBox();
     expect(box && box.height > box.width && box.height <= 900).toBe(true);
     await page.close();
+  }, 60_000);
+
+  it("links to explAIn-it under the controls and on the closing card, unless the project turns the mark off (12.2)", async () => {
+    const page = await open();
+    const link = page.locator(".made-with");
+    expect(await link.isVisible()).toBe(true);
+    expect(await link.textContent()).toBe(MADE_WITH.text);
+    expect(await link.getAttribute("href")).toBe(MADE_WITH.url);
+    expect(await page.locator(".card-mark").count()).toBe(1);
+    // Over the closing card, not covering it.
+    expect(
+      await page.locator(".card-layer-mark").evaluate((l) => getComputedStyle(l).backgroundColor),
+    ).toBe("rgba(0, 0, 0, 0)");
+    await page.close();
+
+    const plain = join(dir, "no-mark.html");
+    writeFileSync(
+      plain,
+      explainerHtml(
+        built,
+        await explainerData({ ...project, config: { ...project.config, mark: false } }, "light"),
+      ),
+    );
+    const off = await browser.newPage();
+    await off.goto(pathToFileURL(plain).href);
+    await off.waitForSelector("body[data-ready]");
+    expect(await off.locator(".made-with").count()).toBe(0);
+    expect(await off.locator(".card-mark").count()).toBe(0);
+    await off.close();
   }, 60_000);
 
   it("switches between the light and the dark theme", async () => {

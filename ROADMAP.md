@@ -317,7 +317,7 @@ meeting.
 | ID | Slice | Done when |
 |---|---|---|
 | 12.1 | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
-| 12.2 | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
+| 12.2 ✅ | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
 | 12.3 ✅ | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
 | 12.4 ✅ | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
 | 12.6 ✅ | **What a part is**: the drawer says a part's name and kind and what its author wrote of it (a description, a note for the step, a Read more link), without the step lists; `about:` and `link:` lines in the `explain` format; a host's question button (decision 095); labels wrap to two lines before they shrink; thicker edges and arrowheads | A node with a description and a link shows both; one with neither shows its name and kind alone; a page given `ask` posts the part to its host; long labels read on two lines |
@@ -499,6 +499,15 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### For 12.1, from 12.2
+
+- **The player package carries the mark too**: 12.2 put it on the video's
+  closing card and under the interactive page's controls, which embeds
+  use today. The package should show the same link, read from the same
+  `mark` setting.
+- **A video with no closing card has no mark**: one that ends on its last
+  scene has nowhere to put it without covering the scene.
 
 ### Not placed yet, from 11.1, 11.2 and 11.4
 

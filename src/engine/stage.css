@@ -443,6 +443,23 @@ body {
   color: var(--muted);
 }
 
+/* The made-with mark (12.2): small along the bottom of the closing card, inside the safe area. */
+.card-layer-mark {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--safe-bottom);
+  /* Over the closing card, not instead of it. */
+  background: none;
+  pointer-events: none;
+}
+
+.card-mark {
+  margin: 0;
+  font-size: var(--card-credit-size);
+  color: var(--muted);
+}
+
 .logo-middle {
   object-fit: contain;
 }

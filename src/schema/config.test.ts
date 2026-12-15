@@ -40,6 +40,15 @@ describe("parseConfig: the output format (decision 067)", () => {
   });
 });
 
+describe("parseConfig: the made-with mark (12.2, decision 090)", () => {
+  it("shows the mark unless it is turned off, and takes only true or false", () => {
+    expect(DEFAULT_CONFIG.mark).toBe(true);
+    const off = parseConfig({ mark: false });
+    expect(off.ok && off.value.mark).toBe(false);
+    expect(errorsFor({ mark: "no" })[0]).toMatch(/^mark: /);
+  });
+});
+
 describe("parseConfig", () => {
   it("fills every default from an empty object", () => {
     expect(parseConfig({})).toEqual({ ok: true, value: DEFAULT_CONFIG });
