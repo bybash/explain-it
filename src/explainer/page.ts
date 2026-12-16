@@ -223,26 +223,43 @@ const start = async (): Promise<void> => {
   main.append(audio);
   const voice = new Voice(audio, data.voice);
   let last: number | undefined;
+  let nextFrame: number | undefined;
+  const syncVoice = (): boolean => {
+    const time = voice.time();
+    if (time === undefined || !state.playing) return false;
+    state = moved(state, { type: "tick", seconds: Math.max(0, time - state.t) }, playing());
+    return true;
+  };
   const tick = (now: number) => {
+    nextFrame = undefined;
     const seconds = last === undefined ? 0 : (now - last) / 1000;
     last = now;
-    state = moved(state, { type: "tick", seconds }, playing());
-    if (state.playing) voice.follow(state.t);
+    if (!syncVoice()) {
+      state = moved(state, { type: "tick", seconds }, playing());
+      if (state.playing) voice.follow(state.t);
+    }
     draw();
-    if (state.playing) requestAnimationFrame(tick);
+    if (state.playing) nextFrame = requestAnimationFrame(tick);
     else last = undefined;
   };
   const go = (move: Move) => {
+    syncVoice();
     const before = state;
     state = moved(state, move, playing());
     voice.say(voiceSpan(before, state, move, playing()));
     draw();
-    if (state.playing && !before.playing) requestAnimationFrame(tick);
+    if (state.playing) nextFrame ??= requestAnimationFrame(tick);
+    else if (nextFrame !== undefined) {
+      cancelAnimationFrame(nextFrame);
+      nextFrame = undefined;
+      last = undefined;
+    }
   };
 
   buttons.sound.hidden = !voice.carried;
   buttons.sound.addEventListener("click", () => {
     // Turned on while a step plays, the voice joins it from here: what the clock still plays.
+    syncVoice();
     const on = voice.toggle(voiceSpan(state, state, { type: "pause" }, playing()));
     buttons.sound.setAttribute("aria-pressed", String(on));
   });

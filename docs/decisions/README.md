@@ -105,3 +105,4 @@ later record supersedes an earlier one and says so.
 | [093](093-presenter-mode.md) | Presenter mode |
 | [094](094-make-your-own.md) | Make your own from this |
 | [095](095-what-a-part-is.md) | What a part is, and labels and edges that read |
+| [096](096-browser-wav.md) | Browser-authored WAV in the interactive page |
