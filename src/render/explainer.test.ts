@@ -18,6 +18,7 @@ import {
   EXPLAINER_LIMITS,
   type ExplainerData,
   ExplainerDataSchema,
+  VOICE_WAV_PREFIX,
 } from "../schema/explainer.ts";
 import { explainerSteps, subtitleAt, transcriptOf } from "../share/explainer.ts";
 import { MAKE_ROUTE, textFromPayload } from "../share/link.ts";
@@ -87,6 +88,23 @@ describe("the interactive page as one file", () => {
     const parsed = (voice: string) => parseWith(ExplainerDataSchema, { ...voiced, voice }).ok;
     expect(parsed(atLimit)).toBe(true);
     expect(parsed(over)).toBe(false);
+  });
+
+  it("accepts bounded mono PCM WAV and rejects a forged WAV payload", async () => {
+    const data = await explainerData(await example(), "light");
+    const samples = new Float32Array(240);
+    const bytes = Buffer.from(encodeWav({ samples, sampleRate: 24000 }));
+    const voice = (bytes: Buffer) => `${VOICE_WAV_PREFIX}${bytes.toString("base64")}`;
+    expect(parseWith(ExplainerDataSchema, { ...data, voice: voice(bytes) }).ok).toBe(true);
+    const truncated = bytes.subarray(0, -2);
+    const malformed = parseWith(ExplainerDataSchema, { ...data, voice: voice(truncated) });
+    expect(malformed.ok ? "" : malformed.errors[0]?.message).toMatch(/PCM WAV/);
+    const stereo = Buffer.from(bytes);
+    stereo.writeUInt16LE(2, 22);
+    expect(parseWith(ExplainerDataSchema, { ...data, voice: voice(stereo) }).ok).toBe(false);
+    expect(
+      parseWith(ExplainerDataSchema, { ...data, voice: "https://example.com/voice.wav" }).ok,
+    ).toBe(false);
   });
 
   it("keeps text that looks like markup inside its element", async () => {
@@ -192,6 +210,50 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("plays an embedded WAV offline and pauses the media with the diagram", async () => {
+    const duration = Math.ceil(projectBeats(project).duration);
+    const samples = Float32Array.from(
+      { length: duration * AUDIO_RATE },
+      (_, t) => Math.sin(t / 17) * 0.1,
+    );
+    const wavBytes = Buffer.from(encodeWav({ samples, sampleRate: AUDIO_RATE }));
+    const data = await explainerData(project, "light");
+    const voiced = join(dir, "wav.html");
+    writeFileSync(
+      voiced,
+      explainerHtml(built, {
+        ...data,
+        voice: `${VOICE_WAV_PREFIX}${wavBytes.toString("base64")}`,
+      }),
+    );
+    const context = await browser.newContext({ offline: true, reducedMotion: "no-preference" });
+    try {
+      const page = await context.newPage();
+      const network: string[] = [];
+      page.on("request", (request) => {
+        if (/^https?:/.test(request.url())) network.push(request.url());
+      });
+      await page.goto(pathToFileURL(voiced).href);
+      await page.waitForSelector("body[data-ready]");
+      const wav = page.locator("audio.voice");
+      const time = () => wav.evaluate((audio: HTMLAudioElement) => audio.currentTime);
+      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      await page.getByRole("button", { name: "Voice" }).click();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect.poll(time).toBeGreaterThan(0.3);
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      const at = await time();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect.poll(time).toBeGreaterThan(at + 0.2);
+      await page.getByRole("button", { name: "Voice" }).click();
+      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      expect(network).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
   it("jumps to a step from the progress row, which the stage's own styles leave alone (8.4)", async () => {
     const page = await open("", "no-preference");
     const row = page.locator(".progress");
@@ -219,6 +281,15 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.getByRole("button", { name: "Close the transcript" }).click();
     expect(await page.locator(".transcript").isVisible()).toBe(false);
     await page.close();
+
+    const resumed = await open("#step=4&at=0.375");
+    expect(await text(resumed, ".count")).toBe(`4 / ${steps().length}`);
+    expect(Number(await resumed.locator("body").getAttribute("data-step-progress"))).toBeCloseTo(
+      0.375,
+      4,
+    );
+    expect(await resumed.getByRole("button", { name: "Play", exact: true }).isVisible()).toBe(true);
+    await resumed.close();
 
     const linked = await open("#step=4");
     expect(await text(linked, ".count")).toBe(`4 / ${steps().length}`);

@@ -131,9 +131,15 @@ const start = async (): Promise<void> => {
   });
 
   // A link to a step opens on it, drawn; otherwise the page opens on the first step.
-  const linked = steps[stepFromHash(location.hash, steps) ?? -1];
+  const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(location.hash);
+  const linked = steps[stepFromHash(resume?.[1] ?? location.hash, steps) ?? -1];
+  const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
   let state: Playback = linked
-    ? { t: linked.end, playing: false, until: linked.end }
+    ? {
+        t: linked.start + fraction * (linked.end - linked.start),
+        playing: false,
+        until: linked.end,
+      }
     : startOf(steps);
 
   const jump = (to: number) => go({ type: "jump", to });
@@ -152,6 +158,11 @@ const start = async (): Promise<void> => {
     parts.follow();
     const here = stepIndex(steps, state.t);
     const step = steps[here];
+    const progress =
+      step && step.end > step.start
+        ? Math.max(0, Math.min(1, (state.t - step.start) / (step.end - step.start)))
+        : 1;
+    document.body.dataset.stepProgress = String(progress);
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";
@@ -223,26 +234,43 @@ const start = async (): Promise<void> => {
   main.append(audio);
   const voice = new Voice(audio, data.voice);
   let last: number | undefined;
+  let nextFrame: number | undefined;
+  const syncVoice = (): boolean => {
+    const time = voice.time();
+    if (time === undefined || !state.playing) return false;
+    state = moved(state, { type: "tick", seconds: Math.max(0, time - state.t) }, playing());
+    return true;
+  };
   const tick = (now: number) => {
+    nextFrame = undefined;
     const seconds = last === undefined ? 0 : (now - last) / 1000;
     last = now;
-    state = moved(state, { type: "tick", seconds }, playing());
-    if (state.playing) voice.follow(state.t);
+    if (!syncVoice()) {
+      state = moved(state, { type: "tick", seconds }, playing());
+      if (state.playing) voice.follow(state.t);
+    }
     draw();
-    if (state.playing) requestAnimationFrame(tick);
+    if (state.playing) nextFrame = requestAnimationFrame(tick);
     else last = undefined;
   };
   const go = (move: Move) => {
+    syncVoice();
     const before = state;
     state = moved(state, move, playing());
     voice.say(voiceSpan(before, state, move, playing()));
     draw();
-    if (state.playing && !before.playing) requestAnimationFrame(tick);
+    if (state.playing) nextFrame ??= requestAnimationFrame(tick);
+    else if (nextFrame !== undefined) {
+      cancelAnimationFrame(nextFrame);
+      nextFrame = undefined;
+      last = undefined;
+    }
   };
 
   buttons.sound.hidden = !voice.carried;
   buttons.sound.addEventListener("click", () => {
     // Turned on while a step plays, the voice joins it from here: what the clock still plays.
+    syncVoice();
     const on = voice.toggle(voiceSpan(state, state, { type: "pause" }, playing()));
     buttons.sound.setAttribute("aria-pressed", String(on));
   });

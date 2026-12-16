@@ -844,7 +844,10 @@ Decision 018 says why.
     voice when the video has one: the narration alone, mixed as the
     soundtrack is but without music, as mono AAC at 48 kbps (about 0.36 MB
     a minute), up to 4 MiB of audio (about 11 minutes; a third more once
-    in the page as base64), past which it is left out. The voice is off
+    in the page as base64), past which it is left out. An authoring app can
+    also supply a canonical mono, 16-bit PCM WAV as an embedded data URL,
+    up to 16 MiB decoded (decision 096). While that WAV plays its clock
+    advances the diagram. The voice is off
     until the reader turns it on; then it says what plays (a step, or the
     rest of the video) and stops where that stops; with reduced motion it
     says the step shown drawn, except on Back. No music (decisions 060 and 061).

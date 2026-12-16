@@ -1,3 +1,4 @@
+import { VOICE_WAV_PREFIX } from "../schema/explainer.ts";
 import type { VoiceSpan } from "../share/explainer.ts";
 
 /** How far the voice may drift from the clock before it is put back, in seconds. */
@@ -7,13 +8,14 @@ const SETTLING = 0.5;
 
 /**
  * The page's voice (decision 061): off until the reader turns it on, then
- * saying what each move asks for and stopping where that ends. The clock
- * stays the page's; the voice follows it.
+ * saying what each move asks for and stopping where that ends. A browser's
+ * uncompressed WAV can act as the clock when it is playing.
  */
 export class Voice {
   readonly carried: boolean;
   private on = false;
   private readonly audio: HTMLAudioElement;
+  private readonly audioClock: boolean;
   private span: VoiceSpan | undefined;
   private watching = false;
 
@@ -21,6 +23,7 @@ export class Voice {
   constructor(audio: HTMLAudioElement, src: string | undefined) {
     this.audio = audio;
     this.carried = src !== undefined;
+    this.audioClock = src?.startsWith(VOICE_WAV_PREFIX) ?? false;
     if (src) audio.src = src;
   }
 
@@ -54,6 +57,20 @@ export class Voice {
     }
   }
 
+  /** An armed, playing WAV supplies the time; silent playback keeps the animation clock. */
+  time(): number | undefined {
+    return this.audioClock &&
+      this.on &&
+      this.span &&
+      !this.audio.paused &&
+      !this.audio.ended &&
+      !this.audio.seeking &&
+      this.audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+      this.audio.error === null
+      ? this.audio.currentTime
+      : undefined;
+  }
+
   /**
    * Keeps the voice with the clock while the page plays. Not in its first
    * moments: a voice that starts late would be put forward past its first
@@ -62,6 +79,7 @@ export class Voice {
   follow(t: number): void {
     const under = this.audio.currentTime - (this.span?.from ?? 0);
     if (
+      !this.audioClock &&
       this.on &&
       !this.audio.paused &&
       under > SETTLING &&
