@@ -20,7 +20,7 @@ body {
   --play: 48px;
   --glyph: 20px;
   /* The height of everything around the stage: the stage takes what is left of the window. */
-  --around-stage: 190px;
+  --around-stage: 118px;
   /* The stage's width when it fills that height, at its shape (the page sets --stage-aspect). */
   --stage-fit: calc((100dvh - var(--around-stage) - var(--mark-room, 0px)) * (var(--stage-aspect)));
   /* The narrowest the player is beside a stage narrower than it, so its controls fit. */
@@ -74,7 +74,7 @@ body {
 .progress {
   display: flex;
   gap: 3px;
-  margin-top: 10px;
+  margin: 10px 0 8px;
 }
 
 .progress span {
@@ -86,20 +86,57 @@ body {
   transition: background-color 0.2s;
 }
 
+/* Played steps are as full as the one filling, as a story's bars are (12.9). */
 .progress span.played {
-  background: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
-}
-
-.progress span.here {
   background: var(--accent, #2563eb);
 }
 
+/* The step on screen fills as it plays, as a story's bar does (12.9); the page sets --fill. */
+.progress span.here {
+  background: linear-gradient(
+    to right,
+    var(--accent, #2563eb) var(--fill, 100%),
+    color-mix(in srgb, var(--accent, #2563eb) 20%, var(--line)) 0
+  );
+  transition: none;
+}
+
+/* The step's narration on the stage (12.8): a layer the stage's size, scaled with it; the page places the line. */
+.subtitle-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--scale, 0.5));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
 .subtitle {
-  min-height: 3em;
-  margin: 12px 0 10px;
-  font-size: clamp(15px, 2.2vw, 20px);
-  line-height: 1.5;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-family: var(--font), system-ui, sans-serif;
   text-align: center;
+  color: var(--text, #111);
+}
+
+/* Readable where it rests over the scene; on its own band the background is the stage's. */
+.subtitle span {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding: 0 0.25em;
+  border-radius: 0.2em;
+  background: color-mix(in srgb, var(--bg, #fff) 85%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.subtitle span:empty {
+  display: none;
 }
 
 .controls {
@@ -400,12 +437,6 @@ button.icon:focus-visible,
   padding: 6px;
 }
 
-.in-chat .subtitle {
-  min-height: 2.6em;
-  margin: 8px 0 6px;
-  font-size: 15px;
-}
-
 /* The smaller bar: the same in a chat, on a narrow page and on a phone on its side (a list each, as CSS cannot join a class and a width). */
 .in-chat .controls {
   gap: 4px;
@@ -451,15 +482,9 @@ button.icon:focus-visible,
 /* A phone on its side: less around the stage, so the stage keeps more of the height. */
 @media (max-height: 500px) {
   .explainer {
-    --around-stage: 150px;
+    --around-stage: 103px;
     gap: 8px;
     padding: 6px;
-  }
-
-  .subtitle {
-    min-height: 2.6em;
-    margin: 6px 0 4px;
-    font-size: 15px;
   }
 }
 

@@ -42,6 +42,14 @@ export const stepIndex = (steps: readonly Step[], t: number): number => {
   return Math.max(0, after - 1);
 };
 
+/**
+ * How much of a step has played at `t`, from 0 to 1: its segment in the
+ * progress row fills by it as the step plays, as a story's bar does (12.9).
+ * A step resting at its end, or past it in a crossfade, is full.
+ */
+export const stepShare = (step: Step, t: number): number =>
+  step.end <= step.start ? 1 : Math.min(1, Math.max(0, (t - step.start) / (step.end - step.start)));
+
 /** Where the clock is, whether it runs, and where it stops. */
 export type Playback = { readonly t: number; readonly playing: boolean; readonly until: number };
 
@@ -138,10 +146,11 @@ export const subtitleAt = (
   steps: readonly Step[],
   t: number,
 ): string | undefined => {
-  const saying = cues.find((cue) => cue.start <= t && t < cue.end);
-  if (saying) return saying.text;
   const step = steps[stepIndex(steps, t)];
-  const said = cues.filter((cue) => cue.beat === step?.id && cue.start <= t);
+  if (step?.kind !== "beat") return undefined;
+  const said = cues.filter((cue) => cue.beat === step.id && cue.start <= t);
+  const saying = said.find((cue) => t < cue.end);
+  if (saying) return saying.text;
   return said.length > 0 ? said.map((cue) => cue.text).join(" ") : undefined;
 };
 

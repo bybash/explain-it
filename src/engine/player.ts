@@ -26,7 +26,7 @@ import {
 import { closingCardOf, logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
 import { progressTweens, renderProgress } from "./overlays/progress.ts";
-import { type StageRegions, stageRegions } from "./overlays/regions.ts";
+import { type Rect, type StageRegions, stageRegions, subtitleBox } from "./overlays/regions.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
 import { drawScene } from "./scene-layer.ts";
 import { drawnShapes } from "./shapes.ts";
@@ -67,6 +67,8 @@ export type Player = {
   readonly plan: BeatPlan;
   /** What is drawn now, for the checks (see `shapes.ts`). */
   readonly shapes: () => Shape[];
+  /** Where a page shows the narration itself, on the stage, and its size in stage pixels (12.8). */
+  readonly subtitle: { readonly box: Rect; readonly fontSize: number };
 };
 
 /**
@@ -151,6 +153,7 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     cues: plan.cues.map(({ start, end, text }) => ({ start, end, text })),
     plan,
     shapes: () => drawnShapes(frame, graph, follow ? regions.content : undefined),
+    subtitle: { box: subtitleBox(regions), fontSize: regions.fonts.narration },
   };
 };
 

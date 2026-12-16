@@ -20,6 +20,7 @@ import {
   ExplainerDataSchema,
   VOICE_WAV_PREFIX,
 } from "../schema/explainer.ts";
+import { MAX_SAY } from "../schema/storyboard.ts";
 import { explainerSteps, subtitleAt, transcriptOf } from "../share/explainer.ts";
 import { MAKE_ROUTE, textFromPayload } from "../share/link.ts";
 import { hasChrome } from "./chrome.testing.ts";
@@ -627,6 +628,89 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const box = await page.locator(".viewport").boundingBox();
     expect(box && box.height > box.width && box.height <= 900).toBe(true);
     await page.close();
+  }, 60_000);
+
+  it("fits maximum-length narration inside the vertical stage caption box", async () => {
+    const said = "W".repeat(MAX_SAY);
+    const vertical = {
+      ...project,
+      config: {
+        ...project.config,
+        output: { ...project.config.output, format: "vertical" as const },
+      },
+      storyboard: {
+        ...project.storyboard,
+        scenes: project.storyboard.scenes.map((scene, s) => ({
+          ...scene,
+          beats: scene.beats.map((beat, b) => (s === 0 && b === 0 ? { ...beat, say: said } : beat)),
+        })),
+      },
+    };
+    const longFile = join(dir, "vertical-long-subtitle.html");
+    writeFileSync(longFile, explainerHtml(built, await explainerData(vertical, "light")));
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const firstBeat = explainerSteps(projectBeats(vertical)).findIndex(
+      (step) => step.kind === "beat",
+    );
+    await page.goto(`${pathToFileURL(longFile).href}#step=${firstBeat + 1}`);
+    await page.waitForSelector("body[data-ready]");
+    const caption = page.locator(".viewport .subtitle span");
+    await expect.poll(async () => (await caption.textContent())?.replace(/\s/g, "")).toBe(said);
+    expect(
+      await caption.evaluate((span) => {
+        const rect = span.getBoundingClientRect();
+        const band = span.parentElement?.getBoundingClientRect();
+        return Boolean(
+          band &&
+            rect.left >= band.left - 1 &&
+            rect.right <= band.right + 1 &&
+            rect.top >= band.top - 1 &&
+            rect.bottom <= band.bottom + 1,
+        );
+      }),
+    ).toBe(true);
+    await page.close();
+  }, 60_000);
+
+  it("fills the playing step's segment as it plays, and full at rest (12.9)", async () => {
+    const page = await open("", "no-preference");
+    const fill = () =>
+      page
+        .locator(".progress span.here")
+        .evaluate((e) => parseFloat(e.style.getPropertyValue("--fill")));
+    expect(await fill()).toBe(100);
+    const playing = () => page.evaluate(() => document.body.dataset.playing !== undefined);
+    expect(await playing()).toBe(false);
+    await page.locator(".play").click();
+    await expect.poll(fill).toBeLessThan(100);
+    await expect.poll(fill).toBeGreaterThan(0);
+    expect(await playing()).toBe(true);
+    await page.locator(".play").click();
+    await expect.poll(playing).toBe(false);
+    await expect.poll(fill).toBe(100);
+    await page.close();
+  }, 60_000);
+
+  it("shows a step's narration on the stage, and none on a card (12.8)", async () => {
+    const beat = steps().findIndex((_, i) => i > 0 && subtitleOf(i) !== "");
+    const onBeat = await open(`#step=${beat + 1}`);
+    await expect.poll(() => onBeat.locator(".subtitle span").textContent()).toBe(subtitleOf(beat));
+    const [box, stage] = await Promise.all([
+      onBeat.locator(".subtitle span").boundingBox(),
+      onBeat.locator(".viewport").boundingBox(),
+    ]);
+    if (!box || !stage) throw new Error("no box");
+    expect(box.y).toBeGreaterThan(stage.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+    // Back on the title card, a card says nothing there.
+    await onBeat.evaluate(() => {
+      location.hash = "#step=1";
+    });
+    await expect.poll(() => onBeat.locator(".subtitle span").isVisible()).toBe(false);
+    await onBeat.close();
   }, 60_000);
 
   it("links to explAIn-it under the controls and on the closing card, unless the project turns the mark off (12.2)", async () => {
