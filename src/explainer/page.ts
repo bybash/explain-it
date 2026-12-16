@@ -3,6 +3,7 @@
 // subtitle and the moves are pure (share/explainer.ts), and this file keeps
 // the clock, draws, and listens.
 
+import { LINE_HEIGHT } from "../engine/overlays/regions.ts";
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { exportExplain } from "../explain/export.ts";
@@ -26,6 +27,7 @@ import {
   startOf,
   stepFromHash,
   stepIndex,
+  stepShare,
   subtitleAt,
   type TranscriptLine,
   transcriptOf,
@@ -87,7 +89,7 @@ const start = async (): Promise<void> => {
   // The stage's own size, which the page scales to its width, and its shape (decision 067).
   const stage = stageOf(config.output.format);
   document.documentElement.style.setProperty("--stage-aspect", `${stage.width} / ${stage.height}`);
-  const subtitle = element<HTMLElement>(".subtitle");
+  const subtitle = element<HTMLElement>(".subtitle span");
   const count = element<HTMLElement>(".count");
   const sceneName = element<HTMLElement>(".scene");
   const buttons = {
@@ -120,6 +122,7 @@ const start = async (): Promise<void> => {
       ...(narration ? { narration } : {}),
     });
   let player = await mount();
+  placeSubtitle(element<HTMLElement>(".subtitle"), player.subtitle, stage);
   const parts = partsOn(frame, graph, (ref) => openPart(ref));
   const steps = explainerSteps(player.plan);
   const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
@@ -158,22 +161,31 @@ const start = async (): Promise<void> => {
     parts.follow();
     const here = stepIndex(steps, state.t);
     const step = steps[here];
-    const progress =
-      step && step.end > step.start
-        ? Math.max(0, Math.min(1, (state.t - step.start) / (step.end - step.start)))
-        : 1;
+    const progress = step ? stepShare(step, state.t) : 1;
     document.body.dataset.stepProgress = String(progress);
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";
-    subtitle.textContent = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    const said = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    if (subtitle.textContent !== said) {
+      subtitle.textContent = said;
+      fitSubtitle(subtitle, player.subtitle.fontSize);
+    }
     buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
+    // For a host that plays the page from its own buttons (12.9): its label is for people, and may change.
+    if (state.playing) document.body.dataset.playing = "";
+    else delete document.body.dataset.playing;
     buttons.prev.disabled = here === 0 && !state.playing;
     buttons.next.disabled = here === steps.length - 1;
     segments.forEach((segment, i) => {
       segment.classList.toggle("played", i < here);
       segment.classList.toggle("here", i === here);
     });
+    // As a story's bar does (12.9): the reader sees how much of the step is left.
+    segments[here]?.style.setProperty(
+      "--fill",
+      `${((state.playing ? progress : 1) * 100).toFixed(1)}%`,
+    );
     items.forEach((item, i) => {
       if (i === here) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
@@ -321,6 +333,7 @@ const start = async (): Promise<void> => {
   const present = async (on: boolean) => {
     if (!on) {
       showPresenting(false);
+      fitSubtitle(subtitle, player.subtitle.fontSize);
       if (presentedFull && document.fullscreenElement) await document.exitFullscreen();
       presentedFull = false;
       return;
@@ -457,6 +470,48 @@ const markLink = (): HTMLAnchorElement => {
   link.target = "_blank";
   link.rel = "noopener";
   return link;
+};
+
+/**
+ * Puts the subtitle where the player says, in stage pixels: its layer is the
+ * stage's size and scales with it, so the text keeps the video's proportions.
+ */
+const placeSubtitle = (
+  line: HTMLElement,
+  { box, fontSize }: Player["subtitle"],
+  stage: { readonly width: number; readonly height: number },
+): void => {
+  const layer = line.parentElement;
+  if (layer) Object.assign(layer.style, { width: `${stage.width}px`, height: `${stage.height}px` });
+  Object.assign(line.style, {
+    left: `${box.x}px`,
+    top: `${box.y}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+    fontSize: `${fontSize}px`,
+    lineHeight: String(LINE_HEIGHT),
+  });
+};
+
+/**
+ * At rest the page can show several cues together. Keep the largest font
+ * that lets the entire line stay inside its reserved stage box.
+ */
+const fitSubtitle = (text: HTMLElement, fontSize: number): void => {
+  const line = text.parentElement;
+  if (!line || line.clientHeight === 0) return;
+  const fits = () => text.offsetHeight <= line.clientHeight && text.scrollWidth <= line.clientWidth;
+  line.style.fontSize = `${fontSize}px`;
+  if (fits()) return;
+  let low = 1;
+  let high = fontSize;
+  while (high - low > 1) {
+    const size = (low + high) / 2;
+    line.style.fontSize = `${size}px`;
+    if (fits()) low = size;
+    else high = size;
+  }
+  line.style.fontSize = `${low}px`;
 };
 
 /** Whether the page is in a chat, which gave it its project (decision 062), rather than any other page's frame. */

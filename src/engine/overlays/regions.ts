@@ -105,6 +105,24 @@ export const safeArea = (format: Format): Rect => {
   };
 };
 
+const lines = (font: number, count: number): number => Math.ceil(font * LINE_HEIGHT * count);
+
+/**
+ * Where the interactive page shows a step's narration on the stage (12.8):
+ * in the narration band when the stage keeps one; else two lines under the
+ * safe area, where a vertical stage has room (the band Shorts covers in a
+ * video); else, in a landscape stage whose margin is too small, resting on
+ * the safe area's bottom edge, over the scene.
+ */
+export const subtitleBox = (regions: StageRegions): Rect => {
+  if (regions.narration) return regions.narration;
+  const { safe, stage } = regions;
+  const height = lines(regions.fonts.narration, NARRATION_LINES);
+  const safeBottom = safe.y + safe.height;
+  const below = stage.height - safeBottom >= height;
+  return { x: safe.x, y: below ? safeBottom : safeBottom - height, width: safe.width, height };
+};
+
 /** Where the logo sits: its box in a right-hand corner of the safe area. */
 export const logoBox = (
   format: Format,
@@ -128,8 +146,6 @@ export const logoLift = (format: Format, corner: Logo["corner"], align: Logo["al
   align === "progress" && format === "vertical" && corner === "top-right"
     ? (LOGO_SIZE.height - PROGRESS_HEIGHT) / 2
     : 0;
-
-const lines = (font: number, count: number): number => Math.ceil(font * LINE_HEIGHT * count);
 
 /**
  * The stage's layout: the scene title at the top left, the step caption under

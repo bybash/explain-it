@@ -16,6 +16,7 @@ import {
   startOf,
   stepFromHash,
   stepIndex,
+  stepShare,
   subtitleAt,
   transcriptOf,
   voiceSpan,
@@ -123,6 +124,16 @@ describe("moving through them", () => {
 });
 
 describe("the subtitle", () => {
+  it("keeps cards silent when their ID is also an authored beat ID", () => {
+    const steps: Step[] = [
+      { id: "end", kind: "beat", scene: "checkout", start: 0, end: 4 },
+      { id: "end", kind: "card", start: 4.5, end: 6 },
+    ];
+    const cues = [{ beat: "end", text: "Payment accepted.", start: 1, end: 3 }];
+    expect(subtitleAt(cues, steps, 4)).toBe("Payment accepted.");
+    expect(subtitleAt(cues, steps, 6)).toBeUndefined();
+  });
+
   const cues = [
     { beat: "a", text: "First line.", start: 2.2, end: 3.5 },
     { beat: "a", text: "Second line.", start: 3.6, end: 4.8 },
@@ -246,5 +257,22 @@ describe("speakerNote", () => {
       caption: "Tokens come back.",
       say: "Tokens come back.",
     });
+  });
+});
+
+describe("stepShare (12.9)", () => {
+  it("is how much of a step has played: none at its start, all from its end on, the rest in between", () => {
+    const [, a] = STEPS;
+    if (!a) throw new Error("no step");
+    expect(stepShare(a, 2)).toBe(0);
+    expect(stepShare(a, 3.5)).toBe(0.5);
+    expect(stepShare(a, 5)).toBe(1);
+    // Resting past its end, in a crossfade to the next scene, it stays full.
+    expect(stepShare(a, 5.5)).toBe(1);
+    expect(stepShare(a, 1)).toBe(0);
+  });
+
+  it("is full for a step with no length", () => {
+    expect(stepShare({ id: "x", kind: "card", start: 4, end: 4 }, 4)).toBe(1);
   });
 });

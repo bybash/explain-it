@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../../schema/config.ts";
-import { logoBox, type Rect, safeArea, stageRegions } from "./regions.ts";
+import { stageOf } from "../../schema/stage.ts";
+import {
+  LINE_HEIGHT,
+  logoBox,
+  NARRATION_LINES,
+  type Rect,
+  safeArea,
+  stageRegions,
+  subtitleBox,
+} from "./regions.ts";
 
 const captions = DEFAULT_CONFIG.captions;
 const bottom = (r: Rect) => r.y + r.height;
@@ -256,5 +265,30 @@ describe("stageRegions: the vertical column (decision 070)", () => {
 
   it("has no progress bar in landscape", () => {
     expect(stageRegions("landscape", captions).progress).toBeUndefined();
+  });
+});
+
+describe("subtitleBox: the interactive page's subtitle on the stage (12.8)", () => {
+  it("is the narration band when the stage keeps one", () => {
+    const regions = stageRegions("landscape", captions);
+    expect(regions.narration).toBeDefined();
+    expect(subtitleBox(regions)).toEqual(regions.narration);
+  });
+
+  it("is two lines under the safe area of a vertical stage, which keeps no band", () => {
+    const regions = stageRegions("vertical", { ...captions, narration: false, step: false });
+    const box = subtitleBox(regions);
+    const safe = safeArea("vertical");
+    expect(box.y).toBe(bottom(safe));
+    expect(box.height).toBe(Math.ceil(NARRATION_LINES * regions.fonts.narration * LINE_HEIGHT));
+    expect(bottom(box)).toBeLessThanOrEqual(stageOf("vertical").height);
+    expect(box).toMatchObject({ x: safe.x, width: safe.width });
+  });
+
+  it("rests on the safe area's bottom edge of a landscape stage without a band, whose margin is too small", () => {
+    const regions = stageRegions("landscape", { ...captions, narration: false });
+    const box = subtitleBox(regions);
+    expect(bottom(box)).toBe(bottom(safeArea("landscape")));
+    expect(box.height).toBe(Math.ceil(NARRATION_LINES * regions.fonts.narration * LINE_HEIGHT));
   });
 });

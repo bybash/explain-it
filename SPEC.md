@@ -782,12 +782,20 @@ Decision 018 says why.
     URLs, about 0.7 MB. The reader steps through it: Next plays the next
     step (a card or a beat) and stops on it, Back shows the one before,
     Play runs to the end; the arrow keys and Space do the same. The
-    narration shows below the stage as text, line by line while a step
-    plays and whole once it rests, in place of the burned-in captions. A
+    narration shows as text, line by line while a step
+    plays and whole once it rests, in place of the burned-in captions. It
+    shows on the stage (decision 097): in the narration band when the stage
+    keeps one, else under a vertical stage's safe area, else resting on the
+    safe area's bottom edge over the scene, at the video's narration size
+    on a backing of the background; a step without narration shows none. A
     transcript, behind a button beside the theme's, opens as a drawer on the
     right, where the stage narrows to make room (over the page on a phone);
     it lists every step by scene, and clicking one plays it; a row
-    of segments under the stage, one a step, shows how far the reader is.
+    of segments under the stage, one a step, shows how far the reader is:
+    the step on screen fills its segment as it plays, as a story's bar
+    does, and is full at rest, as played steps are. While it plays, the
+    page's body has `data-playing`, for a host that plays it from its own
+    buttons.
     The controls are drawn in the video's palette: Play filled in its
     accent, the step's number as a chip like the scene's. On its own the
     page fills the window: the stage as large as both the width and the
