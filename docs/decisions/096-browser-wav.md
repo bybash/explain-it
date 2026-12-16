@@ -18,3 +18,8 @@ The existing animation clock is used when sound is off or unavailable.
 The reader turns sound on explicitly, and the narrator plays the same
 sections as the existing voice control. Sharing the page's source link
 still carries the authored script and diagram only.
+
+An embedding editor can restore an interrupted stage preview at rest by
+opening `#step=3&at=0.5`. The decimal is the fraction of the named step.
+The normal `#step=3` link still opens that step fully drawn. The browser
+requires its usual user action to re-enable sound after the page reloads.

@@ -282,6 +282,15 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     expect(await page.locator(".transcript").isVisible()).toBe(false);
     await page.close();
 
+    const resumed = await open("#step=4&at=0.375");
+    expect(await text(resumed, ".count")).toBe(`4 / ${steps().length}`);
+    expect(Number(await resumed.locator("body").getAttribute("data-step-progress"))).toBeCloseTo(
+      0.375,
+      4,
+    );
+    expect(await resumed.getByRole("button", { name: "Play", exact: true }).isVisible()).toBe(true);
+    await resumed.close();
+
     const linked = await open("#step=4");
     expect(await text(linked, ".count")).toBe(`4 / ${steps().length}`);
     expect(await text(linked, ".subtitle")).toBe(subtitleOf(3));

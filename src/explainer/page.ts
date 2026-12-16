@@ -131,9 +131,15 @@ const start = async (): Promise<void> => {
   });
 
   // A link to a step opens on it, drawn; otherwise the page opens on the first step.
-  const linked = steps[stepFromHash(location.hash, steps) ?? -1];
+  const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(location.hash);
+  const linked = steps[stepFromHash(resume?.[1] ?? location.hash, steps) ?? -1];
+  const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
   let state: Playback = linked
-    ? { t: linked.end, playing: false, until: linked.end }
+    ? {
+        t: linked.start + fraction * (linked.end - linked.start),
+        playing: false,
+        until: linked.end,
+      }
     : startOf(steps);
 
   const jump = (to: number) => go({ type: "jump", to });
@@ -152,6 +158,11 @@ const start = async (): Promise<void> => {
     parts.follow();
     const here = stepIndex(steps, state.t);
     const step = steps[here];
+    const progress =
+      step && step.end > step.start
+        ? Math.max(0, Math.min(1, (state.t - step.start) / (step.end - step.start)))
+        : 1;
+    document.body.dataset.stepProgress = String(progress);
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";
