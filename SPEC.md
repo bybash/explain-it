@@ -858,7 +858,9 @@ Decision 018 says why.
     advances the diagram. The voice is off
     until the reader turns it on; then it says what plays (a step, or the
     rest of the video) and stops where that stops; with reduced motion it
-    says the step shown drawn, except on Back. No music (decisions 060 and 061).
+    says the step shown drawn, except on Back. Selecting that step again
+    replays its narration while the diagram stays drawn. No music
+    (decisions 060 and 061).
 
 ## LLM
 

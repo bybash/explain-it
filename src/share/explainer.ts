@@ -121,7 +121,8 @@ export type VoiceSpan = { readonly from: number; readonly to: number };
 /**
  * What the voice says after `move` (decision 061): what the clock plays, or,
  * with less motion, the step a move shows drawn, from where the step before
- * rests; nothing at rest, on Back, or when the step on screen stays.
+ * rests. Selecting a step again replays its voice. Back is silent, as are
+ * Next and Play once the last reduced-motion step has finished.
  */
 export const voiceSpan = (
   before: Playback,
@@ -131,7 +132,9 @@ export const voiceSpan = (
 ): VoiceSpan | undefined => {
   if (after.playing) return { from: after.t, to: after.until };
   const shown = move.type === "next" || move.type === "jump" || move.type === "play";
-  if (!playing.reducedMotion || !shown || after.t === before.t) return undefined;
+  if (!playing.reducedMotion || !shown || (after.t === before.t && move.type !== "jump")) {
+    return undefined;
+  }
   const here = stepIndex(playing.steps, after.t);
   return { from: playing.steps[here - 1]?.end ?? 0, to: after.t };
 };

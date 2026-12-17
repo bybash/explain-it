@@ -219,6 +219,16 @@ describe("the voice", () => {
     expect(span(at(8), at(5), true, { type: "prev" })).toBeUndefined();
     expect(span(at(5), at(5), true)).toBeUndefined();
   });
+
+  it("says the current step again when explicitly replayed with less motion", () => {
+    const settled = at(5);
+    const replay = { type: "jump", to: 1 } as const;
+    const replayed = move(settled, replay, true);
+    expect(replayed).toEqual(settled);
+    expect(span(settled, replayed, true, replay)).toEqual({ from: 2, to: 5 });
+    expect(span(at(12), at(12), true, { type: "next" })).toBeUndefined();
+    expect(span(at(12), at(12), true, { type: "play" })).toBeUndefined();
+  });
 });
 
 describe("speakerNote", () => {
