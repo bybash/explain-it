@@ -3,6 +3,26 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.8.0](https://github.com/bybash/explain-it/compare/v0.7.0...v0.8.0) (2026-12-17)
+
+
+### Features
+
+* **excalidraw:** Excalidraw in [11.4] ([#199](https://github.com/bybash/explain-it/issues/199)) ([cfbab15](https://github.com/bybash/explain-it/commit/cfbab15decff4b57703505e83985486a3c2c0c0d))
+* **explainer:** made with explAIn-it [12.2] ([#204](https://github.com/bybash/explain-it/issues/204)) ([988e0bb](https://github.com/bybash/explain-it/commit/988e0bba353708c46da1e6839aa524c72279b8e2))
+* **explainer:** make your own from this [12.4] ([#201](https://github.com/bybash/explain-it/issues/201)) ([2a1a872](https://github.com/bybash/explain-it/commit/2a1a8720172290e463964038b6bc4edc44a17109))
+* **explainer:** play browser-authored WAV narration [12.10] ([#205](https://github.com/bybash/explain-it/issues/205)) ([a722a4d](https://github.com/bybash/explain-it/commit/a722a4de96080c81e00aa29261689de854aa93c8))
+* **explainer:** presenter mode [12.3] ([#200](https://github.com/bybash/explain-it/issues/200)) ([2c7e998](https://github.com/bybash/explain-it/commit/2c7e998e01fef862d6016c18d6f941fc77efdd0c))
+* **explainer:** show stage captions and fill step progress [12.8–12.9] ([#206](https://github.com/bybash/explain-it/issues/206)) ([cd5ee8b](https://github.com/bybash/explain-it/commit/cd5ee8be691889de99525a48a229ae829b67d7e9))
+* **explainer:** what a part is [12.6] ([#202](https://github.com/bybash/explain-it/issues/202)) ([d8a53c6](https://github.com/bybash/explain-it/commit/d8a53c6e8a0fbb2a4c6ce6aca1dcaece5a36499a))
+* **explain:** the explain format, its grammar and parser [11.1] ([#196](https://github.com/bybash/explain-it/issues/196)) ([ecfe921](https://github.com/bybash/explain-it/commit/ecfe921f7d2e924512a6adcf75a8dc79309d21ae))
+* **explain:** the format out, import and export [11.2] ([#198](https://github.com/bybash/explain-it/issues/198)) ([168702d](https://github.com/bybash/explain-it/commit/168702d5e661d8d08be207e91c303aacf6f3dee2))
+
+
+### Fixes
+
+* **explainer:** replay narration with reduced motion [12.10] ([#208](https://github.com/bybash/explain-it/issues/208)) ([5d125dc](https://github.com/bybash/explain-it/commit/5d125dc1b7471ffe4b96a7fbeaa215bdaf320130))
+
 ## 0.7.0
 
 - **Click any node or edge in the interactive page to learn more.** When
