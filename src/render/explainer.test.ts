@@ -211,7 +211,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
-  it("plays an embedded WAV offline and pauses the media with the diagram", async () => {
+  it("plays an embedded WAV offline and replays the same step with reduced motion", async () => {
     const duration = Math.ceil(projectBeats(project).duration);
     const samples = Float32Array.from(
       { length: duration * AUDIO_RATE },
@@ -249,6 +249,20 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       await expect.poll(time).toBeGreaterThan(at + 0.2);
       await page.getByRole("button", { name: "Voice" }).click();
       expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.reload();
+      await page.waitForSelector("body[data-ready]");
+      await page.getByRole("button", { name: "Voice" }).click();
+      const step = page.locator(".progress span").nth(1);
+      const paused = () => wav.evaluate((audio: HTMLAudioElement) => audio.paused);
+      await step.click();
+      await expect.poll(paused).toBe(false);
+      await expect.poll(paused, { timeout: 20_000 }).toBe(true);
+      await step.click();
+      await expect.poll(paused).toBe(false);
+      expect(await text(page, ".count")).toBe(`2 / ${steps().length}`);
+      expect(await page.locator(".play").getAttribute("aria-label")).toBe("Play");
       expect(network).toEqual([]);
     } finally {
       await context.close();
