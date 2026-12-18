@@ -939,7 +939,10 @@ Decision 018 says why.
   OpenRouter holds the model's whole output limit against the credit and
   refuses the call when that costs more than the credit left. Other
   endpoints keep their own limit, as some refuse `max_tokens`.
-- Prompts live in `src/llm/prompts/` as Markdown files.
+- Prompts live in `src/llm/prompts/` as Markdown files. `npm run prompts`
+  bundles them into `src/llm/prompt-texts.ts`, so the calls read no files and
+  run where there is no file system, such as a Worker; a test fails when the
+  bundle is out of date.
 - Context: pasted text and uploaded `.md`, `.txt`, `.mmd` and source files
   (`CONTEXT_EXTENSIONS`), kept as text in the project's `context/`, up to
   100,000 characters in total (`MAX_CONTEXT_CHARS`). Above that nothing is
