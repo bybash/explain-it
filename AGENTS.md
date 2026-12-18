@@ -56,6 +56,7 @@ npm run typecheck   # tsc --noEmit
 npm run deps        # dependency-cruiser: module boundaries (.dependency-cruiser.cjs)
 npm test            # Vitest
 npm run schemas     # regenerate schemas/ after changing a zod schema
+npm run prompts     # rebundle src/llm/prompts/*.md after changing a prompt
 npm run layout -- examples/oauth-login   # recompute a project's layout.json
 npm run music -- calm 30 calm.wav          # 30 s of a music mood (calm, upbeat, technical) as a WAV
 npm run dev:engine  # the engine dev page in a browser
@@ -80,7 +81,9 @@ node scripts/release-notes.ts 1.2.3                # a version's CHANGELOG.md se
 ```
 
 After changing anything in `src/schema/`, run `npm run schemas` and commit
-`schemas/`; a test fails when the files are out of date.
+`schemas/`; a test fails when the files are out of date. The same goes for
+`src/llm/prompts/*.md` and `npm run prompts`, which bundles them into
+`src/llm/prompt-texts.ts`.
 
 Source files import each other with the `.ts` extension
 (`import { VERSION } from "./version.ts"`), so Node 24 can run them directly.

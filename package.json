@@ -22,6 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schemas": "node scripts/generate-schemas.ts",
+    "prompts": "node scripts/generate-prompts.ts",
     "deps": "depcruise src scripts dev --config .dependency-cruiser.cjs",
     "dev:engine": "vite --open /dev/iso.html",
     "build:engine": "vite build --config vite.render.config.ts && vite build --config vite.explainer.config.ts && vite build --config vite.look-picker.config.ts",
