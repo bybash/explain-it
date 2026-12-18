@@ -90,6 +90,7 @@ describe.skipIf(!hasChrome)("the look picker in a chat (Chrome, 4.8)", () => {
     const host = await browser.newPage();
     const errors: string[] = [];
     host.on("pageerror", (error) => errors.push(error.message));
+    host.on("console", (m) => console.log("DIAG console", m.type(), m.text().slice(0, 300)));
     await host.goto(pathToFileURL(file).href);
     const picker = host.frameLocator("iframe");
     await picker.locator("h1").waitFor();
@@ -104,6 +105,13 @@ describe.skipIf(!hasChrome)("the look picker in a chat (Chrome, 4.8)", () => {
     // An end card without its headline is named, and nothing is saved.
     await picker.locator("input[name=endCard]").check();
     await picker.getByRole("button", { name: "Save the look" }).click();
+    await host.waitForTimeout(1000);
+    console.log("DIAG state", JSON.stringify(await host.frames()[1]?.evaluate(() => ({
+      status: [...document.querySelectorAll("[role=status],[role=alert]")].map((e) => `${e.getAttribute("role")}: ${e.textContent}`),
+      endCard: (document.querySelector("input[name=endCard]") as HTMLInputElement | null)?.checked,
+      saveDisabled: (document.querySelector("button[type=button]:last-of-type") as HTMLButtonElement | null)?.disabled,
+      fields: [...new FormData(document.querySelector("form") as HTMLFormElement).entries()].map(([k, v]) => `${k}=${String(v).slice(0, 40)}`),
+    }))), "errors:", JSON.stringify(errors), "received:", JSON.stringify(await host.evaluate(() => (window as unknown as { received: { method?: string }[] }).received.map((m) => m.method ?? "answer"))));
     expect(await picker.locator("[role=alert]").textContent()).toContain("endCardHeadline");
     await picker.locator("input[name=endCardHeadline]").fill("Try it");
     await picker.locator("input[name=saveAsDefault]").check();
