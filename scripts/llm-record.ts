@@ -5,6 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { LlmUsage } from "../src/llm/client.ts";
 import { FIXTURES_DIR, fixtureClient } from "../src/llm/fixtures.ts";
 import { providerClient } from "../src/llm/provider.ts";
 import { RECORDED_CALLS } from "../src/llm/recordings.ts";
@@ -18,9 +19,11 @@ const settings = settingsStore({
 });
 const { baseUrl, model } = await settings.current();
 console.log(`recording with ${model} at ${new URL(baseUrl).hostname}`);
+// What each new recording used: replayed calls reach no model, so they cost nothing.
+const used: LlmUsage[] = [];
 const client = fixtureClient({
   dir: FIXTURES_DIR,
-  record: providerClient({ settings: settings.current }),
+  record: providerClient({ settings: settings.current, onUsage: (usage) => used.push(usage) }),
 });
 let failed = false;
 for (const call of RECORDED_CALLS) {
@@ -39,4 +42,13 @@ try {
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
+for (const u of used) {
+  const cost = u.cost === undefined ? "" : `, $${u.cost.toFixed(5)}`;
+  console.log(
+    `  ${u.name}: ${u.inputTokens} in (${u.cacheReadTokens} cached, ${u.cacheWriteTokens} written), ${u.outputTokens} out${cost}`,
+  );
+}
+const priced = used.filter((u) => u.cost !== undefined);
+const total = priced.reduce((sum, u) => sum + (u.cost ?? 0), 0);
+console.log(`${used.length} calls made${priced.length ? `, $${total.toFixed(4)} in all` : ""}`);
 process.exit(failed ? 1 : 0);

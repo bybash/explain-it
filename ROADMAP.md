@@ -512,6 +512,12 @@ and watch npm and Docker publish from the tag.
 - **A video with no closing card has no mark**: one that ends on its last
   scene has nowhere to put it without covering the scene.
 
+### Not placed yet, from the prompt cache
+
+- **Claude's own API is not asked to cache**: only calls through OpenRouter
+  send `cache_control`. With an Anthropic key, the system prompt would need
+  a cache point of its own (the Anthropic provider's `cacheControl` option).
+
 ### Not placed yet, from the 0.8.0 release
 
 - **The look picker test (4.8) fails on the Intel Mac runner**: after

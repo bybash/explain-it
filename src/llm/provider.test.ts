@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { formatErrors } from "../schema/errors.ts";
-import type { LlmRequest } from "./client.ts";
+import type { LlmRequest, LlmUsage } from "./client.ts";
 import { type ProviderSettings, providerClient } from "./provider.ts";
 
 /** A request the stub received: its path, headers and JSON body. */
@@ -350,6 +350,124 @@ describe("providerClient.converse", () => {
     const reply = await client({ baseUrl }).converse(TURN);
     expect(reply.ok ? [] : formatErrors(reply.errors)).toEqual([
       "llm: the key was refused by 127.0.0.1; check it in Settings",
+    ]);
+  });
+});
+
+describe("providerClient's prompt cache and usage", () => {
+  /** A completion with OpenRouter's usage: cache reads and writes, and what the call cost. */
+  const counted = (content: string) => ({
+    ...completion(content),
+    usage: {
+      prompt_tokens: 1200,
+      completion_tokens: 300,
+      total_tokens: 1500,
+      prompt_tokens_details: { cached_tokens: 1000, cache_write_tokens: 150 },
+      cost: 0.00042,
+    },
+  });
+  const cachingClient = (baseUrl: string, model: string, used: LlmUsage[]) =>
+    providerClient({
+      settings: async () => ({ baseUrl, model, apiKey: "sk-test-123" }),
+      maxRetries: 0,
+      cachedHosts: ["127.0.0.1"],
+      onUsage: (usage) => used.push(usage),
+    });
+
+  it("asks OpenRouter to cache a Claude model's prompt, so repeated guides are read at a tenth of the price", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: counted("{}") }));
+    await cachingClient(baseUrl, "anthropic/claude-haiku-5.5", []).generate(REQUEST);
+    await cachingClient(baseUrl, "openai/gpt-5", []).generate(REQUEST);
+    expect(received[0]?.body.cache_control).toEqual({ type: "ephemeral" });
+    // Other models cache on their own, or not at all: the field is left out.
+    expect(received[1]?.body).not.toHaveProperty("cache_control");
+  });
+
+  it("leaves the field out on any other endpoint", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: counted("{}") }));
+    await client({ baseUrl, model: "anthropic/claude-haiku-5.5" }).generate(REQUEST);
+    expect(received[0]?.body).not.toHaveProperty("cache_control");
+  });
+
+  it("reports each call's tokens, cache reads and writes, and cost, so a caller can count what a task spent", async () => {
+    const { baseUrl } = await stub(() => ({ status: 200, body: counted("{}") }));
+    const used: LlmUsage[] = [];
+    await cachingClient(baseUrl, "anthropic/claude-haiku-5.5", used).generate(REQUEST);
+    expect(used).toEqual([
+      {
+        name: "greeting",
+        model: "anthropic/claude-haiku-5.5",
+        inputTokens: 1200,
+        outputTokens: 300,
+        cacheReadTokens: 1000,
+        cacheWriteTokens: 150,
+        cost: 0.00042,
+      },
+    ]);
+  });
+
+  it("asks for the cache in an agent's turn too", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: counted("Hi.") }));
+    await cachingClient(baseUrl, "anthropic/claude-haiku-5.5", []).converse({
+      name: "chat",
+      system: "Be brief.",
+      messages: [{ role: "user", content: "Hello." }],
+      tools: [],
+    });
+    expect(received[0]?.body.cache_control).toEqual({ type: "ephemeral" });
+  });
+
+  it("never sends the field to Claude's own API, which has its own way to ask", async () => {
+    const { baseUrl, received } = await stub(() => ({ status: 200, body: message("{}") }));
+    await providerClient({
+      settings: async () => ({
+        baseUrl,
+        model: "anthropic/claude-haiku-5.5",
+        apiKey: "sk-ant-test",
+      }),
+      maxRetries: 0,
+      anthropicHosts: ["127.0.0.1"],
+      cachedHosts: ["127.0.0.1"],
+    }).generate(REQUEST);
+    expect(received[0]?.body).not.toHaveProperty("cache_control");
+  });
+
+  it("counts an answer that is not JSON too: the repair loop asks again, and both calls were paid for", async () => {
+    const { baseUrl } = await stub(() => ({ status: 200, body: counted("Hello there!") }));
+    const used: LlmUsage[] = [];
+    const reply = await cachingClient(baseUrl, "anthropic/claude-haiku-5.5", used).generate(
+      REQUEST,
+    );
+    expect(reply).toEqual({ ok: true, value: { text: "Hello there!" } });
+    expect(used).toMatchObject([{ inputTokens: 1200, outputTokens: 300 }]);
+  });
+
+  it("keeps a call that worked when the caller's counting fails, so it is never paid for twice", async () => {
+    const { baseUrl } = await stub(() => ({ status: 200, body: counted('{"greeting":"Hi"}') }));
+    const reply = await providerClient({
+      settings: async () => ({ baseUrl, model: "anthropic/claude-haiku-5.5", apiKey: "sk-test" }),
+      maxRetries: 0,
+      cachedHosts: ["127.0.0.1"],
+      onUsage: () => {
+        throw new Error("the tally broke");
+      },
+    }).generate(REQUEST);
+    expect(reply).toEqual({ ok: true, value: { text: '{"greeting":"Hi"}' } });
+  });
+
+  it("reports a call with no cost or cache figures as zero cache tokens and no cost", async () => {
+    const { baseUrl } = await stub(() => ({ status: 200, body: completion("{}") }));
+    const used: LlmUsage[] = [];
+    await cachingClient(baseUrl, "some/model", used).generate(REQUEST);
+    expect(used).toEqual([
+      {
+        name: "greeting",
+        model: "some/model",
+        inputTokens: 12,
+        outputTokens: 5,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      },
     ]);
   });
 });
