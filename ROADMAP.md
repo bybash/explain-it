@@ -512,6 +512,14 @@ and watch npm and Docker publish from the tag.
 - **A video with no closing card has no mark**: one that ends on its last
   scene has nowhere to put it without covering the scene.
 
+### Not placed yet, from the 0.8.0 release
+
+- **The look picker test (4.8) fails on the Intel Mac runner**: after
+  Save, its end-card error never shows there, three runs in a row, and it
+  could not be reproduced on Apple silicon. The npm workflow's package
+  jobs now leave it out (CI's Linux run keeps it). Find the cause with a
+  failure dump on that runner, then let the package jobs run it again.
+
 ### Not placed yet, from 11.1, 11.2 and 11.4
 
 - **Some labels cannot be written as they are**: a label with `->`, or a
