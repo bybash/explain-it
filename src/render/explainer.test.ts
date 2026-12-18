@@ -236,26 +236,29 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       });
       await page.goto(pathToFileURL(voiced).href);
       await page.waitForSelector("body[data-ready]");
-      const wav = page.locator("audio.voice");
-      const time = () => wav.evaluate((audio: HTMLAudioElement) => audio.currentTime);
-      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      // Read straight from the element: a locator on it handles its megabytes of data: URL on every
+      // call, over the one second a poll waits on CI's macOS runners.
+      const audio = <K extends "currentTime" | "paused">(key: K) =>
+        page.evaluate((k) => (document.querySelector("audio.voice") as HTMLAudioElement)[k], key);
+      const time = () => audio("currentTime");
+      const paused = () => audio("paused");
+      expect(await paused()).toBe(true);
       await page.getByRole("button", { name: "Voice" }).click();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(0.3);
+      await expect.poll(time).toBeGreaterThan(0.3);
       await page.getByRole("button", { name: "Pause", exact: true }).click();
-      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      expect(await paused()).toBe(true);
       const at = await time();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(at + 0.2);
+      await expect.poll(time).toBeGreaterThan(at + 0.2);
       await page.getByRole("button", { name: "Voice" }).click();
-      expect(await wav.evaluate((audio: HTMLAudioElement) => audio.paused)).toBe(true);
+      expect(await paused()).toBe(true);
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.reload();
       await page.waitForSelector("body[data-ready]");
       await page.getByRole("button", { name: "Voice" }).click();
       const step = page.locator(".progress span").nth(1);
-      const paused = () => wav.evaluate((audio: HTMLAudioElement) => audio.paused);
       await step.click();
       await expect.poll(paused).toBe(false);
       await expect.poll(paused, { timeout: 20_000 }).toBe(true);
@@ -815,7 +818,7 @@ frame.srcdoc = ${asScript(app)};
 </script>
 </body>`;
 
-/** Media and playback can start slowly on CI's macOS runners: these polls wait for them, not the default second. */
+/** After Play, a step's segment stays full through the move to the next step, which takes over a second on slow CI runners. */
 const SLOW_RUNNER = { timeout: 10_000 };
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
