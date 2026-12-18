@@ -3,6 +3,54 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## 0.8.0
+
+- **Write a whole explainer as one block of text.** The new `explain`
+  format is the diagram and the script in one: each `- ` line is a step
+  with its caption, the quoted line under it is what the voice says, and
+  lines such as `Web app -> Payments: charges the card`, `show`,
+  `highlight`, `callout`, `badge` and `dim all but` say what happens.
+  Arrows add the boxes they name, so a short block needs no declarations,
+  and mistakes are named by line and column.
+  - `npx explain-it import flow.explain` makes a project from a block, at
+    its Graph gate, so you still approve the graph and the script.
+    `npx explain-it export projects/paying` writes any project back as a
+    block, and says what it could not carry. Agents can send a block with
+    the new `import_explain` tool.
+  - Indent `about:` and `link:` lines under a box or an arrow to say what
+    it is and where to read more.
+- **Bring in an Excalidraw sketch.** `npx explain-it import
+  system.excalidraw` (or `import_excalidraw` for agents) turns boxes,
+  ellipses and diamonds into parts, joined arrows into arrows and frames
+  into zones. Write a kind after a box's text, as in `Stock (database)`.
+  Anything else is skipped, with a note naming it.
+- **Present an interactive page as slides.** Press P (or Present): the
+  diagram fills the screen with the voice off, and the arrow keys or a
+  clicker step through it. Press N for speaker notes in a second window,
+  with the step's caption, the line to say and what comes next. P again or
+  Escape ends it.
+- **"Make your own from this".** A reader of a shared page, or of an
+  embed, can press it to open the same flow in their own explAIn-it app,
+  ready to change. The flow travels in the link itself, and the app asks
+  before it makes anything. Set `EXPLAIN_IT_APP_URL` to send readers to
+  another app, such as your team's.
+- **Clicking a part shows what it is.** The panel now shows only what you
+  wrote: its name, its kind, your description, the note for the step on
+  screen and a **Read more** link. Long labels wrap before they shrink,
+  and arrows are thicker, so they read better in a small embed.
+- **"Made with explAIn-it".** The closing card of a video and the
+  interactive page carry a small, muted line saying where they came from.
+  It is on by default and free to turn off: untick **Show the mark** in the
+  Look tab, or set `mark` to `false` in `config.json`.
+- **Captions on the stage.** In the interactive page the narration now
+  shows inside the diagram, in landscape and vertical, and the current
+  step's bar fills as it plays.
+- **Narration recorded in a browser plays in the page.** The interactive
+  page can carry a WAV recording made in the browser and play it offline,
+  with the diagram kept in time with the voice. The voice stays off until
+  the reader turns it on. With reduced motion on, choosing a step plays its
+  line again.
+
 ## 0.7.0
 
 - **Click any node or edge in the interactive page to learn more.** When
