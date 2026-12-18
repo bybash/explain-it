@@ -34,9 +34,9 @@ Every render writes, in a light theme, a dark one or both:
   node or an edge (new in 0.7.0) opens a panel on what it is and what it
   does in that step, with any notes your agent added. The voice
   is in the file too, off until the reader turns it on. To present it in
-  a meeting, press P: the diagram fills the screen, a clicker steps it,
+  a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes
-  it can press "Make your own from this" to open the same flow in their
+  it can press "Make your own from this" (new in 0.8.0) to open the same flow in their
   own explAIn-it app, ready to change (set `EXPLAIN_IT_APP_URL` to point
   readers at another app). Put the file on
   any static host and embed it in a page with an `<iframe>`.
@@ -261,7 +261,7 @@ own licence, shown by `voice add`; check it before you publish what it
 says. In Docker, run it as
 `docker run --rm -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it voice add <owner/name>`.
 
-## Write it as text
+## Write it as text (new in 0.8.0)
 
 One block of plain text can hold the diagram and the script: a step per
 `- ` line with its caption, the spoken line in quotes under it, and arrows

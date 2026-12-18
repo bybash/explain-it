@@ -3,25 +3,53 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
-## [0.8.0](https://github.com/bybash/explain-it/compare/v0.7.0...v0.8.0) (2026-12-17)
+## 0.8.0
 
-
-### Features
-
-* **excalidraw:** Excalidraw in [11.4] ([#199](https://github.com/bybash/explain-it/issues/199)) ([cfbab15](https://github.com/bybash/explain-it/commit/cfbab15decff4b57703505e83985486a3c2c0c0d))
-* **explainer:** made with explAIn-it [12.2] ([#204](https://github.com/bybash/explain-it/issues/204)) ([988e0bb](https://github.com/bybash/explain-it/commit/988e0bba353708c46da1e6839aa524c72279b8e2))
-* **explainer:** make your own from this [12.4] ([#201](https://github.com/bybash/explain-it/issues/201)) ([2a1a872](https://github.com/bybash/explain-it/commit/2a1a8720172290e463964038b6bc4edc44a17109))
-* **explainer:** play browser-authored WAV narration [12.10] ([#205](https://github.com/bybash/explain-it/issues/205)) ([a722a4d](https://github.com/bybash/explain-it/commit/a722a4de96080c81e00aa29261689de854aa93c8))
-* **explainer:** presenter mode [12.3] ([#200](https://github.com/bybash/explain-it/issues/200)) ([2c7e998](https://github.com/bybash/explain-it/commit/2c7e998e01fef862d6016c18d6f941fc77efdd0c))
-* **explainer:** show stage captions and fill step progress [12.8–12.9] ([#206](https://github.com/bybash/explain-it/issues/206)) ([cd5ee8b](https://github.com/bybash/explain-it/commit/cd5ee8be691889de99525a48a229ae829b67d7e9))
-* **explainer:** what a part is [12.6] ([#202](https://github.com/bybash/explain-it/issues/202)) ([d8a53c6](https://github.com/bybash/explain-it/commit/d8a53c6e8a0fbb2a4c6ce6aca1dcaece5a36499a))
-* **explain:** the explain format, its grammar and parser [11.1] ([#196](https://github.com/bybash/explain-it/issues/196)) ([ecfe921](https://github.com/bybash/explain-it/commit/ecfe921f7d2e924512a6adcf75a8dc79309d21ae))
-* **explain:** the format out, import and export [11.2] ([#198](https://github.com/bybash/explain-it/issues/198)) ([168702d](https://github.com/bybash/explain-it/commit/168702d5e661d8d08be207e91c303aacf6f3dee2))
-
-
-### Fixes
-
-* **explainer:** replay narration with reduced motion [12.10] ([#208](https://github.com/bybash/explain-it/issues/208)) ([5d125dc](https://github.com/bybash/explain-it/commit/5d125dc1b7471ffe4b96a7fbeaa215bdaf320130))
+- **Write a whole explainer as one block of text.** The new `explain`
+  format is the diagram and the script in one: each `- ` line is a step
+  with its caption, the quoted line under it is what the voice says, and
+  lines such as `Web app -> Payments: charges the card`, `show`,
+  `highlight`, `callout`, `badge` and `dim all but` say what happens.
+  Arrows add the boxes they name, so a short block needs no declarations,
+  and mistakes are named by line and column.
+  - `npx explain-it import flow.explain` makes a project from a block, at
+    its Graph gate, so you still approve the graph and the script.
+    `npx explain-it export projects/paying` writes any project back as a
+    block, and says what it could not carry. Agents can send a block with
+    the new `import_explain` tool.
+  - Indent `about:` and `link:` lines under a box or an arrow to say what
+    it is and where to read more.
+- **Bring in an Excalidraw sketch.** `npx explain-it import
+  system.excalidraw` (or `import_excalidraw` for agents) turns boxes,
+  ellipses and diamonds into parts, joined arrows into arrows and frames
+  into zones. Write a kind after a box's text, as in `Stock (database)`.
+  Anything else is skipped, with a note naming it.
+- **Present an interactive page as slides.** Press P (or Present): the
+  diagram fills the screen with the voice off, and the arrow keys or a
+  clicker step through it. Press N for speaker notes in a second window,
+  with the step's caption, the line to say and what comes next. P again or
+  Escape ends it.
+- **"Make your own from this".** A reader of a shared page, or of an
+  embed, can press it to open the same flow in their own explAIn-it app,
+  ready to change. The flow travels in the link itself, and the app asks
+  before it makes anything. Set `EXPLAIN_IT_APP_URL` to send readers to
+  another app, such as your team's.
+- **Clicking a part shows what it is.** The panel now shows only what you
+  wrote: its name, its kind, your description, the note for the step on
+  screen and a **Read more** link. Long labels wrap before they shrink,
+  and arrows are thicker, so they read better in a small embed.
+- **"Made with explAIn-it".** The closing card of a video and the
+  interactive page carry a small, muted line saying where they came from.
+  It is on by default and free to turn off: untick **Show the mark** in the
+  Look tab, or set `mark` to `false` in `config.json`.
+- **Captions on the stage.** In the interactive page the narration now
+  shows inside the diagram, in landscape and vertical, and the current
+  step's bar fills as it plays.
+- **Narration recorded in a browser plays in the page.** The interactive
+  page can carry a WAV recording made in the browser and play it offline,
+  with the diagram kept in time with the voice. The voice stays off until
+  the reader turns it on. With reduced motion on, choosing a step plays its
+  line again.
 
 ## 0.7.0
 
