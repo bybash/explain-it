@@ -939,6 +939,12 @@ Decision 018 says why.
   OpenRouter holds the model's whole output limit against the credit and
   refuses the call when that costs more than the credit left. Other
   endpoints keep their own limit, as some refuse `max_tokens`.
+- Calls to a Claude model through OpenRouter (`anthropic/…`) ask it to cache
+  the prompt (`cache_control`, five minutes): the guide every call repeats
+  is then read at a tenth of the input price. The provider client reports
+  what each call used (tokens in and out, cache reads and writes, and the
+  cost where OpenRouter gives it) to a caller that counts what a task
+  spent; `npm run llm:record` prints it for the calls it records.
 - Prompts live in `src/llm/prompts/` as Markdown files. `npm run prompts`
   bundles them into `src/llm/prompt-texts.ts`, so the calls read no files and
   run where there is no file system, such as a Worker; a test fails when the

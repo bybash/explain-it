@@ -6,6 +6,7 @@ import {
   type JSONValue,
   jsonSchema,
   type LanguageModel,
+  type LanguageModelUsage,
   type ModelMessage,
   NoObjectGeneratedError,
   Output,
@@ -20,7 +21,7 @@ import {
 } from "../schema/llm.ts";
 import { fail, ok } from "../schema/result.ts";
 import { ANTHROPIC_HOST, isThisMachine, OPENROUTER_HOST } from "../schema/settings.ts";
-import type { LlmClient, LlmRequest, LlmTurnRequest } from "./client.ts";
+import type { LlmClient, LlmRequest, LlmTurnRequest, LlmUsage } from "./client.ts";
 
 /** What a call needs from Settings: the endpoint, the model, and the key when there is one. */
 export type ProviderSettings = {
@@ -61,6 +62,9 @@ type Endpoint = {
   readonly claude: boolean;
   /** Whether the call names `MAX_OUTPUT_TOKENS`. */
   readonly capped: boolean;
+  /** Whether the call asks the endpoint to cache its prompt. */
+  readonly cached: boolean;
+  readonly modelId: string;
   /** Why a call failed, as the user can act on it, with any echoed key wiped. */
   readonly failed: (error: unknown) => Validated<never>;
 };
@@ -78,6 +82,8 @@ export const providerClient = ({
   maxRetries,
   anthropicHosts = [ANTHROPIC_HOST],
   cappedHosts = [OPENROUTER_HOST],
+  cachedHosts = [OPENROUTER_HOST],
+  onUsage,
 }: {
   readonly settings: () => Promise<ProviderSettings>;
   /** How often a failed call is tried again; the SDK's default when not given. */
@@ -86,6 +92,10 @@ export const providerClient = ({
   readonly anthropicHosts?: readonly string[];
   /** OpenAI-compatible hosts sent `MAX_OUTPUT_TOKENS`; others keep their own limit, as some refuse `max_tokens`. Tests name their stub. */
   readonly cappedHosts?: readonly string[];
+  /** OpenAI-compatible hosts asked to cache a Claude model's prompt (`cache_control`). Tests name their stub. */
+  readonly cachedHosts?: readonly string[];
+  /** Told what each call used, for a caller that counts what a task spent. */
+  readonly onUsage?: (usage: LlmUsage) => void;
 }): LlmClient => {
   const endpoint = async (): Promise<Validated<Endpoint>> => {
     const { baseUrl, model, apiKey } = await settings();
@@ -97,6 +107,9 @@ export const providerClient = ({
     return ok({
       claude,
       capped: claude || cappedHosts.includes(hostname),
+      // Anthropic's models cache only when asked; the guide every call repeats is then read at a tenth of the price.
+      cached: !claude && cachedHosts.includes(hostname) && model.startsWith("anthropic/"),
+      modelId: model,
       model: claude
         ? createAnthropic({ baseURL: baseUrl, ...(apiKey ? { apiKey } : {}) })(model)
         : createOpenAICompatible({
@@ -118,6 +131,36 @@ export const providerClient = ({
     ...(capped ? { maxOutputTokens: MAX_OUTPUT_TOKENS } : {}),
     ...(maxRetries === undefined ? {} : { maxRetries }),
   });
+  /** The request's own fields: `llm` is the endpoint's name, so its keys go into the body as they are. */
+  const cacheOption = ({ cached }: Endpoint) =>
+    cached ? { llm: { cache_control: { type: "ephemeral" } } } : {};
+  /**
+   * Tells `onUsage` what a call used. A call that worked stays worked when the
+   * caller's counting fails: reporting it as failed would have it paid for again.
+   */
+  const report = (name: string, { modelId }: Endpoint, usage: LanguageModelUsage | undefined) => {
+    if (!onUsage || !usage) return;
+    const raw = (usage.raw ?? {}) as {
+      prompt_tokens_details?: { cache_write_tokens?: unknown };
+      cost?: unknown;
+    };
+    const written = raw.prompt_tokens_details?.cache_write_tokens;
+    const used: LlmUsage = {
+      name,
+      model: modelId,
+      inputTokens: usage.inputTokens ?? 0,
+      outputTokens: usage.outputTokens ?? 0,
+      cacheReadTokens: usage.inputTokenDetails.cacheReadTokens ?? 0,
+      cacheWriteTokens:
+        usage.inputTokenDetails.cacheWriteTokens ?? (typeof written === "number" ? written : 0),
+      ...(typeof raw.cost === "number" ? { cost: raw.cost } : {}),
+    };
+    try {
+      onUsage(used);
+    } catch {
+      // The caller's own bug: the answer is still good.
+    }
+  };
 
   return {
     generate: async (request: LlmRequest): Promise<Validated<LlmReply>> => {
@@ -133,12 +176,20 @@ export const providerClient = ({
             schema: jsonSchema(request.schema as Parameters<typeof jsonSchema>[0]),
           }),
           // Strict mode wants every field required; ours has optional ones, and the repair loop checks the shape.
-          providerOptions: { openaiCompatible: { strictJsonSchema: false } },
+          providerOptions: {
+            openaiCompatible: { strictJsonSchema: false },
+            ...cacheOption(ready.value),
+          },
         });
+        report(request.name, ready.value, result.usage);
         return ok({ text: result.text });
       } catch (error) {
         // An answer that is not JSON is still an answer: the repair loop asks again.
-        if (NoObjectGeneratedError.isInstance(error)) return ok({ text: error.text ?? "" });
+        if (NoObjectGeneratedError.isInstance(error)) {
+          // It was still a call, paid for: count it.
+          report(request.name, ready.value, error.usage);
+          return ok({ text: error.text ?? "" });
+        }
         return ready.value.failed(error);
       }
     },
@@ -161,7 +212,9 @@ export const providerClient = ({
               }),
             ]),
           ),
+          providerOptions: cacheOption(ready.value),
         });
+        report(request.name, ready.value, result.usage);
         return ok({
           text: result.text,
           toolCalls: result.toolCalls.map((call) => ({

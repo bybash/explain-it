@@ -20,6 +20,21 @@ export type LlmTurnRequest = z.output<typeof LlmTurnAskedSchema> & {
   readonly name: string;
 };
 
+/**
+ * What one call to the model used, as the endpoint reports it: tokens in and
+ * out, the prompt tokens read from or written to its cache, and its cost in
+ * US dollars where the endpoint says (OpenRouter does).
+ */
+export type LlmUsage = {
+  readonly name: string;
+  readonly model: string;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly cost?: number;
+};
+
 export type LlmClient = {
   /** The model's answer, or why the endpoint could not give one, named plainly. */
   readonly generate: (request: LlmRequest) => Promise<Validated<LlmReply>>;
