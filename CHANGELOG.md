@@ -3,6 +3,14 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.9.0](https://github.com/bybash/explain-it/compare/v0.8.0...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* **llm:** bundle the prompts so drafting runs without a file system ([#210](https://github.com/bybash/explain-it/issues/210)) ([38d26e0](https://github.com/bybash/explain-it/commit/38d26e051be2b36b74ac042b0f3ef50e035d8f69))
+* **llm:** cache Claude prompts on OpenRouter and report each call's usage ([#212](https://github.com/bybash/explain-it/issues/212)) ([be28145](https://github.com/bybash/explain-it/commit/be28145b2fb8d6020bc420c9c197274d05eaf152))
+
 ## 0.8.0
 
 - **Write a whole explainer as one block of text.** The new `explain`
