@@ -49,8 +49,10 @@ Slices keep their IDs, but after Milestone 1 they are built in this order:
    camera) before 6.2, so the new examples can use them.
 6. **Milestone 7**, share outputs: not placed in the order yet. Its open
    questions (below the table) are settled first, in a decision record.
-7. **Milestones 11 to 17**, spread first (decision 090): the order is in
+7. **Milestones 11 to 14**, spread first (decision 090): the order is in
    **Direction (2026-12-12)**, below Milestone 10.
+8. **Milestones 15 to 19**, richer styles and explainers: the order is in
+   **Direction (2026-12-19)**, below Milestone 14.
 
 Audio waits because the engine already renders a complete silent video.
 MCP needs only the server to reach a finished video from the IDE, whereas
@@ -345,6 +347,93 @@ the player.
 |---|---|---|
 | 14.1 | **Docusaurus, VitePress and Astro Starlight**: a plugin each that renders an `explain` fenced block with the player | A sample site of each plays the example from a fenced block |
 | 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the GIF and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
+
+## Direction (2026-12-19): richer styles and explainers
+
+Agreed with the user. explAIn-it explains any topic that has parts, steps
+and a story, not only software, and has more ways to show one. The rules
+for everything in Milestones 15 to 19:
+
+- **The interactive page stays light**: one HTML file that plays offline, in
+  an embed and on a phone. So no three.js, no pre-rendered 3D, no physics
+  engine, and no full-frame blur. A more real isometric comes from light and
+  shadow drawn in SVG.
+- **One line in the `explain` file** for each new feature, and one control
+  in the app that writes the same line.
+- **The `explain` file is the source of truth** for the whole project.
+- **General use**: no feature that serves a single field.
+
+They are built in number order among themselves, and 17.1 comes before
+Milestone 13, which draws through it. Where they go against 12.5,
+Milestone 14, 7.8 and 7.8b is not settled yet. Each milestone's syntax
+below is a sketch: the slice that adds it settles it in the SPEC, with a
+decision record.
+
+## Milestone 15: one `explain` file
+
+The goal: one text file holds a project, its look and sound as well as its
+graph and story, and the player can load it directly.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 15.1 | **The look and sound in a header**: an optional line for each part of today's config (palette and mode, font, format, voice, captions, music, cards, logo, angle, camera), its limits from the zod schemas; what is left out comes from the default look; files such as a logo are named, and travel beside the block | Test first: the examples with a full header read and write back to the same text and the same config; a block without a header reads as it does today |
+| 15.2 | **Boxes placed by hand**: a position on a node (such as `[at 6, 2]`), from the places kept in `layout.json` today | A dragged box is in the exported block, and importing it gives the same layout |
+| 15.3 | **The file as the source**: a project keeps its `explain` file, and the graph, storyboard, config and layout are made from it; the app's panels and MCP write to it; projects made before are moved over | An old project opens, is moved over and renders the same stills; an edit in a panel shows in the file, and an edit in the file shows in the panel |
+| 15.4 | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
+
+## Milestone 16: an isometric that is easy to read
+
+The goal: a viewer grasps what they read or hear at a glance, and the look
+is recognisably explAIn-it's. Today names lie slanted on the box tops, the
+scene leaves much of the frame empty, and every box has the same weight.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 16.1 | **Upright names**: a node's name on an upright tag at its box, as an edge's label is, with the icon on the top face; zone names too | The examples' stills, before and after, in both modes and both formats; no tag covers another or a label |
+| 16.2 | **Scenes fill the frame, and words match the picture**: tighter framing; the narration in full text colour; a node's name in a caption or the narration in that node's colour | The examples' contact sheets, before and after; coloured words meet the theme's contrast |
+| 16.3 | **One subject a beat**: the node a beat is about in full colour, the others quieter; a check that warns when the narration does not name it | The check finds a beat in a test project whose narration names something else; stills |
+| 16.4 | **A shape for each kind**: such as discs for a database, a row of cubes for a queue, a figure for an actor, sheets for a document | A still of every kind, told apart without its name; layout still never overlaps boxes |
+| 16.5 | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
+| 16.6 | **Packets and the floor**: a flow carries a small labelled token; a ring on the floor where it lands; finished paths stay lit | As 16.5 |
+| 16.7 | **Light and shadow**: one light direction, soft gradients on the faces, a contact shadow under each box, in SVG | Stills in light and dark; the interactive page is at most a few KB larger |
+
+## Milestone 17: views and directions
+
+The goal: the same project as an isometric or a flat 2D diagram, running
+left to right or top to bottom.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 17.1 | **One place that draws**: an interface for a view (project a point; draw a node, an edge, a zone and the floor), with today's isometric behind it; an app built on the packages (12.5) can add its own | The golden stills are unchanged; a test adds a small view from outside the engine |
+| 17.2 | **Direction**: flows run right or down; a vertical video runs down unless set | The examples in both directions, in both formats; an existing project's layout is unchanged |
+| 17.3 | **The flat 2D view**: nodes as cards, with right-angle edges. Changes the SPEC's "Flat 2D style" non-goal and decision 090's order | The examples in the flat view, in both directions and both modes, pass the checks |
+| 17.4 | **A budget for the interactive page**: a limit on its size and a check that it plays smoothly on a slow device, which every later look must pass | CI fails when a test page goes over the limit |
+
+## Milestone 18: scene moves and big nodes
+
+The goal: scenes that flow into each other instead of fading, and a closer
+look at one part.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 18.1 | **Shared nodes move**: a node in both scenes slides to its new place as the others fade; a `moves` setting, with today's crossfade as a choice | Seeking in any order gives the same frame; a golden still mid-move; a crossfade under reduced motion |
+| 18.2 | **The camera travels**: scenes lie in one world and the camera goes from one to the next | As 18.1 |
+| 18.3 | **Carried by a line, and pushed through**: the camera follows an edge out of one scene into the next, or zooms into a node to reach it | As 18.1 |
+| 18.4 | **`focus`**: one node fills the frame as a large card, with its neighbours small beside it; the card can turn over to show why, or a number | An example beat in both views and both formats |
+| 18.5 | **`open`**: zoom into a part, which opens into its own diagram. Needs a design session first | Decided in the design session |
+
+## Milestone 19: for any topic
+
+The goal: someone explaining a loan approval or the water cycle is as well
+served as someone explaining a checkout.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 19.1 | **Plain words**: kinds of node that fit any topic, beside today's; prompts and the authoring guide that do not assume software; three examples from other fields | The LLM fixtures are recorded again; a description from each field drafts a graph and a script that pass the checks |
+| 19.2 | **Numbers on screen**: counters, and edges that carry an amount and are as thick as it is large | An example with both; the numbers at time `t` are always the same |
+| 19.3 | **Charts**: a bar or line chart drawn beat by beat | An example scene; its golden still |
+| 19.4 | **A timeline**: a scene whose steps lie along time | An example scene; its golden still |
+| 19.5 | **Questions in the interactive page**: the player stops at a question and shows the answer on Next | A browser test answers one by keyboard; the video leaves questions out |
 
 ## Feedback (2026-11-24)
 
