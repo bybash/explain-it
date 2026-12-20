@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ContextText } from "../llm/drafting.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
 import { ok } from "../schema/result.ts";
+import { readChat } from "../server/chat.ts";
 import { readContext } from "../server/context.ts";
 import { readHouseRules } from "../server/stories.ts";
 import type { ToolContext } from "./tools.ts";
@@ -60,3 +61,14 @@ export const houseRulesOf = async (context: ToolContext) => {
   const rules = await readHouseRules(context.projectsDir);
   return rules.ok ? rules.value : null;
 };
+
+/**
+ * What the user typed in the project's chat. The assistant writes a draft's
+ * request itself, from files it read too, so the web addresses a draft may
+ * carry come from here (5.9).
+ */
+export const typedInChat = async (dir: string): Promise<string> =>
+  (await readChat(dir)).messages
+    .filter((m) => m.role === "user")
+    .map((m) => m.text)
+    .join("\n");

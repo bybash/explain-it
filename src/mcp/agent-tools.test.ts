@@ -9,6 +9,7 @@ import { runAgent } from "../llm/agent.ts";
 import { fakeLlm } from "../llm/fake-llm.testing.ts";
 import { RenderQueue } from "../render/queue.ts";
 import type { ServerEvent } from "../schema/api.ts";
+import { appendChat } from "../server/chat.ts";
 import { createEvents } from "../server/events.ts";
 import { makeProject, projectDir } from "../server/projects.ts";
 import { agentTools, AGENT_TOOL_NAMES as T } from "./agent-tools.ts";
@@ -137,6 +138,7 @@ describe("agentTools", () => {
     const { client, asked } = fakeLlm(
       [
         JSON.stringify({
+          brief: { audience: "New developers", takeaway: "The app never sees a password." },
           graph,
           assumptions: ["Google is the identity provider."],
           questions: ["Web or mobile?"],
@@ -165,6 +167,11 @@ describe("agentTools", () => {
     expect(asked[0]?.messages[0]?.content).toContain("We use Google.");
     expect(read("graph.json").title).toBe(graph.title);
     expect(outputs.d).toMatchObject({
+      suggestedBrief: {
+        version: 1,
+        audience: "New developers",
+        takeaway: "The app never sees a password.",
+      },
       assumptions: ["Google is the identity provider."],
       questions: ["Web or mobile?"],
     });
@@ -236,6 +243,59 @@ describe("agentTools", () => {
     });
     expect(read("storyboard.json").scenes).toHaveLength(storyboard.scenes.length);
     expect(outputs.s).toMatchObject({ suggestedTitleCard: { title: "Signing in with OAuth" } });
+  });
+
+  it.each([
+    ["typed in the chat", "Send them to https://example.com/guide at the end.", true],
+    ["only the assistant wrote", "Make the video.", false],
+  ])("suggests an end card with a link %s: %s", async (_who, text, linked) => {
+    const link = "https://example.com/guide";
+    const script = JSON.stringify({
+      storyboard,
+      titleCard: { title: "Signing in with OAuth" },
+      endCard: { headline: "Read the guide", link },
+      palette: "ocean",
+      assumptions: [],
+    });
+    await appendChat(projectDir(projectsDir, "sign-in"), [
+      { role: "user", text, gate: "graph", at: NOW.toISOString() },
+      { role: "assistant", text: `I read ${link}`, gate: "graph", at: NOW.toISOString() },
+    ]);
+    const outputs: Record<string, unknown> = {};
+    const { client } = fakeLlm(
+      [script, script, script],
+      [
+        { text: "", toolCalls: [call("g", T.updateGraph, { graph })] },
+        { text: "", toolCalls: [call("a", T.approveGate, { gate: "graph" })] },
+        {
+          text: "",
+          toolCalls: [call("b", T.setBrief, { brief: { version: 1, shape: "problem" } })],
+        },
+        {
+          text: "",
+          toolCalls: [call("s", T.draftScript, { request: `Write it, end on ${link}` })],
+        },
+        { text: "Drafted.", toolCalls: [] },
+      ],
+    );
+    await runAgent({
+      client,
+      name: "chat",
+      system: "",
+      history: [],
+      tools: agentTools(context, "sign-in", client),
+      onStep: ({ call, output }) => {
+        outputs[call.id] = output;
+      },
+    });
+    expect(outputs.s).toMatchObject({ suggestedPalette: "ocean" });
+    expect((outputs.s as Record<string, unknown>).suggestedEndCard).toEqual({
+      headline: "Read the guide",
+      ...(linked ? { link } : {}),
+    });
+    if (linked)
+      expect(outputs.s).toMatchObject({ aboutTheLink: expect.stringContaining("say yes") });
+    else expect(outputs.s).not.toHaveProperty("aboutTheLink");
   });
 
   it("changes the graph as the user asked, with a patch that keeps the rest, and says what changed", async () => {
