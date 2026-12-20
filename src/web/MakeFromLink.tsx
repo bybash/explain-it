@@ -56,7 +56,7 @@ export const MakeFromLink = ({ payload }: { payload: string }) => {
         <Errors errors={read.errors} />
       </section>
     );
-  const { graph, storyboard } = read.explained;
+  const { graph, storyboard, look } = read.explained;
   const beats = storyboard.scenes.reduce((sum, scene) => sum + scene.beats.length, 0);
   return (
     <section>
@@ -67,7 +67,10 @@ export const MakeFromLink = ({ payload }: { payload: string }) => {
       </p>
       <Muted>
         It opens at its Graph gate, so you approve the graph and the script before anything is made
-        into a video. Its look starts from your default.
+        into a video.{" "}
+        {look
+          ? "Its look is the one the text gives, over your default."
+          : "Its look starts from your default."}
       </Muted>
       <button className="btn mt-4" type="button" disabled={making} onClick={() => make(read.text)}>
         Make the project

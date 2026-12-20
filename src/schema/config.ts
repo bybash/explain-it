@@ -31,16 +31,22 @@ export const PACE_TIMINGS: Readonly<
   brisk: { pauseAfter: 0.3, minBeat: 1.5 },
 };
 
-const HexColour = z
+export const HexColour = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, { error: "must be a hex colour like #1a2b3c" });
 
-const paletteColours = {
+const roleColours = {
   background: HexColour,
   surface: HexColour,
   text: HexColour,
   muted: HexColour,
   accent: HexColour,
+};
+/** A palette's colours that each have one use; its categories are a list. */
+export const PALETTE_ROLES = Object.keys(roleColours) as readonly (keyof typeof roleColours)[];
+
+const paletteColours = {
+  ...roleColours,
   categories: z
     .array(HexColour)
     .max(MAX_CATEGORY_COLOURS)

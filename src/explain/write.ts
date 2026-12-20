@@ -1,8 +1,10 @@
+import { type Config, FITTED_CAMERA, PALETTE_ROLES } from "../schema/config.ts";
 import { edgeIdBase, type Graph, type GraphEdge } from "../schema/graph.ts";
 import type { Action, Beat } from "../schema/storyboard.ts";
+import type { Look } from "./look.ts";
 import type { Explained } from "./parse.ts";
-import { DEFAULT_TONE } from "./statements.ts";
-import { defaultId, edgesBetween } from "./syntax.ts";
+import { DEFAULT_TONE, isDeclaration } from "./statements.ts";
+import { defaultId, edgesBetween, type HeaderKey, splitOptions } from "./syntax.ts";
 
 type Named = { readonly id: string; readonly label: string };
 
@@ -13,8 +15,8 @@ type Named = { readonly id: string; readonly label: string };
  * written only where the reader would not arrive at them by itself, so
  * `parseExplain` reads the text back to the same graph and storyboard.
  */
-export const writeExplain = ({ graph, storyboard, notes }: Explained): string => {
-  const out: string[] = [`title: ${graph.title}`, ""];
+export const writeExplain = ({ graph, storyboard, notes, look }: Explained): string => {
+  const out: string[] = [`title: ${graph.title}`, ...(look ? writeHeader(look) : []), ""];
   const ids = idWriter();
   const nodeName = (id: string) => nameOf(graph.nodes, id);
   const zoneName = (id: string) => nameOf(graph.zones, id);
@@ -47,7 +49,7 @@ export const writeExplain = ({ graph, storyboard, notes }: Explained): string =>
   for (const scene of storyboard.scenes) {
     out.push(
       "",
-      `# ${scene.title}${options([steps.option({ id: scene.id, label: scene.title })])}`,
+      `# ${scene.title}${options([steps.option({ id: scene.id, label: scene.title }), ...cameraOptions(look?.camera?.[scene.id])])}`,
     );
     const used = [
       ...new Set(scene.beats.flatMap((beat) => beat.actions.flatMap((a) => nodesOf(a, graph)))),
@@ -164,4 +166,124 @@ const idWriter = () => {
 const options = (parts: readonly (string | false | undefined)[]): string => {
   const kept = parts.filter((part): part is string => typeof part === "string" && part !== "");
   return kept.length > 0 ? ` [${kept.join(", ")}]` : "";
+};
+
+/**
+ * A config as a look that says every part of it, also what it does not
+ * have (`logo: none`), so it reads the same over any default look.
+ */
+export const wholeLook = ({ $schema: _, ...config }: Config): Look => ({
+  ...config,
+  voice: { ...config.voice, model: config.voice.model ?? null },
+  follow: config.follow ?? false,
+  logo: config.logo ?? null,
+  cards: { title: config.cards?.title ?? null, end: config.cards?.end ?? null },
+});
+
+/** A look as a block's header: a line for each part it says, in the order of HEADER_KEYS. */
+const writeHeader = (look: Look): string[] => {
+  const { theme, voice, captions, music, output, cards } = look;
+  const custom = theme?.palette && typeof theme.palette !== "string" ? theme.palette : undefined;
+  const state = (on: boolean | null | undefined) => on === false && "off";
+  const title = cards?.title;
+  const end = cards?.end;
+  return [
+    line("palette", [typeof theme?.palette === "string" && theme.palette, theme?.mode]),
+    line("colours", colours(custom)),
+    line("dark colours", colours(custom?.dark)),
+    line("font", [look.font]),
+    line("view", [look.angle]),
+    line("camera", [look.follow != null && (look.follow ? "follow" : "still")]),
+    line("format", [output?.format, output?.resolution], " "),
+    line("pace", [look.pacing]),
+    line("voice", [state(voice?.enabled), words(voice?.id, voice?.speed)]),
+    line(
+      "voice model",
+      voice?.model
+        ? [
+            `${voice.model.repo}@${voice.model.revision}`,
+            named("voice", voice.model.voice),
+            named("language", voice.model.language),
+          ]
+        : [],
+    ),
+    line("captions", [
+      captions?.narration === false && !captions.step && !captions.list && "none",
+      captions?.narration && "narration",
+      captions?.step && "steps",
+      captions?.list && "list",
+      named("size", captions?.size),
+      captions?.place,
+    ]),
+    line("music", [
+      state(music?.enabled),
+      music?.mood,
+      named("take", music?.seed),
+      music?.volumeDb != null && `${music.volumeDb} dB`,
+    ]),
+    ...logoLine(look.logo),
+    line("mark", [look.mark != null && (look.mark ? "on" : "off")]),
+    ...(title === null ? ["start card: none"] : [card("start card", title?.title)]),
+    card("start text", title?.description),
+    line("start time", [title?.seconds != null && `${title.seconds} s`]),
+    ...(end === null ? ["end card: none"] : [card("end card", end?.headline)]),
+    card("end link", end?.link),
+    card("end where", end?.where),
+    card("end credit", end?.credit),
+  ].filter((text) => text !== undefined);
+};
+
+type Part = string | false | null | undefined;
+
+/** `key: part, part`, or nothing when no part says anything. */
+const line = (key: HeaderKey, parts: readonly Part[], between = ", "): string | undefined => {
+  const said = parts.filter((part) => typeof part === "string" && part !== "");
+  return said.length > 0 ? `${key}: ${said.join(between)}` : undefined;
+};
+const words = (...parts: readonly (string | number | null | undefined)[]): string =>
+  parts.filter((part) => part != null).join(" ");
+const named = (name: string, value: string | number | null | undefined): Part =>
+  value != null && `${name} ${value}`;
+
+type Colours = Extract<NonNullable<NonNullable<Look["theme"]>["palette"]>, object>;
+const colours = (palette: Colours | Colours["dark"]): Part[] =>
+  palette
+    ? [
+        ...PALETTE_ROLES.map((role) => named(role, palette[role])),
+        palette.categories?.length ? `categories ${palette.categories.join(" ")}` : undefined,
+      ]
+    : [];
+
+const logoLine = (logo: Look["logo"]): (string | undefined)[] =>
+  logo === null
+    ? ["logo: none"]
+    : [
+        line("logo", [
+          logo?.light,
+          logo?.light ? logo.dark : named("dark", logo?.dark),
+          logo?.corner,
+          named("show", logo?.show),
+          named("align", logo?.align),
+        ]),
+      ];
+
+/** A card's line: its text as it is, on one line, or in quotes where the reader would take it for something else. */
+const card = (key: HeaderKey, text: string | null | undefined): string | undefined => {
+  if (text == null) return undefined;
+  const value = text.replace(/\s*\n\s*/g, " ");
+  const bare = `${key}: ${value}`;
+  const misread =
+    value !== value.trim() ||
+    value.toLowerCase() === "none" ||
+    /^".*"$/.test(value) ||
+    isDeclaration(splitOptions({ line: 1, column: 1, text: bare }).body);
+  return misread ? `${key}: "${value}"` : bare;
+};
+
+/** A scene's camera as its title line's options; the one that changes nothing is left out. */
+const cameraOptions = (camera: NonNullable<Look["camera"]>[string]) => {
+  const { zoom, x, y } = { ...FITTED_CAMERA, ...camera };
+  return [zoom !== FITTED_CAMERA.zoom && `zoom ${zoom}`, (x || y) && `move ${x} ${y}`].filter(
+    (text) => typeof text === "string",
+  );
 };

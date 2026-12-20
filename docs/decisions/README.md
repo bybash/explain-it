@@ -107,3 +107,4 @@ later record supersedes an earlier one and says so.
 | [095](095-what-a-part-is.md) | What a part is, and labels and edges that read |
 | [096](096-browser-wav.md) | Browser-authored WAV in the interactive page |
 | [097](097-narration-on-the-stage.md) | The narration on the stage |
+| [099](099-look-in-the-explain-file.md) | The look and sound in the `explain` file |

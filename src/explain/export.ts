@@ -1,6 +1,9 @@
+import { type Config, FITTED_CAMERA, parseConfig } from "../schema/config.ts";
 import type { Graph } from "../schema/graph.ts";
+import { merged } from "../schema/merge-patch.ts";
 import type { Notes } from "../schema/notes.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
+import type { Look } from "./look.ts";
 import { type Explained, parseExplain } from "./parse.ts";
 import { writeExplain } from "./write.ts";
 
@@ -21,6 +24,7 @@ export const exportExplain = (project: Explained): Exported => {
     graph,
     storyboard,
     ...(project.notes ? { notes: project.notes } : {}),
+    ...(project.look ? { look: project.look } : {}),
   });
   const back = parseExplain(text);
   const lines = text.split("\n");
@@ -39,6 +43,7 @@ export const exportExplain = (project: Explained): Exported => {
       ...graphNotes(project.graph, back.value.graph),
       ...storyNotes(project.storyboard, back.value.storyboard),
       ...lostNotes(project.notes, back.value.notes),
+      ...lookNotes(project.look, back.value.look, project.storyboard),
     ],
   };
 };
@@ -107,4 +112,39 @@ const lostNotes = (before: Notes | undefined, after: Notes | undefined): string[
   if (Object.keys(before?.beats ?? {}).length > 0)
     notes.push("the notes on parts in a step have no line in the format, so they are left out");
   return notes;
+};
+
+/** The settings whose names in the config are not a reader's. */
+const LOOK_WORDS: Partial<Readonly<Record<keyof Config, string>>> = {
+  theme: "palette",
+  angle: "view",
+  output: "format",
+  pacing: "pace",
+};
+
+/** What of the look reads back as something else, setting by setting. */
+const lookNotes = (
+  before: Look | undefined,
+  after: Look | undefined,
+  storyboard: Storyboard,
+): string[] => {
+  const was = settings(before, storyboard);
+  const now = settings(after, storyboard);
+  if (!was || !now) return [];
+  return (Object.keys(was) as (keyof Config)[])
+    .filter((key) => !same(was[key], now[key]))
+    .map((key) => changed(`the ${LOOK_WORDS[key] ?? key}`, was[key], now[key] ?? null));
+};
+
+/** A look as a config that says everything, without the cameras that frame nothing. */
+const settings = (look: Look | undefined, storyboard: Storyboard): Config | undefined => {
+  const config = parseConfig(merged({}, look ?? {}));
+  if (!config.ok) return undefined;
+  const camera = Object.fromEntries(
+    storyboard.scenes.flatMap(({ id }) => {
+      const set = config.value.camera?.[id];
+      return set && !same(set, FITTED_CAMERA) ? [[id, set]] : [];
+    }),
+  );
+  return { ...config.value, cards: { ...config.value.cards }, camera };
 };

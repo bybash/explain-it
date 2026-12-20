@@ -1,7 +1,16 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parseConfig } from "../schema/config.ts";
 import { exportCommand, importCommand } from "./explain.ts";
 
 let dir: string;
@@ -30,11 +39,15 @@ const json = (file: string) => {
 
 describe("explain-it export and import", () => {
   it.each(["checkout", "ci-pipeline", "oauth-login"])(
-    "exports the %s example, and imports it again to the same graph and storyboard",
+    "exports the %s example, and imports it again to the same graph, storyboard and look",
     async (name) => {
       const block = join(dir, `${name}.explain`);
       expect(await exportCommand([example(name), "--out", block], io())).toBe(0);
-      expect(errors).toEqual([`wrote ${block}`]);
+      expect(errors).toEqual([
+        `wrote ${block}`,
+        `wrote ${join(dir, "logo-light.svg")}`,
+        `wrote ${join(dir, "logo-dark.svg")}`,
+      ]);
       expect(await importCommand([block, "--name", name], io())).toBe(0);
       const [slug] = readdirSync(projectsDir);
       if (!slug) throw new Error("no project made");
@@ -42,8 +55,51 @@ describe("explain-it export and import", () => {
       for (const file of ["graph.json", "storyboard.json"])
         expect(json(join(projectsDir, slug, file))).toEqual(json(join(example(name), file)));
       expect(json(join(projectsDir, slug, "project.json"))).toMatchObject({ name, gate: "graph" });
+      const config = (folder: string) => {
+        const parsed = parseConfig(json(join(folder, "config.json")));
+        return parsed.ok ? { follow: false, ...parsed.value } : parsed.errors;
+      };
+      expect(config(join(projectsDir, slug))).toEqual(config(example(name)));
+      for (const file of ["logo-light.svg", "logo-dark.svg"])
+        expect(readFileSync(join(projectsDir, slug, "assets", file))).toEqual(
+          readFileSync(join(example(name), "assets", file)),
+        );
     },
   );
+
+  it("keeps another project's logo beside the block, and names its own apart", async () => {
+    writeFileSync(join(dir, "logo-light.svg"), "<svg>another project's</svg>");
+    const block = join(dir, "checkout.explain");
+    for (let twice = 0; twice < 2; twice++)
+      expect(await exportCommand([example("checkout"), "--out", block], io())).toBe(0);
+    expect(readFileSync(join(dir, "logo-light.svg"), "utf8")).toContain("another project's");
+    expect(readFileSync(block, "utf8")).toContain("logo: logo-light-2.svg, logo-dark.svg,");
+    // The second export finds its own files there already.
+    expect(existsSync(join(dir, "logo-light-3.svg"))).toBe(false);
+    expect(await importCommand([block], io())).toBe(0);
+    const [slug = ""] = readdirSync(projectsDir);
+    expect(readFileSync(join(projectsDir, slug, "assets", "logo-light.svg"))).toEqual(
+      readFileSync(join(example("checkout"), "assets", "logo-light.svg")),
+    );
+  });
+
+  it("says when a logo, or the look of a broken config.json, cannot come along", async () => {
+    const project = join(dir, "mine");
+    cpSync(example("checkout"), project, { recursive: true });
+    rmSync(join(project, "assets", "logo-dark.svg"));
+    expect(await exportCommand([project, "--out", join(dir, "mine.explain")], io())).toBe(0);
+    expect(errors.join("\n")).toMatch(/not kept: the logo logo-dark\.svg: .*missing/);
+    errors = [];
+    expect(await exportCommand([project], io())).toBe(0);
+    expect(errors).toEqual([expect.stringMatching(/^note: the logo's files .*--out/)]);
+    errors = [];
+    writeFileSync(join(project, "config.json"), '{"font": 3}');
+    expect(await exportCommand([project], io())).toBe(0);
+    expect(out.at(-1)).toMatch(/^title: .*\n\n/);
+    expect(errors).toEqual([
+      "not kept: the look and sound: config.json: font: expected string, got number",
+    ]);
+  });
 
   it("imports an Excalidraw drawing's graph, named after the file, with no script", async () => {
     const drawing = join(import.meta.dirname, "../excalidraw/fixtures/checkout.excalidraw");

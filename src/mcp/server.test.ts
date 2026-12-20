@@ -175,6 +175,14 @@ describe("import_explain", () => {
     expect(body.mermaid).toContain("flowchart");
   });
 
+  it("keeps the block's look, and tells the agent what could not come along", async () => {
+    const body = await succeeds("import_explain", {
+      text: "title: T\npalette: forest\nlogo: brand.svg\nA -> B\n# S\n- One.\n  show A\n- Two.\n- Three.",
+    });
+    expect(readProjectFile(body.slug, "config.json").theme).toEqual({ palette: "forest" });
+    expect(body.notes).toEqual([expect.stringMatching(/^the logo brand\.svg is left out/)]);
+  });
+
   it("names the line and column of a block it cannot read", async () => {
     const lines = await fails("import_explain", { text: "Stock: databse" });
     expect(lines).toEqual([expect.stringContaining("line 1, column 8")]);

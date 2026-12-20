@@ -1234,10 +1234,11 @@ connect with `.mcp.json`, a server of type `http`. All are named
 
 ## The `explain` format
 
-One block of plain text that holds a graph and the story told over it,
-easy to write by hand or with any chatbot (decision 091). It is read in
-the core (`src/explain/`), into the graph and the storyboard, and written
-back from them; the same schemas check it, so its limits are theirs.
+One block of plain text that holds a graph, the story told over it and,
+in its header, the look and sound, easy to write by hand or with any
+chatbot (decisions 091 and 099). It is read in the core (`src/explain/`),
+into the graph, the storyboard and the config, and written back from them;
+the same schemas check it, so its limits are theirs.
 
 ````text
 ```explain
@@ -1309,8 +1310,89 @@ Our shop: zone [id shop, colour c3]
   id. Exporting reads the block again and names each part that comes back
   different, or the line that does not read (CLI `export`).
 - **Importing** (CLI `import`, MCP `import_explain`) makes a project with
-  the graph laid out and the storyboard, from the default look, at the
-  graph gate: the user still approves the graph and the script.
+  the graph laid out and the storyboard, at the graph gate: the user still
+  approves the graph and the script. Its look is the default look with the
+  block's header over it.
+
+### The look and sound
+
+Lines at the top, before the first scene, say the project's `config.json`
+(decision 099). Each is optional, and may be given once, in any order:
+
+````text
+```explain
+title: Checkout in our shop
+palette: sunset, light
+font: manrope
+view: isometric
+camera: still
+format: landscape 1080p
+pace: relaxed
+voice: af_heart 1
+captions: narration, steps, size M, top
+music: calm, take 3, -12 dB
+logo: logo-light.svg, logo-dark.svg, bottom-right
+mark: on
+start card: Checkout in our shop
+start text: Stock is held first, so a paid order never runs out.
+end card: See how orders are handled
+end link: https://example.com/docs/checkout
+end where: Help centre › Orders
+
+Shopper: actor
+
+# The gate [zoom 1.15, move 0 -0.04]
+- The shopper pays.
+  show Shopper
+- The app holds the stock.
+- The order is placed.
+```
+````
+
+| Line | Says | In `config.json` |
+|---|---|---|
+| `palette:` | A palette, `light`, `dark` or `both`, or the two | `theme` |
+| `colours:`, `dark colours:` | A palette of your own: `background #…, surface #…, text #…, muted #…, accent #…, categories #… #…`; `palette:` then says only the mode | `theme.palette` |
+| `font:` | A bundled font's id | `font` |
+| `view:` | The angle | `angle` |
+| `camera:` | `follow` or `still` | `follow` |
+| `format:` | The shape, the resolution, or both | `output` |
+| `pace:` | The pacing | `pacing` |
+| `voice:` | A voice, a speed, or both; `off` for none | `voice` |
+| `voice model:` | `owner/name@commit`, then `voice F1` and `language tr` where the model has several | `voice.model` |
+| `captions:` | Which of `narration`, `steps` and `list` show, or `none`; `size M`; `top` or `bottom` | `captions` |
+| `music:` | A mood, `take 3` (the seed), a level in dB; `off` for none | `music` |
+| `logo:` | The light mode's file, then the dark mode's (`dark logo.svg` when that is the only one), the corner, `show …`, `align …`; or `none` | `logo` |
+| `mark:` | `on` or `off`: the made-with line | `mark` |
+| `start card:`, `start text:`, `start time:` | The title card: its title, its text, its time (`4 s`); `start card: none` for no card | `cards.title` |
+| `end card:`, `end link:`, `end where:`, `end credit:` | The closing card; `end card: none` for no card | `cards.end` |
+| `# Title [zoom 1.2, move 0.1 -0.05]` | The scene's camera: its zoom, and how far it moves right and down | `camera` |
+
+- **What a line leaves out** stays as the default look has it: `palette:
+  dark` keeps the palette, `voice: af_bella` the speed. Four things are
+  replaced whole, so two projects' never mix: a logo, a card, a custom
+  palette, and the voice with its model (naming a voice drops the default
+  look's model). `captions:` that names what shows hides the rest; one that
+  names only a size or a place hides nothing. A `voice:` or `music:` line
+  without `off` turns it on.
+- **A card's text** is the rest of its line. In double quotes it is taken
+  as it is, for a text that would read as something else (`"none"`).
+- **A node wins**: `Voice: service` declares a node, as before these lines.
+- **Errors** name the word that does not fit and what does (`line 2,
+  column 10: "sunsett" does not fit palette: …`), or the config's own limit
+  at its line.
+- **Logo files** are named, not held: they lie beside the block. `import`
+  copies them into the project; one that is missing or not an image is left
+  out with a note, and the project is still made. Text sent over MCP or
+  pasted in the app brings no files, so its logo is left out with a note.
+- **Exporting** (CLI `export`) writes every line, also for what the project
+  does not have (`logo: none`), so the block looks the same over anyone's
+  default look. With `--out`, the logo's files are copied beside the block;
+  one whose name another file there has is numbered (`logo-light-2.svg`),
+  never written over it. A `config.json` that does not read is named, and
+  the block is written without these lines.
+- The interactive page and the player do not read these lines yet
+  (15.4), and "Make your own from this" links carry none.
 
 ## Excalidraw
 

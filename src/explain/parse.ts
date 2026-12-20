@@ -4,6 +4,7 @@ import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { buildGraph } from "./graph.ts";
+import { type Look, readLook } from "./look.ts";
 import { byLine, locate, type Places } from "./places.ts";
 import { readStatements } from "./statements.ts";
 import { buildStoryboard } from "./story.ts";
@@ -15,6 +16,8 @@ export type Explained = {
   readonly storyboard: Storyboard;
   /** What `about:` and `link:` lines say of the parts; none when the block has neither. */
   readonly notes?: Notes;
+  /** What its header says of the look and sound, as a patch over the config (decision 099); none when it says nothing. */
+  readonly look?: Look;
 };
 
 /**
@@ -28,24 +31,36 @@ export const parseExplain = (text: string): Validated<Explained> => {
   if (read.errors.length > 0) return fail(read.errors);
   const places: Places = new Map();
   const built = buildGraph(read.statements, places);
-  if (!built.ok) return built;
+  if (!built.ok) {
+    const header = readLook(read.statements, undefined);
+    return header.ok ? built : fail(byLine([...built.errors, ...header.errors]));
+  }
   const graph = parseGraph(built.value.graph);
   const story = buildStoryboard(read.statements, built.value, places);
-  if (!graph.ok || !story.ok)
+  const storyboard = graph.ok && story.ok ? parseStoryboard(story.value, graph.value) : undefined;
+  const look = readLook(read.statements, storyboard?.ok ? storyboard.value : undefined);
+  if (!graph.ok || !story.ok || !storyboard?.ok || !look.ok)
     return fail(
       byLine([
         ...(graph.ok ? [] : locate(graph.errors, places, "graph", lines[0])),
         ...(story.ok ? [] : story.errors),
+        ...(!storyboard || storyboard.ok
+          ? []
+          : locate(storyboard.errors, places, "storyboard", lines[0])),
+        ...(look.ok ? [] : look.errors),
       ]),
     );
-  const storyboard = parseStoryboard(story.value, graph.value);
-  if (!storyboard.ok) return fail(locate(storyboard.errors, places, "storyboard", lines[0]));
+  const explained = {
+    graph: graph.value,
+    storyboard: storyboard.value,
+    ...(look.value ? { look: look.value } : {}),
+  };
   const described = built.value.notes;
-  if (!described) return ok({ graph: graph.value, storyboard: storyboard.value });
+  if (!described) return ok(explained);
   const notes = parseNotes({ version: 1, ...described }, graph.value, storyboard.value);
   if (!notes.ok) {
     const inNotes = notes.errors.map((e) => ({ ...e, path: `notes.${e.path}` }));
     return fail(locate(inNotes, places, "notes", lines[0]));
   }
-  return ok({ graph: graph.value, storyboard: storyboard.value, notes: notes.value });
+  return ok({ ...explained, notes: notes.value });
 };

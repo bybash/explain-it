@@ -1,11 +1,23 @@
 import type { ValidationError } from "../schema/errors.ts";
 import { NODE_KINDS } from "../schema/graph.ts";
 import { BADGE_TONES, type BadgeTone } from "../schema/storyboard.ts";
-import { at, type Line, names, type Option, splitOptions } from "./syntax.ts";
+import {
+  at,
+  HEADER_KEYS,
+  type HeaderKey,
+  isMove,
+  isNumber,
+  type Line,
+  names,
+  type Option,
+  splitOptions,
+} from "./syntax.ts";
 
 /** What one line of `explain` text says. */
 export type Statement = { readonly at: Line } & (
   | { readonly type: "title"; readonly text: string }
+  /** A line of the header, which says a part of the look or sound (decision 099). */
+  | { readonly type: "look"; readonly key: HeaderKey; readonly value: string }
   | {
       readonly type: "declare";
       readonly name: string;
@@ -61,12 +73,16 @@ export const OPTIONS = {
   node: ["id", "icon", "in", "colour"],
   zone: ["id", "colour"],
   arrow: ["id", "colour"],
-  scene: ["id"],
+  scene: ["id", "zoom", "move"],
   beat: ["id"],
   badge: ["tone"],
 } as const;
 
 const QUOTES = /^["“](.*)["”]$/;
+const HEADER = new RegExp(
+  `^(${HEADER_KEYS.join("|").replaceAll("colours", "colou?rs")})\\s*:\\s*(.*)$`,
+  "i",
+);
 const ARROW = /^(.+?)\s*->\s*(.+?)(?:\s*:\s*(.*))?$/;
 const DECLARATION = /^(.+):\s*([a-z]+)$/i;
 
@@ -80,17 +96,19 @@ export const readStatements = (
 ): { readonly statements: readonly Statement[]; readonly errors: readonly ValidationError[] } => {
   const statements: Statement[] = [];
   const errors: ValidationError[] = [];
+  let inStory = false;
   let inBeat = false;
   // Indented under a part, `about:` and `link:` describe it, even when what they say ends like a kind.
   let underPart = false;
   for (const line of lines) {
-    const read = readLine(line, inBeat, underPart);
+    const read = readLine(line, { inStory, inBeat, underPart });
     if ("error" in read) {
       errors.push({ path: at(line.line, read.column ?? line.column), message: read.error });
       continue;
     }
     if (read.type === "scene") inBeat = false;
     if (read.type === "beat") inBeat = true;
+    if (read.type === "scene" || read.type === "beat") inStory = true;
     underPart =
       read.type === "declare" ||
       (read.type === "arrow" && !read.inStep) ||
@@ -103,11 +121,23 @@ export const readStatements = (
 
 type Read = Statement | { readonly error: string; readonly column?: number };
 
-const readLine = (line: Line, inBeat: boolean, underPart = false): Read => {
+/** Where a line is, which its meaning can depend on. */
+type Place = {
+  /** After the first scene's title or the first step. */
+  readonly inStory: boolean;
+  readonly inBeat: boolean;
+  readonly underPart: boolean;
+};
+
+const readLine = (line: Line, { inStory, inBeat, underPart }: Place): Read => {
   const text = line.text;
   const rest = (prefix: number) => text.slice(prefix).trim();
   if (text.startsWith("#")) {
-    const { body, options } = splitOptions({ ...line, text: rest(1) });
+    const { body, options } = splitOptions({
+      ...line,
+      column: line.column + text.length - rest(1).length,
+      text: rest(1),
+    });
     return { at: line, type: "scene", title: body.trim(), options };
   }
   if (text.startsWith("- ") || text === "-") {
@@ -132,6 +162,14 @@ const readLine = (line: Line, inBeat: boolean, underPart = false): Read => {
     if (key === "link") return { at: line, type: "link", url: value.trim() };
     if (!inBeat) return { error: "notes belong to a step: put them under a `- ` line" };
     return { at: line, type: "notes", text: value };
+  }
+  const header = HEADER.exec(text);
+  if (header && !isDeclaration(splitOptions(line).body)) {
+    const key = HEADER_KEYS.find(
+      (k) => k === header[1]?.toLowerCase().replace("colors", "colours"),
+    ) as HeaderKey;
+    if (inStory) return { error: `${key}: belongs at the top, before the first scene` };
+    return { at: line, type: "look", key, value: header[2] ?? "" };
   }
   const quoted = QUOTES.exec(text);
   if (quoted) {
@@ -176,12 +214,12 @@ const readLine = (line: Line, inBeat: boolean, underPart = false): Read => {
   return {
     error: inBeat
       ? "not a step line: use a spoken line in quotes, an arrow (A -> B), show, highlight, callout, badge, dim all but, or notes:"
-      : "not a line the format knows: use title:, a declaration (Name: kind), an arrow (A -> B), a scene (# Title) or a step (- Caption)",
+      : "not a line the format knows: use title:, a look line (such as palette:), a declaration (Name: kind), an arrow (A -> B), a scene (# Title) or a step (- Caption)",
   };
 };
 
 /** `Name: kind`, so `Notes: document` declares a node rather than writing notes. */
-const isDeclaration = (body: string): boolean => {
+export const isDeclaration = (body: string): boolean => {
   const what = DECLARATION.exec(body)?.[2]?.toLowerCase();
   return what !== undefined && (DECLARABLE as readonly string[]).includes(what);
 };
@@ -254,6 +292,12 @@ const optionErrors = (statement: Statement): ValidationError[] => {
     if (option.value === "") return [{ path: where, message: `"${option.key}" needs a value` }];
     if (key === "tone" && !(BADGE_TONES as readonly string[]).includes(option.value))
       return [{ path: where, message: `tone must be one of ${BADGE_TONES.join(", ")}` }];
+    if (key === "zoom" && !isNumber(option.value))
+      return [{ path: where, message: "zoom takes a number, such as zoom 1.2" }];
+    if (key === "move" && !isMove(option.value))
+      return [
+        { path: where, message: "move takes two numbers, right then down, such as move 0.1 -0.05" },
+      ];
     return [];
   });
 };

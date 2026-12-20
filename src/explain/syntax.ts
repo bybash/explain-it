@@ -1,4 +1,5 @@
 import { MAX_ID_LENGTH } from "../schema/common.ts";
+import { type Camera, FITTED_CAMERA } from "../schema/config.ts";
 import { MERMAID_KEYWORDS } from "../schema/graph.ts";
 
 /** A line of `explain` text, trimmed, with where it starts. */
@@ -18,6 +19,59 @@ export const meaningfulLines = (text: string): Line[] =>
     if (text === "" || text.startsWith("//") || /^(```|~~~)/.test(text)) return [];
     return [{ line: i + 1, column: raw.length - raw.trimStart().length + 1, text }];
   });
+
+/**
+ * The lines at the top of a block that say its look and sound (decision
+ * 099), in the order the writer puts them.
+ */
+export const HEADER_KEYS = [
+  "palette",
+  "colours",
+  "dark colours",
+  "font",
+  "view",
+  "camera",
+  "format",
+  "pace",
+  "voice",
+  "voice model",
+  "captions",
+  "music",
+  "logo",
+  "mark",
+  "start card",
+  "start text",
+  "start time",
+  "end card",
+  "end link",
+  "end where",
+  "end credit",
+] as const;
+export type HeaderKey = (typeof HEADER_KEYS)[number];
+
+/** A number as the writer puts it, which may be as small as `5e-7`. */
+export const NUMBER = "[-+]?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?";
+const ONLY_A_NUMBER = new RegExp(`^${NUMBER}$`, "i");
+export const isNumber = (value: string): boolean => ONLY_A_NUMBER.test(value);
+/** Whether a scene's `move` is two numbers: right, then down. */
+export const isMove = (value: string): boolean => {
+  const parts = value.split(/\s+/);
+  return parts.length === 2 && parts.every(isNumber);
+};
+
+/** A scene's camera from its `[zoom 1.2, move 0.1 0]`, or nothing when it has neither. */
+export const cameraOf = (
+  zoom: string | undefined,
+  move: string | undefined,
+): Camera | undefined => {
+  if (zoom === undefined && move === undefined) return undefined;
+  const [x, y] = move?.split(/\s+/) ?? [];
+  return {
+    zoom: Number(zoom ?? FITTED_CAMERA.zoom),
+    x: Number(x ?? FITTED_CAMERA.x),
+    y: Number(y ?? FITTED_CAMERA.y),
+  };
+};
 
 /** One `key value` from a line's trailing `[…]`, with its column. */
 export type Option = { readonly key: string; readonly value: string; readonly column: number };
