@@ -15,7 +15,7 @@ type Named = { readonly id: string; readonly label: string };
  * written only where the reader would not arrive at them by itself, so
  * `parseExplain` reads the text back to the same graph and storyboard.
  */
-export const writeExplain = ({ graph, storyboard, notes, look }: Explained): string => {
+export const writeExplain = ({ graph, storyboard, notes, look, placed }: Explained): string => {
   const out: string[] = [`title: ${graph.title}`, ...(look ? writeHeader(look) : []), ""];
   const ids = idWriter();
   const nodeName = (id: string) => nameOf(graph.nodes, id);
@@ -28,6 +28,7 @@ export const writeExplain = ({ graph, storyboard, notes, look }: Explained): str
         node.icon && `icon ${node.icon}`,
         node.zone && `in ${zoneName(node.zone)}`,
         node.category && `colour ${node.category}`,
+        placed?.[node.id] && `at ${placed[node.id]?.x} ${placed[node.id]?.y}`,
       ])}`,
       ...described(notes?.nodes?.[node.id], notes?.links?.nodes?.[node.id]),
     );
@@ -46,7 +47,7 @@ export const writeExplain = ({ graph, storyboard, notes, look }: Explained): str
     );
 
   const steps = idWriter();
-  for (const scene of storyboard.scenes) {
+  for (const scene of storyboard?.scenes ?? []) {
     out.push(
       "",
       `# ${scene.title}${options([steps.option({ id: scene.id, label: scene.title }), ...cameraOptions(look?.camera?.[scene.id])])}`,

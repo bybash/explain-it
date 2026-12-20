@@ -6,6 +6,7 @@ import { readJson } from "../render/load.ts";
 import { LOGO_MODES } from "../schema/config.ts";
 import { parseWith, under, type Validated } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
+import type { Layout } from "../schema/layout.ts";
 import { LOOK_KEYS, type LookKey } from "../schema/look.ts";
 import { merged } from "../schema/merge-patch.ts";
 import type { Notes } from "../schema/notes.ts";
@@ -54,8 +55,9 @@ const saveImported = async (
   storyboard: Storyboard | undefined,
   now: Date,
   notes?: Notes,
+  placed?: Layout["overrides"],
 ): Promise<Validated<Imported>> => {
-  const layout = await laidOut(graph, null);
+  const layout = await laidOut(graph, placed ? { overrides: placed } : null);
   if (!layout.ok) return layout;
   const { slug } = await makeProject(projectsDir, { name: name ?? graph.title, origin }, now, {
     "graph.json": graph,
@@ -83,8 +85,8 @@ export const importExplain = async (
   if (!name.ok) return name;
   const read = parseExplain(text);
   if (!read.ok) return read;
-  const { graph, storyboard, notes, look } = read.value;
-  const saved = await saveImported(projectsDir, source, graph, storyboard, now, notes);
+  const { graph, storyboard, notes, look, placed } = read.value;
+  const saved = await saveImported(projectsDir, source, graph, storyboard, now, notes, placed);
   if (!saved.ok || !look) return saved;
   return ok({
     ...saved.value,

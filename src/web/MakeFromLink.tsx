@@ -57,13 +57,14 @@ export const MakeFromLink = ({ payload }: { payload: string }) => {
       </section>
     );
   const { graph, storyboard, look } = read.explained;
-  const beats = storyboard.scenes.reduce((sum, scene) => sum + scene.beats.length, 0);
+  const scenes = storyboard?.scenes ?? [];
+  const beats = scenes.reduce((sum, scene) => sum + scene.beats.length, 0);
   return (
     <section>
       <PageTitle>Make your own from this</PageTitle>
       <p className="mt-4">
-        <strong>{graph.title}</strong>: {graph.nodes.length} parts, {storyboard.scenes.length}{" "}
-        {storyboard.scenes.length === 1 ? "scene" : "scenes"}, {beats} steps.
+        <strong>{graph.title}</strong>: {graph.nodes.length} parts, {scenes.length}{" "}
+        {scenes.length === 1 ? "scene" : "scenes"}, {beats} steps.
       </p>
       <Muted>
         It opens at its Graph gate, so you approve the graph and the script before anything is made

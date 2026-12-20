@@ -294,7 +294,7 @@ type SceneLine = Extract<Statement, { readonly type: "scene" }>;
 /** Each scene's title line, by the id the storyboard gave it. Steps before the first title make a scene that has none. */
 export const titleLines = (
   statements: readonly Statement[],
-  storyboard: Storyboard,
+  storyboard: Pick<Storyboard, "scenes">,
 ): ReadonlyMap<string, SceneLine> => {
   const titled = statements.filter((s) => s.type === "scene");
   const untitled = storyboard.scenes.length - titled.length;

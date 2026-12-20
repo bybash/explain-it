@@ -6,6 +6,7 @@ import { inFile, readJson } from "../render/load.ts";
 import { type Config, DEFAULT_CONFIG, LOGO_MODES, parseConfig } from "../schema/config.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
+import { parseLayout } from "../schema/layout.ts";
 import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
@@ -107,24 +108,24 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     return 2;
   }
   const dir = resolve(args.target);
-  const [graphFile, storyboardFile, configFile] = await Promise.all([
+  const [graphFile, storyboardFile, configFile, layoutFile] = await Promise.all([
     readJson(dir, "graph.json"),
     readJson(dir, "storyboard.json"),
     readJson(dir, "config.json"),
+    readJson(dir, "layout.json"),
   ]);
-  if (!graphFile.ok || !storyboardFile.ok) {
-    for (const f of [graphFile, storyboardFile])
-      if (!f.ok)
-        io.error(
-          f.missing && f.error.path === "storyboard.json"
-            ? `${dir}: storyboard.json: missing; a block holds the script too, so write it first`
-            : `${dir}: ${f.error.path}: ${f.error.message}`,
-        );
+  // A project with no script yet is a graph alone, which a block can hold.
+  const broken = [graphFile, storyboardFile].filter(
+    (f) => !f.ok && !(f.missing && f !== graphFile),
+  );
+  if (!graphFile.ok || broken.length > 0) {
+    for (const f of broken) if (!f.ok) io.error(`${dir}: ${f.error.path}: ${f.error.message}`);
     return 1;
   }
   const graph = parseGraph(graphFile.data);
-  const storyboard = graph.ok ? parseStoryboard(storyboardFile.data, graph.value) : undefined;
-  if (!graph.ok || !storyboard?.ok) {
+  const storyboard =
+    graph.ok && storyboardFile.ok ? parseStoryboard(storyboardFile.data, graph.value) : undefined;
+  if (!graph.ok || (storyboard && !storyboard.ok)) {
     const errors = !graph.ok
       ? inFile("graph.json", graph.errors)
       : storyboard && !storyboard.ok
@@ -146,10 +147,18 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
   const settings = config.ok ? config.value : undefined;
   const out = args.value === undefined ? undefined : resolve(args.value);
   const logo = await placeLogo(dir, settings?.logo, out && dirname(out));
-  const partNotes = await readPartNotes(dir, graph.value, storyboard.value);
+  const partNotes = await readPartNotes(dir, graph.value, storyboard?.value);
+  // Places by hand come along; a layout that does not read is laid out again on import, so it is only named.
+  const layout = layoutFile.ok ? parseLayout(layoutFile.data, graph.value) : undefined;
+  const placed = layout?.ok ? layout.value.overrides : {};
+  const layoutLost =
+    layout && !layout.ok
+      ? ["the places of boxes put by hand: layout.json does not read, so none come along"]
+      : [];
   const { text, notes } = exportExplain({
     graph: graph.value,
-    storyboard: storyboard.value,
+    ...(storyboard ? { storyboard: storyboard.value } : {}),
+    ...(Object.keys(placed).length > 0 ? { placed } : {}),
     ...(partNotes ? { notes: partNotes } : {}),
     ...(settings ? { look: wholeLook({ ...settings, logo: logo.logo }) } : {}),
   });
@@ -173,7 +182,8 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
       }
       io.error(`wrote ${file}`);
     }
-  for (const note of [...lookLost, ...notes, ...logo.notes]) io.error(`not kept: ${note}`);
+  for (const note of [...lookLost, ...layoutLost, ...notes, ...logo.notes])
+    io.error(`not kept: ${note}`);
   return 0;
 };
 
@@ -225,10 +235,10 @@ const noFile = (error: NodeJS.ErrnoException): Buffer | undefined =>
 const readPartNotes = async (
   dir: string,
   graph: Graph,
-  storyboard: Storyboard,
+  storyboard: Storyboard | undefined,
 ): Promise<Notes | undefined> => {
   const file = await readJson(dir, "notes.json");
   if (!file.ok) return undefined;
-  const notes = parseNotes(file.data, graph, storyboard, { stale: "drop" });
+  const notes = parseNotes(file.data, graph, storyboard ?? { scenes: [] }, { stale: "drop" });
   return notes.ok ? notes.value : undefined;
 };

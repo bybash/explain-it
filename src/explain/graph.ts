@@ -1,5 +1,6 @@
 import type { ValidationError } from "../schema/errors.ts";
 import { edgeIdBase, type Graph, type NodeKind } from "../schema/graph.ts";
+import type { FloorPoint } from "../schema/layout.ts";
 import type { Notes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Places } from "./places.ts";
@@ -12,6 +13,7 @@ import {
   type Found,
   findNamed,
   type Line,
+  pointOf,
 } from "./syntax.ts";
 
 /** A node, zone or edge as the text builds it; ids are settled at the end. */
@@ -22,6 +24,7 @@ export type NodeDraft = Thing & {
   icon?: string;
   zone?: { readonly name: string; readonly column: number };
   category?: string;
+  placed?: FloorPoint;
 };
 type ZoneDraft = Thing & { category?: string };
 export type EdgeDraft = Thing & {
@@ -37,6 +40,8 @@ export type Built = {
   readonly flows: ReadonlyMap<Statement, EdgeDraft>;
   /** What `about:` and `link:` lines say of the parts, as notes.json holds it (decision 095). */
   readonly notes?: Described;
+  /** Where nodes were placed by hand (`at x y`), by id: layout.json's overrides. */
+  readonly placed?: Readonly<Record<string, FloorPoint>>;
 };
 
 /** Notes and links on nodes and edges, by id: notes.json without its version or its notes by beat. */
@@ -178,6 +183,8 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
       if (icon !== undefined) node.icon = icon;
       if (category !== undefined) node.category = category;
       if (zone) node.zone = { name: zone.value, column: zone.column };
+      const place = option(s.options, "at");
+      if (place !== undefined) node.placed = pointOf(place);
       if (s.what !== "zone") described = { kind: "node", part: node };
     } else if (s.type === "arrow") {
       const from = nodeFor(s.from, s.at);
@@ -255,11 +262,13 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
     })),
   };
   const notes = describedNotes(descriptions, places);
+  const placed = nodes.flatMap((n) => (n.placed ? [[n.id, n.placed] as const] : []));
   return ok<Built>({
     graph,
     nodeNamed: (name) => findNamed(nodes, name),
     flows,
     ...(notes ? { notes } : {}),
+    ...(placed.length > 0 ? { placed: Object.fromEntries(placed) } : {}),
   });
 };
 

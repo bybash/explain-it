@@ -61,7 +61,7 @@ describe("parseExplain, a small block", () => {
       { id: "pays", from: "shopper", to: "web_app", label: "pays" },
       { id: "charge", from: "web_app", to: "payments", label: "charge" },
     ]);
-    const [scene] = storyboard.scenes;
+    const [scene] = storyboard?.scenes ?? [];
     expect(scene?.nodes).toEqual(["shopper", "web_app", "payments"]);
     expect(scene?.beats[0]).toEqual({
       id: "the_shopper_pays",
@@ -91,7 +91,7 @@ describe("parseExplain, a small block", () => {
       ].join("\n"),
     );
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
-    expect(result.value.storyboard.scenes[0]?.beats[0]).toMatchObject({
+    expect(result.value.storyboard?.scenes[0]?.beats[0]).toMatchObject({
       say: "First half. Second half.",
       notes: "a\nb",
     });
@@ -111,7 +111,7 @@ describe("parseExplain, a small block", () => {
 
   it("names the column of an option it does not know", () => {
     expect(errorsOf("Stock: database [icon box, size 3]")).toEqual([
-      { path: "line 1, column 28", message: 'unknown option "size": use id, icon, in, colour' },
+      { path: "line 1, column 28", message: 'unknown option "size": use id, icon, in, colour, at' },
     ]);
   });
 
@@ -164,7 +164,7 @@ describe("parseExplain, a small block", () => {
       "Store: database [id user]\nUser: actor [id u1]\n# S\n- One.\n  show user\n- Two.\n- Three.",
     );
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
-    expect(result.value.storyboard.scenes[0]?.beats[0]?.actions).toEqual([
+    expect(result.value.storyboard?.scenes[0]?.beats[0]?.actions).toEqual([
       { type: "appear", node: "user" },
     ]);
   });
@@ -175,7 +175,7 @@ describe("parseExplain, a small block", () => {
     );
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
     expect(result.value.graph.nodes).toEqual([{ id: "notes", label: "Notes", kind: "document" }]);
-    expect(result.value.storyboard.scenes[0]?.beats[0]?.notes).toBe("document");
+    expect(result.value.storyboard?.scenes[0]?.beats[0]?.notes).toBe("document");
   });
 
   it("reads about: and link: under a declaration or an arrow as notes on that part", () => {
@@ -301,5 +301,50 @@ describe("the documented examples", () => {
     const found = blocks(file);
     expect(found.length).toBeGreaterThan(0);
     for (const block of found) expect(errorsOf(block)).toEqual([]);
+  });
+});
+
+describe("parseExplain, boxes placed by hand", () => {
+  it("reads `at x y` on a node as where it was placed, on the floor's grid", () => {
+    const result = parseExplain(
+      [
+        "Shopper: actor [at 6 2]",
+        "Stock: database [in Shop, at -1.5 0]",
+        "Shop: zone",
+        "Shopper -> Stock",
+      ].join("\n"),
+    );
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    if (!result.ok) return;
+    expect(result.value.placed).toEqual({ shopper: { x: 6, y: 2 }, stock: { x: -1.5, y: 0 } });
+  });
+
+  it("has nothing placed when no node says where it is", () => {
+    const result = parseExplain(
+      "Shopper: actor\n# Pay\n- The shopper pays.\n  show Shopper\n- It is held.\n- It is paid.",
+    );
+    expect(result.ok && result.value.placed).toBeUndefined();
+  });
+
+  it("names the column of an `at` that is not two numbers, or not on a node", () => {
+    expect(errorsOf("Shopper: actor [at 6]")).toEqual([
+      {
+        path: "line 1, column 17",
+        message: "at takes two numbers, across then down the floor's grid, such as at 6 2",
+      },
+    ]);
+    expect(errorsOf("Shop: zone [at 1 2]")[0]?.message).toMatch(/unknown option "at"/);
+  });
+});
+
+describe("parseExplain, a graph alone", () => {
+  it("reads a block with no scene as a graph without a storyboard", () => {
+    const result = parseExplain(
+      "title: Checkout\nShopper: actor\nStock: database\nShopper -> Stock: Reserve",
+    );
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    if (!result.ok) return;
+    expect(result.value.graph.nodes.map((n) => n.id)).toEqual(["shopper", "stock"]);
+    expect(result.value.storyboard).toBeUndefined();
   });
 });

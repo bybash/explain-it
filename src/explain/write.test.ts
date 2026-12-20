@@ -157,6 +157,29 @@ const projects: fc.Arbitrary<Explained> = fc
     );
   });
 
+/** A place on the floor's grid, in the half steps layout snaps to. */
+const point = fc.record({
+  x: fc.integer({ min: -40, max: 40 }).map((n) => n / 2),
+  y: fc.integer({ min: -40, max: 40 }).map((n) => n / 2),
+});
+
+/** Random projects, some with nodes placed by hand, some a graph alone, as before a script. */
+const placedOrUntold = fc
+  .tuple(projects, fc.array(point, { maxLength: 6 }), fc.boolean())
+  .map(([{ storyboard, ...project }, points, told]): Explained => {
+    const placed = Object.fromEntries(
+      points.flatMap((p, i) => {
+        const node = project.graph.nodes[i];
+        return node ? [[node.id, p] as const] : [];
+      }),
+    );
+    return {
+      ...project,
+      ...(told && storyboard ? { storyboard } : {}),
+      ...(Object.keys(placed).length > 0 ? { placed } : {}),
+    };
+  });
+
 describe("writeExplain", () => {
   it.each(["checkout", "ci-pipeline", "oauth-login"])(
     "writes the %s example so it reads back the same",
@@ -185,6 +208,28 @@ describe("writeExplain", () => {
         expect(back.value).toEqual(project);
         expect(writeExplain(back.value)).toBe(text);
       }),
+    );
+  });
+
+  it("round-trips nodes placed by hand, and a graph alone", () => {
+    fc.assert(
+      fc.property(placedOrUntold, (project) => {
+        const text = writeExplain(project);
+        const back = parseExplain(text);
+        expect(back.ok ? [] : back.errors).toEqual([]);
+        if (!back.ok) return;
+        expect(back.value).toEqual(project);
+        expect(writeExplain(back.value)).toBe(text);
+      }),
+    );
+  });
+
+  it("writes a place as `at` after the node's other options, and no scene for a graph alone", () => {
+    const text = writeExplain(
+      read("Shop: zone\nStock: database [in Shop, colour c2, at 6.5 -2]\nShopper -> Stock"),
+    );
+    expect(text).toBe(
+      "title: Untitled\n\nStock: database [in Shop, colour c2, at 6.5 -2]\nShopper: service\nShop: zone\n\nShopper -> Stock\n",
     );
   });
 });

@@ -53,10 +53,16 @@ export type HeaderKey = (typeof HEADER_KEYS)[number];
 export const NUMBER = "[-+]?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?";
 const ONLY_A_NUMBER = new RegExp(`^${NUMBER}$`, "i");
 export const isNumber = (value: string): boolean => ONLY_A_NUMBER.test(value);
-/** Whether a scene's `move` is two numbers: right, then down. */
-export const isMove = (value: string): boolean => {
+/** Whether a value is two numbers, as a scene's `move` (right, then down) and a node's `at` (across, then down) are. */
+export const isTwoNumbers = (value: string): boolean => {
   const parts = value.split(/\s+/);
   return parts.length === 2 && parts.every(isNumber);
+};
+
+/** A node's place on the floor's grid from its `at 6 2`. */
+export const pointOf = (at: string): { readonly x: number; readonly y: number } => {
+  const [x, y] = at.split(/\s+/);
+  return { x: Number(x), y: Number(y) };
 };
 
 /** A scene's camera from its `[zoom 1.2, move 0.1 0]`, or nothing when it has neither. */

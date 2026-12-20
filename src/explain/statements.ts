@@ -5,8 +5,8 @@ import {
   at,
   HEADER_KEYS,
   type HeaderKey,
-  isMove,
   isNumber,
+  isTwoNumbers,
   type Line,
   names,
   type Option,
@@ -70,7 +70,7 @@ export type Declarable = (typeof DECLARABLE)[number];
 
 /** The options each kind of line takes, in the order the writer puts them. */
 export const OPTIONS = {
-  node: ["id", "icon", "in", "colour"],
+  node: ["id", "icon", "in", "colour", "at"],
   zone: ["id", "colour"],
   arrow: ["id", "colour"],
   scene: ["id", "zoom", "move"],
@@ -294,7 +294,14 @@ const optionErrors = (statement: Statement): ValidationError[] => {
       return [{ path: where, message: `tone must be one of ${BADGE_TONES.join(", ")}` }];
     if (key === "zoom" && !isNumber(option.value))
       return [{ path: where, message: "zoom takes a number, such as zoom 1.2" }];
-    if (key === "move" && !isMove(option.value))
+    if (key === "at" && !isTwoNumbers(option.value))
+      return [
+        {
+          path: where,
+          message: "at takes two numbers, across then down the floor's grid, such as at 6 2",
+        },
+      ];
+    if (key === "move" && !isTwoNumbers(option.value))
       return [
         { path: where, message: "move takes two numbers, right then down, such as move 0.1 -0.05" },
       ];

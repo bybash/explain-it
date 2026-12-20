@@ -19,10 +19,11 @@ export type Exported = { readonly text: string; readonly notes: readonly string[
 export const exportExplain = (project: Explained): Exported => {
   // `$schema` is for editors, not part of the project.
   const { $schema: _graph, ...graph } = project.graph;
-  const { $schema: _story, ...storyboard } = project.storyboard;
+  const story = project.storyboard && withoutSchema(project.storyboard);
   const text = writeExplain({
     graph,
-    storyboard,
+    ...(story ? { storyboard: story } : {}),
+    ...(project.placed ? { placed: project.placed } : {}),
     ...(project.notes ? { notes: project.notes } : {}),
     ...(project.look ? { look: project.look } : {}),
   });
@@ -42,6 +43,7 @@ export const exportExplain = (project: Explained): Exported => {
     notes: [
       ...graphNotes(project.graph, back.value.graph),
       ...storyNotes(project.storyboard, back.value.storyboard),
+      ...placeNotes(project.placed, back.value.placed),
       ...lostNotes(project.notes, back.value.notes),
       ...lookNotes(project.look, back.value.look, project.storyboard),
     ],
@@ -70,10 +72,14 @@ const graphNotes = (before: Graph, after: Graph): string[] => {
   return notes;
 };
 
-const storyNotes = (before: Storyboard, after: Storyboard): string[] => {
+const withoutSchema = ({ $schema: _, ...storyboard }: Storyboard): Storyboard => storyboard;
+
+const storyNotes = (before: Storyboard | undefined, after: Storyboard | undefined): string[] => {
   const notes: string[] = [];
-  before.scenes.forEach((scene, s) => {
-    const back = after.scenes[s];
+  if ((before === undefined) !== (after === undefined))
+    return [before ? "the script reads back as none" : "a script reads back where there was none"];
+  before?.scenes.forEach((scene, s) => {
+    const back = after?.scenes[s];
     const { beats, ...rest } = scene;
     const { beats: backBeats = [], ...backRest } = back ?? { beats: [] };
     if (!same(rest, backRest))
@@ -85,6 +91,12 @@ const storyNotes = (before: Storyboard, after: Storyboard): string[] => {
   });
   return notes;
 };
+
+/** The nodes whose place by hand reads back as another, or as none. */
+const placeNotes = (before: Explained["placed"], after: Explained["placed"]): string[] =>
+  Object.entries(before ?? {})
+    .filter(([id, point]) => !same(point, after?.[id]))
+    .map(([id, point]) => changed(`the place of node "${id}"`, point, after?.[id] ?? null));
 
 /** What the parts' notes lose: a beat's notes have no line in the format, and a note's line breaks become spaces. */
 const lostNotes = (before: Notes | undefined, after: Notes | undefined): string[] => {
@@ -126,7 +138,7 @@ const LOOK_WORDS: Partial<Readonly<Record<keyof Config, string>>> = {
 const lookNotes = (
   before: Look | undefined,
   after: Look | undefined,
-  storyboard: Storyboard,
+  storyboard: Storyboard | undefined,
 ): string[] => {
   const was = settings(before, storyboard);
   const now = settings(after, storyboard);
@@ -137,11 +149,14 @@ const lookNotes = (
 };
 
 /** A look as a config that says everything, without the cameras that frame nothing. */
-const settings = (look: Look | undefined, storyboard: Storyboard): Config | undefined => {
+const settings = (
+  look: Look | undefined,
+  storyboard: Storyboard | undefined,
+): Config | undefined => {
   const config = parseConfig(merged({}, look ?? {}));
   if (!config.ok) return undefined;
   const camera = Object.fromEntries(
-    storyboard.scenes.flatMap(({ id }) => {
+    (storyboard?.scenes ?? []).flatMap(({ id }) => {
       const set = config.value.camera?.[id];
       return set && !same(set, FITTED_CAMERA) ? [[id, set]] : [];
     }),
