@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -63,6 +71,96 @@ describe("importExplain", () => {
   it("returns the block's errors by line and column, making nothing", async () => {
     const result = await importExplain(projectsDir, { text: "A: actr", origin: "mcp" }, now);
     expect(result.ok ? [] : result.errors.map((e) => e.path)).toEqual(["line 1, column 4"]);
+  });
+});
+
+describe("importExplain, a block that says its look", () => {
+  const svg = (id: string) => `<svg xmlns="http://www.w3.org/2000/svg" id="${id}"/>`;
+  const withHeader = (...lines: string[]) =>
+    block.replace(/^(title: .*)$/m, `$1\n${lines.join("\n")}`);
+  const imported = async (text: string, folder?: string) => {
+    const result = await importExplain(
+      projectsDir,
+      { text, origin: "mcp", ...(folder ? { folder } : {}) },
+      now,
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    return result.value;
+  };
+  const defaultLook = () => {
+    const assets = join(projectsDir, ".default-look", "assets");
+    mkdirSync(assets, { recursive: true });
+    for (const mode of ["light", "dark"])
+      writeFileSync(join(assets, `logo-${mode}.svg`), svg(`mine-${mode}`));
+    writeFileSync(
+      join(projectsDir, ".default-look", "look.json"),
+      JSON.stringify({
+        version: 1,
+        config: {
+          theme: { palette: "ocean", mode: "dark" },
+          font: "barlow",
+          logo: { light: "logo-light.svg", dark: "logo-dark.svg" },
+          cards: { end: { headline: "Mine", link: "https://mine.example.com" } },
+        },
+        decided: ["palette", "logo"],
+      }),
+    );
+  };
+
+  it("lays the block's look over the default look", async () => {
+    defaultLook();
+    const { slug, notes } = await imported(withHeader("palette: forest", "end card: Theirs"));
+    expect(notes).toEqual([]);
+    expect(read(slug, "config.json")).toEqual({
+      theme: { palette: "forest", mode: "dark" },
+      font: "barlow",
+      logo: { light: "logo-light.svg", dark: "logo-dark.svg" },
+      cards: { end: { headline: "Theirs" } },
+    });
+  });
+
+  it("writes no config for a block that says nothing of it", async () => {
+    const { slug } = await imported(block);
+    expect(existsSync(join(projectsDir, slug, "config.json"))).toBe(false);
+  });
+
+  it("copies the logo from beside the block, in place of the default look's", async () => {
+    defaultLook();
+    const folder = mkdtempSync(join(tmpdir(), "explain-it-block-"));
+    writeFileSync(join(folder, "brand.svg"), svg("theirs"));
+    const { slug, notes } = await imported(withHeader("logo: brand.svg, bottom-right"), folder);
+    rmSync(folder, { recursive: true });
+    expect(notes).toEqual([]);
+    expect(read(slug, "config.json").logo).toEqual({
+      light: "logo-light.svg",
+      corner: "bottom-right",
+    });
+    expect(readFileSync(join(projectsDir, slug, "assets", "logo-light.svg"), "utf8")).toBe(
+      svg("theirs"),
+    );
+  });
+
+  it("makes the project without a logo that is missing or not an image, with a note for each", async () => {
+    defaultLook();
+    const folder = mkdtempSync(join(tmpdir(), "explain-it-block-"));
+    writeFileSync(join(folder, "text.svg"), "not a drawing");
+    const { slug, notes } = await imported(withHeader("logo: gone.svg, text.svg"), folder);
+    rmSync(folder, { recursive: true });
+    expect(read(slug, "config.json").logo).toBeUndefined();
+    expect(notes).toEqual([
+      expect.stringMatching(/^the logo gone\.svg is left out: .*missing/),
+      expect.stringMatching(/^the logo text\.svg is left out: .*not an SVG/),
+    ]);
+    // Text alone, from a chat or a link, brings no files.
+    const alone = await imported(withHeader("logo: brand.svg"));
+    expect(alone.notes).toEqual([
+      expect.stringMatching(/^the logo brand\.svg is left out: .*file/),
+    ]);
+  });
+
+  it("counts what the block turns off as decided, so nobody is asked it again", async () => {
+    const { slug } = await imported(withHeader("logo: none", "start card: none", "end card: none"));
+    expect(read(slug, "project.json").lookDecided).toEqual(["logo", "titleCard", "endCard"]);
   });
 });
 

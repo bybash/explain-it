@@ -326,8 +326,9 @@ export const createApp = ({
     if (!args.ok) return errorResponse(c, 400, args.errors);
     const imported = await importExplain(projectsDir, { ...args.value, origin: "web" }, now());
     if (!imported.ok) return errorResponse(c, 400, imported.errors);
-    const { slug } = imported.value;
+    const { slug, notes } = imported.value;
     log(`${slug}: project made in the app from a link`);
+    for (const note of notes) log(`${slug}: ${note}`);
     events.publish({ type: "project-created", slug });
     return c.json({ slug }, 201);
   });

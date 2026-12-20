@@ -1,13 +1,16 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { basename, extname, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { exportExplain } from "../explain/export.ts";
+import { wholeLook } from "../explain/write.ts";
 import { inFile, readJson } from "../render/load.ts";
+import { type Config, DEFAULT_CONFIG, LOGO_MODES, parseConfig } from "../schema/config.ts";
 import { formatErrors, type Validated } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { type Notes, parseNotes } from "../schema/notes.ts";
-import { fail } from "../schema/result.ts";
+import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { type Imported, importExcalidraw, importExplain } from "../server/import.ts";
+import { checkLogo } from "../server/logo.ts";
 
 export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
   explain-it export <project> [--out <file>]         a project as an explain block, to the terminal or a file`;
@@ -55,7 +58,7 @@ export const importCommand = async (argv: readonly string[], io: Io): Promise<nu
   const drawn = extname(file).toLowerCase() === ".excalidraw";
   const imported: Validated<Imported> = drawn
     ? await importDrawing(io.projectsDir, file, text, source, io.now())
-    : await importExplain(io.projectsDir, { ...source, text }, io.now());
+    : await importExplain(io.projectsDir, { ...source, text, folder: dirname(file) }, io.now());
   if (!imported.ok) {
     for (const line of formatErrors(imported.errors)) io.error(`${file}: ${line}`);
     return 1;
@@ -91,10 +94,11 @@ const readJsonText = (text: string): unknown => {
 };
 
 /**
- * `explain-it export`: a project folder's graph and storyboard as an
- * `explain` block, and on the error stream, what the block cannot say as
- * it is. Returns the exit code: 0, 1 when the project cannot be read, 2
- * for bad usage.
+ * `explain-it export`: a project folder's graph, storyboard and look as an
+ * `explain` block, with its logo's files beside it, and on the error
+ * stream, what the block cannot say as it is. A config.json that does not
+ * read costs the look, not the export. Returns the exit code: 0, 1 when
+ * the project cannot be read, 2 for bad usage.
  */
 export const exportCommand = async (argv: readonly string[], io: Io): Promise<number> => {
   const args = parseArgs(argv, "--out");
@@ -103,9 +107,10 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     return 2;
   }
   const dir = resolve(args.target);
-  const [graphFile, storyboardFile] = await Promise.all([
+  const [graphFile, storyboardFile, configFile] = await Promise.all([
     readJson(dir, "graph.json"),
     readJson(dir, "storyboard.json"),
+    readJson(dir, "config.json"),
   ]);
   if (!graphFile.ok || !storyboardFile.ok) {
     for (const f of [graphFile, storyboardFile])
@@ -128,28 +133,89 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     for (const line of formatErrors(errors)) io.error(`${dir}: ${line}`);
     return 1;
   }
+  const config: Validated<Config> = configFile.ok
+    ? parseConfig(configFile.data)
+    : configFile.missing
+      ? ok(DEFAULT_CONFIG)
+      : fail([configFile.error]);
+  const lookLost = config.ok
+    ? []
+    : formatErrors(configFile.ok ? inFile("config.json", config.errors) : config.errors).map(
+        (line) => `the look and sound: ${line}`,
+      );
+  const settings = config.ok ? config.value : undefined;
+  const out = args.value === undefined ? undefined : resolve(args.value);
+  const logo = await placeLogo(dir, settings?.logo, out && dirname(out));
   const partNotes = await readPartNotes(dir, graph.value, storyboard.value);
   const { text, notes } = exportExplain({
     graph: graph.value,
     storyboard: storyboard.value,
     ...(partNotes ? { notes: partNotes } : {}),
+    ...(settings ? { look: wholeLook({ ...settings, logo: logo.logo }) } : {}),
   });
-  if (args.value === undefined) io.log(text.trimEnd());
-  else {
-    const out = resolve(args.value);
-    const written = await writeFile(out, text).then(
-      () => true,
-      () => false,
-    );
-    if (!written) {
-      io.error(`${out}: cannot be written`);
-      return 1;
+  if (out === undefined) {
+    io.log(text.trimEnd());
+    if (settings?.logo)
+      io.error("note: the logo's files are not copied: --out <file> puts them beside the block");
+  } else
+    for (const { file, data, flag } of [
+      { file: out, data: text, flag: "w" },
+      // Never over a file that was not there, or could not be read, a moment ago.
+      ...logo.files.map((f) => ({ ...f, flag: "wx" })),
+    ]) {
+      const written = await writeFile(file, data, { flag }).then(
+        () => true,
+        () => false,
+      );
+      if (!written) {
+        io.error(`${file}: cannot be written`);
+        return 1;
+      }
+      io.error(`wrote ${file}`);
     }
-    io.error(`wrote ${out}`);
-  }
-  for (const note of notes) io.error(`not kept: ${note}`);
+  for (const note of [...lookLost, ...notes, ...logo.notes]) io.error(`not kept: ${note}`);
   return 0;
 };
+
+/**
+ * Where a project's logo files go beside its block: under their own names,
+ * or numbered when another file has that name, so exporting two projects to
+ * one folder never mixes their logos. Says the logo the block then names,
+ * the files not there yet, and those that cannot come along.
+ */
+const placeLogo = async (dir: string, logo: Config["logo"], folder: string | undefined) => {
+  const files: { readonly file: string; readonly data: Buffer }[] = [];
+  const notes: string[] = [];
+  if (!logo || folder === undefined) return { logo, files, notes };
+  const placed = { ...logo };
+  for (const mode of LOGO_MODES) {
+    const name = logo[mode];
+    if (name === undefined) continue;
+    const checked = await checkLogo(mode, { path: join(dir, "assets", name) });
+    if (!checked.ok) {
+      notes.push(`the logo ${name}: ${checked.errors.map((e) => e.message).join("; ")}`);
+      delete placed[mode];
+      continue;
+    }
+    const { data } = checked.value;
+    const extension = extname(name);
+    for (let n = 1; ; n++) {
+      const free = n === 1 ? name : `${basename(name, extension)}-${n}${extension}`;
+      const file = join(folder, free);
+      const taken =
+        files.find((f) => f.file === file)?.data ?? (await readFile(file).catch(noFile));
+      if (taken && !taken.equals(data)) continue;
+      placed[mode] = free;
+      if (!taken) files.push({ file, data });
+      break;
+    }
+  }
+  return { logo: placed.light || placed.dark ? placed : undefined, files, notes };
+};
+
+/** A folder has the name; anything else that cannot be read counts as free, and writing it says what is wrong. */
+const noFile = (error: NodeJS.ErrnoException): Buffer | undefined =>
+  error.code === "EISDIR" ? Buffer.alloc(0) : undefined;
 
 /**
  * The project's notes on its parts, for the block's `about:` and `link:`

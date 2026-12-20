@@ -376,7 +376,7 @@ graph and story, and the player can load it directly.
 
 | ID | Slice | Done when |
 |---|---|---|
-| 15.1 | **The look and sound in a header**: an optional line for each part of today's config (palette and mode, font, format, voice, captions, music, cards, logo, angle, camera), its limits from the zod schemas; what is left out comes from the default look; files such as a logo are named, and travel beside the block | Test first: the examples with a full header read and write back to the same text and the same config; a block without a header reads as it does today |
+| 15.1 ✅ | **The look and sound in a header**: an optional line for each part of today's config (palette and mode, font, format, voice, captions, music, cards, logo, angle, camera), its limits from the zod schemas; what is left out comes from the default look; files such as a logo are named, and travel beside the block | Test first: the examples with a full header read and write back to the same text and the same config; a block without a header reads as it does today |
 | 15.2 | **Boxes placed by hand**: a position on a node (such as `[at 6, 2]`), from the places kept in `layout.json` today | A dragged box is in the exported block, and importing it gives the same layout |
 | 15.3 | **The file as the source**: a project keeps its `explain` file, and the graph, storyboard, config and layout are made from it; the app's panels and MCP write to it; projects made before are moved over | An old project opens, is moved over and renders the same stills; an edit in a panel shows in the file, and an edit in the file shows in the panel |
 | 15.4 | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
@@ -614,6 +614,22 @@ and watch npm and Docker publish from the tag.
   could not be reproduced on Apple silicon. The npm workflow's package
   jobs now leave it out (CI's Linux run keeps it). Find the cause with a
   failure dump on that runner, then let the package jobs run it again.
+
+### For 15.3, from 15.1
+
+- **An exported block in the app**: the app imports a pasted block or a
+  link with its look, but has no button that exports one; only the CLI
+  does. Once the file is the source, the app shows and saves it.
+- **A logo over MCP or in the app**: text alone brings no files, so a logo
+  a block names is left out with a note (in the app, only in the server's
+  terminal). The app could ask for the file.
+- **The AI does not write these lines**: no prompt or guide names them, so
+  no recording changed.
+
+### For 15.4, from 15.1
+
+- **"Make your own from this" carries no look**: the link's block opens in
+  the reader's own default look, as before.
 
 ### Not placed yet, from 11.1, 11.2 and 11.4
 

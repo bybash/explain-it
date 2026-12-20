@@ -219,7 +219,11 @@ export const importExplainTool = async (context: ToolContext, input: Args) => {
     context.now(),
   );
   if (!imported.ok) return imported;
-  return ok(projectMade(context, imported.value, "imported by the agent"));
+  const { notes } = imported.value;
+  return ok({
+    ...projectMade(context, imported.value, "imported by the agent"),
+    ...(notes.length > 0 ? { notes } : {}),
+  });
 };
 
 /** A project from an Excalidraw drawing: its graph alone, at the graph gate, with notes on what it skipped. */

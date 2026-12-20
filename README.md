@@ -289,6 +289,33 @@ npx explain-it export projects/paying      # any project back as a block
 
 Agents over MCP can send a block with `import_explain`.
 
+The same file can say how the video looks and sounds, in lines at its top.
+Each is optional; what you leave out comes from your default look:
+
+````text
+```explain
+title: Paying
+palette: sunset, light
+font: manrope
+voice: af_heart 1.1
+music: calm, -12 dB
+logo: logo.svg, bottom-right
+end card: See how orders are handled
+end link: https://example.com/docs/orders
+
+# Paying
+- The shopper pays in the web app.
+  Shopper -> Web app: pays for the order
+- The app charges the card.
+- The card is charged.
+```
+````
+
+Keep the logo's file beside the block. `npx explain-it export
+projects/paying --out paying.explain` writes every line and copies the logo
+there, so someone else who imports it gets the same video. The SPEC has
+every line (The look and sound).
+
 A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
 boxes become the graph's nodes, its arrows the edges and its frames the
 zones (`npx explain-it import system.excalidraw`, or `import_excalidraw`
