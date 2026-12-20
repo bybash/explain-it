@@ -5,7 +5,8 @@ import type { ValidationError } from "../schema/errors.ts";
 import type { Fix, FixOffer } from "../schema/fixes.ts";
 import { appendChat, readChat } from "./chat.ts";
 import { laidOut, saveGraph } from "./graphs.ts";
-import { openProject, projectDir, writeProjectFile } from "./projects.ts";
+import { projectDir, writeProjectFile } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 import { saveStoryboard } from "./storyboards.ts";
 
 /**

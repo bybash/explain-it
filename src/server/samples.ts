@@ -4,7 +4,8 @@ import { speakLine } from "../audio/voice.ts";
 import { SAMPLE_LINE } from "../schema/api.ts";
 import { DEFAULT_CONFIG, type VoiceConfig } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
-import { openProject, projectDir } from "./projects.ts";
+import { projectDir } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 
 /** A voice sample as WAV, or why there is none: no project, a broken script, or a voice that failed. */
 export type VoiceSample =

@@ -1,7 +1,7 @@
 import type { Context, Hono } from "hono";
 import type { Events } from "./events.ts";
 import { fixFromChat } from "./fixes.ts";
-import { openProject, withProjectLock } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 import { errorResponse, noProject } from "./responses.ts";
 
 /**

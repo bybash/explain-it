@@ -12,6 +12,7 @@ import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { type Imported, importExcalidraw, importExplain } from "../server/import.ts";
 import { checkLogo } from "../server/logo.ts";
+import { syncFolder } from "../server/projects-sync.ts";
 
 export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
   explain-it export <project> [--out <file>]         a project as an explain block, to the terminal or a file`;
@@ -108,6 +109,11 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     return 2;
   }
   const dir = resolve(args.target);
+  const synced = await syncFolder(dir);
+  if (!synced.ok) {
+    for (const line of formatErrors(synced.errors)) io.error(`${dir}: ${line}`);
+    return 1;
+  }
   const [graphFile, storyboardFile, configFile, layoutFile] = await Promise.all([
     readJson(dir, "graph.json"),
     readJson(dir, "storyboard.json"),

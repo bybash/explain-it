@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FIXTURES_DIR, fixtureClient } from "../llm/fixtures.ts";
 import { CONVERSATION, playConversation } from "./assistant-conversation.ts";
-import { openProject } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 
 let projectsDir: string;
 beforeEach(() => {

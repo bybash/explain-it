@@ -149,13 +149,14 @@ export const projectExists = async (projectsDir: string, slug: string): Promise<
 export const projectDir = (projectsDir: string, slug: string): string => join(projectsDir, slug);
 
 /**
- * A project's files, each through its schema. A missing or broken file is
+ * A project's files as they are on disk, each through its schema, without
+ * reading its explain file (projects-sync.ts does: use its openProject). A missing or broken file is
  * null, and `problems` names what is wrong with the broken ones; the
  * storyboard and layout are checked against the graph. Fails only when
  * project.json itself is broken, and is undefined when there is no such
  * project, which the API answers with 404.
  */
-export const openProject = async (
+export const readProject = async (
   projectsDir: string,
   slug: string,
 ): Promise<Validated<OpenedProject> | undefined> => {
@@ -211,7 +212,7 @@ const queues = new Map<string, Promise<unknown>>();
  * so two edits at the same time each read what the other wrote. The server
  * is one process (SPEC), so a lock in memory covers the web app and MCP.
  */
-export const withProjectLock = <T>(
+export const queueChange = <T>(
   projectsDir: string,
   slug: string,
   change: () => Promise<T>,

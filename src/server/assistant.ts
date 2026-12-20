@@ -10,7 +10,8 @@ import type { AgentMessage } from "../schema/llm.ts";
 import type { Gate } from "../schema/project.ts";
 import { appendChat, readChat } from "./chat.ts";
 import { listContext } from "./context.ts";
-import { openProject, projectDir } from "./projects.ts";
+import { projectDir } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 import { readHouseRules } from "./stories.ts";
 
 /**

@@ -1,0 +1,198 @@
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeTts } from "../audio/fake-tts.testing.ts";
+import { parseGraph } from "../schema/graph.ts";
+import { createApp } from "./app.ts";
+import { EXPLAIN_FILE } from "./explain-file.ts";
+import { laidOut } from "./graphs.ts";
+import { settingsStore } from "./settings.ts";
+
+const example = new URL("../../examples/oauth-login/", import.meta.url).pathname;
+const NOW = "2026-12-20T10:00:00.000Z";
+const SLUG = "oauth";
+const JSON_FILES = ["graph.json", "storyboard.json", "config.json", "layout.json"] as const;
+
+let projectsDir: string;
+let app: ReturnType<typeof createApp>;
+beforeEach(() => {
+  projectsDir = mkdtempSync(join(tmpdir(), "explain-it-file-"));
+  app = createApp({
+    projectsDir,
+    now: () => new Date(NOW),
+    tts: fakeTts().tts,
+    settings: settingsStore({ envFile: join(projectsDir, ".env"), environment: {} }),
+  });
+  // An old project: its JSON files, with no explain file yet.
+  cpSync(example, join(projectsDir, SLUG), {
+    recursive: true,
+    filter: (source) => !source.includes("/out") && !source.endsWith(EXPLAIN_FILE),
+  });
+});
+afterEach(() => rmSync(projectsDir, { recursive: true, force: true }));
+
+const file = (name: string) => join(projectsDir, SLUG, name);
+const text = () => readFileSync(file(EXPLAIN_FILE), "utf8");
+/** Writes the explain file by hand, a moment later than the last change. */
+const typeIn = (next: string) => {
+  writeFileSync(file(EXPLAIN_FILE), next);
+  const later = new Date("2026-12-20T11:00:00.000Z");
+  utimesSync(file(EXPLAIN_FILE), later, later);
+};
+const open = async () => {
+  const response = await app.request(`/api/projects/${SLUG}`);
+  expect(response.status).toBe(200);
+  return response.json();
+};
+const putStyle = (config: unknown) =>
+  app.request(`/api/projects/${SLUG}/style`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ config }),
+  });
+
+describe("a project made before its explain file", () => {
+  it("is moved over when it opens: the file says it, and its other files stay the same", async () => {
+    const before = Object.fromEntries(JSON_FILES.map((f) => [f, readFileSync(file(f), "utf8")]));
+    const opened = await open();
+    expect(opened.problems).toEqual([]);
+    expect(text()).toMatch(/^title: Signing in with OAuth$/m);
+    expect(text()).toMatch(/^voice: /m);
+    for (const f of JSON_FILES) expect(readFileSync(file(f), "utf8")).toBe(before[f]);
+  });
+
+  it("is moved over even where the text says it differently, naming what changed in the file", async () => {
+    writeFileSync(
+      file("notes.json"),
+      JSON.stringify({ version: 1, nodes: { user: "Who signs in,\nwith a password." } }),
+    );
+    await open();
+    expect(text()).toMatch(/^\/\/ .*the about: of node "user"/m);
+    expect(JSON.parse(readFileSync(file("notes.json"), "utf8")).nodes.user).toBe(
+      "Who signs in, with a password.",
+    );
+    // Said once: the file is the project's now, and opening it again changes nothing.
+    const moved = text();
+    await open();
+    expect(text()).toBe(moved);
+  });
+});
+
+describe("the explain file as the source", () => {
+  it("takes a change made in a panel, keeping what was typed around it", async () => {
+    await open();
+    typeIn(`// Our sign-in, as the team tells it\n${text()}`);
+    await open();
+    expect((await putStyle({ font: "manrope" })).status).toBe(200);
+    expect(text()).toMatch(/^font: manrope$/m);
+    expect(text().startsWith("// Our sign-in, as the team tells it\n")).toBe(true);
+  });
+
+  it("shows an edit made in the file, as a panel's edit would: the beats it touches go stale", async () => {
+    await open();
+    typeIn(text().replace(/^User: actor/m, "User: external"));
+    const opened = await open();
+    expect(opened.graph.nodes.find((n: { id: string }) => n.id === "user").kind).toBe("external");
+    expect(opened.project.staleBeats).toContain("start");
+    expect(JSON.parse(readFileSync(file("graph.json"), "utf8")).nodes[0].kind).toBe("external");
+  });
+
+  it("shows a box placed by hand in layout.json as `at` on its line", async () => {
+    await open();
+    // As the checks' layout fix places a box: laid out again with it where it was put.
+    const graph = parseGraph(JSON.parse(readFileSync(file("graph.json"), "utf8")));
+    if (!graph.ok) throw new Error("bad example graph");
+    const place = { x: 12, y: 0.5 };
+    const placed = await laidOut(graph.value, { overrides: { browser: place } });
+    if (!placed.ok) throw new Error(JSON.stringify(placed.errors));
+    writeFileSync(file("layout.json"), JSON.stringify(placed.value));
+    await open();
+    expect(text()).toMatch(new RegExp(`^Browser: .*at ${place.x} ${place.y}\\]$`, "m"));
+  });
+
+  it("places a box where the file says", async () => {
+    await open();
+    typeIn(text().replace(/^(Browser: [a-z]+)( \[(.*)\])?$/m, "$1 [at 30 30]"));
+    const opened = await open();
+    expect(opened.layout.overrides).toEqual({ browser: { x: 30, y: 30 } });
+    expect(opened.layout.positions.browser).toEqual({ x: 30, y: 30 });
+  });
+
+  it("keeps a typed place the layout snaps, with the comments around it", async () => {
+    await open();
+    typeIn(
+      `// placed by hand\n${text().replace(/^(Browser: [a-z]+)( \[(.*)\])?$/m, "$1 [at 30.3 30]")}`,
+    );
+    const opened = await open();
+    expect(opened.layout.overrides).toEqual({ browser: { x: 30.5, y: 30 } });
+    expect(text()).toMatch(/^\/\/ placed by hand$/m);
+    expect(text()).toContain("[at 30.3 30]");
+  });
+
+  // Root writes anywhere, as in a Docker image, so there the folder is not read-only.
+  it.skipIf(process.getuid?.() === 0)(
+    "opens a project in a folder it cannot write to, as it is",
+    async () => {
+      chmodSync(join(projectsDir, SLUG), 0o555);
+      try {
+        const opened = await open();
+        expect(opened.problems).toEqual([]);
+        expect(existsSync(file(EXPLAIN_FILE))).toBe(false);
+      } finally {
+        chmodSync(join(projectsDir, SLUG), 0o755);
+      }
+    },
+  );
+
+  it("keeps the last good project while the file does not read, and refuses changes until it does", async () => {
+    await open();
+    const graph = readFileSync(file("graph.json"), "utf8");
+    typeIn(`${text()}\nStock: databse\n`);
+    const opened = await open();
+    expect(opened.graph).not.toBeNull();
+    expect(opened.problems).toEqual([
+      expect.objectContaining({ path: expect.stringMatching(/^project\.explain: line \d+/) }),
+    ]);
+    const refused = await putStyle({ font: "manrope" });
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).errors[0].path).toMatch(/^project\.explain: line \d+/);
+    expect(readFileSync(file("graph.json"), "utf8")).toBe(graph);
+    expect(text()).toContain("Stock: databse");
+  });
+
+  it("writes no file for a project with no graph yet", async () => {
+    const created = await app.request("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Empty" }),
+    });
+    const { slug } = await created.json();
+    await app.request(`/api/projects/${slug}`);
+    expect(existsSync(join(projectsDir, slug, EXPLAIN_FILE))).toBe(false);
+  });
+});
+
+describe("the examples' explain files", () => {
+  it.each(["checkout", "ci-pipeline", "oauth-login"])(
+    "say what %s's other files say, so opening it changes nothing",
+    async (name) => {
+      const folder = new URL(`../../examples/${name}/`, import.meta.url).pathname;
+      const files = [EXPLAIN_FILE, ".explain-hash", ...JSON_FILES, "project.json"];
+      const before = files.map((f) => readFileSync(join(folder, f), "utf8"));
+      cpSync(folder, join(projectsDir, name), { recursive: true });
+      const response = await app.request(`/api/projects/${name}`);
+      expect((await response.json()).problems).toEqual([]);
+      expect(files.map((f) => readFileSync(join(projectsDir, name, f), "utf8"))).toEqual(before);
+    },
+  );
+});

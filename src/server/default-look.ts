@@ -7,7 +7,8 @@ import { parseWith, type Validated, type ValidationError } from "../schema/error
 import { type DefaultLook, DefaultLookSchema, LOOK_KEYS } from "../schema/look.ts";
 import { asObject } from "../schema/merge-patch.ts";
 import { fail, ok } from "../schema/result.ts";
-import { openProject, projectDir, withProjectLock, writeProjectFile } from "./projects.ts";
+import { projectDir, writeProjectFile } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 
 /**
  * The default look (4.7, decision 079): a project's look and its logo, kept

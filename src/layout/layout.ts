@@ -47,7 +47,8 @@ const ELK: ElkConstructor =
   (elkBundled as unknown as { default?: ElkConstructor }).default ??
   (elkBundled as unknown as ElkConstructor);
 
-const snap = (value: number): number => Math.round(value / GRID) * GRID;
+/** A floor coordinate on the half-unit grid every position is snapped to. */
+export const snap = (value: number): number => Math.round(value / GRID) * GRID;
 
 /** Lays a graph out on the floor: ELK x becomes grid x and ELK y becomes grid y. */
 export const layoutGraph = async (

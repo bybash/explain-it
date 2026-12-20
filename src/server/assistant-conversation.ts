@@ -6,7 +6,8 @@ import { DEFAULT_HOST, DEFAULT_PORT } from "../schema/address.ts";
 import { runAssistant } from "./assistant.ts";
 import { appendChat, readChat } from "./chat.ts";
 import { createEvents } from "./events.ts";
-import { makeProject, openProject, projectDir } from "./projects.ts";
+import { makeProject, projectDir } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 
 /**
  * The conversation recorded with a real model (`npm run llm:record`) and

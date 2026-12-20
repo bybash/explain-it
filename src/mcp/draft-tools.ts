@@ -12,7 +12,8 @@ import {
 } from "../schema/drafts.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
-import { openProject, projectDir } from "../server/projects.ts";
+import { projectDir } from "../server/projects.ts";
+import { openProject } from "../server/projects-sync.ts";
 import {
   contextTexts,
   houseRulesOf,

@@ -12,7 +12,8 @@ import { DEFAULT_CONFIG } from "../schema/config.ts";
 import type { Validated, ValidationError } from "../schema/errors.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Events } from "./events.ts";
-import { openProject, projectDir } from "./projects.ts";
+import { projectDir } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 
 /**
  * Bumped when the voice's or the mix's code changes what a soundtrack sounds

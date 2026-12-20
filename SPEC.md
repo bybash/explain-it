@@ -324,6 +324,8 @@ type CustomPalette = {
 
 ```text
 projects/<slug>/
+  project.explain     the project as one explain block: the source of the JSON files below (15.3)
+  .explain-hash       its SHA-256 when they last said the same, to tell a hand edit
   project.json        name, furthest gate reached, stale beat ids, timestamps
   chat.jsonl          the conversation, one message per line
   context/            uploaded text files
@@ -341,6 +343,41 @@ projects/<slug>/
 
 Projects are plain folders: they can be committed, diffed and shared. There is
 no database.
+
+### The project's explain file (15.3)
+
+A project's `project.explain` is its source (decision 102): its graph,
+storyboard, look and sound, the notes on its parts and the boxes placed by
+hand, in the `explain` format. `graph.json`, `storyboard.json`,
+`config.json`, `layout.json` and `notes.json` are made from it, and every
+reader (the render, the checks, the preview, the interactive page) reads
+them as before. What the format has no line for stays in its own file: the
+gate, the stale beats, the brief, the card, the chat, the context and the
+notes on parts in a step.
+
+- **Every change writes the file.** A panel's edit, an MCP tool and the
+  checks' layout fix change the JSON files under the project lock, and the
+  lock writes the file after: only the look lines that changed when the
+  look did, the graph and the story again when they did (under the header
+  as typed), nothing when the file already says it. Comments typed in the
+  graph and the story are lost when those are written again.
+- **An edit in the file shows in the app** the next time the project is
+  opened or changed: the lock reads the file in first when its SHA-256 is
+  not the one `.explain-hash` beside it keeps. Each part it says
+  differently is saved as a panel saves it, so the beats a graph change
+  touches go stale and boxes are laid out again. A look line taken out
+  means explAIn-it's own default, not the default look. The CLI's `render`,
+  `check` and `export` do the same first.
+- **A file that does not read** changes nothing: the project stays as it
+  last was, opening it names the file's errors by line, and any other
+  change is refused (409, or the errors over MCP) until it reads, so none
+  is lost when it does. The chat and context files are not refused.
+- **A project made before the file** is moved over when it is first
+  opened: the file is written from its JSON files, with every look line.
+  What reads back differently (a note's line break) is named in `//` lines
+  at the top, and the project then says what the file says. A project
+  whose JSON files do not read, or that has no graph yet, has no file.
+- **Logo files** a file names lie in the project's `assets/`.
 
 ### Project (`project.json`)
 
@@ -1409,8 +1446,8 @@ Shopper: actor
   one whose name another file there has is numbered (`logo-light-2.svg`),
   never written over it. A `config.json` that does not read is named, and
   the block is written without these lines.
-- **Changing a look in a text** (`src/explain/edit.ts`), as an app's panels
-  will (15.3): `changeLook(text, before, after)` writes the lines whose
+- **Changing a look in a text** (`src/explain/edit.ts`), as the project's
+  file does (15.3): `changeLook(text, before, after)` writes the lines whose
   config changed, each whole, and leaves every other line as typed, comments
   and spacing included. A card, a palette and the voice are written with all
   their lines, as they are read. A new line goes where an export puts it. It

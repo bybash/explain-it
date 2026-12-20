@@ -7,7 +7,7 @@ import type { ServerEvent } from "../schema/api.ts";
 import { MAX_HOUSE_RULES } from "../schema/story.ts";
 import { createEvents } from "./events.ts";
 import { copyExample } from "./example.testing.ts";
-import { openProject } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 import { storyRoutes } from "./story-routes.ts";
 
 const NOW = "2026-11-24T09:00:00.000Z";

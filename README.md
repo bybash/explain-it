@@ -316,6 +316,12 @@ projects/paying --out paying.explain` writes every line and copies the logo
 there, so someone else who imports it gets the same video. The SPEC has
 every line (The look and sound).
 
+Every project keeps its own block as `projects/<name>/project.explain`, and
+it is the project's source: what you change in the app shows there, and
+what you change there shows in the app the next time you open the project.
+A box you want somewhere else says where on its line, as in
+`Stock: database [at 6 2]`; a block with no scenes is a graph alone.
+
 A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
 boxes become the graph's nodes, its arrows the edges and its frames the
 zones (`npx explain-it import system.excalidraw`, or `import_excalidraw`

@@ -24,6 +24,7 @@ import { formatErrors } from "../schema/errors.ts";
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
 import { reachRender } from "../server/gates.ts";
+import { syncFolder } from "../server/projects-sync.ts";
 import { parseRenderArgs } from "./args.ts";
 import { parseCheckArgs } from "./check-args.ts";
 import { checkLines } from "./check-output.ts";
@@ -79,7 +80,8 @@ const render = async (argv: readonly string[]): Promise<void> => {
   if (!args.ok) fail([...formatErrors(args.errors), USAGE], 2);
   else {
     const dir = resolve(args.value.project);
-    const project = await loadProject(dir);
+    const synced = await syncFolder(dir);
+    const project = synced.ok ? await loadProject(dir) : synced;
     if (!project.ok) fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 1);
     else {
       const settings = renderSettings(args.value, project.value.config);
@@ -145,7 +147,8 @@ const check = async (argv: readonly string[]): Promise<void> => {
   const args = parseCheckArgs(argv);
   if (!args.ok) return fail([...formatErrors(args.errors), USAGE], 2);
   const dir = resolve(args.value.project);
-  const project = await loadProject(dir);
+  const synced = await syncFolder(dir);
+  const project = synced.ok ? await loadProject(dir) : synced;
   if (!project.ok)
     return fail([`${dir} is not a valid project:`, ...formatErrors(project.errors)], 2);
   const tts = voiceProvider({ cacheDir: cacheDir() });

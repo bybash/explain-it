@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { applyColours, parseColourChange } from "../schema/colours.ts";
 import type { Events } from "./events.ts";
 import { saveColours } from "./graphs.ts";
-import { openProject, withProjectLock } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
 /**
