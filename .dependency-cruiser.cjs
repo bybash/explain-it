@@ -45,8 +45,8 @@ module.exports = {
     {
       name: "no-dev-dependencies-in-production-code",
       severity: "error",
-      comment: "Test tools such as fast-check stay in tests.",
-      from: { path: "^src/", pathNot: TEST },
+      comment: "Test tools such as fast-check stay in tests and their support files.",
+      from: { path: "^src/", pathNot: TEST_SUPPORT },
       to: { dependencyTypes: ["npm-dev"] },
     },
     {

@@ -1391,6 +1391,14 @@ Shopper: actor
   one whose name another file there has is numbered (`logo-light-2.svg`),
   never written over it. A `config.json` that does not read is named, and
   the block is written without these lines.
+- **Changing a look in a text** (`src/explain/edit.ts`), as an app's panels
+  will (15.3): `changeLook(text, before, after)` writes the lines whose
+  config changed, each whole, and leaves every other line as typed, comments
+  and spacing included. A card, a palette and the voice are written with all
+  their lines, as they are read. A new line goes where an export puts it. It
+  works while another line of the text is wrong, except for a scene's
+  camera, which needs the scenes' ids. `removeLook(text, keys)` takes look
+  lines out, with those that need them (`end link:` goes with `end card:`).
 - The interactive page and the player do not read these lines yet
   (15.4), and "Make your own from this" links carry none.
 

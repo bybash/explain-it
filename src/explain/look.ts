@@ -107,7 +107,7 @@ const WRITES: Readonly<Record<HeaderKey, string>> = {
 };
 
 /** The lines that say more of a line that must be there too. */
-const NEEDS: Partial<Readonly<Record<HeaderKey, HeaderKey>>> = {
+export const NEEDS: Partial<Readonly<Record<HeaderKey, HeaderKey>>> = {
   "dark colours": "colours",
   "start text": "start card",
   "start time": "start card",
@@ -289,19 +289,32 @@ const readHeader = (headers: ReadonlyMap<HeaderKey, Header>) => {
   return { look, errors };
 };
 
+type SceneLine = Extract<Statement, { readonly type: "scene" }>;
+
+/** Each scene's title line, by the id the storyboard gave it. Steps before the first title make a scene that has none. */
+export const titleLines = (
+  statements: readonly Statement[],
+  storyboard: Storyboard,
+): ReadonlyMap<string, SceneLine> => {
+  const titled = statements.filter((s) => s.type === "scene");
+  const untitled = storyboard.scenes.length - titled.length;
+  return new Map(
+    titled.flatMap((line, i) => {
+      const id = storyboard.scenes[i + untitled]?.id;
+      return id === undefined ? [] : [[id, line] as const];
+    }),
+  );
+};
+
 /** The scenes' cameras, from the options on their title lines, by the ids the storyboard gave them. */
 const readCameras = (
   statements: readonly Statement[],
   storyboard: Storyboard,
   places: Places,
 ): Record<string, unknown> | undefined => {
-  const titled = statements.filter((s) => s.type === "scene");
-  // Steps before the first title make a scene of their own, which has no line to say its camera on.
-  const untitled = storyboard.scenes.length - titled.length;
-  const cameras = titled.flatMap((s, i) => {
-    const id = storyboard.scenes[i + untitled]?.id;
+  const cameras = [...titleLines(statements, storyboard)].flatMap(([id, s]) => {
     const camera = cameraOf(option(s.options, "zoom"), option(s.options, "move"));
-    if (id === undefined || !camera) return [];
+    if (!camera) return [];
     places.set(`camera.${id}`, s.at);
     return [[id, camera] as const];
   });
