@@ -45,13 +45,8 @@ import type { Events } from "../server/events.ts";
 import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
 import { importExcalidraw, importExplain } from "../server/import.ts";
-import {
-  listProjects,
-  makeProject,
-  openProject,
-  projectDir,
-  withProjectLock,
-} from "../server/projects.ts";
+import { listProjects, makeProject, projectDir } from "../server/projects.ts";
+import { openProject, withProjectLock } from "../server/projects-sync.ts";
 import { readHouseRules, saveBrief, saveCard, saveNotes } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";

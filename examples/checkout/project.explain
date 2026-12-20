@@ -1,0 +1,67 @@
+title: Checkout in our shop
+palette: sunset, light
+font: manrope
+view: isometric
+camera: still
+format: landscape 1080p
+pace: relaxed
+voice: af_heart 1
+captions: narration, steps, size M, top
+music: calm, take 3, -12 dB
+logo: logo-light.svg, logo-dark.svg, bottom-right, show both, align corner
+mark: on
+start card: Checkout in our shop
+start text: Stock is held first, so a paid order never runs out.
+end card: See how orders are handled
+end link: https://example.com/docs/checkout
+end where: Help centre › Orders
+
+Shopper: actor
+Web app: service [in Our shop]
+Order service: service [in Our shop, colour c3]
+Stock: database [in Our shop]
+Payment provider: external
+Email service: external [icon mail]
+Our shop: zone [id shop, colour c3]
+
+Shopper -> Web app: Pay
+Web app -> Order service: Place order
+Order service -> Stock: Reserve stock [colour c2]
+Order service -> Payment provider: Take payment [colour c5]
+Payment provider -> Order service: Payment taken [colour c5]
+Order service -> Email service: Order confirmed [id confirm_order]
+Email service -> Shopper: Confirmation email
+
+# Checkout
+- The shopper clicks pay in the web app. [id start]
+  "Can a paid order run out of stock?"
+  show Shopper
+  show Web app
+  Shopper -> Web app: Pay | Pay
+- The web app passes the order on. [id place]
+  "The web app sends the shopper's order to the order service, which runs the checkout from here on."
+  show Order service
+  Web app -> Order service: Place order | Place order
+- The order service reserves the stock. [id hold_stock]
+  "First, the order service holds the items in stock. Nothing is charged yet, so no money moves until the stock is safe."
+  show Stock
+  Order service -> Stock: Reserve stock | Reserve stock
+  callout Stock: Held first | Stock is held before any payment is taken.
+  badge Stock: Held [tone ok]
+- Only then is the payment taken. [id take_payment]
+  "Once the stock is held, the payment provider takes the money. The shopper's card is charged once for this order."
+  show Payment provider
+  Order service -> Payment provider: Take payment | Take payment
+  highlight Payment provider
+- The payment comes back and the order is confirmed. [id confirm]
+  "With payment taken, the order service confirms the order, and the stock stays reserved for it."
+  Payment provider -> Order service: Payment taken | Payment taken
+  show Email service
+  Order service -> Email service: Order confirmed | Order confirmed
+- The shopper gets a confirmation email. [id email]
+  "The email service sends the shopper a confirmation email with the order details and a receipt."
+  Email service -> Shopper: Confirmation email | Confirmation email
+- The shopper has a paid, confirmed order. [id outcome]
+  "The shopper now has a paid, confirmed order. The stock is already theirs, so it will not run out."
+  dim all but Shopper, Email service
+  badge Shopper: Order placed [tone ok]

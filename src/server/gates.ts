@@ -1,7 +1,8 @@
 import type { OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { type Gate, laterGate, nextGate, type Project } from "../schema/project.ts";
-import { openProject, withProjectLock, writeProjectFile } from "./projects.ts";
+import { writeProjectFile } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 
 /** The file a gate's result is in, which must be there and valid to approve the gate. */
 const NEEDS: Partial<

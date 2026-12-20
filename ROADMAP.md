@@ -381,7 +381,7 @@ graph and story, and the player can load it directly.
 | 15.2 | **Folded into 15.3** (2026-12-20): a node placed off the computed layout keeps its place on its line (15.3b); no app drags boxes | See 15.3b |
 | 15.3a ✅ | **Changing a look in a text**: the first part of 15.3, for an app's panels: functions in the core that change or remove a block's look lines and a scene's camera, and leave the rest as typed | Random looks over random default looks: the changed text makes the config asked for, and every other line is the same |
 | 15.3b ✅ | **Boxes placed by hand, and a graph alone, in a text** (15.2 folded in): `[at x y]` on a node is its place by hand, `layout.json`'s override (decision 101); a block with no scene is a graph without a storyboard; CLI `export` and "Make your own from this" carry the places; no app drags boxes | A project with a box placed by hand exports to a block with `at`, and importing it gives the same layout; random places and graphs alone read and write back to the same text |
-| 15.3 | **The file as the source**: a project keeps its `explain` file, and the graph, storyboard, config and layout are made from it; a node placed off the computed layout (by the checks' layout fix, or by hand in the file) carries its place on its line, such as `[at 6 2]` (15.3b), and `layout.json` becomes a cache rebuilt from the file; no app drags boxes; the app's panels and MCP write to it; projects made before are moved over, with their manual overrides | An old project with manual overrides opens, is moved over and renders the same stills; the layout fix writes `[at x y]` in the file; an edit in a panel shows in the file, and an edit in the file shows in the panel |
+| 15.3 ✅ | **The file as the source**: a project keeps its `project.explain`, and the graph, storyboard, config, layout and notes are made from it (decision 102); a node placed off the computed layout carries its place on its line (15.3b); the lock every change takes reads the file in first and writes it after, so the app's panels, MCP and the layout fix write to it; an edit in the file is read in on the next open; a file that does not read refuses other changes; projects made before are moved over on first open; no app drags boxes | An old project opens, is moved over and its graph, storyboard, config and layout files stay byte for byte (so its stills are the same); a panel's or an MCP edit shows in the file, an edit in the file shows in the panel, and a box placed by hand shows as `[at x y]` |
 | 15.4 | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
 
 ## Milestone 16: an isometric that is easy to read
@@ -594,6 +594,25 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### For later, from 15.3
+
+- **Keep comments through graph and story edits**: a change from a panel
+  or MCP writes the graph and the story again under the header as typed,
+  so comments typed there are lost; edit them line by line, as
+  `changeLook` does for the header.
+- **Show a hand edit at once**: the file is read in on the next open or
+  change; the server could watch it and tell the open app.
+- **The file in the app**: a text view of `project.explain`, beside the
+  panels, that saves to it.
+- **Tell agents about the file**: the MCP guide and `import_explain`'s
+  description still speak of the JSON files; saying that `project.explain`
+  is the source changes the in-app assistant's prompt, so its LLM fixtures
+  are recorded again in a batch of their own.
+- **Folders that are not a project's name**: the CLI reads the file in
+  only for a folder named as a project is (a slug).
+- **Shrink a migration's comments**: the `//` lines that name what read
+  back differently stay until the user deletes them.
 
 ### For 12.1, from 12.2
 

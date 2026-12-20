@@ -20,7 +20,8 @@ import { type FixOffer, isAutomatic } from "../schema/fixes.ts";
 import { appendChat } from "./chat.ts";
 import type { Events } from "./events.ts";
 import { fixFromChat } from "./fixes.ts";
-import { openProject, projectDir, withProjectLock } from "./projects.ts";
+import { projectDir } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 import { readHouseRules } from "./stories.ts";
 
 /** How long the script rests after a change before the quick checks run, so typing is not checked at each save. */

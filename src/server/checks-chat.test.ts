@@ -14,7 +14,7 @@ import { createEvents } from "./events.ts";
 import { copyExample } from "./example.testing.ts";
 import { fixFromChat } from "./fixes.ts";
 import { laidOut } from "./graphs.ts";
-import { openProject } from "./projects.ts";
+import { openProject } from "./projects-sync.ts";
 
 const NOW = "2026-11-25T12:00:00.000Z";
 /** Shorter words for RUSHED_LINE, as the LLM proposes them. */

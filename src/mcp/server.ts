@@ -31,7 +31,9 @@ import {
 } from "../schema/mcp.ts";
 import { NOTE_LIMITS } from "../schema/notes.ts";
 import { RENDER_STATES } from "../schema/render.ts";
+import { fail } from "../schema/result.ts";
 import { RESOLUTIONS } from "../schema/stage.ts";
+import { FileDoesNotRead } from "../server/projects-sync.ts";
 import { VERSION } from "../version.ts";
 import { explainChangeTool } from "./change-tools.ts";
 import { advertised, asContent, onHost, previewOf } from "./content.ts";
@@ -247,7 +249,13 @@ export const createMcpServer = (context: ToolContext): McpServer => {
       async (args: Readonly<Record<string, unknown>>, extra) => {
         const result = onHost(
           context,
-          await tool.run(withForms(server, context, extra.requestId), args),
+          await tool
+            .run(withForms(server, context, extra.requestId), args)
+            // A project whose explain file does not read takes no change until it does (15.3).
+            .catch((error: unknown) => {
+              if (error instanceof FileDoesNotRead) return fail(error.errors);
+              throw error;
+            }),
         );
         // An agent's call refused says why in the terminal too, by its first reason.
         if (!result.ok)

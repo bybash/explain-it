@@ -4,7 +4,8 @@ import { readCachedVoice } from "../audio/voice.ts";
 import type { MeasuredLines } from "../schema/api.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import type { Events } from "./events.ts";
-import { openProject, projectDir, withProjectLock } from "./projects.ts";
+import { projectDir } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 import { NO_GRAPH, saveStoryboard } from "./storyboards.ts";
 

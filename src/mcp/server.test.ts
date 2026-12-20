@@ -379,6 +379,24 @@ describe("update_graph", () => {
     expect(published.at(-1)).toEqual({ type: "project-updated", slug });
   });
 
+  it("writes the change in the project's explain file, and refuses one while the file does not read", async () => {
+    const slug = await exampleProject();
+    const at = graph.nodes.findIndex((n) => n.id === "idp");
+    await succeeds("update_graph", {
+      slug,
+      patch: [{ op: "replace", path: `/nodes/${at}/label`, value: "Google" }],
+    });
+    const file = join(projectsDir, slug, "project.explain");
+    expect(readFileSync(file, "utf8")).toMatch(/^Google: /m);
+    writeFileSync(file, "Stock: databse\n");
+    const refused = await fails("update_graph", {
+      slug,
+      patch: [{ op: "replace", path: `/nodes/${at}/label`, value: "Okta" }],
+    });
+    expect(refused[0]).toMatch(/^project\.explain: line 1, column 8: .*fix project\.explain/);
+    expect(readProjectFile(slug, "graph.json").nodes[at].label).toBe("Google");
+  });
+
   it("replaces the whole graph, and says which storyboard lines no longer fit", async () => {
     const slug = await exampleProject();
     const smaller = { ...graphFile, nodes: graphFile.nodes.filter((n) => n.id !== "idp") };

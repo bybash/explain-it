@@ -24,7 +24,7 @@ export const laidOut = async (
 
 /**
  * Saves a checked graph over a project's own (SPEC, User flow): lays it out
- * again keeping the user's manual positions, marks the beats that name what
+ * again keeping the boxes placed by hand (or placing them at `placed`), marks the beats that name what
  * changed as stale, and checks the storyboard against it. MCP's
  * `update_graph` and the graph gate's editor both save this way. The caller
  * holds the project lock and tells listeners.
@@ -35,8 +35,9 @@ export const saveGraph = async (
   before: OpenedProject,
   graph: Graph,
   now: Date,
+  placed?: Layout["overrides"],
 ): Promise<Validated<GraphSaveOutcome>> => {
-  const layout = await laidOut(graph, before.layout);
+  const layout = await laidOut(graph, placed ? { overrides: placed } : before.layout);
   if (!layout.ok) return layout;
   const stale =
     before.graph && before.storyboard ? staleBeats(before.graph, graph, before.storyboard) : [];

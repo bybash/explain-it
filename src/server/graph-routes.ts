@@ -5,7 +5,7 @@ import { parseWith, type Validated } from "../schema/errors.ts";
 import type { Events } from "./events.ts";
 import { saveGraph } from "./graphs.ts";
 import { mermaidToGraph } from "./mermaid.ts";
-import { openProject, withProjectLock } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
 /** The edited Mermaid in a request's body. */

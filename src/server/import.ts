@@ -16,13 +16,8 @@ import type { Storyboard } from "../schema/storyboard.ts";
 import { applyDefaultLook } from "./default-look.ts";
 import { laidOut } from "./graphs.ts";
 import { checkLogo, saveLogo } from "./logo.ts";
-import {
-  makeProject,
-  openProject,
-  projectDir,
-  withProjectLock,
-  writeProjectFile,
-} from "./projects.ts";
+import { makeProject, projectDir, writeProjectFile } from "./projects.ts";
+import { openProject, withProjectLock } from "./projects-sync.ts";
 
 /** What importing made: the project's slug, its graph to show, and notes on what it could not keep. */
 export type Imported = {

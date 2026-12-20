@@ -3,7 +3,8 @@ import { AddContextSchema } from "../schema/context.ts";
 import { parseWith } from "../schema/errors.ts";
 import { addContext, listContext, removeContext } from "./context.ts";
 import type { Events } from "./events.ts";
-import { projectDir, projectExists, withProjectLock } from "./projects.ts";
+import { projectDir, projectExists } from "./projects.ts";
+import { withProjectLock } from "./projects-sync.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
 /**
@@ -28,8 +29,11 @@ export const contextRoutes = (
     if (!body.ok) return errorResponse(c, 400, body.errors);
     const asked = parseWith(AddContextSchema, body.value);
     if (!asked.ok) return errorResponse(c, 400, asked.errors);
-    const added = await withProjectLock(projectsDir, slug, () =>
-      addContext(projectDir(projectsDir, slug), asked.value),
+    const added = await withProjectLock(
+      projectsDir,
+      slug,
+      () => addContext(projectDir(projectsDir, slug), asked.value),
+      { sync: false },
     );
     if (added.kind !== "added")
       return errorResponse(c, added.kind === "too-large" ? 413 : 400, added.errors);
@@ -41,8 +45,13 @@ export const contextRoutes = (
     const slug = c.req.param("slug");
     if (!(await projectExists(projectsDir, slug))) return noProject(c, slug);
     const dir = projectDir(projectsDir, slug);
-    const removed = await withProjectLock(projectsDir, slug, () =>
-      removeContext(dir, c.req.param("name")),
+    const removed = await withProjectLock(
+      projectsDir,
+      slug,
+      () => removeContext(dir, c.req.param("name")),
+      {
+        sync: false,
+      },
     );
     if (!removed.ok) return errorResponse(c, 404, removed.errors);
     events.publish({ type: "project-updated", slug });

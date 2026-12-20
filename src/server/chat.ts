@@ -7,7 +7,8 @@ import {
   type NewChatMessage,
   parseChatLines,
 } from "../schema/chat.ts";
-import { projectDir, projectExists, withProjectLock } from "./projects.ts";
+import { projectDir, projectExists } from "./projects.ts";
+import { withProjectLock } from "./projects-sync.ts";
 
 /** A project's chat: every message that reads, and the lines that do not. */
 export const readChat = async (dir: string): Promise<Omit<Chat, "working">> => {
@@ -51,10 +52,15 @@ export const addChat = (
   sent: NewChatMessage,
   now: Date,
 ): Promise<ChatMessage[] | undefined> =>
-  withProjectLock(projectsDir, slug, async () => {
-    if (!(await projectExists(projectsDir, slug))) return undefined;
-    const at = now.toISOString();
-    const messages: ChatMessage[] = [{ role: "user", text: sent.text, at, gate: sent.gate }];
-    await appendChat(projectDir(projectsDir, slug), messages);
-    return messages;
-  });
+  withProjectLock(
+    projectsDir,
+    slug,
+    async () => {
+      if (!(await projectExists(projectsDir, slug))) return undefined;
+      const at = now.toISOString();
+      const messages: ChatMessage[] = [{ role: "user", text: sent.text, at, gate: sent.gate }];
+      await appendChat(projectDir(projectsDir, slug), messages);
+      return messages;
+    },
+    { sync: false },
+  );
