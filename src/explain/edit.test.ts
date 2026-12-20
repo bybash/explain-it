@@ -125,7 +125,7 @@ describe("changing the look in a text", () => {
     ]);
     const bare = "title: T\nA -> B\n- 1\n  show A\n- 2\n- 3\n";
     const read = parseExplain(bare);
-    const id = read.ok ? (read.value.storyboard.scenes[0]?.id ?? "") : "";
+    const id = read.ok ? (read.value.storyboard?.scenes[0]?.id ?? "") : "";
     const untitled = changeLook(
       bare,
       DEFAULT_CONFIG,

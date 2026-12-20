@@ -328,7 +328,7 @@ projects/<slug>/
   chat.jsonl          the conversation, one message per line
   context/            uploaded text files
   graph.json
-  layout.json         computed positions plus the user's manual overrides
+  layout.json         computed positions plus the boxes placed by hand (overrides)
   storyboard.json
   brief.json          the story brief
   card.json           the TL;DR card (optional)
@@ -1282,9 +1282,18 @@ Our shop: zone [id shop, colour c3]
   step, `about: …` says what the part is and `link: https://…` where to read
   more (decision 095); they become `notes.json`'s note and link for it,
   one of each a part, and the writer puts them back under it.
-- **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`
-  and `colour` on a node; `id` and `colour` on a zone or an edge; `id` on a
-  scene or a step; `tone` on a badge (`info` unless set).
+- **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`,
+  `colour` and `at` on a node; `id` and `colour` on a zone or an edge; `id`
+  on a scene or a step; `tone` on a badge (`info` unless set).
+- **A box placed by hand** says where it stands: `Stock: database [at 6 2]`,
+  two numbers across then down the floor's grid (decision 101). It is
+  `layout.json`'s override for that node, so it wins over the computed
+  place, and the layout snaps it to the half step as it does any override.
+  No app drags boxes; a place comes from the checks' layout fix (5.6), from
+  `layout.json`, or from the text.
+- **A graph alone.** A block with no scene and no step is a graph without a
+  storyboard, as a project is before its script; it writes back without
+  one.
 - **Names.** A node or zone is named by its id, or else by its label, in
   any case; a label several share is an error that asks for the id. Ids
   not given are made from the name: its words in lower case joined
@@ -1313,11 +1322,15 @@ Our shop: zone [id shop, colour c3]
   text → project → text gives the same text. A label that cannot name its
   thing on a line (a comma, a colon, `|`, brackets or `->`) names it by its
   id. Exporting reads the block again and names each part that comes back
-  different, or the line that does not read (CLI `export`).
+  different, or the line that does not read (CLI `export`). It writes `at`
+  for each box placed by hand, and a project with no script yet as its
+  graph alone; "Make your own from this" (12.4) carries the places too.
 - **Importing** (CLI `import`, MCP `import_explain`) makes a project with
-  the graph laid out and the storyboard, at the graph gate: the user still
+  the graph laid out, its boxes placed by hand where the block says, and the
+  storyboard when the block has one, at the graph gate: the user still
   approves the graph and the script. Its look is the default look with the
-  block's header over it.
+  block's header over it. Exporting a project and importing the block gives
+  the same layout.
 
 ### The look and sound
 

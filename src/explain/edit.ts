@@ -98,8 +98,8 @@ const changeCameras = (text: string, before: Config, after: Config): Validated<s
   if (changed.length === 0) return ok(text);
   const read = parseExplain(text);
   if (!read.ok) return read;
-  const { storyboard } = read.value;
-  const lines = titleLines(readStatements(meaningfulLines(text)).statements, storyboard);
+  const scenes = read.value.storyboard?.scenes ?? [];
+  const lines = titleLines(readStatements(meaningfulLines(text)).statements, { scenes });
   const rows = text.split("\n");
   for (const id of changed) {
     const line = lines.get(id)?.at;
@@ -109,7 +109,7 @@ const changeCameras = (text: string, before: Config, after: Config): Validated<s
       const kept = others.map((o) => `${o.key} ${o.value}`);
       const title = `${body}${options([...kept, ...cameraOptions(after.camera?.[id])])}`;
       rows[line.line - 1] = inPlaceOf(rows[line.line - 1] ?? "", title);
-    } else if (storyboard.scenes.some((scene) => scene.id === id))
+    } else if (scenes.some((scene) => scene.id === id))
       return fail([
         {
           path: `camera.${id}`,

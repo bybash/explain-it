@@ -74,6 +74,28 @@ describe("importExplain", () => {
   });
 });
 
+describe("importExplain, boxes placed by hand", () => {
+  it("keeps a node's `at` as its place in the layout, where it wins over the computed one", async () => {
+    const placed = block.replace(/^(Stock: database \[)/m, "$1at 9 4, ");
+    expect(placed).not.toBe(block);
+    const result = await importExplain(projectsDir, { text: placed, origin: "web" }, now);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const layout = read(result.value.slug, "layout.json");
+    expect(layout.overrides).toEqual({ stock: { x: 9, y: 4 } });
+    expect(layout.positions.stock).toEqual({ x: 9, y: 4 });
+  });
+
+  it("lays out a graph alone, a block with no scene, with no storyboard", async () => {
+    const graphOnly =
+      "title: Two parts\nShopper: actor\nShop: service [at 4 0]\nShopper -> Shop: Pays";
+    const result = await importExplain(projectsDir, { text: graphOnly, origin: "web" }, now);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { slug } = result.value;
+    expect(existsSync(join(projectsDir, slug, "storyboard.json"))).toBe(false);
+    expect(read(slug, "layout.json").overrides).toEqual({ shop: { x: 4, y: 0 } });
+  });
+});
+
 describe("importExplain, a block that says its look", () => {
   const svg = (id: string) => `<svg xmlns="http://www.w3.org/2000/svg" id="${id}"/>`;
   const withHeader = (...lines: string[]) =>

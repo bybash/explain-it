@@ -435,7 +435,13 @@ const start = async (): Promise<void> => {
   }
   void offerMakeOwn(
     buttons.makeOwn,
-    { graph, storyboard, ...blockNotes(notes) },
+    {
+      graph,
+      storyboard,
+      ...blockNotes(notes),
+      // Boxes placed by hand come along, so the copy is laid out as this one is.
+      ...(Object.keys(layout.overrides).length > 0 ? { placed: layout.overrides } : {}),
+    },
     data.app ?? LOCAL_APP_URL,
   );
 };

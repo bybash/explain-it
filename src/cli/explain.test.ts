@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseConfig } from "../schema/config.ts";
+import { parseGraph } from "../schema/graph.ts";
+import { laidOut } from "../server/graphs.ts";
 import { exportCommand, importCommand } from "./explain.ts";
 
 let dir: string;
@@ -66,6 +68,33 @@ describe("explain-it export and import", () => {
         );
     },
   );
+
+  it("carries a box placed by hand: the block says `at`, and importing it gives the same layout", async () => {
+    const project = join(dir, "placed");
+    cpSync(example("checkout"), project, { recursive: true });
+    const graph = parseGraph(json(join(project, "graph.json")));
+    if (!graph.ok) throw new Error("bad example graph");
+    const placed = await laidOut(graph.value, { overrides: { stock: { x: 12, y: 5.5 } } });
+    if (!placed.ok) throw new Error(JSON.stringify(placed.errors));
+    writeFileSync(join(project, "layout.json"), JSON.stringify({ ...placed.value }));
+    const block = join(dir, "placed.explain");
+    expect(await exportCommand([project, "--out", block], io())).toBe(0);
+    expect(readFileSync(block, "utf8")).toMatch(/^Stock: database \[.*at 12 5\.5\]$/m);
+    expect(await importCommand([block], io())).toBe(0);
+    const [slug] = readdirSync(projectsDir);
+    if (!slug) throw new Error("no project made");
+    expect(json(join(projectsDir, slug, "layout.json"))).toEqual(placed.value);
+  });
+
+  it("exports a project with no script yet as its graph alone", async () => {
+    const project = join(dir, "graph-only");
+    cpSync(example("checkout"), project, { recursive: true });
+    rmSync(join(project, "storyboard.json"));
+    rmSync(join(project, "notes.json"), { force: true });
+    expect(await exportCommand([project], io())).toBe(0);
+    expect(out.join("\n")).toContain("Stock: database");
+    expect(out.join("\n")).not.toMatch(/^# /m);
+  });
 
   it("keeps another project's logo beside the block, and names its own apart", async () => {
     writeFileSync(join(dir, "logo-light.svg"), "<svg>another project's</svg>");
@@ -142,13 +171,13 @@ describe("explain-it export and import", () => {
     expect(errors).toEqual([expect.stringContaining(`${block}: line 2, column 8:`)]);
   });
 
-  it("says when the block cannot be written or the project has no script, with exit code 1", async () => {
+  it("says when the block cannot be written or the project has no graph, with exit code 1", async () => {
     expect(
       await exportCommand([example("checkout"), "--out", join(dir, "no", "x.explain")], io()),
     ).toBe(1);
     expect(errors).toEqual([`${join(dir, "no", "x.explain")}: cannot be written`]);
     expect(await exportCommand([dir], io())).toBe(1);
-    expect(errors.slice(1).join("\n")).toContain("storyboard.json: missing");
+    expect(errors.slice(1).join("\n")).toContain("graph.json: missing");
   });
 
   it("shows its usage for anything else, with exit code 2", async () => {

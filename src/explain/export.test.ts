@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseGraph } from "../schema/graph.ts";
-import { parseStoryboard } from "../schema/storyboard.ts";
+import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import { exportExplain } from "./export.ts";
 import { type Explained, parseExplain } from "./parse.ts";
 
-const example = (name: string): Explained => {
+const example = (name: string): Explained & { readonly storyboard: Storyboard } => {
   const file = (f: string) =>
     JSON.parse(readFileSync(new URL(`../../examples/${name}/${f}.json`, import.meta.url), "utf8"));
   const graph = parseGraph(file("graph"));
@@ -84,5 +84,21 @@ describe("exportExplain", () => {
       `the about: of node "${node}" reads back as "Who pays. Online.", not "Who pays.\\nOnline."`,
       "the notes on parts in a step have no line in the format, so they are left out",
     ]);
+  });
+});
+
+describe("exportExplain, places and a graph alone", () => {
+  it("carries nodes placed by hand, and a graph with no script", () => {
+    const { graph } = example("checkout");
+    const [first, second] = graph.nodes;
+    if (!first || !second) throw new Error("the example has two nodes");
+    const placed = { [first.id]: { x: 6, y: 2 }, [second.id]: { x: -1.5, y: 0.5 } };
+    const { text, notes } = exportExplain({ graph, placed });
+    expect(notes).toEqual([]);
+    expect(text).toContain("at 6 2]");
+    expect(text).not.toContain("# ");
+    const back = parseExplain(text);
+    expect(back.ok && back.value.placed).toEqual(placed);
+    expect(back.ok && back.value.storyboard).toBeUndefined();
   });
 });

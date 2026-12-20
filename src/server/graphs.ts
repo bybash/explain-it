@@ -9,10 +9,10 @@ import { staleBeats } from "../schema/stale.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { writeProjectFile } from "./projects.ts";
 
-/** Lays the graph out, keeping the user's manual positions for the nodes it still has. */
+/** Lays the graph out, keeping the positions placed by hand for the nodes it still has. */
 export const laidOut = async (
   graph: Graph,
-  previous: Layout | null,
+  previous: Pick<Layout, "overrides"> | null,
 ): Promise<Validated<Layout>> => {
   const ids = new Set(graph.nodes.map((n) => n.id));
   const overrides = Object.fromEntries(
