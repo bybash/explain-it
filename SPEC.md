@@ -882,13 +882,18 @@ Decision 018 says why.
   structured call with the repair loop, its prompt in `src/llm/prompts/` as
   Markdown, built from the authoring guide's part on that file and the house
   rules, never written again. `draft_graph` (5.3) drafts graph.json from the
-  user's description and the context files the assistant names, with what
+  user's description and the context files the assistant names, with a
+  brief to suggest (who the video is for and what to remember), what
   it assumed and at most two questions, and saves it as `update_graph`
   does. `draft_script` (5.4) drafts storyboard.json for the graph once a
   brief is agreed, following it and the house rules; the story checks and
   the quick checks send its answer back for repair, and when the repairs run
   out the last script that fits the graph is kept, with what is left, for
-  the assistant to say. It suggests a title card. A change the user asks
+  the assistant to say. It suggests a title card, and an end card and a
+  palette when the user asked for them (5.9). Both drafts carry only web
+  addresses the user typed, never one from a context file: another link on
+  the end card is left out, and a draft that says one elsewhere is refused
+  (decision 100). A change the user asks
   for in the chat ("rename X", "add a retry step", "shorten beat 3") goes
   to `edit_graph` or `edit_script` (5.5): one structured call that answers
   with a JSON Patch on the current file, applied and checked as the file

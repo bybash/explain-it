@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { PALETTES } from "../engine/theme/palettes.ts";
 import { MAX_CHAT_MESSAGE } from "./chat.ts";
-import { TitleCardSchema } from "./config.ts";
+import { CARD_LIMITS, EndCardSchema, TitleCardSchema } from "./config.ts";
 import { GraphSchema } from "./graph.ts";
+import { BriefSchema } from "./story.ts";
 import { StoryboardSchema } from "./storyboard.ts";
 
 /** The drafting tools only the app's assistant has: an IDE's agent is the LLM, and drafts itself. */
@@ -30,21 +32,43 @@ const Questions = z
     `At most ${MAX_QUESTIONS} questions whose answers would change the draft; none when nothing would.`,
   );
 
-/** A drafted graph (5.3): the graph, and what the user should hear about it. */
+/**
+ * The story a draft settles on before its graph (5.9): who the video is for
+ * and the one thing to remember, which a script cannot do without.
+ */
+const DraftBriefSchema = BriefSchema.pick({ audience: true, takeaway: true })
+  .required()
+  .describe("Who the video is for, and the one thing they should remember.");
+
+/** A drafted graph (5.3): the brief it follows, the graph, and what the user should hear about it. */
 export const GraphDraftSchema = z.strictObject({
+  // First, so the model settles the story before it picks the parts.
+  brief: DraftBriefSchema,
   graph: GraphSchema,
   assumptions: Assumptions,
   questions: Questions,
 });
 export type GraphDraft = z.output<typeof GraphDraftSchema>;
 
-/** A drafted script (5.4): the storyboard, a title card to suggest, and what it assumed. */
+/** A drafted script (5.4): the storyboard, the cards and the palette to suggest, and what it assumed. */
 export const ScriptDraftSchema = z.strictObject({
   storyboard: StoryboardSchema,
   // How long it holds is the user's to set, so a draft suggests only its words.
   titleCard: TitleCardSchema.omit({ seconds: true }).describe(
     "A title card to suggest: the video's name, and a line under it.",
   ),
+  endCard: EndCardSchema.omit({ credit: true })
+    // Without the card's own pattern, which structured output refuses; the code
+    // keeps only a link the user typed, which is stricter (`llm/links.ts`).
+    .extend({ link: z.string().max(CARD_LIMITS.link).optional() })
+    .optional()
+    .describe(
+      "An end card to suggest, when the user wants viewers to go somewhere or do something next; its link is one the user typed, never another.",
+    ),
+  palette: z
+    .enum(Object.keys(PALETTES) as [string, ...string[]])
+    .optional()
+    .describe("The palette nearest the colours the user asked for; left out when they named none."),
   assumptions: Assumptions,
 });
 export type ScriptDraft = z.output<typeof ScriptDraftSchema>;

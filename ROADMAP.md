@@ -160,6 +160,7 @@ user works by hand or over MCP.
 | ✅ 5.6 | **Layout repair**: check failures the layout engine cannot fix go back to the LLM | A crowded fixture is fixed |
 | ✅ 5.7 | **Chat agent**: the in-app LLM calls the same tools as MCP agents, in-process (the graph, the brief, the storyboard, the style, the checks, the render), following the guide with the house rules; it works gate by gate and waits for the user's approval in the chat; the panel follows each change; without a key, the chat points at the panel and Settings | Fixtures: a described flow goes from the first message to an approved graph and script through tools alone |
 | ✅ 5.8 | **Checks in the chat**: the quick checks after every script change, the full checks when the Preview gate opens and when a render is asked for; the assistant reports them in plain words, each with a Fix. A fix that changes the user's words is offered first; a layout fix is applied and said. Every fix can be undone | Fixtures: a beat that reads too fast is fixed with one click, then undone |
+| ✅ 5.9 | **Fuller drafts**: the graph draft says who the video is for and what to remember; the script draft suggests an end card and a palette when the user asks for them; the guide and prompts keep links off the graph, ask for one concrete example when explaining an idea, and keep the narration from repeating the caption. A draft carries only web addresses the user typed (decision 100) | The fixtures are recorded again, with an idea whose context file plants another link: the end card has the user's link |
 
 ## Milestone 6: ship
 
@@ -615,6 +616,17 @@ and watch npm and Docker publish from the tag.
   could not be reproduced on Apple silicon. The npm workflow's package
   jobs now leave it out (CI's Linux run keeps it). Find the cause with a
   failure dump on that runner, then let the package jobs run it again.
+
+### For the cards, from 5.9
+
+- **A link typed by hand is checked less**: `EndCardSchema` takes any http or
+  https address, so also `https://google.com@evil.example`, look-alike
+  letters and hidden characters. Hold it, and the `explain` file's `end
+  link`, to the rules in `src/llm/links.ts`.
+- **The app's assistant can save a link through `set_style`**: only its
+  instructions tell it to show the address and wait for a yes.
+- **An edit cannot change a card**: "put a QR code on the end card" asked of
+  `edit_script` reaches only the script.
 
 ### For 15.3, from 15.3a
 

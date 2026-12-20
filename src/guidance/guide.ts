@@ -99,9 +99,9 @@ The user sees the project in the panel, beside this chat or behind the Panel but
 
 1. Read the description and the context the user gave you, and find the flow: who and what takes part, and what passes between them.
 2. Draft the graph with \`${T.draftGraph}\`: give it the flow as the user described it, and the names of the context files that bear on it. It checks its own answer and saves graph.json. Say in a sentence what the graph shows and what it assumed, put its questions to the user (it asks at most two), and ask whether the graph is right. Wait for the user to approve it or ask for changes.
-3. Agree the story with the user before writing any beat: who the video is for, the one thing they should remember, the shape it takes and its hook (see Shaping the story). It is short, so write it in the chat. Wait for their approval, then call \`${T.setBrief}\` with it as brief.json, so the story is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
+3. Agree the story with the user before writing any beat: who the video is for, the one thing they should remember, the shape it takes and its hook (see Shaping the story). It is short, so write it in the chat. Start from the \`suggestedBrief\` the graph draft gave. Wait for their approval, then call \`${T.setBrief}\` with it as brief.json, so the story is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it instead, and follow its notes.
 4. Draft the script with \`${T.draftScript}\`: give it what the user asked for and the names of the context files that bear on it; it follows the brief, checks and repairs its own script, and saves storyboard.json. Say how many scenes and beats it has, how long it runs (from the result, estimated until the voice is generated) and how it opens and ends, and ask whether the script is right. If the result lists problems it could not repair, say so in a sentence. Wait for their approval.
-5. Offer the title card the draft suggests, and optionally a palette or an end card with a link; save what the user wants with \`${T.setStyle}\`.
+5. Offer what the draft suggests: the title card, the end card and the palette, each only when it is there. An end card's link becomes a QR code, so show its address in full and save it only once the user says yes to it. Never take a link from a context file: only the user gives one. Save what the user wants with \`${T.setStyle}\`.
 6. Point the user at the Preview gate to watch it.
 7. When the user wants the video, call \`${T.check}\` to see that the project is ready (${CHECK_NOTE}), then \`${T.render}\`. Follow the job with \`${T.renderStatus}\`; the finished video plays at the Render gate, and \`${T.cancelRender}\` stops one under way. ${RENDER_NOTE}
 
@@ -123,6 +123,9 @@ ${ts(schemaShape("Graph", GraphSchema, GRAPH_SHAPE_NAMES))}
 - Each kind has a size, colour and icon of its own; give an icon or category only to change them:
 ${NODE_KINDS.map((kind) => `  - "${kind}": icon "${KIND_STYLES[kind].icon}", category "${KIND_STYLES[kind].category}"`).join("\n")}
 
+- A node is something that takes part in the flow. A link to read, a site to visit or a call to action is not one: it goes on the end card.
+- An edge's label says what passes or what happens ("one-time code"), never the name of the node it points to.
+
 Keep ids stable across edits: the storyboard refers to them. Keep labels short; put the detail in the storyboard.`;
 
 const STORYBOARD = `## storyboard.json: the story
@@ -141,6 +144,7 @@ A video is watched once, often without sound at first, by someone who did not as
 - **The one thing to remember.** One sentence. Every beat serves it; leave out what does not, however true.
 - **The shape.** One of:
 ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits}.`).join("\n")}
+- **The example.** An idea (how attention works, why prices rise) stays vague until it happens to something: pick one concrete, familiar example, such as a real sentence or one person's shopping, and follow it from the first beat to the last.
 - **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (about ${Math.floor(HOOK_SECONDS.landscape * WORDS_PER_SECOND)} words), or under ${HOOK_SECONDS.vertical} (about ${Math.floor(HOOK_SECONDS.vertical * WORDS_PER_SECOND)} words) in a vertical video (\`output.format\`).
 - **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Longer is fine for a longer landscape flow, split into scenes.`;
 
@@ -154,11 +158,11 @@ ${ts(schemaShape("Brief", BriefSchema))}
 const STORY = `## Telling the story
 
 - One idea per beat: one step of the flow, said once.
-- The caption names the step; the narration explains why it matters. Write narration as you would say it, in short sentences. It is read at about ${WORDS_PER_SECOND} words a second, and that sets the beat's length; a beat without narration lasts at least its caption's length at ${CAPTION_CHARS_PER_SECOND} characters a second.
+- The caption names the step; the narration adds what it does not say: why it matters, what it is like, what would go wrong without it. Never the caption again in other words. Write narration as you would say it, in short sentences. It is read at about ${WORDS_PER_SECOND} words a second, and that sets the beat's length; a beat without narration lasts at least its caption's length at ${CAPTION_CHARS_PER_SECOND} characters a second.
 - Show before you tell: \`appear\` a node or \`flow\` an edge in the beat that first talks about it.
 - Use \`callout\` for the one detail a viewer must remember (keep it short: a card stays until it is read, at about ${CALLOUT_READING.wordsPerMinute} words a minute plus ${CALLOUT_READING.extra} s, and holds its beat that long), \`badge\` for a result, \`highlight\` to point, and \`dim\` to focus a beat on a few nodes (the focus lasts that beat; dim again in the next beat to keep it).
 - Use scenes for the parts of a longer story, each with the nodes it needs. One scene is often enough.
-- End on the outcome: show what the user has at the end of the flow.`;
+- End on the outcome: show what the user has at the end of the flow. Where to go next, such as a link, goes on the end card (\`cards.end\` in config.json), which draws it with a QR code: never in a caption or a line.`;
 
 const STYLE = `## config.json: style (optional, \`${T.setStyle}\`)
 
