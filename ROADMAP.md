@@ -378,6 +378,7 @@ graph and story, and the player can load it directly.
 |---|---|---|
 | 15.1 ✅ | **The look and sound in a header**: an optional line for each part of today's config (palette and mode, font, format, voice, captions, music, cards, logo, angle, camera), its limits from the zod schemas; what is left out comes from the default look; files such as a logo are named, and travel beside the block | Test first: the examples with a full header read and write back to the same text and the same config; a block without a header reads as it does today |
 | 15.2 | **Boxes placed by hand**: a position on a node (such as `[at 6, 2]`), from the places kept in `layout.json` today | A dragged box is in the exported block, and importing it gives the same layout |
+| 15.3a ✅ | **Changing a look in a text**: the first part of 15.3, for an app's panels: functions in the core that change or remove a block's look lines and a scene's camera, and leave the rest as typed | Random looks over random default looks: the changed text makes the config asked for, and every other line is the same |
 | 15.3 | **The file as the source**: a project keeps its `explain` file, and the graph, storyboard, config and layout are made from it; the app's panels and MCP write to it; projects made before are moved over | An old project opens, is moved over and renders the same stills; an edit in a panel shows in the file, and an edit in the file shows in the panel |
 | 15.4 | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
 
@@ -614,6 +615,11 @@ and watch npm and Docker publish from the tag.
   could not be reproduced on Apple silicon. The npm workflow's package
   jobs now leave it out (CI's Linux run keeps it). Find the cause with a
   failure dump on that runner, then let the package jobs run it again.
+
+### For 15.3, from 15.3a
+
+- **Nothing calls `changeLook` and `removeLook` yet**: the app's panels
+  still write `config.json`.
 
 ### For 15.3, from 15.1
 

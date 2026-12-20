@@ -163,7 +163,8 @@ const idWriter = () => {
   };
 };
 
-const options = (parts: readonly (string | false | undefined)[]): string => {
+/** A line's trailing `[key value, …]`, or nothing when no part says anything. */
+export const options = (parts: readonly (string | false | undefined)[]): string => {
   const kept = parts.filter((part): part is string => typeof part === "string" && part !== "");
   return kept.length > 0 ? ` [${kept.join(", ")}]` : "";
 };
@@ -233,6 +234,10 @@ const writeHeader = (look: Look): string[] => {
   ].filter((text) => text !== undefined);
 };
 
+/** A header's lines by the word each starts with. */
+export const headerLines = (look: Look): ReadonlyMap<HeaderKey, string> =>
+  new Map(writeHeader(look).map((text) => [text.slice(0, text.indexOf(":")) as HeaderKey, text]));
+
 type Part = string | false | null | undefined;
 
 /** `key: part, part`, or nothing when no part says anything. */
@@ -281,7 +286,7 @@ const card = (key: HeaderKey, text: string | null | undefined): string | undefin
 };
 
 /** A scene's camera as its title line's options; the one that changes nothing is left out. */
-const cameraOptions = (camera: NonNullable<Look["camera"]>[string]) => {
+export const cameraOptions = (camera: NonNullable<Look["camera"]>[string]) => {
   const { zoom, x, y } = { ...FITTED_CAMERA, ...camera };
   return [zoom !== FITTED_CAMERA.zoom && `zoom ${zoom}`, (x || y) && `move ${x} ${y}`].filter(
     (text) => typeof text === "string",
