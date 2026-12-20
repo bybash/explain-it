@@ -14,6 +14,25 @@ const holding = <T>(key: string, run: () => Promise<T>): Promise<T> =>
   held.run(new Set([...(held.getStore() ?? []), key]), run);
 
 /**
+ * Runs `sync` on a project, which comes to nothing when the project is
+ * deleted while it runs (a render or a test ending): its folder is gone, so
+ * there is nothing to keep in step.
+ */
+const whileThere = async <T>(
+  projectsDir: string,
+  slug: string,
+  sync: () => Promise<T>,
+): Promise<T | undefined> => {
+  if (!(await projectExists(projectsDir, slug))) return undefined;
+  try {
+    return await sync();
+  } catch (error) {
+    if (await projectExists(projectsDir, slug)) throw error;
+    return undefined;
+  }
+};
+
+/**
  * A change to a project refused because its explain file does not read
  * (15.3): saved, it would be lost when the file is fixed and read in. The
  * API answers it with 409 and the file's errors; MCP tools with the errors.
@@ -50,12 +69,12 @@ export const withProjectLock = <T>(
   if (holds(key)) return change();
   return queueChange(projectsDir, slug, () =>
     holding(key, async () => {
-      if (sync && (await projectExists(projectsDir, slug))) {
-        const read = await syncFromFile(projectsDir, slug);
-        if (!read.ok) throw new FileDoesNotRead(read.errors);
+      if (sync) {
+        const read = await whileThere(projectsDir, slug, () => syncFromFile(projectsDir, slug));
+        if (read && !read.ok) throw new FileDoesNotRead(read.errors);
       }
       const result = await change();
-      if (sync && (await projectExists(projectsDir, slug))) await syncToFile(projectsDir, slug);
+      if (sync) await whileThere(projectsDir, slug, () => syncToFile(projectsDir, slug));
       return result;
     }),
   );
@@ -77,10 +96,13 @@ export const openProject = async (
     return readProject(projectsDir, slug);
   return queueChange(projectsDir, slug, () =>
     holding(key, async () => {
-      const read = await syncFromFile(projectsDir, slug);
-      if (read.ok) await syncToFile(projectsDir, slug);
+      const read = await whileThere(projectsDir, slug, async () => {
+        const fromFile = await syncFromFile(projectsDir, slug);
+        if (fromFile.ok) await syncToFile(projectsDir, slug);
+        return fromFile;
+      });
       const opened = await readProject(projectsDir, slug);
-      if (read.ok || !opened?.ok) return opened;
+      if (!read || read.ok || !opened?.ok) return opened;
       return ok({ ...opened.value, problems: [...opened.value.problems, ...read.errors] });
     }),
   );
