@@ -196,9 +196,8 @@ type Action =
   | { type: "badge"; node: string; text: string; tone: "info" | "ok" | "warn" | "error" };
 ```
 
-The camera frames the scene's nodes, fixed within a scene unless it
-follows the beats, as in a vertical video, or in a landscape one whose
-config's `follow` asks (decision 087). A scene's
+The camera follows the beats by default. Landscape scenes stay fixed when
+the author sets a camera for that scene or turns following off (decision 106). A scene's
 camera in `config.json` zooms in (up to three times as close) and moves the scene
 from where it fits, by a share of the area it is framed in (below the
 titles and above the captions, up to half of it), so a scene
@@ -308,7 +307,7 @@ type Config = {
   angle: "isometric" | "wide" | "high";  // the angle the scenes are seen from; "isometric" by default
   camera?: Record<string, { zoom: number; x: number; y: number }>;
                                         // by scene id: zoom 1–2, x and y −0.5–0.5 (right and down positive)
-  follow?: boolean;                     // landscape: the camera zooms in on each beat; a vertical video always does
+  follow?: boolean;                     // follow by default, false holds a landscape scene still
   mark: boolean;                        // "Made with explAIn-it" on the closing card and the interactive page; true by default (decision 090)
 };
 
@@ -438,6 +437,12 @@ for frame capture, so what the user approves is what gets rendered.
   Where the layout dropped a route (an end was overridden), the engine draws
   a simple orthogonal one: straight between boxes that share enough of a
   side, otherwise with one bend.
+- **Caption colours** (decision 106). The step, beat list, narration and
+  interactive subtitle use the scene's node colours for whole names.
+  Match the longest name first, ignoring case. Leave ambiguous names in
+  the normal text colour. Mentions have at least 4.5:1 contrast against the
+  theme background. Narration uses the full text colour in both formats.
+  The words and timings stay the same.
 - **Overlays.** HTML on top of the SVG: callout cards, badges, step caption,
   narration caption, scene title. Anchored to projected node positions. The
   stage is split into bands inside the safe area: the scene title at the top
@@ -715,17 +720,15 @@ Decision 018 says why.
   a layout is drawn wider than tall at every angle, so a whole scene in a
   9:16 frame is small. Each beat is framed on what it is about (both ends
   of each flow, every node it names) and the cards on them, in the content
-  area, up to 3× closer than the scene fitted whole and at most 120 px a
-  grid unit; a beat about nothing
-  in particular sees the scene whole. A landscape video follows the beats
-  too when `follow` is on (decision 087), off by default: it goes at most
-  1.8× closer and 90 px a grid unit, its subjects fill 60% of the content
-  area's width and 70% of its height, so a beat of two nodes does not fill
-  the frame, and a flow's label is framed with its nodes when it lies
-  within their box's size of them. The scene fades in over 48 px from each
-  edge of its content area, so nothing shows under the words round it. The
-  Look tab's "Zoom in on each step" sets it, and the agent asks it among
-  the look's questions, except of a vertical video. The camera eases from shot to shot on
+  area, up to 3.2× closer than the scene fitted whole and at most 134 px a
+  grid unit. With a manual camera, vertical retains its earlier limits of
+  3× and 120 px a grid unit. A beat with no subject sees the scene whole.
+  Landscape follows by default unless a scene has a manual camera or
+  the author disabled “Zoom in on each step” (decision 106). Landscape
+  shots use at most 1.32× zoom and 112 px a grid unit. Subjects aim to
+  fit inside 76% of the content width and 82% of its height. Nearby flow
+  labels count towards the shot. Names, flow labels and badges fade as a
+  unit before the window cuts through them. The camera eases from shot to shot on
   the timeline (0.8 s, or half the beat), so a frame still depends only on
   its time. The scene and the cards on its nodes are seen through the
   content area; the layout checks measure what shows there.

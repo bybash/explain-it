@@ -167,7 +167,7 @@ describe("themeFor: badge tones", () => {
   });
 });
 
-it("keeps upright names legible against the actual tint in either mode", () => {
+it("keeps mentions and upright names legible against their backgrounds in either mode", () => {
   for (const palette of [
     ...Object.keys(PALETTES),
     custom,
@@ -179,6 +179,9 @@ it("keeps upright names legible against the actual tint in either mode", () => {
         contrast(tokens["--zone-text"] ?? "", tokens["--surface"] ?? ""),
       ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
       for (const id of CATEGORIES) {
+        expect(
+          contrast(tokens[`--mention-${id}`] ?? "", tokens["--bg"] ?? ""),
+        ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
         expect(
           contrast(tokens[`--name-text-${id}`] ?? "", tokens[`--name-bg-${id}`] ?? ""),
         ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);

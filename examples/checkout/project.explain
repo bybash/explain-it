@@ -2,7 +2,7 @@ title: Checkout in our shop
 palette: sunset, light
 font: manrope
 view: isometric
-camera: still
+camera: follow
 format: landscape 1080p
 pace: relaxed
 voice: af_heart 1

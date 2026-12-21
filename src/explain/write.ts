@@ -1,5 +1,6 @@
 import { type Config, FITTED_CAMERA, PALETTE_ROLES } from "../schema/config.ts";
 import { edgeIdBase, type Graph, type GraphEdge } from "../schema/graph.ts";
+import { DEFAULT_FOLLOW } from "../schema/stage.ts";
 import type { Action, Beat } from "../schema/storyboard.ts";
 import type { Look } from "./look.ts";
 import type { Explained } from "./parse.ts";
@@ -177,7 +178,7 @@ export const options = (parts: readonly (string | false | undefined)[]): string 
 export const wholeLook = ({ $schema: _, ...config }: Config): Look => ({
   ...config,
   voice: { ...config.voice, model: config.voice.model ?? null },
-  follow: config.follow ?? false,
+  follow: config.follow ?? DEFAULT_FOLLOW,
   logo: config.logo ?? null,
   cards: { title: config.cards?.title ?? null, end: config.cards?.end ?? null },
 });

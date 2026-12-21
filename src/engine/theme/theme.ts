@@ -73,8 +73,7 @@ const toneColourOn = (tone: keyof typeof TONES, background: string, mode: ThemeM
 };
 
 /** Preserve the category hue until the tint needs a darker or lighter ink. */
-const nameInk = (category: string, background: string, text: string): string => {
-  const preferred = mix(category, text, 0.17);
+const readableInk = (preferred: string, background: string): string => {
   if (contrast(preferred, background) >= MIN_CONTRAST.muted) return preferred;
   const end =
     contrast("#000000", background) > contrast("#ffffff", background) ? "#000000" : "#ffffff";
@@ -100,7 +99,8 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
         const bg = mix(surface, colour, 0.08);
         return [
           [`--name-bg-${id}`, bg],
-          [`--name-text-${id}`, nameInk(colour, bg, text)],
+          [`--name-text-${id}`, readableInk(mix(colour, text, 0.17), bg)],
+          [`--mention-${id}`, readableInk(colour, background)],
         ];
       },
     ),
@@ -120,7 +120,7 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
   return {
     "--bg": background,
     "--surface": surface,
-    "--zone-text": nameInk(text, surface, text),
+    "--zone-text": readableInk(text, surface),
     "--text": text,
     "--muted": muted,
     "--accent": accent,

@@ -59,7 +59,7 @@ describe("explain-it export and import", () => {
       expect(json(join(projectsDir, slug, "project.json"))).toMatchObject({ name, gate: "graph" });
       const config = (folder: string) => {
         const parsed = parseConfig(json(join(folder, "config.json")));
-        return parsed.ok ? { follow: false, ...parsed.value } : parsed.errors;
+        return parsed.ok ? { follow: true, ...parsed.value } : parsed.errors;
       };
       expect(config(join(projectsDir, slug))).toEqual(config(example(name)));
       for (const file of ["logo-light.svg", "logo-dark.svg"])

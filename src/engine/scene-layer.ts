@@ -19,6 +19,7 @@ import type { View } from "./iso/project.ts";
 import { buildScene, type Scene } from "./iso/scene.ts";
 import { renderNames, renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
+import { type CaptionWriter, captionWriter } from "./overlays/caption.ts";
 import { type OverlayDrawing, onNode, renderOverlays } from "./overlays/html.ts";
 import type { StageRegions } from "./overlays/regions.ts";
 import { type Follow, poseShot, sceneShots, shotLayer, shotNow } from "./shot.ts";
@@ -86,7 +87,12 @@ export const drawScene = (
   frame: HTMLElement,
   drawing: Drawing,
   scene: ScenePlan,
-): { readonly pose: (state: State) => void; readonly tweens: readonly TweenSpec[] } => {
+): {
+  readonly id: string;
+  readonly caption: CaptionWriter;
+  readonly pose: (state: State) => void;
+  readonly tweens: readonly TweenSpec[];
+} => {
   const layer = document.createElement("div");
   layer.className = "scene-layer";
   layer.dataset.scene = scene.id;
@@ -200,13 +206,23 @@ export const drawScene = (
           return { kind: o.kind, id: o.id, shown, text: o.text };
       }
     });
-  for (const pill of stage.querySelectorAll<SVGGElement>(".edge-label"))
+  for (const pill of stage.querySelectorAll<SVGGElement>(".edge-label")) {
     obstacles.push(rectangle(pill.getBBox()));
+    if (shot) {
+      // The camera fade multiplies the flow's own timeline opacity.
+      const wrap = document.createElementNS(stage.namespaceURI, "g");
+      wrap.setAttribute("class", "edge-heading");
+      pill.replaceWith(wrap);
+      wrap.append(pill);
+    }
+  }
+  const caption = captionWriter(shape.nodes);
   const applyBands = renderOverlays(
     overlayRoot,
     shot ? overlays.filter((o) => !onNode(o.kind)) : overlays,
     drawing.regions,
     obstacles,
+    caption,
   );
   const applyCards = shot
     ? renderOverlays(
@@ -228,11 +244,13 @@ export const drawScene = (
         }
       : content;
   const names = shot
-    ? [...stage.querySelectorAll<SVGGElement>(".node-name,.zone-heading")].map((tag) => ({
-        tag,
-        owner: tag.closest<SVGGElement>(".node"),
-        box: (tag.querySelector<SVGGElement>(".zone-name") ?? tag).getBBox(),
-      }))
+    ? [...stage.querySelectorAll<SVGGElement>(".node-name,.zone-heading,.edge-heading")].map(
+        (tag) => ({
+          tag,
+          owner: tag.closest<SVGGElement>(".node"),
+          box: (tag.querySelector<SVGGElement>(".zone-name") ?? tag).getBBox(),
+        }),
+      )
     : [];
   const target = shotTarget(scene.id);
   const tweens =
@@ -243,6 +261,7 @@ export const drawScene = (
             plan: drawing.plan,
             scene,
             follow: drawing.follow,
+            manual: drawing.cameras[scene.id] !== undefined,
             content: drawing.regions.content,
             scale: view.scale,
             nodeAt: (id) => shapes.get(id),
@@ -255,6 +274,8 @@ export const drawScene = (
 
   return {
     tweens,
+    id: scene.id,
+    caption,
     pose: (state) => {
       const opacity = state[sceneTarget(scene.id)]?.opacity ?? 1;
       layer.style.visibility = opacity > 0 ? "visible" : "hidden";
@@ -264,6 +285,7 @@ export const drawScene = (
       if (shot) {
         const camera = shotNow(state, target);
         poseShot(shot.inner, camera);
+        applyCards?.(state, (box) => nameOpacity(box, camera, windowBounds));
         for (const { tag, box, owner } of names) {
           // poseNode has just set the owner's translation for this exact frame.
           const offsetY = owner?.transform.baseVal.getItem(0).matrix.f ?? 0;
@@ -272,7 +294,6 @@ export const drawScene = (
       }
       applyEdges(state);
       applyBands(state);
-      applyCards?.(state);
     },
   };
 };

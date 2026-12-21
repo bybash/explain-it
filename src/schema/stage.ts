@@ -50,17 +50,14 @@ export const SAFE_INSETS: Readonly<Record<Format, Insets>> = {
   vertical: { top: 0.11, right: 0.12, bottom: 0.21, left: 0.06 },
 };
 
-/**
- * Whether the camera follows the beats, by format (decision 069): a layout is
- * drawn wider than tall at every angle, so a whole scene in a vertical frame
- * is small; there each beat is framed on what it is about. A landscape frame
- * shows the scene whole unless its config's `follow` asks (decision 087).
- */
+/** Landscape follows unless the author switches it off. Vertical always follows. */
+export const DEFAULT_FOLLOW = true;
+/** Whether the format requires following even with an explicit opt-out. */
 export const FOLLOWS: Readonly<Record<Format, boolean>> = { landscape: false, vertical: true };
 
-/** Whether a video's camera follows the beats: always in a vertical one, in a landscape one when asked (decision 087). */
+/** Whether a video's camera follows the beats: always in a vertical one, by default in landscape (decision 106). */
 export const follows = (format: Format, follow: boolean | undefined): boolean =>
-  FOLLOWS[format] || follow === true;
+  FOLLOWS[format] || (follow ?? DEFAULT_FOLLOW);
 
 /** The camera that follows the beats (decision 069). */
 export const FOLLOW = {
@@ -84,9 +81,17 @@ export type ShotLimits = {
   readonly near: number;
 };
 
+/** Preserve the original vertical follow framing when the author set a camera. */
+export const MANUAL_VERTICAL: ShotLimits = {
+  maxZoom: 3,
+  maxScale: 120,
+  fill: { width: 0.94, height: 0.9 },
+  near: 0.5,
+};
+
 export const SHOT_LIMITS: Readonly<Record<Format, ShotLimits>> = {
-  vertical: { maxZoom: 3, maxScale: 120, fill: { width: 0.94, height: 0.9 }, near: 0.5 },
-  landscape: { maxZoom: 1.8, maxScale: 90, fill: { width: 0.6, height: 0.7 }, near: 1 },
+  vertical: { maxZoom: 3.2, maxScale: 134, fill: { width: 0.98, height: 0.95 }, near: 0.5 },
+  landscape: { maxZoom: 1.32, maxScale: 112, fill: { width: 0.76, height: 0.82 }, near: 1 },
 };
 
 /** The type and widths of the cards and callouts, in pixels. */

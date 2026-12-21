@@ -525,15 +525,14 @@ body {
 
 /*
  * Its narration sits under the step caption, which is the headline: read
- * from the same left edge, from the top of its band, and lighter, so the
- * headline leads.
+ * from the same left edge in full text colour.
  */
 [data-format="vertical"] .frame .narration-caption {
   align-items: flex-start;
   justify-content: flex-start;
   text-align: left;
   font-weight: 500;
-  color: color-mix(in srgb, var(--text) 78%, var(--bg));
+  color: var(--text);
 }
 
 [data-format="vertical"] .frame .narration-caption .caption-text {
