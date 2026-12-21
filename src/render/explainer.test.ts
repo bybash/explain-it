@@ -236,8 +236,8 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       });
       await page.goto(pathToFileURL(voiced).href);
       await page.waitForSelector("body[data-ready]");
-      // Read straight from the element: a locator on it handles its megabytes of data: URL on every
-      // call, over the one second a poll waits on CI's macOS runners.
+      // Read directly from the element. A locator processes the multi-megabyte data URL
+      // on every poll, which is slow on macOS CI runners.
       const audio = <K extends "currentTime" | "paused">(key: K) =>
         page.evaluate((k) => (document.querySelector("audio.voice") as HTMLAudioElement)[k], key);
       const time = () => audio("currentTime");
@@ -245,12 +245,12 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       expect(await paused()).toBe(true);
       await page.getByRole("button", { name: "Voice" }).click();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time).toBeGreaterThan(0.3);
+      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(0.3);
       await page.getByRole("button", { name: "Pause", exact: true }).click();
       expect(await paused()).toBe(true);
       const at = await time();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time).toBeGreaterThan(at + 0.2);
+      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(at + 0.2);
       await page.getByRole("button", { name: "Voice" }).click();
       expect(await paused()).toBe(true);
 
@@ -260,10 +260,10 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       await page.getByRole("button", { name: "Voice" }).click();
       const step = page.locator(".progress span").nth(1);
       await step.click();
-      await expect.poll(paused).toBe(false);
+      await expect.poll(paused, SLOW_RUNNER).toBe(false);
       await expect.poll(paused, { timeout: 20_000 }).toBe(true);
       await step.click();
-      await expect.poll(paused).toBe(false);
+      await expect.poll(paused, SLOW_RUNNER).toBe(false);
       expect(await text(page, ".count")).toBe(`2 / ${steps().length}`);
       expect(await page.locator(".play").getAttribute("aria-label")).toBe("Play");
       expect(network).toEqual([]);
