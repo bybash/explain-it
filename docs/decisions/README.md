@@ -109,3 +109,4 @@ later record supersedes an earlier one and says so.
 | [097](097-narration-on-the-stage.md) | The narration on the stage |
 | [099](099-look-in-the-explain-file.md) | The look and sound in the `explain` file |
 | [100](100-links-the-user-typed.md) | A draft carries only links the user typed |
+| [103](103-player-package.md) | The player as a package |

@@ -1,0 +1,99 @@
+/*
+ * The player in an element of any page (12.1): the page's own stylesheets
+ * size it to a window; here it takes the width the page gives it. The rules
+ * the page keys to the window's width (explainer.css) are repeated for the
+ * player's width, since an element on a wide page may be narrow.
+ */
+:host {
+  display: block;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.explain-it {
+  position: relative;
+  container-type: inline-size;
+  background: var(--bg, #fff);
+  color: var(--text, #111);
+  font-family: var(--font), system-ui, sans-serif;
+}
+
+/* Full screen, it fills the screen as the page fills its window. */
+:host(:fullscreen) .explain-it {
+  height: 100%;
+  overflow: auto;
+}
+
+:host(:fullscreen) .explainer {
+  min-height: 100dvh;
+  align-content: center;
+}
+
+:host(:fullscreen) .player {
+  justify-self: center;
+  width: min(100%, var(--stage-fit));
+}
+
+/* The transcript and a part's drawer are as tall as the player beside them, and scroll. */
+.transcript,
+.part-drawer {
+  position: static;
+  align-self: stretch;
+  max-height: none;
+  contain: size;
+}
+
+@container (max-width: 760px) {
+  .explainer.with-transcript,
+  .explainer.with-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .transcript,
+  .part-drawer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: min(86%, 340px);
+    contain: none;
+    border-radius: 14px 0 0 14px;
+    box-shadow: -8px 0 24px color-mix(in srgb, #000 25%, transparent);
+  }
+}
+
+@container (max-width: 520px) {
+  .explainer {
+    --button: 30px;
+    --play: 34px;
+    --glyph: 16px;
+    padding: 6px;
+  }
+
+  .controls {
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .transport {
+    gap: 0;
+  }
+
+  .count {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+
+  .controls .make-own {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .scene {
+    display: none;
+  }
+}

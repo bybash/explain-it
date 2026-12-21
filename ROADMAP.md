@@ -319,7 +319,7 @@ meeting.
 
 | ID | Slice | Done when |
 |---|---|---|
-| 12.1 | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
+| 12.1 ✅ | **The player as a package**: the interactive page's player (7.6) split out, loading a project (or an `explain` block) into any element, in the reader's browser, no server; `explainer.html` built from it | A plain HTML page with the package and an `explain` block plays it; `explainer.html` is unchanged to a reader |
 | 12.2 ✅ | **"Made with explAIn-it"**: a small mark and link in the player, the page and the video's end card, on by default, a setting to turn it off (decision 090) | The mark shows by default in all three and the setting hides it |
 | 12.3 ✅ | **Presenter mode**: full screen, Next and Back on the keyboard (and a clicker), the voice off, the narration as speaker notes on a second window if wanted | A step-through is presented full screen from the keyboard; the notes window follows it |
 | 12.4 ✅ | **Make your own from this**: a button in the player that opens the project in an app, carried in the link; the app's address is a setting (the local app by default) | From an embed, the button opens the same explainer in the local app, ready to edit |
@@ -614,12 +614,40 @@ and watch npm and Docker publish from the tag.
 - **Shrink a migration's comments**: the `//` lines that name what read
   back differently stay until the user deletes them.
 
-### For 12.1, from 12.2
+### For 15.4, from 12.1
 
-- **The player package carries the mark too**: 12.2 put it on the video's
-  closing card and under the interactive page's controls, which embeds
-  use today. The package should show the same link, read from the same
-  `mark` setting.
+- **A header's font**: the player carries only the default font, and shows
+  a block whose header names another in it. 15.4 loads the others from a
+  `fonts/` folder beside the script, as decided.
+- **A header's logo**: its file cannot travel inside a page; the player
+  shows no logo.
+
+### Not placed yet, from 12.1
+
+- **In an element, the page's other parts**: presenting and the speaker
+  notes, a link to a step (`#step=`), the host's question button (decision
+  095), and loading a block from a URL.
+- **A block's voice**: a block has no recording, so its narration shows
+  as text only.
+- **Publishing the package**: `npm run package` makes
+  `package-build/player`, but the npm workflow does not publish it yet; add
+  it to the publish job once the owner approves the first publish.
+- **A module build** for pages that bundle their scripts.
+- **The size**: 2.4 MB, 0.8 MB gzipped, mostly elkjs; layout could load on
+  demand if pages ask for less.
+- **An element taken off the page keeps its listeners** on the document
+  (full screen, leaving the page) until the page closes; a page that makes
+  and drops many players would want them removed on disconnect.
+- **Page or element, asked in many places**: `mount.ts` checks
+  `place.page` for the title, the address, the keys and presenting. Each
+  item above that comes to elements adds one; small behaviours on `Place`
+  would gather them.
+- **The window's width rules twice**: `player.css` repeats the page's
+  narrow-width rules for the element's width. Container queries in
+  `explainer.css` could serve both, once the page's stills are compared.
+
+### Not placed yet, from 12.2
+
 - **A video with no closing card has no mark**: one that ends on its last
   scene has nowhere to put it without covering the scene.
 

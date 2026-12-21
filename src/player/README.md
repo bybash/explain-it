@@ -1,0 +1,50 @@
+# @bybash/explain-it-player
+
+Play an [explAIn-it](https://github.com/bybash/explain-it) explainer on any
+page: one script, in the reader's browser, with no server.
+
+```html
+<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+
+<explain-it-player>
+  <script type="text/explain">
+    title: Checkout
+
+    Shopper: actor
+    Web app: service
+    Orders: database
+
+    # Checkout
+    - The shopper pays in the web app.
+      show Shopper, Web app
+      Shopper -> Web app: Pay
+    - The web app saves the order.
+      show Orders
+      Web app -> Orders: Save order
+    - The web app thanks the shopper.
+      Web app -> Shopper: Thank you
+  </script>
+</explain-it-player>
+```
+
+The block is the `explain` format: see the project's SPEC, "The `explain`
+format". Its header lines (`palette:`, `format:` and the rest) set the
+look; the script carries the default font.
+
+- Several players can sit on one page. Each keeps its own look, and the
+  page's styles never reach it.
+- A mistake in a block shows in the player, by its line and column, and
+  as the element's `data-error`. A ready player has `data-ready`.
+- `app="https://…"` on the element names where "Make your own from this"
+  opens the explainer; the local explAIn-it app by default.
+- `defer` lets your page show while the script downloads; the players
+  start once the page is read either way.
+- From code: `ExplainIt.mount(element, blockText)` resolves when the player
+  is ready. With a deferred script, call it once the page has loaded:
+  `document.addEventListener("DOMContentLoaded", () => ExplainIt.mount(…))`.
+- Copy `explain-player.js` beside your page to play it offline, from a
+  file too.
+
+MIT licence. The script bundles other packages under their own licences,
+listed in `LICENSES.md`, and the Inter font under the SIL Open Font
+License (`fonts/inter/OFL.txt`).

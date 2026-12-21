@@ -57,6 +57,12 @@ export type PlayerInput = {
    * page's subtitle reads, so the captions' config cannot be changed instead.
    */
   readonly captionBands?: boolean;
+  /**
+   * The element the theme's tokens and the stage's size go on: the document
+   * by default, or the player's own root, so players on one page each keep
+   * their own look (12.1).
+   */
+  readonly root?: HTMLElement;
 };
 
 /** What a page exposes as `__seek`, `__duration` and `__cues` (SPEC, Engine). */
@@ -73,7 +79,7 @@ export type Player = {
 
 /**
  * Draws a project into `frame` and returns the player that seeks it. The
- * theme and font go on the document, and the font is loaded before anything
+ * theme and font go on the document (or `root`), and the font is loaded before anything
  * is measured. Each scene gets its own layer, framed to its own nodes; the
  * beat builder's plan poses every layer from the timeline. This is the
  * browser edge that the dev page and the render page share.
@@ -82,9 +88,10 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const { graph, storyboard, layout, config, mode } = input;
   const theme = orThrow(themeFor(config.theme.palette, mode), "theme");
   const font = orThrow(fontFor(config.font), "font");
-  applyTheme(document.documentElement, theme, font);
+  const root = input.root ?? document.documentElement;
+  applyTheme(root, theme, font);
   const { format } = config.output;
-  applyStage(document.documentElement, format);
+  applyStage(root, format);
   await loadFont(font, input.fonts);
 
   const logo: LogoDrawing | undefined =
