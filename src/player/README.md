@@ -4,7 +4,7 @@ Play an [explAIn-it](https://github.com/bybash/explain-it) explainer on any
 page: one script, in the reader's browser, with no server.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
 
 <explain-it-player>
   <script type="text/explain">
@@ -29,7 +29,9 @@ page: one script, in the reader's browser, with no server.
 
 The block is the `explain` format: see the project's SPEC, "The `explain`
 format". Its header lines (`palette:`, `format:` and the rest) set the
-look; the script carries the default font.
+look. The script carries the default font; the others are in the `fonts/`
+folder beside it, so keep the folder with the script, and name the file in
+its address as above.
 
 - Several players can sit on one page. Each keeps its own look, and the
   page's styles never reach it.
@@ -42,9 +44,13 @@ look; the script carries the default font.
 - From code: `ExplainIt.mount(element, blockText)` resolves when the player
   is ready. With a deferred script, call it once the page has loaded:
   `document.addEventListener("DOMContentLoaded", () => ExplainIt.mount(…))`.
-- Copy `explain-player.js` beside your page to play it offline, from a
-  file too.
+- A header's logo (`logo: logo.svg`) is a file beside your page, as an
+  image on it would be.
+- A font or logo that does not load is named on the console: the font
+  shows in the default one, the logo is left out, and the player plays.
+- Copy `explain-player.js` and its `fonts/` folder beside your page to
+  play it offline, from a file too.
 
 MIT licence. The script bundles other packages under their own licences,
-listed in `LICENSES.md`, and the Inter font under the SIL Open Font
-License (`fonts/inter/OFL.txt`).
+listed in `LICENSES.md`, and the fonts under the SIL Open Font License,
+each with its own in `fonts/<font>/OFL.txt`.

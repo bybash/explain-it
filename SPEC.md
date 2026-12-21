@@ -1454,9 +1454,9 @@ Shopper: actor
   works while another line of the text is wrong, except for a scene's
   camera, which needs the scenes' ids. `removeLook(text, keys)` takes look
   lines out, with those that need them (`end link:` goes with `end card:`).
-- The player package (12.1) lays a block's look over the default look,
-  with the default font only (15.4 adds the others); the interactive page
-  and "Make your own from this" links carry none.
+- The player package (12.1) lays a block's look over the default look: a
+  font from the folder beside its script and a logo from beside the page
+  (15.4, decision 104). "Make your own from this" links carry no look.
 
 ## Excalidraw
 
@@ -1636,12 +1636,13 @@ One line installs and starts the app with only Node:
 
 Any page can show an explainer with one script, `explain-player.js`, the
 npm package `@bybash/explain-it-player` (12.1, decision 103), which CDNs
-serve by its name. It is a classic script, so a page opened as a file
+serve. Its address names the file, so the script finds the folder beside
+it (decision 104). It is a classic script, so a page opened as a file
 plays it offline. `defer` lets the page show while it downloads; without
 it, it still works:
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
 <explain-it-player>
   <script type="text/explain">
     title: Checkout
@@ -1677,9 +1678,15 @@ it, it still works:
   button and a voice are the interactive page's.
 - The script carries the layout engine, every icon and the default font:
   about 2.4 MB, 0.8 MB gzipped, in ASCII alone, so a page that names no
-  charset still reads it. A header's other font shows in the default
-  font until 15.4. `npm run package` makes the package, with the licences
-  of what the script bundles (`LICENSES.md`) and the font's.
+  charset still reads it. The other fonts are in a `fonts/` folder beside
+  the script (15.4, decision 104): a header's font loads from it before
+  the first label is measured. A header's logo loads from beside the page,
+  as an `<img>` would find it; a header names a file, never a folder or a
+  site. A font or logo that does not load is named on the console: the
+  font shows in the default one, the logo is left out, and the player
+  plays. A project from code that brings no fonts takes the folder's too.
+  `npm run package` makes the package, with the licences of what the
+  script bundles (`LICENSES.md`) and the fonts'.
 - The interactive page is built from the same code: a mount function told
   whether it owns the window, so `explainer.html` is the same to a reader.
 

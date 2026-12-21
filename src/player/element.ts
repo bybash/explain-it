@@ -5,10 +5,12 @@
 // meet, and several players on one page keep their own look and keys.
 
 import stageStyle from "../engine/stage.css?inline";
+import { type FontFiles, loadFont } from "../engine/theme/apply.ts";
+import { fontFor } from "../engine/theme/fonts.ts";
 import pageStyle from "../explainer/explainer.css?inline";
 import pageHtml from "../explainer/explainer.html?raw";
-import { mountExplainer, type Place, showFailure } from "../explainer/mount.ts";
-import { DEFAULT_CONFIG, parseConfig } from "../schema/config.ts";
+import { type MountFiles, mountExplainer, type Place, showFailure } from "../explainer/mount.ts";
+import { type Config, DEFAULT_CONFIG, type LogoImages, parseConfig } from "../schema/config.ts";
 import { formatErrors, orThrow, parseWith } from "../schema/errors.ts";
 import { type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
 import { blockProject } from "../share/block.ts";
@@ -27,6 +29,19 @@ const BUILT_IN_FONTS: Readonly<Record<string, string>> = Object.fromEntries(
     }),
   ).map(([path, url]) => [path.replace("../../assets/fonts/", ""), url]),
 );
+
+/**
+ * The `fonts/` folder beside the script (15.4), where the package keeps the
+ * other fonts: read while the script runs, which is the only time the page
+ * says where it came from. None when the script has no address, such as one
+ * written into the page.
+ */
+const FONT_FOLDER: URL | undefined = (() => {
+  const script = document.currentScript;
+  return script instanceof HTMLScriptElement && script.src
+    ? new URL("fonts/", script.src)
+    : undefined;
+})();
 
 /**
  * What the player plays: an `explain` block's text, or a project as the
@@ -54,7 +69,8 @@ export const mount = async (host: HTMLElement, source: Source, app?: string): Pr
   try {
     const place = placeIn(host);
     try {
-      await mountExplainer(place, await dataOf(source, app));
+      const { data, files } = await dataOf(source, app);
+      await mountExplainer(place, data, files);
     } catch (error) {
       showFailure(place, error);
       throw error;
@@ -83,50 +99,131 @@ const placeIn = (host: HTMLElement): Place => {
 };
 
 /**
- * A config in the one font the script carries: another, named in a header
- * or a project, shows in it until 15.4 brings the others. One that does not
- * read is left for the player to name.
+ * The config's font from the folder beside the script (15.4), loaded before
+ * the player measures a label in it. One that cannot load, as with no folder
+ * beside the script or a script with no address, shows in the default font,
+ * which the script carries, with a note on the console.
  */
-const inBuiltInFont = (config: unknown): unknown => {
+const fontFromFolder = async (config: Config): Promise<{ config: Config; fonts?: FontFiles }> => {
+  if (config.font === DEFAULT_CONFIG.font) return { config };
+  const fallBack = (why: string) => {
+    console.warn(
+      `explAIn-it: the font "${config.font}" did not load (${why}), so it shows in the default font`,
+    );
+    return { config: { ...config, font: DEFAULT_CONFIG.font } };
+  };
+  const font = fontFor(config.font);
+  if (!font.ok) return fallBack(font.errors[0]?.message ?? "unknown font");
+  if (!FONT_FOLDER) return fallBack("the script has no address to find its fonts folder by");
+  try {
+    await loadFont(font.value, FONT_FOLDER);
+    return { config, fonts: FONT_FOLDER };
+  } catch (error) {
+    return fallBack(error instanceof Error ? error.message : String(error));
+  }
+};
+
+/**
+ * Whether an image at `url` loads, by its load event: `decode()` may refuse
+ * an SVG with no size of its own, which an `<img>` still draws.
+ */
+const imageLoads = (url: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(true), { once: true });
+    image.addEventListener("error", () => resolve(false), { once: true });
+    image.src = url;
+  });
+
+/**
+ * The config's logo files from beside the page (15.4), as an `<img>` on it
+ * would find them: a header names files, never a folder or a site. A file
+ * that does not load is named on the console; with neither, no logo shows.
+ */
+const logoBesidePage = async (config: Config): Promise<{ config: Config; logo?: LogoImages }> => {
+  const { logo } = config;
+  if (!logo) return { config };
+  const urlOf = async (name: string | undefined) => {
+    if (name === undefined) return undefined;
+    const url = new URL(name, document.baseURI).href;
+    if (await imageLoads(url)) return url;
+    console.warn(`explAIn-it: the logo "${name}" did not load from beside the page`);
+    return undefined;
+  };
+  const [light, dark] = await Promise.all([urlOf(logo.light), urlOf(logo.dark)]);
+  const either = light ?? dark;
+  if (either === undefined) {
+    const { logo: _, ...rest } = config;
+    return { config: rest };
+  }
+  return { config, logo: { light: light ?? either, dark: dark ?? either } };
+};
+
+/** A config's font and logo, found beside the script and the page, or left out with a note. */
+const lookFiles = async (
+  config: unknown,
+  given: { readonly fonts: boolean; readonly logo: boolean },
+): Promise<{ config: unknown; files: MountFiles }> => {
   const read = parseConfig(config);
-  if (!read.ok || read.value.font === DEFAULT_CONFIG.font) return config;
-  console.warn(
-    `explAIn-it: the player has only the default font, so "${read.value.font}" shows as it`,
-  );
-  return { ...read.value, font: DEFAULT_CONFIG.font };
+  // One that does not read is left for the player to name.
+  if (!read.ok) return { config, files: {} };
+  const font = given.fonts ? { config: read.value } : await fontFromFolder(read.value);
+  const logo = given.logo ? { config: font.config } : await logoBesidePage(font.config);
+  return {
+    config: logo.config,
+    files: {
+      ...(font.fonts ? { fonts: font.fonts } : {}),
+      ...(logo.logo ? { logo: logo.logo } : {}),
+    },
+  };
 };
 
 /**
  * The page's data for a source: a block made into a project here, or a
- * project checked as the page checks it. The host's question button
- * (decision 095) is the interactive page's, so a project's `ask` is left out.
+ * project checked as the page checks it, with the files its look names. The
+ * host's question button (decision 095) is the interactive page's, so a
+ * project's `ask` is left out.
  */
-const dataOf = async (source: Source, app: string | undefined): Promise<ExplainerData> => {
+const dataOf = async (
+  source: Source,
+  app: string | undefined,
+): Promise<{ data: ExplainerData; files: MountFiles }> => {
   const linked = app ? { app } : {};
   if (typeof source !== "string") {
     const { ask: _, fonts, mode, config, ...project } = source;
-    return orThrow(
-      parseWith(ExplainerDataSchema, {
-        ...project,
-        config: fonts ? config : inBuiltInFont(config),
-        mode: mode ?? "light",
-        fonts: fonts ?? BUILT_IN_FONTS,
-        ...linked,
-      }),
-      "the project",
-    );
+    const found = await lookFiles(config, {
+      fonts: fonts !== undefined,
+      logo: project.logo !== undefined,
+    });
+    return {
+      data: orThrow(
+        parseWith(ExplainerDataSchema, {
+          ...project,
+          config: found.config,
+          mode: mode ?? "light",
+          fonts: fonts ?? BUILT_IN_FONTS,
+          ...linked,
+        }),
+        "the project",
+      ),
+      files: found.files,
+    };
   }
   const made = await blockProject(source);
   if (!made.ok) throw new Error(formatErrors(made.errors).join("; "));
-  return orThrow(
-    parseWith(ExplainerDataSchema, {
-      ...made.value,
-      config: inBuiltInFont(made.value.config),
-      fonts: BUILT_IN_FONTS,
-      ...linked,
-    }),
-    "the block",
-  );
+  const found = await lookFiles(made.value.config, { fonts: false, logo: false });
+  return {
+    data: orThrow(
+      parseWith(ExplainerDataSchema, {
+        ...made.value,
+        config: found.config,
+        fonts: BUILT_IN_FONTS,
+        ...linked,
+      }),
+      "the block",
+    ),
+    files: found.files,
+  };
 };
 
 /**

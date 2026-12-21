@@ -1,5 +1,15 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { appManifest, launcherManifest, PLAYER_SCRIPT, playerManifest } from "./npm-package.ts";
+import { FONTS } from "../engine/theme/fonts.ts";
+import { DEFAULT_CONFIG } from "../schema/config.ts";
+import {
+  appManifest,
+  launcherManifest,
+  PLAYER_SCRIPT,
+  playerFiles,
+  playerManifest,
+} from "./npm-package.ts";
 
 const app = {
   name: "explain-it",
@@ -88,5 +98,19 @@ describe("the player's npm package (12.1)", () => {
   it("is for the browser: no dependencies, no command and no Node version", () => {
     for (const key of ["dependencies", "optionalDependencies", "bin", "engines", "type"])
       expect(manifest).not.toHaveProperty(key);
+  });
+
+  it("carries every other font in a fonts folder beside the script, each with its licence (15.4)", () => {
+    const files = playerFiles();
+    for (const font of FONTS) {
+      expect(files[`assets/fonts/${font.id}/OFL.txt`]).toBe(`fonts/${font.id}/OFL.txt`);
+      // The default font is in the script already.
+      for (const { file } of font.files)
+        expect(files[`assets/fonts/${file}`]).toBe(
+          font.id === DEFAULT_CONFIG.font ? undefined : `fonts/${file}`,
+        );
+    }
+    const root = fileURLToPath(new URL("../../", import.meta.url));
+    for (const from of Object.keys(files)) expect(existsSync(`${root}${from}`), from).toBe(true);
   });
 });

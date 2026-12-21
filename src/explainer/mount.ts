@@ -4,11 +4,12 @@
 // (share/explainer.ts), and this file keeps the clock, draws, and listens.
 
 import { mountPlayer, type Player } from "../engine/player.ts";
+import type { FontFiles } from "../engine/theme/apply.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { exportExplain } from "../explain/export.ts";
 import type { Explained } from "../explain/parse.ts";
 import { LOCAL_APP_URL } from "../schema/address.ts";
-import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { type LogoImages, parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import type { ExplainerData } from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
@@ -105,14 +106,27 @@ export const showFailure = (place: Place, error: unknown): string => {
   return message;
 };
 
+/**
+ * Files a host found for a project's look, in place of the data's (15.4): the
+ * player's fonts folder beside its script, and a logo beside its page, by
+ * address. The interactive page carries its own and gives none.
+ */
+export type MountFiles = { readonly fonts?: FontFiles; readonly logo?: LogoImages };
+
 /** Draws a project in its place and wires the controls; it is ready when this resolves. */
-export const mountExplainer = async (place: Place, data: ExplainerData): Promise<void> => {
+export const mountExplainer = async (
+  place: Place,
+  data: ExplainerData,
+  files: MountFiles = {},
+): Promise<void> => {
   const element = finder(place.scope);
   const graph = orThrow(parseGraph(data.graph), "graph.json");
   const storyboard = orThrow(parseStoryboard(data.storyboard, graph), "storyboard.json");
   const layout = orThrow(parseLayout(data.layout, graph), "layout.json");
   const config = orThrow(parseConfig(data.config), "config.json");
-  const logo = data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo");
+  const logo =
+    files.logo ??
+    (data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo"));
   const narration =
     data.narration === undefined ? undefined : orThrow(parseNarration(data.narration), "narration");
   const notes =
@@ -166,7 +180,7 @@ export const mountExplainer = async (place: Place, data: ExplainerData): Promise
       config,
       captionBands: STAGE_CAPTION_BANDS[config.output.format],
       mode,
-      fonts: data.fonts,
+      fonts: files.fonts ?? data.fonts,
       root: place.theme,
       ...(logo ? { logo } : {}),
       ...(narration ? { narration } : {}),

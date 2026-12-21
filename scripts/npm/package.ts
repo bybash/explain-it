@@ -28,6 +28,7 @@ import {
   appManifest,
   launcherManifest,
   PLAYER_SCRIPT,
+  playerFiles,
   playerManifest,
 } from "../../src/cli/npm-package.ts";
 import { FFMPEG_TARGETS, ffmpegPackage } from "../../src/render/ffmpeg-path.ts";
@@ -43,12 +44,6 @@ const LAUNCHER = ["src/launcher/main.js", "src/launcher/launcher.js", "src/cli/u
 const BUILT = ["dist/web", "dist/render", "dist/explainer", "dist/look-picker"];
 /** The player's build (12.1): its script, and what it bundles under which licences. */
 const PLAYER_BUILT = "dist/player";
-/** The player's own files from the repository: its README, and the licence of the font it carries. */
-const PLAYER_TRACKED: Readonly<Record<string, string>> = {
-  "src/player/README.md": "README.md",
-  LICENSE: "LICENSE",
-  "assets/fonts/inter/OFL.txt": "fonts/inter/OFL.txt",
-};
 // What the app reads from disk besides its code: fonts, music, the examples, the LLM's prompts.
 const TRACKED = ["assets", "examples", "src/llm/prompts", "LICENSE", "NOTICE.md", "README.md"];
 
@@ -110,7 +105,7 @@ console.log(`${launcherJson.name}@${launcherJson.version}: ${launcher}`);
 
 for (const file of [PLAYER_SCRIPT, "LICENSES.md"])
   cpSync(join(root, PLAYER_BUILT, file), join(player, file));
-for (const [from, to] of Object.entries(PLAYER_TRACKED)) {
+for (const [from, to] of Object.entries(playerFiles())) {
   mkdirSync(dirname(join(player, to)), { recursive: true });
   cpSync(join(root, from), join(player, to));
 }

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { NEEDS } from "../explain/look.ts";
 import { parseExplain } from "../explain/parse.ts";
+import { HEADER_KEYS, type HeaderKey } from "../explain/syntax.ts";
 import { layoutGraph } from "../layout/layout.ts";
 import { DEFAULT_CONFIG, parseConfig } from "../schema/config.ts";
 import { merged } from "../schema/merge-patch.ts";
@@ -90,5 +92,45 @@ describe("blockProject (12.1)", () => {
         message: expect.stringMatching(/no scene/),
       },
     ]);
+  });
+
+  it("carries every line a header can say into the look the player plays (15.4)", async () => {
+    // One line for each key: a key added to the format and not here fails to typecheck.
+    const LINES: Readonly<Record<HeaderKey, string>> = {
+      palette: "palette: sunset, dark",
+      colours:
+        "colours: background #000000, surface #111111, text #ffffff, muted #aaaaaa, accent #ff0000, categories #00ff00 #0000ff",
+      "dark colours":
+        "dark colours: background #101010, surface #202020, text #fafafa, muted #999999, accent #00ffff, categories #ffff00",
+      font: "font: manrope",
+      view: "view: wide",
+      camera: "camera: follow",
+      format: "format: vertical 720p",
+      pace: "pace: brisk",
+      voice: "voice: am_adam 1.2",
+      "voice model":
+        "voice model: voice F1, language tr, someone/voices@0123456789abcdef0123456789abcdef01234567",
+      captions: "captions: narration, list, steps, size L, bottom",
+      music: "music: upbeat, take 7, -18 dB",
+      logo: "logo: light.svg, dark.png, bottom-right, show all, align progress",
+      mark: "mark: off",
+      "start card": "start card: Checkout in our shop",
+      "start text": "start text: Stock is held first.",
+      "start time": "start time: 4 s",
+      "end card": "end card: See how orders are handled",
+      "end link": "end link: https://example.com/docs",
+      "end where": "end where: Help centre",
+      "end credit": "end credit: The shop team",
+    };
+    for (const key of HEADER_KEYS) {
+      const needed = NEEDS[key];
+      const base = needed ? LINES[needed] : "";
+      const without = valueIn(await blockProject(withHeader(base)));
+      const text = withHeader([base, LINES[key]].filter(Boolean).join("\n"));
+      const project = valueIn(await blockProject(text));
+      const look = valueIn(parseExplain(text)).look;
+      expect(project.config, key).toEqual(valueIn(parseConfig(merged(DEFAULT_CONFIG, look))));
+      expect(project.config, key).not.toEqual(without.config);
+    }
   });
 });
