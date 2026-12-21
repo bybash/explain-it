@@ -1,5 +1,7 @@
+import { FONTS } from "../engine/theme/fonts.ts";
 import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
 import { PROJECT_URL } from "../schema/address.ts";
+import { DEFAULT_CONFIG } from "../schema/config.ts";
 
 /** What the app's npm package needs from the repository's package.json. */
 export type AppPackage = {
@@ -111,5 +113,23 @@ export const playerManifest = (app: AppPackage) => {
     browser: PLAYER_SCRIPT,
     jsdelivr: PLAYER_SCRIPT,
     unpkg: PLAYER_SCRIPT,
+  };
+};
+
+/**
+ * The player package's files from the repository, by where each goes in it:
+ * its README and licence, and a `fonts/` folder beside the script (15.4)
+ * with every font but the default one, which the script carries, and each
+ * font's licence.
+ */
+export const playerFiles = (): Readonly<Record<string, string>> => {
+  const fonts = FONTS.flatMap((font) => [
+    `${font.id}/OFL.txt`,
+    ...(font.id === DEFAULT_CONFIG.font ? [] : font.files.map(({ file }) => file)),
+  ]);
+  return {
+    "src/player/README.md": "README.md",
+    LICENSE: "LICENSE",
+    ...Object.fromEntries(fonts.map((file) => [`assets/fonts/${file}`, `fonts/${file}`])),
   };
 };

@@ -27,7 +27,7 @@ script can play it.
   the script: about 2.4 MB, 0.8 MB gzipped, read once.
 - **The default font is in the script**; one other that a header names
   shows in it for now, and comes from a `fonts/` folder beside the script
-  in 15.4. A block with no scene has nothing to play, and says so.
+  in 15.4 (decision 104). A block with no scene has nothing to play, and says so.
 - **The interactive page is built from the same code.** Its script is now
   a mount function told where it is: the page owns its window (title,
   `#step=` links, keys anywhere, presenting and the speaker notes, the

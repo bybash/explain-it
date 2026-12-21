@@ -46,7 +46,7 @@ Every render writes, in a light theme, a dark one or both:
   look, and the page's styles never reach them:
 
   ```html
-  <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
   <explain-it-player>
     <script type="text/explain">
       title: Checkout

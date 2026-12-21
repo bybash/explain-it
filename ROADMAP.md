@@ -382,7 +382,7 @@ graph and story, and the player can load it directly.
 | 15.3a ✅ | **Changing a look in a text**: the first part of 15.3, for an app's panels: functions in the core that change or remove a block's look lines and a scene's camera, and leave the rest as typed | Random looks over random default looks: the changed text makes the config asked for, and every other line is the same |
 | 15.3b ✅ | **Boxes placed by hand, and a graph alone, in a text** (15.2 folded in): `[at x y]` on a node is its place by hand, `layout.json`'s override (decision 101); a block with no scene is a graph without a storyboard; CLI `export` and "Make your own from this" carry the places; no app drags boxes | A project with a box placed by hand exports to a block with `at`, and importing it gives the same layout; random places and graphs alone read and write back to the same text |
 | 15.3 ✅ | **The file as the source**: a project keeps its `project.explain`, and the graph, storyboard, config, layout and notes are made from it (decision 102); a node placed off the computed layout carries its place on its line (15.3b); the lock every change takes reads the file in first and writes it after, so the app's panels, MCP and the layout fix write to it; an edit in the file is read in on the next open; a file that does not read refuses other changes; projects made before are moved over on first open; no app drags boxes | An old project opens, is moved over and its graph, storyboard, config and layout files stay byte for byte (so its stills are the same); a panel's or an MCP edit shows in the file, an edit in the file shows in the panel, and a box placed by hand shows as `[at x y]` |
-| 15.4 | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
+| 15.4 ✅ | **The player reads the header**: a page with the player and a block shows it in the block's own look | A plain HTML page with a block and its header plays in that look, offline |
 
 ## Milestone 16: an isometric that is easy to read
 
@@ -614,14 +614,6 @@ and watch npm and Docker publish from the tag.
 - **Shrink a migration's comments**: the `//` lines that name what read
   back differently stay until the user deletes them.
 
-### For 15.4, from 12.1
-
-- **A header's font**: the player carries only the default font, and shows
-  a block whose header names another in it. 15.4 loads the others from a
-  `fonts/` folder beside the script, as decided.
-- **A header's logo**: its file cannot travel inside a page; the player
-  shows no logo.
-
 ### Not placed yet, from 12.1
 
 - **In an element, the page's other parts**: presenting and the speaker
@@ -692,10 +684,15 @@ and watch npm and Docker publish from the tag.
 - **The AI does not write these lines**: no prompt or guide names them, so
   no recording changed.
 
-### For 15.4, from 15.1
+### Not placed yet, from 15.1 and 15.4
 
 - **"Make your own from this" carries no look**: the link's block opens in
-  the reader's own default look, as before.
+  the reader's own default look, as before. Carrying it changes every
+  interactive page's link and the app's import, so it was left out of 15.4
+  (the player).
+- **Fonts from a CDN on another site** need the CDN to allow them (CORS):
+  jsDelivr and unpkg do. The tests serve the page and the script from one
+  local server.
 
 ### Not placed yet, from 11.1, 11.2 and 11.4
 

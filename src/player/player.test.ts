@@ -1,14 +1,24 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { projectBeats } from "../engine/beats/build.ts";
+import { themeFor } from "../engine/theme/theme.ts";
 import { hasChrome } from "../render/chrome.testing.ts";
 import { explainerData } from "../render/explainer.ts";
 import { loadProject } from "../render/load.ts";
+import { FONTS, serveRenderPage } from "../render/page.ts";
 import { launchBrowser } from "../render/render.ts";
 import { blockProject } from "../share/block.ts";
 import { explainerSteps } from "../share/explainer.ts";
@@ -16,6 +26,11 @@ import { explainerSteps } from "../share/explainer.ts";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const fixture = (name: string) =>
   readFileSync(join(ROOT, "src/explain/fixtures", `${name}.explain`), "utf8");
+/** The checkout block with header lines under its title, where a header goes. */
+const withHeader = (lines: string) => fixture("checkout").replace("\n", `\n${lines}\n`);
+/** A logo as a page keeps it beside itself. */
+const LOGO =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e4572e"/></svg>';
 
 /** How many steps a block plays, as the interactive page counts them. */
 const stepsOf = async (text: string): Promise<number> => {
@@ -76,6 +91,11 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
   /** Requests for anything but the page and its script: the player must make none. */
   const fetched: string[] = [];
   const errors: string[] = [];
+  /** What the player tells the page's console, as a note on a font or a logo it could not use. */
+  const warnings: string[] = [];
+  /** The folder served over http, as a site or a CDN serves the package and the page. */
+  let served: { origin: string; close: () => Promise<void> };
+  const look = join(dir, "look.html");
   let checkoutSteps = 0;
   let oauthSteps = 0;
   let script: Buffer;
@@ -88,6 +108,17 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
       { cwd: ROOT },
     );
     copyFileSync(join(built, "explain-player.js"), join(dir, "explain-player.js"));
+    // The fonts folder beside the script, as the package has it; and a logo beside the page.
+    cpSync(FONTS, join(dir, "fonts"), { recursive: true });
+    writeFileSync(join(dir, "logo.svg"), LOGO);
+    // An SVG with no size of its own, which an <img> still draws.
+    writeFileSync(
+      join(dir, "sizeless.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5"/></svg>',
+    );
+    // A copy of the script with no fonts folder beside it.
+    mkdirSync(join(dir, "bare"));
+    copyFileSync(join(built, "explain-player.js"), join(dir, "bare", "explain-player.js"));
     script = readFileSync(join(dir, "explain-player.js"));
     const pipeline = await loadProject(join(ROOT, "examples/ci-pipeline"));
     if (!pipeline.ok) throw new Error("the example does not load");
@@ -124,6 +155,34 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
         { defer: true },
       ),
     );
+    writeFileSync(
+      join(dir, "bare", "post.html"),
+      plainPage(
+        {
+          checkout: fixture("checkout"),
+          oauth: fixture("oauth-login"),
+          manrope: withHeader("font: manrope"),
+        },
+        { code: pipelineData },
+      ),
+    );
+    writeFileSync(
+      look,
+      plainPage(
+        {
+          checkout: fixture("checkout"),
+          oauth: fixture("oauth-login"),
+          styled: withHeader(
+            "palette: sunset, dark\nfont: manrope\nformat: vertical\nlogo: logo.svg, show all\nmark: off",
+          ),
+          lost: withHeader("logo: missing.svg, show all"),
+          sizeless: withHeader("logo: sizeless.svg, show all"),
+        },
+        { code: pipelineData },
+      ),
+    );
+    const server = await serveRenderPage(dir);
+    served = { origin: new URL(server.url).origin, close: server.close };
     [checkoutSteps, oauthSteps] = await Promise.all([
       stepsOf(fixture("checkout")),
       stepsOf(fixture("oauth-login")),
@@ -132,6 +191,7 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
   }, 180_000);
   afterAll(async () => {
     await browser?.close();
+    await served?.close();
     rmSync(dir, { recursive: true, force: true });
   }, 60_000);
 
@@ -141,13 +201,19 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
       reducedMotion: "reduce",
     });
     tab.on("pageerror", (error) => errors.push(error.message));
+    tab.on("console", (message) => {
+      if (message.type() === "warning") warnings.push(message.text());
+    });
+    const address = file.startsWith("http") ? file : pathToFileURL(file).href;
+    const origin = address.startsWith("http") ? new URL(address).origin : undefined;
     await tab.route("**/*", (route) => {
       const url = route.request().url();
       if (url.startsWith("file:") || url.startsWith("data:")) return route.continue();
+      if (origin && url.startsWith(`${origin}/`)) return route.continue();
       fetched.push(url);
       return route.abort();
     });
-    await tab.goto(pathToFileURL(file).href);
+    await tab.goto(address);
     await tab.waitForSelector("#checkout[data-ready]");
     await tab.waitForSelector("#oauth[data-ready]");
     await tab.waitForSelector("body[data-code]");
@@ -213,13 +279,74 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.close();
   }, 60_000);
 
-  it("shows a block whose header names a font it does not carry in the default font", async () => {
+  it("shows a block's font from the folder beside the script, from a file too (15.4)", async () => {
     const tab = await open();
     await tab.waitForSelector("#manrope[data-ready]");
     const font = await tab
       .locator("#manrope .explain-it")
       .evaluate((e) => getComputedStyle(e).getPropertyValue("--font"));
+    expect(font).toBe('"Manrope"');
+    await tab.close();
+  }, 60_000);
+
+  it("shows a block's font in the default one when no folder beside the script has it, and says so (15.4)", async () => {
+    const tab = await open(join(dir, "bare", "post.html"));
+    await tab.waitForSelector("#manrope[data-ready]");
+    const font = await tab
+      .locator("#manrope .explain-it")
+      .evaluate((e) => getComputedStyle(e).getPropertyValue("--font"));
     expect(font).toBe('"Inter"');
+    expect(await count(tab, "manrope")).toBe(`1 / ${checkoutSteps}`);
+    await expect.poll(() => warnings.some((w) => w.includes('"manrope"'))).toBe(true);
+    await tab.close();
+  }, 60_000);
+
+  it("plays a block in its header's look over http, offline: its palette, mode, format, font and logo (15.4)", async () => {
+    const tab = await open(`${served.origin}/look.html`);
+    await tab.waitForSelector("#styled[data-ready]");
+    const root = tab.locator("#styled .explain-it");
+    const token = (name: string) => root.evaluate((e, n) => e.style.getPropertyValue(n), name);
+    const sunset = themeFor("sunset", "dark");
+    if (!sunset.ok) throw new Error("no sunset palette");
+    for (const [name, value] of Object.entries(sunset.value.tokens))
+      expect(await token(name), name).toBe(value);
+    expect(await root.getAttribute("data-mode")).toBe("dark");
+    expect(await token("--stage-aspect")).toBe("1080 / 1920");
+    expect(await token("--font")).toBe('"Manrope"');
+    // Its labels are drawn in it, from the folder beside the script, not a fallback.
+    const loaded = await tab.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts]
+        .filter((face) => face.family.replaceAll('"', "") === "Manrope")
+        .map((face) => face.status);
+    });
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(loaded).toContain("loaded");
+    const logo = tab.locator("#styled img.logo").first();
+    await expect.poll(() => logo.getAttribute("src")).toBe(`${served.origin}/logo.svg`);
+    expect(await logo.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(64);
+    expect(await tab.locator("#styled .made-with").count()).toBe(0);
+    // The other players keep the default look.
+    expect(
+      await tab
+        .locator("#checkout .explain-it")
+        .evaluate((e) => e.style.getPropertyValue("--font")),
+    ).toBe('"Inter"');
+    expect(fetched).toEqual([]);
+    expect(errors).toEqual([]);
+    await tab.close();
+  }, 60_000);
+
+  it("plays without a logo it cannot find, and says which file (15.4)", async () => {
+    const tab = await open(`${served.origin}/look.html`);
+    await tab.waitForSelector("#lost[data-ready]");
+    expect(await tab.locator("#lost img.logo").count()).toBe(0);
+    // One with no size of its own still shows.
+    await tab.waitForSelector("#sizeless[data-ready]");
+    await expect
+      .poll(() => tab.locator("#sizeless img.logo").first().getAttribute("src"))
+      .toBe(`${served.origin}/sizeless.svg`);
+    await expect.poll(() => warnings.some((w) => w.includes("missing.svg"))).toBe(true);
     await tab.close();
   }, 60_000);
 
@@ -263,13 +390,13 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.close();
   }, 60_000);
 
-  it("shows a project from code in the default font when it brings no fonts, and no question button", async () => {
+  it("shows a project from code in its font from the folder when it brings no fonts, and no question button", async () => {
     const tab = await open();
     await tab.waitForSelector("#fonted[data-ready]");
     const font = await tab
       .locator("#fonted .explain-it")
       .evaluate((e) => getComputedStyle(e).getPropertyValue("--font"));
-    expect(font).toBe('"Inter"');
+    expect(font).toBe('"Manrope"');
     expect(await tab.locator("#code .ask").isVisible()).toBe(false);
     await tab.close();
   }, 60_000);
