@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { FOLLOW, SHOT_LIMITS } from "../../schema/stage.ts";
 import type { Beat } from "../../schema/storyboard.ts";
 import { timeline } from "../timeline.ts";
-import { beatSubjects, boxAround, followTweens, shotOf, WHOLE_SCENE } from "./follow.ts";
+import {
+  beatSubjects,
+  boxAround,
+  followTweens,
+  nameOpacity,
+  shotOf,
+  WHOLE_SCENE,
+} from "./follow.ts";
 
 const { fill } = SHOT_LIMITS.vertical;
 
@@ -119,4 +126,19 @@ describe("followTweens", () => {
     ]);
     expect(move?.duration).toBeCloseTo(0.3);
   });
+});
+
+it("fades the whole name as a following shot reaches its edge", () => {
+  const label = { x: 80, y: 440, width: 100, height: 42 };
+  expect(nameOpacity(label, WHOLE_SCENE, content)).toBe(1);
+  expect(nameOpacity(label, { zoom: 2, x: -100, y: -300 }, content)).toBe(0);
+  const mid = nameOpacity(label, { zoom: 2, x: -89, y: -300 }, content);
+  expect(mid).toBeGreaterThan(0);
+  expect(mid).toBeLessThan(1);
+});
+
+it("fades a name while its owner rises past the bottom of a shot", () => {
+  const tag = { x: 80, y: 1244, width: 100, height: 42 };
+  expect(nameOpacity(tag, WHOLE_SCENE, content, 21)).toBe(0);
+  expect(nameOpacity(tag, WHOLE_SCENE, content, 0)).toBe(1);
 });

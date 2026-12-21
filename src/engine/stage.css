@@ -30,10 +30,24 @@ body {
   stroke-dasharray: 6 5;
 }
 
-.zone text {
+.zone-name rect {
+  fill: var(--surface);
+  stroke: var(--cat);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.zone-label {
+  fill: var(--zone-text);
+  font-size: 19px;
+  font-weight: 700;
+}
+.zone path {
+  fill: none;
+  stroke: var(--cat);
+  stroke-width: 2;
+}
+.zone circle {
   fill: var(--cat);
-  font-size: 18px;
-  font-weight: 600;
 }
 
 .node polygon {
@@ -56,10 +70,15 @@ body {
   fill: var(--face-right);
 }
 
+.node-name rect {
+  fill: var(--name-bg);
+  stroke: color-mix(in srgb, var(--cat) 56%, var(--surface));
+  stroke-width: 1.5;
+}
 .node .label {
-  fill: var(--text);
+  fill: var(--name-text);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 750;
 }
 
 .node .icon {

@@ -216,7 +216,7 @@ const LONG_LABELS = [
 
 /**
  * A crowded project (5.6's "Done when"): the oauth-login example with long
- * labels, and every node and beat in one scene. Chrome's layout checks find
+ * labels, and every node and beat in one scene. At recording time Chrome found
  * edge labels on badges and on a zone's label (`src/render/repair.test.ts`).
  */
 export const crowded = (): { graph: Graph; storyboard: Storyboard } => {

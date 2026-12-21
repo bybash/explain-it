@@ -59,9 +59,9 @@ describe.skipIf(!hasChrome)("layout repair on the crowded project (Chrome)", () 
     await page?.remove();
   });
 
-  it("finds layout problems in the crowded project", async () => {
-    // CROWDED_PROBLEMS is what Chrome found here when the repair was recorded; fonts may move a pixel elsewhere.
-    expect((await layoutProblems(server.url, crowded())).length).toBeGreaterThan(0);
+  it("keeps the crowded labels clear even before the recorded repair", async () => {
+    // The recording predates upright names and the extra badge positions.
+    expect(said(await layoutProblems(server.url, crowded()))).toEqual([]);
   }, 120_000);
 
   it("leaves no layout problem once the recorded repair is applied", async () => {

@@ -17,26 +17,6 @@ const screenPoints = (shape: SVGPolygonElement | SVGPolylineElement): Point[] =>
   });
 };
 
-/**
- * An SVG element's own box, mapped onto the stage: for text laid flat on
- * the floor this is the slanted outline, where the box around it would
- * reach well past the letters.
- */
-const outlineOf = (element: SVGGraphicsElement): Point[] => {
-  const matrix = element.getScreenCTM();
-  if (!matrix) return [];
-  const { x, y, width, height } = element.getBBox();
-  return [
-    { x, y },
-    { x: x + width, y },
-    { x: x + width, y: y + height },
-    { x, y: y + height },
-  ].map((p) => {
-    const at = new DOMPoint(p.x, p.y).matrixTransform(matrix);
-    return { x: at.x, y: at.y };
-  });
-};
-
 /** An element's box on the stage, as a polygon. */
 const boxOf = (element: Element): Point[] => {
   const r = element.getBoundingClientRect();
@@ -76,6 +56,12 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
     const faces = [...node.querySelectorAll<SVGPolygonElement>("polygon")]
       .map((face) => area(screenPoints(face)))
       .filter((face) => face.length >= 3);
+    const tag = node.querySelector(".node-name");
+    if (tag && shows(tag)) {
+      const polygon = area(boxOf(tag));
+      if (polygon.length >= 3)
+        shapes.push({ kind: "overlay", role: "node-label", node: id, polygon });
+    }
     if (faces.length > 0) shapes.push({ kind: "node", id, ...(zone ? { zone } : {}), faces });
   }
   for (const zone of visible<SVGGElement>(frame, ".zone[data-id]")) {
@@ -83,8 +69,8 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
     const platform = zone.querySelector<SVGPolygonElement>("polygon");
     const polygon = platform ? area(screenPoints(platform)) : [];
     if (polygon.length >= 3) shapes.push({ kind: "zone", id, polygon });
-    const label = zone.querySelector("text");
-    const outline = label?.textContent ? area(outlineOf(label)) : [];
+    const label = zone.querySelector(".zone-name");
+    const outline = label?.textContent && shows(label) ? area(boxOf(label)) : [];
     if (outline.length >= 3) shapes.push({ kind: "zone-label", zone: id, polygon: outline });
   }
   for (const edge of visible<SVGGElement>(frame, ".edge[data-id]")) {

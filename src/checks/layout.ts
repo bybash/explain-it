@@ -14,6 +14,7 @@ const OVERLAY_NAMES: Readonly<Record<Of<"overlay">["role"], (o: Of<"overlay">) =
   callout: (o) => `callout on "${o.node}"`,
   badge: (o) => `badge on "${o.node}"`,
   "edge-label": (o) => `the label of edge "${o.edge}"`,
+  "node-label": (o) => `the name of node "${o.node}"`,
   logo: () => "the logo",
 };
 
@@ -110,6 +111,13 @@ export const layoutWarnings = (
           zone,
           (px) => `${nameOf(node)} sits on ${nameOf(zone)}, which it is not in, by ${px} px`,
         );
+  for (const [a, b] of pairs(labels))
+    overlap(a, b, (px) => `${nameOf(a)} and ${nameOf(b)} overlap by ${px} px`);
+  for (const label of labels) {
+    const platform = zones.find((z) => z.id === label.zone);
+    if (platform)
+      overlap(label, platform, (px) => `${nameOf(label)} overlaps its platform by ${px} px`);
+  }
   for (const label of labels)
     for (const cover of [...nodes, ...overlays])
       overlap(label, cover, (px) => `${nameOf(label)} is covered by ${nameOf(cover)} by ${px} px`);
@@ -127,7 +135,7 @@ export const layoutWarnings = (
       }
   for (const overlay of overlays)
     for (const node of nodes)
-      if (overlay.node !== node.id)
+      if (overlay.role === "node-label" || overlay.node !== node.id)
         overlap(overlay, node, (px) => `${nameOf(overlay)} covers ${nameOf(node)} by ${px} px`);
   for (const [a, b] of pairs(overlays))
     overlap(a, b, (px) => `${nameOf(a)} and ${nameOf(b)} overlap by ${px} px`);

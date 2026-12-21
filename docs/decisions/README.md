@@ -111,3 +111,4 @@ later record supersedes an earlier one and says so.
 | [100](100-links-the-user-typed.md) | A draft carries only links the user typed |
 | [103](103-player-package.md) | The player as a package |
 | [104](104-player-look-files.md) | Where the player finds a header's font and logo |
+| [105](105-upright-names.md) | Upright names for nodes and zones |

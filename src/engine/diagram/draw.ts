@@ -11,9 +11,10 @@ import { edgeGeometry } from "../edges/geometry.ts";
 import { renderEdges } from "../edges/svg.ts";
 import { fitView } from "../iso/frame.ts";
 import { framingPoints, nodePoints } from "../iso/framing.ts";
+import { nameRegion } from "../iso/names.ts";
 import type { View } from "../iso/project.ts";
 import { buildScene } from "../iso/scene.ts";
-import { renderScene } from "../iso/svg.ts";
+import { renderNames, renderScene } from "../iso/svg.ts";
 import { nodeTarget, zoneTarget } from "../iso/tweens.ts";
 import type { State } from "../timeline.ts";
 import { plainColour } from "./colour.ts";
@@ -76,12 +77,15 @@ export const drawDiagram = (
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
   const view = {
-    ...fitView(framingPoints(unit, Object.values(routes), unitView), {
-      x: MARGIN.stage,
-      y: MARGIN.stage,
-      width: size.width - 2 * MARGIN.stage,
-      height: size.height - 2 * MARGIN.stage,
-    }),
+    ...fitView(
+      framingPoints(unit, Object.values(routes), unitView),
+      nameRegion({
+        x: MARGIN.stage,
+        y: MARGIN.stage,
+        width: size.width - 2 * MARGIN.stage,
+        height: size.height - 2 * MARGIN.stage,
+      }),
+    ),
     elevation,
   };
   const shape = shapeAt(view);
@@ -91,6 +95,13 @@ export const drawDiagram = (
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
+  const bounds = {
+    x: MARGIN.cut,
+    y: MARGIN.cut,
+    width: size.width - 2 * MARGIN.cut,
+    height: size.height - 2 * MARGIN.cut,
+  };
+  const obstacles = renderNames(stage, shape, [...outlines.values()], bounds);
   const applyEdges = renderEdges(
     { lines, labels },
     graph.edges.map((edge) => ({
@@ -99,7 +110,8 @@ export const drawDiagram = (
       ...(edge.label === undefined ? {} : { label: edge.label }),
       category: edge.category ?? DEFAULT_CATEGORY,
     })),
-    [...outlines.values()],
+    obstacles,
+    bounds,
   );
   // Nodes and zones missing from the state show in full; every edge is drawn, its label shown.
   const state: State = Object.fromEntries(

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CATEGORIES } from "../../schema/colours.ts";
 import {
   type CustomPalette,
   CustomPaletteSchema,
@@ -164,4 +165,24 @@ describe("themeFor: badge tones", () => {
     const dark = themeOf(custom, "dark").tokens["--tone-warn"] ?? "";
     expect(luminance(pale)).toBeLessThan(luminance(dark));
   });
+});
+
+it("keeps upright names legible against the actual tint in either mode", () => {
+  for (const palette of [
+    ...Object.keys(PALETTES),
+    custom,
+    { ...custom, surface: "#000000", text: "#000000" },
+  ]) {
+    for (const mode of MODES) {
+      const { tokens } = themeOf(palette, mode);
+      expect(
+        contrast(tokens["--zone-text"] ?? "", tokens["--surface"] ?? ""),
+      ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
+      for (const id of CATEGORIES) {
+        expect(
+          contrast(tokens[`--name-text-${id}`] ?? "", tokens[`--name-bg-${id}`] ?? ""),
+        ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
+      }
+    }
+  }
 });

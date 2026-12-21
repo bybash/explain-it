@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { insideLength, overlapDepth } from "../../checks/geometry.ts";
 import { project, type ScreenPoint, type View } from "../iso/project.ts";
-import { ARROW_GAP, edgeGeometry, placeLabel } from "./geometry.ts";
+import { ARROW_GAP, edgeGeometry, placeLabel, routeInView } from "./geometry.ts";
 
 const view: View = { scale: 10, originX: 100, originY: 50 };
 const floor = (x: number, y: number): ScreenPoint => project({ x, y, z: 0 }, view);
@@ -166,4 +166,30 @@ describe("edgeGeometry: the end at its target", () => {
     ];
     expect(edgeGeometry(short, view, [], rect(-1, -1, 4, 2)).length).toBeCloseTo(20, 6);
   });
+});
+
+it("keeps the label of a short edge inside the scene beside a stack of names", () => {
+  const p = { x: 200, y: 150 };
+  const stack = [
+    { x: 140, y: 0 },
+    { x: 260, y: 0 },
+    { x: 260, y: 300 },
+    { x: 140, y: 300 },
+  ];
+  const label = placeLabel([p], { width: 80, height: 30 }, [stack], p, {
+    x: 0,
+    y: 0,
+    width: 400,
+    height: 300,
+  });
+  expect(Math.abs(label.x - p.x)).toBeGreaterThanOrEqual(100);
+  expect(label.y).toBeGreaterThanOrEqual(15);
+  expect(label.y).toBeLessThanOrEqual(285);
+});
+
+it("keeps a crossing route's label but drops a route panned fully out of view", () => {
+  const frame = { x: 0, y: 0, width: 100, height: 100 };
+  const a = { x: -10, y: 50 };
+  expect(routeInView([a, { x: -5, y: 90 }], frame)).toBe(false);
+  expect(routeInView([a, { x: 105, y: 90 }], frame)).toBe(true);
 });

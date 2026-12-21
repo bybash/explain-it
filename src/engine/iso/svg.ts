@@ -1,7 +1,8 @@
 import { type IconNode, lucideIcon } from "../../schema/icons.ts";
+import type { Rect } from "../overlays/regions.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
-import type { ScreenPoint } from "./project.ts";
+import { inView, nameBox, rectangle, zoneBox } from "./names.ts";
 import type { Polygon, Scene } from "./scene.ts";
 import { dimOpacity, NODE_TIMING } from "./tweens.ts";
 
@@ -65,25 +66,6 @@ export const renderScene = (
       zones,
     );
     element("polygon", { points: points(zone.polygon) }, g);
-    const [, right, front, left] = zone.polygon;
-    if (right && front && left) {
-      // Flat on the floor along the front-left edge, just outside the platform: the
-      // zone's own boxes stand on the platform, so they can never cover it there.
-      const along = unit(left, front);
-      const out = unit(right, front);
-      const label = element(
-        "text",
-        {
-          class: "zone-label",
-          x: ZONE_LABEL.inset,
-          y: ZONE_LABEL.gap,
-          "dominant-baseline": "hanging",
-          transform: `matrix(${[along.x, along.y, out.x, out.y, left.x, left.y].map((n) => n.toFixed(4)).join(" ")})`,
-        },
-        g,
-      );
-      label.textContent = zone.label;
-    }
     const target = targets.zone(zone.id);
     // `shown` raises the platform with its first node; `dim` fades it, label and all.
     return (state: State): void => {
@@ -109,9 +91,9 @@ export const renderScene = (
     element("polygon", { class: "face-top", points: points(node.faces.top) }, g);
     const { width, depth, transform } = node.topContent;
     const top = element("g", { transform: `matrix(${transform.join(",")})` }, g);
-    const label = element("text", { class: "label", "text-anchor": "middle" }, top);
     const icon = lucideIcon(node.icon);
-    placeTop(top, label as SVGTextElement, node.label, icon, width, depth);
+    const size = Math.min(width, depth) * 0.54;
+    if (icon) drawIcon(top, icon, (width - size) / 2, (depth - size) / 2, size);
     return poseNode(g, targets.node(node.id));
   });
 
@@ -138,23 +120,11 @@ const poseNode =
       pulse > 0 ? `drop-shadow(0 0 ${(pulse * PULSE.glow).toFixed(1)}px var(--cat))` : "";
   };
 
-/** A zone's label: how far along the front-left edge it starts, and how far outside it. */
-const ZONE_LABEL = { inset: 14, gap: 8 } as const;
-
-/** The unit vector from `a` towards `b`. */
-const unit = (a: ScreenPoint, b: ScreenPoint): ScreenPoint => {
-  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  return { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
-};
-
-/** The icon's largest size, as shares of the top face's width and depth. */
-const ICON = { ofWidth: 0.34, ofDepth: 0.4 };
-
 /** Lucide draws on a 24 by 24 grid with 2-unit strokes. */
 const LUCIDE_GRID = 24;
 const LUCIDE_STROKE = 2;
 
-/** Draws a Lucide icon of `size`, its top left at (x, y), lying flat on the top face like the label. */
+/** Draws a Lucide icon of `size`, its top left at (x, y), lying flat on the top face of the node. */
 const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: number): void => {
   const g = element(
     "g",
@@ -169,17 +139,6 @@ const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: n
     element(tag, attributes, g);
   }
 };
-
-/** Share of the top face's width a label may use, and of its depth the icon and label may fill together. */
-const LABEL_WIDTH = 0.82;
-const CONTENT_DEPTH = 0.84;
-/** A label's line height, and the gap between the icon and the label, as shares of its font size. */
-const LINE_HEIGHT = 1.12;
-const ICON_GAP = 0.35;
-/** Where a line's baseline sits below its top, as a share of the font size. */
-const ASCENT = 0.8;
-/** How far the last line reaches below its baseline, as a share of the font size. */
-const DESCENT = 0.25;
 
 /**
  * The label in one line, or two split at the space that keeps the longer
@@ -202,50 +161,99 @@ export const labelLines = (
   return best;
 };
 
-/**
- * Lays the icon and the label out on the top face: the label in one line,
- * or two when one is too long, and only then a smaller font; the icon above
- * it; the two centred together, so a wide, shallow box has the same space
- * above as below. It measures, so it needs a live DOM.
- */
-const placeTop = (
-  top: Element,
-  label: SVGTextElement,
+/** Measure in the mounted SVG with the project's font, before any camera or timeline transform. */
+const tagFor = (
+  owner: Element,
   text: string,
-  icon: IconNode | undefined,
-  width: number,
-  depth: number,
-): void => {
-  const fits = width * LABEL_WIDTH;
-  let size = Number.parseFloat(getComputedStyle(label).fontSize);
-  const measure = (t: string) => {
-    label.textContent = t;
+  category: string,
+  zone: boolean,
+  maxWidth: number,
+) => {
+  const tag = element(
+    "g",
+    {
+      class: zone ? "zone-name" : "node-name",
+      style: zone
+        ? undefined
+        : `--name-bg:var(--name-bg-${category},var(--name-bg-accent));--name-text:var(--name-text-${category},var(--name-text-accent))`,
+    },
+    owner,
+  );
+  const bg = element("rect", { rx: zone ? 6 : 10 }, tag);
+  const label = element(
+    "text",
+    { class: zone ? "zone-label" : "label", "text-anchor": "middle" },
+    tag,
+  ) as SVGTextElement;
+  const measure = (line: string) => {
+    label.textContent = line;
     return label.getComputedTextLength();
   };
+  const fits = Math.min(zone ? 200 : 176, maxWidth - 24);
   const lines = labelLines(text, fits, measure);
-  const wider = Math.max(...lines.map(measure));
-  if (wider > fits) size *= fits / wider;
-  let iconSize = icon ? Math.min(width * ICON.ofWidth, depth * ICON.ofDepth) : 0;
-  const textHeight = () => size * (ASCENT + LINE_HEIGHT * (lines.length - 1) + DESCENT);
-  const total = () => iconSize + (icon ? size * ICON_GAP : 0) + textHeight();
-  const room = depth * CONTENT_DEPTH;
-  // A shallow box: the icon gives way first, then the label.
-  if (total() > room && icon) iconSize = Math.max(0, iconSize - (total() - room));
-  if (total() > room) size *= room / total();
-  const start = (depth - total()) / 2;
-  if (icon && iconSize > 0) drawIcon(top, icon, (width - iconSize) / 2, start, iconSize);
-  const first = start + (icon ? iconSize + size * ICON_GAP : 0) + size * ASCENT;
-  label.style.fontSize = `${size}px`;
-  label.setAttribute("x", String(width / 2));
-  label.setAttribute("y", String(first));
-  // One line stays plain text, as posters and checks read it; two are a tspan each.
-  label.textContent = lines.length === 1 ? (lines[0] ?? "") : "";
-  if (lines.length > 1)
+  const widest = Math.max(...lines.map(measure));
+  const font =
+    parseFloat(getComputedStyle(label).fontSize) * Math.min(1, fits / Math.max(1, widest));
+  label.style.fontSize = `${font}px`;
+  const lineHeight = font * 1.25;
+  const size = {
+    width: Math.ceil(Math.min(fits, widest)) + 24,
+    height: Math.ceil(lineHeight * lines.length) + 14,
+  };
+  const place = ({ x, y, width, height }: Rect) => {
+    for (const [key, value] of Object.entries({ x, y, width, height }))
+      bg.setAttribute(key, String(value));
+    label.replaceChildren();
     lines.forEach((line, i) => {
-      const span = document.createElementNS(SVG_NS, "tspan");
-      span.setAttribute("x", String(width / 2));
-      span.setAttribute("y", String(first + i * size * LINE_HEIGHT));
-      span.textContent = line;
-      label.appendChild(span);
+      const el = lines.length === 1 ? label : element("tspan", {}, label);
+      el.setAttribute("x", String(x + width / 2));
+      el.setAttribute(
+        "y",
+        String(y + height / 2 + font * 0.35 + (i - (lines.length - 1) / 2) * lineHeight),
+      );
+      el.textContent = line;
     });
+  };
+  return { size, place };
+};
+
+/** Reserve positions for the entire scene. Seeking, fading and revealing an edge never move a name. */
+export const renderNames = (
+  stage: SVGSVGElement,
+  scene: Scene,
+  boxes: readonly Polygon[],
+  bounds: Rect,
+  reserved: readonly Polygon[] = [],
+): Polygon[] => {
+  const obstacles = [...boxes, ...reserved];
+  const owners = stage.querySelectorAll(".node");
+  scene.nodes.forEach((node, i) => {
+    const owner = owners[i],
+      outline = boxes[i];
+    if (!owner || !outline || !inView(outline, bounds)) return;
+    const tag = tagFor(owner, node.label, node.category, false, bounds.width);
+    const box = nameBox(outline, tag.size, bounds, obstacles);
+    tag.place(box);
+    obstacles.push(rectangle(box));
+  });
+  const zones = stage.querySelectorAll(".zone");
+  scene.zones.forEach((zone, i) => {
+    const owner = zones[i];
+    if (!owner || !inView(zone.polygon, bounds)) return;
+    const heading = element("g", { class: "zone-heading" }, owner);
+    const tag = tagFor(heading, zone.label, zone.category, true, bounds.width);
+    const { box, anchor } = zoneBox(zone.polygon, tag.size, bounds, obstacles);
+    const left = anchor.x > box.x + box.width / 2;
+    const x = left ? box.x + box.width : box.x,
+      y = box.y + box.height / 2;
+    element(
+      "path",
+      { d: `M${anchor.x} ${anchor.y} L${x + (left ? 14 : -14)} ${y} H${x}` },
+      heading,
+    );
+    element("circle", { cx: anchor.x, cy: anchor.y, r: 4 }, heading);
+    tag.place(box);
+    obstacles.push(rectangle(box));
+  });
+  return obstacles;
 };

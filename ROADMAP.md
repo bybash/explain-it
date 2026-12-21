@@ -392,7 +392,7 @@ scene leaves much of the frame empty, and every box has the same weight.
 
 | ID | Slice | Done when |
 |---|---|---|
-| 16.1 | **Upright names**: a node's name on an upright tag at its box, as an edge's label is, with the icon on the top face; zone names too | The examples' stills, before and after, in both modes and both formats; no tag covers another or a label |
+| 16.1 ✅ | **Upright names**: a node's name on an upright tag at its box, as an edge's label is, with the icon on the top face; zone names too | The examples' stills, before and after, in both modes and both formats; no tag covers another or a label |
 | 16.2 | **Scenes fill the frame, and words match the picture**: tighter framing; the narration in full text colour; a node's name in a caption or the narration in that node's colour | The examples' contact sheets, before and after; coloured words meet the theme's contrast |
 | 16.3 | **One subject a beat**: the node a beat is about in full colour, the others quieter; a check that warns when the narration does not name it | The check finds a beat in a test project whose narration names something else; stills |
 | 16.4 | **A shape for each kind**: such as discs for a database, a row of cubes for a queue, a figure for an actor, sheets for a document | A still of every kind, told apart without its name; layout still never overlaps boxes |
@@ -594,6 +594,14 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### From 16.1
+
+- Give the active node a solid tag with the focus work in 16.3. Try thin
+  tiles and raised objects with the new shapes and connectors in 16.4.
+- Check the CI pipeline example when changing angles with a manual zoom.
+  In wide landscape the platform and staging leave the safe area. In high
+  vertical the last staging badge still overlaps the registry.
 
 ### For later, from 15.3
 

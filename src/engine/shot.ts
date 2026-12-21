@@ -147,7 +147,13 @@ export const sceneShots = ({
       );
       const nodes = [...subjects].flatMap((id) => {
         const node = nodeAt(id);
-        return node ? nodePoints(node) : [];
+        if (!node) return [];
+        const tag = stage
+          .querySelector<SVGGElement>(`.node[data-id="${id}"] .node-name`)
+          ?.getBBox();
+        return tag
+          ? [...nodePoints(node), ...corners(tag.x, tag.y, tag.width, tag.height)]
+          : nodePoints(node);
       });
       const near = nearBox(boxAround(nodes), limits.near);
       const labels = (beat?.actions ?? []).flatMap((a) => {

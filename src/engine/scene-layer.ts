@@ -11,12 +11,13 @@ import { type BeatPlan, type ScenePlan, sceneTarget, scoped } from "./beats/buil
 import type { edgeRoutes } from "./edges/fallback.ts";
 import { edgeGeometry } from "./edges/geometry.ts";
 import { renderEdges } from "./edges/svg.ts";
-import { followTweens, shotTarget } from "./iso/follow.ts";
+import { followTweens, nameOpacity, shotTarget } from "./iso/follow.ts";
 import { fitView, withCamera } from "./iso/frame.ts";
 import { framingPoints, nodePoints } from "./iso/framing.ts";
+import { nameRegion, rectangle } from "./iso/names.ts";
 import type { View } from "./iso/project.ts";
 import { buildScene, type Scene } from "./iso/scene.ts";
-import { renderScene } from "./iso/svg.ts";
+import { renderNames, renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
 import { type OverlayDrawing, onNode, renderOverlays } from "./overlays/html.ts";
 import type { StageRegions } from "./overlays/regions.ts";
@@ -71,7 +72,7 @@ const framed = (
       scene.edges.map((id) => routes[id] ?? []),
       unitView,
     ),
-    regions.content,
+    nameRegion(regions.content),
   );
   const view = withCamera({ ...fitted, elevation }, regions.content, cameras[scene.id]);
   return { view, shape: shapeAt(view) };
@@ -124,6 +125,21 @@ export const drawScene = (
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
+  const { content, place, title, step } = drawing.regions;
+  const obstacles = renderNames(
+    stage,
+    shape,
+    boxes,
+    shot
+      ? {
+          x: content.x + 14,
+          y: content.y + 14,
+          width: content.width - 28,
+          height: content.height - 28,
+        }
+      : content,
+    place === "bottom" && !shot ? [rectangle(title), ...(step ? [rectangle(step)] : [])] : [],
+  );
   const applyEdges = renderEdges(
     { lines, labels },
     cut.edges.map((edge) => {
@@ -140,7 +156,8 @@ export const drawScene = (
         category: edge.category ?? DEFAULT_CATEGORY,
       };
     }),
-    boxes,
+    obstacles,
+    drawing.regions.content,
   );
 
   const shapes = new Map(shape.nodes.map((n) => [n.id, n]));
@@ -183,17 +200,8 @@ export const drawScene = (
           return { kind: o.kind, id: o.id, shown, text: o.text };
       }
     });
-  // Callouts keep clear of edge label pills as well as boxes; the pills are already measured.
-  const pills = [...stage.querySelectorAll<SVGGElement>(".edge-label")].map((pill) => {
-    const { x, y, width, height } = pill.getBBox();
-    return [
-      { x, y },
-      { x: x + width, y },
-      { x: x + width, y: y + height },
-      { x, y: y + height },
-    ];
-  });
-  const obstacles = [...occluders, ...pills];
+  for (const pill of stage.querySelectorAll<SVGGElement>(".edge-label"))
+    obstacles.push(rectangle(pill.getBBox()));
   const applyBands = renderOverlays(
     overlayRoot,
     shot ? overlays.filter((o) => !onNode(o.kind)) : overlays,
@@ -209,6 +217,23 @@ export const drawScene = (
       )
     : undefined;
 
+  // Measure once, before the timeline starts. The zone's leader fades with its heading.
+  const windowBounds =
+    drawing.follow?.format === "vertical"
+      ? {
+          x: 0,
+          y: content.y,
+          width: drawing.regions.stage.width,
+          height: drawing.regions.stage.height - content.y,
+        }
+      : content;
+  const names = shot
+    ? [...stage.querySelectorAll<SVGGElement>(".node-name,.zone-heading")].map((tag) => ({
+        tag,
+        owner: tag.closest<SVGGElement>(".node"),
+        box: (tag.querySelector<SVGGElement>(".zone-name") ?? tag).getBBox(),
+      }))
+    : [];
   const target = shotTarget(scene.id);
   const tweens =
     drawing.follow && shot
@@ -235,8 +260,16 @@ export const drawScene = (
       layer.style.visibility = opacity > 0 ? "visible" : "hidden";
       layer.style.opacity = opacity.toFixed(3);
       if (opacity <= 0) return;
-      if (shot) poseShot(shot.inner, shotNow(state, target));
       applyNodes(state);
+      if (shot) {
+        const camera = shotNow(state, target);
+        poseShot(shot.inner, camera);
+        for (const { tag, box, owner } of names) {
+          // poseNode has just set the owner's translation for this exact frame.
+          const offsetY = owner?.transform.baseVal.getItem(0).matrix.f ?? 0;
+          tag.style.opacity = String(nameOpacity(box, camera, windowBounds, offsetY));
+        }
+      }
       applyEdges(state);
       applyBands(state);
       applyCards?.(state);

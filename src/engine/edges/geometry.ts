@@ -1,7 +1,11 @@
-import { insideLength, overlapDepth } from "../../checks/geometry.ts";
+import { clipPolyline, insideLength, overlapDepth, type Rect } from "../../checks/geometry.ts";
 import type { FloorPoint } from "../../schema/layout.ts";
 import { project, type ScreenPoint, type View } from "../iso/project.ts";
 import type { Polygon } from "../iso/scene.ts";
+
+/** A manual camera can take both ends and their entire route out of view. */
+export const routeInView = (points: readonly ScreenPoint[], bounds: Rect): boolean =>
+  clipPolyline(points, bounds).length > 0;
 
 /** Where something travelling along the edge is, and its unit direction of travel. */
 export type Travel = { readonly at: ScreenPoint; readonly direction: ScreenPoint };
@@ -234,6 +238,7 @@ export const placeLabel = (
   size: { readonly width: number; readonly height: number },
   avoid: readonly (readonly ScreenPoint[])[],
   preferred: ScreenPoint,
+  bounds?: Rect,
 ): ScreenPoint => {
   const half = { x: size.width / 2 + LABEL_CLEARANCE, y: size.height / 2 + LABEL_CLEARANCE };
   const offsets = [0, -1, 1, -2, 2, -3, 3, -4, 4].map((k) => k * (size.height + LABEL_CLEARANCE));
@@ -246,23 +251,37 @@ export const placeLabel = (
     for (let s = 0; s <= steps; s++) along.push(lerp(a, b, s / steps));
   }
   let best = { at: preferred, covered: Number.POSITIVE_INFINITY, offset: 0, away: 0 };
-  for (const offset of offsets)
-    for (const point of along) {
-      const at = { x: point.x, y: point.y + offset };
-      const box = [
-        { x: at.x - half.x, y: at.y - half.y },
-        { x: at.x + half.x, y: at.y - half.y },
-        { x: at.x + half.x, y: at.y + half.y },
-        { x: at.x - half.x, y: at.y + half.y },
-      ];
-      const covered = avoid.reduce((sum, polygon) => sum + overlapDepth(box, polygon), 0);
-      const away = distance(at, preferred);
-      const better =
-        covered < best.covered - 1e-9 ||
-        (Math.abs(covered - best.covered) <= 1e-9 &&
-          (Math.abs(offset) < Math.abs(best.offset) ||
-            (Math.abs(offset) === Math.abs(best.offset) && away < best.away)));
-      if (better) best = { at, covered, offset, away };
-    }
+  const consider = (point: ScreenPoint, dx: number, dy: number) => {
+    const offset = Math.hypot(dx, dy);
+    const x = point.x + dx,
+      y = point.y + dy;
+    const at = bounds
+      ? {
+          x: Math.max(bounds.x + half.x, Math.min(x, bounds.x + bounds.width - half.x)),
+          y: Math.max(bounds.y + half.y, Math.min(y, bounds.y + bounds.height - half.y)),
+        }
+      : { x, y };
+    const box = [
+      { x: at.x - half.x, y: at.y - half.y },
+      { x: at.x + half.x, y: at.y - half.y },
+      { x: at.x + half.x, y: at.y + half.y },
+      { x: at.x - half.x, y: at.y + half.y },
+    ];
+    const covered = avoid.reduce((sum, polygon) => sum + overlapDepth(box, polygon), 0);
+    const away = distance(at, preferred);
+    const better =
+      covered < best.covered - 1e-9 ||
+      (Math.abs(covered - best.covered) <= 1e-9 &&
+        (offset < best.offset || (offset === best.offset && away < best.away)));
+    if (better) best = { at, covered, offset, away };
+  };
+  for (const dy of offsets) {
+    if (best.covered === 0 && Math.abs(dy) > best.offset) break;
+    for (const point of along) consider(point, 0, dy);
+  }
+  // A short edge can be boxed in by a column of names. Search sideways only then.
+  if (best.covered > 0) {
+    for (const dx of offsets) for (const dy of offsets) consider(preferred, dx, dy);
+  }
   return best.at;
 };

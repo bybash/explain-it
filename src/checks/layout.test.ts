@@ -50,6 +50,12 @@ describe("layoutWarnings: overlaps", () => {
     ]);
   });
 
+  it("warns if a heading falls back onto its own platform", () => {
+    const zone: Shape = { kind: "zone", id: "server", polygon: rect(400, 300, 500, 400) };
+    const label: Shape = { kind: "zone-label", zone: "server", polygon: rect(420, 310, 160, 24) };
+    expect(messages([zone, label])).toHaveLength(1);
+  });
+
   it("finds a zone's label covered by a node", () => {
     const label: Shape = { kind: "zone-label", zone: "server", polygon: rect(420, 300, 160, 24) };
     expect(messages([label, node("run", 450, 310, "server")])).toEqual([
@@ -135,4 +141,20 @@ describe("layoutWarnings: off frame", () => {
       "the scene title leaves the safe area by 26 px",
     ]);
   });
+});
+
+it("reports an upright name under a badge, a box or another name", () => {
+  const tag: Shape = {
+    kind: "overlay",
+    role: "node-label",
+    node: "app",
+    polygon: rect(320, 300, 160, 36),
+  };
+  for (const cover of [
+    node("other", 325, 290),
+    { ...tag, role: "badge" as const },
+    { ...tag, node: "other" },
+  ]) {
+    expect(messages([tag, cover]).join(" ")).toContain('name of node "app"');
+  }
 });

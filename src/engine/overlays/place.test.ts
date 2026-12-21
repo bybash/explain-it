@@ -165,3 +165,14 @@ describe("placeCallout: properties", () => {
     );
   });
 });
+
+it("stacks a badge above a crowded row of names", () => {
+  const row = [
+    { x: 400, y: 390 },
+    { x: 1200, y: 390 },
+    { x: 1200, y: 440 },
+    { x: 400, y: 440 },
+  ];
+  const box = placeBadge(faces(800, 500), { width: 90, height: 34 }, BOUNDS, [row]);
+  expect(box.y + box.height).toBeLessThan(390);
+});
