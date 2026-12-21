@@ -1,0 +1,543 @@
+// The player (decision 060), stepped by the reader instead of a clock, in
+// its place: the interactive page, or an element on any page (12.1,
+// decision 103). The steps, the subtitle and the moves are pure
+// (share/explainer.ts), and this file keeps the clock, draws, and listens.
+
+import { mountPlayer, type Player } from "../engine/player.ts";
+import type { ThemeMode } from "../engine/theme/palettes.ts";
+import { exportExplain } from "../explain/export.ts";
+import type { Explained } from "../explain/parse.ts";
+import { LOCAL_APP_URL } from "../schema/address.ts";
+import { parseConfig, parseLogoImages } from "../schema/config.ts";
+import { orThrow } from "../schema/errors.ts";
+import type { ExplainerData } from "../schema/explainer.ts";
+import { parseGraph } from "../schema/graph.ts";
+import { parseLayout } from "../schema/layout.ts";
+import { parseNarration } from "../schema/narration.ts";
+import { parseNotes } from "../schema/notes.ts";
+import { type Format, stageOf } from "../schema/stage.ts";
+import { parseStoryboard } from "../schema/storyboard.ts";
+import {
+  explainerSteps,
+  type Move,
+  moved,
+  type Playback,
+  speakerNote,
+  startOf,
+  stepFromHash,
+  stepIndex,
+  stepShare,
+  subtitleAt,
+  transcriptOf,
+  voiceSpan,
+} from "../share/explainer.ts";
+import { linkPayload, makeOwnLink } from "../share/link.ts";
+import { aboutPart, type PartRef } from "../share/parts.ts";
+import { fillDrawer, partsOn } from "./parts.ts";
+import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
+import { Voice } from "./voice.ts";
+import {
+  askHook,
+  blockNotes,
+  fitSubtitle,
+  KEYS,
+  markLink,
+  placeSubtitle,
+  scrollWithin,
+  transcript,
+} from "./widgets.ts";
+
+/**
+ * Whether the stage keeps its step and narration bands, by format: the page
+ * shows the step's narration as its own subtitle, and a stopped step sits at
+ * its end, where its captions have ended. A landscape stage keeps the bands,
+ * as it always has; a vertical one's column gives them to the scene, so no
+ * empty band is left in it (decision 071).
+ */
+const STAGE_CAPTION_BANDS: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
+
+/**
+ * Where a player is. The interactive page is one, and owns its window: its
+ * title, its address (`#step=`), the keys wherever the focus is, presenting
+ * and the speaker notes. An element on another page (12.1) is one of
+ * several there: it takes keys only while the reader is in it, and leaves
+ * the page's title and address alone.
+ */
+export type Place = {
+  /** Where the player's own elements are: the page's document, or the element's shadow root. */
+  readonly scope: ParentNode;
+  /** What the theme's tokens, the stage's size and its format go on. */
+  readonly theme: HTMLElement;
+  /** What its state classes and the marks a host waits for (`data-ready`, `data-playing`) go on. */
+  readonly marks: HTMLElement;
+  /** What goes full screen, and hears the keys. */
+  readonly whole: HTMLElement;
+  /** Whether this is the interactive page itself. */
+  readonly page: boolean;
+};
+
+/** The interactive page as a place: the whole document. */
+export const pagePlace = (): Place => ({
+  scope: document,
+  theme: document.documentElement,
+  marks: document.body,
+  whole: document.documentElement,
+  page: true,
+});
+
+const finder =
+  (scope: ParentNode) =>
+  <T extends Element>(selector: string): T => {
+    const found = scope.querySelector<T>(selector);
+    if (!found) throw new Error(`missing ${selector}`);
+    return found;
+  };
+
+/** Shows why the player could not open, in it, and marks it for a host that waits. */
+export const showFailure = (place: Place, error: unknown): string => {
+  const shown = place.scope.querySelector<HTMLElement>(".error");
+  const message = error instanceof Error ? error.message : String(error);
+  if (shown) {
+    shown.textContent = `This explainer could not open: ${message}`;
+    shown.hidden = false;
+  }
+  place.marks.dataset.error = message;
+  return message;
+};
+
+/** Draws a project in its place and wires the controls; it is ready when this resolves. */
+export const mountExplainer = async (place: Place, data: ExplainerData): Promise<void> => {
+  const element = finder(place.scope);
+  const graph = orThrow(parseGraph(data.graph), "graph.json");
+  const storyboard = orThrow(parseStoryboard(data.storyboard, graph), "storyboard.json");
+  const layout = orThrow(parseLayout(data.layout, graph), "layout.json");
+  const config = orThrow(parseConfig(data.config), "config.json");
+  const logo = data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo");
+  const narration =
+    data.narration === undefined ? undefined : orThrow(parseNarration(data.narration), "narration");
+  const notes =
+    data.notes === undefined
+      ? undefined
+      : orThrow(parseNotes(data.notes, graph, storyboard, { stale: "drop" }), "notes.json");
+  if (place.page) document.title = graph.title;
+
+  const main = element<HTMLElement>(".explainer");
+  const frame = element<HTMLElement>(".frame");
+  frame.setAttribute(
+    "aria-label",
+    `${graph.title}: the diagram, as each step draws it; each part opens what it does`,
+  );
+  const viewport = element<HTMLElement>(".viewport");
+  // In an element, a click on the stage puts the reader in this player, so its keys step it.
+  if (!place.page) viewport.tabIndex = -1;
+  // The stage's own size, which the page scales to its width, and its shape (decision 067).
+  const stage = stageOf(config.output.format);
+  place.theme.style.setProperty("--stage-aspect", `${stage.width} / ${stage.height}`);
+  const subtitle = element<HTMLElement>(".subtitle span");
+  const count = element<HTMLElement>(".count");
+  const sceneName = element<HTMLElement>(".scene");
+  const buttons = {
+    prev: element<HTMLButtonElement>(".prev"),
+    play: element<HTMLButtonElement>(".play"),
+    next: element<HTMLButtonElement>(".next"),
+    mode: element<HTMLButtonElement>(".mode"),
+    full: element<HTMLButtonElement>(".full"),
+    present: element<HTMLButtonElement>(".present"),
+    notes: element<HTMLButtonElement>(".speaker-notes"),
+    makeOwn: element<HTMLButtonElement>(".make-own"),
+    sound: element<HTMLButtonElement>(".sound"),
+    openTranscript: element<HTMLButtonElement>(".open-transcript"),
+    ask: element<HTMLButtonElement>(".ask"),
+    closeTranscript: element<HTMLButtonElement>(".close-transcript"),
+  };
+  const drawer = element<HTMLElement>(".transcript");
+  // The page scrolls to the step; an element scrolls only its own transcript, never the page around it.
+  const reveal = (item: HTMLElement | undefined) => {
+    if (place.page) item?.scrollIntoView({ block: "nearest" });
+    else if (item) scrollWithin(drawer, item);
+  };
+
+  let mode: ThemeMode = data.mode;
+  const drawPlayer = (): Promise<Player> =>
+    mountPlayer(frame, {
+      graph,
+      storyboard,
+      layout,
+      config,
+      captionBands: STAGE_CAPTION_BANDS[config.output.format],
+      mode,
+      fonts: data.fonts,
+      root: place.theme,
+      ...(logo ? { logo } : {}),
+      ...(narration ? { narration } : {}),
+    });
+  let player = await drawPlayer();
+  placeSubtitle(element<HTMLElement>(".subtitle"), player.subtitle, stage);
+  const parts = partsOn(frame, graph, (ref) => openPart(ref));
+  const steps = explainerSteps(player.plan);
+  const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const playing = () => ({
+    steps,
+    duration: player.duration,
+    reducedMotion: reducedMotion.matches,
+  });
+
+  // A link to a step opens on it, drawn; otherwise the page opens on the first step.
+  // An element has no address of its own: it opens on the first step.
+  const hash = place.page ? location.hash : "";
+  const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(hash);
+  const linked = steps[stepFromHash(resume?.[1] ?? hash, steps) ?? -1];
+  const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
+  let state: Playback = linked
+    ? {
+        t: linked.start + fraction * (linked.end - linked.start),
+        playing: false,
+        until: linked.end,
+      }
+    : startOf(steps);
+
+  const jump = (to: number) => go({ type: "jump", to });
+  const lines = transcriptOf(steps, storyboard, config.cards);
+  const items = transcript(element<HTMLOListElement>(".transcript ol"), lines, jump);
+  // The progress row, for the pointer only: the transcript is the way to a step by keyboard.
+  const segments = steps.map((_, i) => {
+    const segment = document.createElement("span");
+    segment.addEventListener("click", () => jump(i));
+    return segment;
+  });
+  element<HTMLElement>(".progress").append(...segments);
+
+  const draw = () => {
+    player.seek(state.t);
+    parts.follow();
+    const here = stepIndex(steps, state.t);
+    const step = steps[here];
+    const progress = step ? stepShare(step, state.t) : 1;
+    place.marks.dataset.stepProgress = String(progress);
+    count.textContent = `${here + 1} / ${steps.length}`;
+    const scene = step?.scene ? scenes.get(step.scene) : undefined;
+    sceneName.textContent = scene ?? "";
+    const said = subtitleAt(player.plan.cues, steps, state.t) ?? "";
+    if (subtitle.textContent !== said) {
+      subtitle.textContent = said;
+      fitSubtitle(subtitle, player.subtitle.fontSize);
+    }
+    buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
+    // For a host that plays the page from its own buttons (12.9): its label is for people, and may change.
+    if (state.playing) place.marks.dataset.playing = "";
+    else delete place.marks.dataset.playing;
+    buttons.prev.disabled = here === 0 && !state.playing;
+    buttons.next.disabled = here === steps.length - 1;
+    segments.forEach((segment, i) => {
+      segment.classList.toggle("played", i < here);
+      segment.classList.toggle("here", i === here);
+    });
+    // As a story's bar does (12.9): the reader sees how much of the step is left.
+    segments[here]?.style.setProperty(
+      "--fill",
+      `${((state.playing ? progress : 1) * 100).toFixed(1)}%`,
+    );
+    items.forEach((item, i) => {
+      if (i === here) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    if (main.classList.contains("with-transcript")) reveal(items[here]);
+    // At rest, the address names the step, so a link opens here.
+    if (!state.playing && place.page) linkTo(here);
+    if (chosen && here !== drawnFor) showPart(chosen, here);
+    if (notesWindow?.closed()) notesWindow = undefined;
+    notesWindow?.show(speakerNote(lines, here));
+  };
+
+  // A part's drawer (decisions 088, 095): what the node or edge is, as its author describes it.
+  const partDrawer = element<HTMLElement>(".part-drawer");
+  const closePart = element<HTMLButtonElement>(".close-part");
+  const ask = askHook(data.ask);
+  buttons.ask.hidden = ask === undefined;
+  if (ask) {
+    buttons.ask.setAttribute("aria-label", ask.label);
+    buttons.ask.title = ask.label;
+    buttons.ask.addEventListener("click", () => ask.ask());
+  }
+  let chosen: PartRef | undefined;
+  let drawnFor = -1;
+  const showPart = (ref: PartRef, here: number) => {
+    const step = steps[here];
+    const about = aboutPart(ref, { graph, notes }, step?.kind === "beat" ? step.id : undefined);
+    if (!about) return;
+    drawnFor = here;
+    fillDrawer(partDrawer, about, ask);
+  };
+  const openPart = (ref: PartRef) => {
+    if (main.classList.contains("with-transcript")) showTranscript(false);
+    chosen = ref;
+    parts.choose(ref);
+    showPart(ref, stepIndex(steps, state.t));
+    partDrawer.hidden = false;
+    main.classList.add("with-part");
+    closePart.focus();
+  };
+  const hidePart = () => {
+    const was = chosen;
+    chosen = undefined;
+    parts.choose(undefined);
+    partDrawer.hidden = true;
+    main.classList.remove("with-part");
+    if (was) parts.focus(was);
+  };
+  closePart.addEventListener("click", hidePart);
+  partDrawer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hidePart();
+  });
+
+  const audio = document.createElement("audio");
+  audio.className = "voice";
+  audio.preload = "auto";
+  main.append(audio);
+  const voice = new Voice(audio, data.voice);
+  let last: number | undefined;
+  let nextFrame: number | undefined;
+  const syncVoice = (): boolean => {
+    const time = voice.time();
+    if (time === undefined || !state.playing) return false;
+    state = moved(state, { type: "tick", seconds: Math.max(0, time - state.t) }, playing());
+    return true;
+  };
+  const tick = (now: number) => {
+    nextFrame = undefined;
+    const seconds = last === undefined ? 0 : (now - last) / 1000;
+    last = now;
+    if (!syncVoice()) {
+      state = moved(state, { type: "tick", seconds }, playing());
+      if (state.playing) voice.follow(state.t);
+    }
+    draw();
+    if (state.playing) nextFrame = requestAnimationFrame(tick);
+    else last = undefined;
+  };
+  const go = (move: Move) => {
+    syncVoice();
+    const before = state;
+    state = moved(state, move, playing());
+    voice.say(voiceSpan(before, state, move, playing()));
+    draw();
+    if (state.playing) nextFrame ??= requestAnimationFrame(tick);
+    else if (nextFrame !== undefined) {
+      cancelAnimationFrame(nextFrame);
+      nextFrame = undefined;
+      last = undefined;
+    }
+  };
+
+  buttons.sound.hidden = !voice.carried;
+  buttons.sound.addEventListener("click", () => {
+    // Turned on while a step plays, the voice joins it from here: what the clock still plays.
+    syncVoice();
+    const on = voice.toggle(voiceSpan(state, state, { type: "pause" }, playing()));
+    buttons.sound.setAttribute("aria-pressed", String(on));
+  });
+
+  buttons.prev.addEventListener("click", () => go({ type: "prev" }));
+  buttons.next.addEventListener("click", () => go({ type: "next" }));
+  buttons.play.addEventListener("click", () => go({ type: state.playing ? "pause" : "play" }));
+  // Redrawing takes a moment: the clock stops and the button waits, so one stage is drawn at a time.
+  buttons.mode.addEventListener("click", async () => {
+    go({ type: "pause" });
+    buttons.mode.disabled = true;
+    mode = mode === "light" ? "dark" : "light";
+    try {
+      player = await drawPlayer();
+      parts.wire();
+      parts.choose(chosen);
+    } finally {
+      buttons.mode.disabled = false;
+    }
+    showMode();
+    draw();
+  });
+  const showMode = () => {
+    buttons.mode.setAttribute("aria-pressed", String(mode === "dark"));
+  };
+  // Full screen where the page may have it: not in a chat's frame, nor on an iPhone.
+  buttons.full.hidden = !document.fullscreenEnabled;
+  const { whole } = place;
+  // Asked of the player's own tree: in another element's shadow root, the document names that element.
+  const isFull = () => (whole.getRootNode() as Document | ShadowRoot).fullscreenElement === whole;
+  const toggleFullScreen = () => (isFull() ? document.exitFullscreen() : whole.requestFullscreen());
+  buttons.full.addEventListener("click", () => toggleFullScreen());
+  document.addEventListener("fullscreenchange", () => {
+    const full = isFull();
+    buttons.full.setAttribute("aria-pressed", String(full));
+    // Leaving full screen (Escape) ends presenting too.
+    if (!full && presenting()) void present(false);
+  });
+  // Presenting (12.3): the presenter speaks, so the page's voice goes quiet.
+  let notesWindow: NotesWindow | undefined;
+  /** Whether presenting went full screen itself, so ending it leaves a full screen the reader chose. */
+  let presentedFull = false;
+  // Presenting and the notes are the page's: an element is one part of a page someone reads.
+  buttons.present.hidden = !place.page || !document.fullscreenEnabled;
+  buttons.notes.hidden = !place.page || inChat(place);
+  const showPresenting = (on: boolean) => {
+    place.marks.classList.toggle("presenting", on);
+    buttons.present.setAttribute("aria-pressed", String(on));
+  };
+  const present = async (on: boolean) => {
+    if (!on) {
+      showPresenting(false);
+      fitSubtitle(subtitle, player.subtitle.fontSize);
+      if (presentedFull && document.fullscreenElement) await document.exitFullscreen();
+      presentedFull = false;
+      return;
+    }
+    go({ type: "pause" });
+    voice.off();
+    buttons.sound.setAttribute("aria-pressed", "false");
+    if (!document.fullscreenElement) {
+      // A browser that refuses full screen leaves the page as it was.
+      const full = await whole.requestFullscreen().then(
+        () => true,
+        () => false,
+      );
+      if (!full) return;
+      presentedFull = true;
+    }
+    showPresenting(true);
+  };
+  const presenting = () => place.marks.classList.contains("presenting");
+  buttons.present.addEventListener("click", () => void present(true));
+  const openNotes = () => {
+    if (notesWindow?.closed()) notesWindow = undefined;
+    notesWindow ??= openNotesWindow(graph.title, (move) => go({ type: move }));
+    draw();
+  };
+  buttons.notes.addEventListener("click", openNotes);
+  window.addEventListener("pagehide", () => notesWindow?.close());
+  // The page hears every key; an element, only those pressed while the reader is in it.
+  const keys: EventTarget = place.page ? document : whole;
+  keys.addEventListener("keydown", (pressed) => {
+    const event = pressed as KeyboardEvent;
+    // A focused button or link answers Space and Enter itself; in an element, the event names its host.
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)
+      if (event.key === " " || event.key === "Enter") return;
+    // Cmd or Ctrl with a letter is the browser's (print, a new window), never the page's.
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (plain && (event.key === "f" || event.key === "F") && !buttons.full.hidden) {
+      event.preventDefault();
+      void toggleFullScreen();
+      return;
+    }
+    if (plain && (event.key === "p" || event.key === "P") && !buttons.present.hidden) {
+      event.preventDefault();
+      void present(!presenting());
+      return;
+    }
+    if (plain && (event.key === "n" || event.key === "N") && !buttons.notes.hidden) {
+      event.preventDefault();
+      openNotes();
+      return;
+    }
+    if (event.key === "Escape" && chosen) {
+      event.preventDefault();
+      hidePart();
+      return;
+    }
+    // A clicker's keys step while presenting, or with the notes open; otherwise they scroll.
+    const clicker =
+      presenting() || notesWindow !== undefined ? PRESENTER_KEYS[event.key] : undefined;
+    const move = clicker ? { type: clicker } : KEYS[event.key]?.(state);
+    if (!move) return;
+    event.preventDefault();
+    go(move);
+  });
+  if (place.page)
+    window.addEventListener("hashchange", () => {
+      const to = stepFromHash(location.hash, steps);
+      if (to !== undefined && to !== stepIndex(steps, state.t)) go({ type: "jump", to });
+    });
+
+  new ResizeObserver(([entry]) => {
+    const width = entry?.contentRect.width ?? stage.width;
+    viewport.style.setProperty("--scale", String(width / stage.width));
+  }).observe(viewport);
+
+  /** Opens or closes the transcript beside the player; the stage rescales to what is left. */
+  const showTranscript = (open: boolean) => {
+    if (open && chosen) hidePart();
+    drawer.hidden = !open;
+    main.classList.toggle("with-transcript", open);
+    buttons.openTranscript.setAttribute("aria-expanded", String(open));
+    if (open) {
+      reveal(items[stepIndex(steps, state.t)]);
+      buttons.closeTranscript.focus();
+    } else buttons.openTranscript.focus();
+  };
+  buttons.openTranscript.addEventListener("click", () =>
+    showTranscript(!main.classList.contains("with-transcript")),
+  );
+  buttons.closeTranscript.addEventListener("click", () => showTranscript(false));
+  drawer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") showTranscript(false);
+  });
+
+  showMode();
+  draw();
+  main.removeAttribute("aria-busy");
+  place.marks.dataset.ready = "true";
+  // After the page is ready, since the link takes a moment to compress.
+  if (config.mark) {
+    element(".controls").after(markLink());
+    main.classList.add("with-mark");
+  }
+  void offerMakeOwn(
+    place,
+    buttons.makeOwn,
+    {
+      graph,
+      storyboard,
+      ...blockNotes(notes),
+      // Boxes placed by hand come along, so the copy is laid out as this one is.
+      ...(Object.keys(layout.overrides).length > 0 ? { placed: layout.overrides } : {}),
+    },
+    data.app ?? LOCAL_APP_URL,
+  );
+};
+
+/**
+ * Make your own from this (12.4, decision 094): the project as an explain
+ * block in a link to an app. Offered only where the block reads back as the
+ * project (a label the format cannot carry would make another one), where
+ * the browser can compress it, and not in a chat, which has no page of its
+ * own to leave (an embed on any other page has).
+ */
+const offerMakeOwn = async (
+  place: Place,
+  button: HTMLButtonElement,
+  project: Explained,
+  app: string,
+): Promise<void> => {
+  if (inChat(place) || typeof CompressionStream !== "function") return;
+  const { text, notes } = exportExplain(project);
+  if (notes.length > 0) return;
+  const link = makeOwnLink(app, await linkPayload(text));
+  button.addEventListener("click", () => window.open(link, "_blank", "noopener"));
+  button.dataset.link = link;
+  button.hidden = false;
+};
+
+/** Whether the page is in a chat, which gave it its project (decision 062), rather than any other page's frame. */
+const inChat = (place: Place): boolean => place.page && document.body.classList.contains("in-chat");
+
+/**
+ * Names the step in the page's address, so a link opens on it. A page in a
+ * chat has no address of its own to change, and may not be let to.
+ */
+const linkTo = (step: number): void => {
+  try {
+    history.replaceState(null, "", `#step=${step + 1}`);
+  } catch {
+    // The host's sandbox keeps the address; the page works the same without it.
+  }
+};

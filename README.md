@@ -40,6 +40,24 @@ Every render writes, in a light theme, a dark one or both:
   own explAIn-it app, ready to change (set `EXPLAIN_IT_APP_URL` to point
   readers at another app). Put the file on
   any static host and embed it in a page with an `<iframe>`.
+- **The player on any page**: one script plays an `explain` block written
+  right in your post, docs or site, in the reader's browser, with no
+  render and no server. Several can sit on one page, each with its own
+  look, and the page's styles never reach them:
+
+  ```html
+  <script src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+  <explain-it-player>
+    <script type="text/explain">
+      title: Checkout
+      ...
+    </script>
+  </explain-it-player>
+  ```
+
+  Code can call `ExplainIt.mount(element, block)` instead. The package is
+  published from the next release; until then, `npm run build:engine`
+  writes the script to `dist/player/explain-player.js`.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step

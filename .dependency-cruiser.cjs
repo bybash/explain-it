@@ -1,7 +1,7 @@
 // Module boundaries from AGENTS.md (Architecture). Run with `npm run deps`.
 const CORE = "^src/(schema|layout|engine|mermaid|excalidraw|explain|guidance|checks|share)/";
 // checks/ holds the pure rules; the browser measures shapes in engine/shapes.ts and render/check.ts.
-const SHELL = "^src/(server|mcp|render|audio|llm|cli|launcher|web|explainer|look-picker)/";
+const SHELL = "^src/(server|mcp|render|audio|llm|cli|launcher|web|explainer|look-picker|player)/";
 const TEST = "\\.test\\.ts$";
 const TEST_SUPPORT = "\\.(test|testing)\\.ts$";
 

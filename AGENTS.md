@@ -65,7 +65,7 @@ npm run clip -- dev/iso.html out.mp4               # a clip of a dev page (needs
 npm run shots -- shots/before                      # every web app page, light and dark, as PNGs (needs Chrome); a name after the folder takes only the shots starting with it
 npm run shots:compare -- shots/before shots/after shots/diff   # pixel differences between two sets of shots
 npm run llm:record                                 # record the LLM fixtures in src/llm/fixtures/ with the model in .env (costs a few calls)
-npm run build:engine                               # build the render page into dist/render, and the interactive page into dist/explainer
+npm run build:engine                               # build the render page into dist/render, the interactive page into dist/explainer, and the player package into dist/player
 npx explain-it render examples/oauth-login         # render a project to out/ (needs Chrome and ffmpeg)
 npx explain-it check examples/oauth-login          # all checks into checks.json, and contact-sheet.png (needs Chrome and ffmpeg)
 npx explain-it export examples/oauth-login         # a project as an explain block (SPEC, The `explain` format); what it cannot say goes to stderr
@@ -74,7 +74,7 @@ npx explain-it voice add <owner/name>              # install a voice model from 
 docker build -t explain-it .                       # the image: the app and the CLI with Chromium and ffmpeg (README, Docker)
 sh scripts/ffmpeg/build.sh build                   # explAIn-it's own ffmpeg for this machine into build/ (a minute; a C compiler, and nasm on Intel)
 node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, from what build.sh wrote
-npm run package                                    # the npm packages in package-build/: app/ and launcher/ (after npm run build and build:engine); then npm pack each
+npm run package                                    # the npm packages in package-build/: app/, launcher/ and player/ (after npm run build and build:engine); then npm pack each
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
 node scripts/release-notes.ts 1.2.3                # a version's CHANGELOG.md section, as its GitHub release's notes (CI runs it on a release)

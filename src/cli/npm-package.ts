@@ -90,3 +90,26 @@ export const launcherManifest = ({
     bin: { "explain-it": "src/launcher/main.js" },
   };
 };
+
+export const PLAYER_PACKAGE = "@bybash/explain-it-player";
+/** The player's one script (12.1), as `vite.player.config.ts` names it. */
+export const PLAYER_SCRIPT = "explain-player.js";
+
+/**
+ * The `package.json` of the player (12.1, decision 103): a script for the
+ * browser, of the app's version, that a CDN serves by the package's name
+ * alone. It runs no Node, so it has no dependencies, command or engines.
+ */
+export const playerManifest = (app: AppPackage) => {
+  const { type: _, engines: __, ...shared } = about(app);
+  return {
+    name: PLAYER_PACKAGE,
+    version: app.version,
+    ...shared,
+    description:
+      "Play an explAIn-it explainer, or an explain block, on any page: one script, no server.",
+    browser: PLAYER_SCRIPT,
+    jsdelivr: PLAYER_SCRIPT,
+    unpkg: PLAYER_SCRIPT,
+  };
+};

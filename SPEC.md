@@ -1454,8 +1454,9 @@ Shopper: actor
   works while another line of the text is wrong, except for a scene's
   camera, which needs the scenes' ids. `removeLook(text, keys)` takes look
   lines out, with those that need them (`end link:` goes with `end card:`).
-- The interactive page and the player do not read these lines yet
-  (15.4), and "Make your own from this" links carry none.
+- The player package (12.1) lays a block's look over the default look,
+  with the default font only (15.4 adds the others); the interactive page
+  and "Make your own from this" links carry none.
 
 ## Excalidraw
 
@@ -1631,6 +1632,55 @@ One line installs and starts the app with only Node:
   the section for users and merges it, which tags the release, makes the
   GitHub release from that section, and publishes.
 
+### The player package
+
+Any page can show an explainer with one script, `explain-player.js`, the
+npm package `@bybash/explain-it-player` (12.1, decision 103), which CDNs
+serve by its name. It is a classic script, so a page opened as a file
+plays it offline:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+<explain-it-player>
+  <script type="text/explain">
+    title: Checkout
+    ...
+  </script>
+</explain-it-player>
+```
+
+- The element plays the `explain` block inside it (or its own text). The
+  reader's browser makes the project: the format reads it, elkjs lays it
+  out with the boxes placed by hand kept, and the header's look goes over
+  the default look. A mistake shows in the player by its line and column,
+  and as the element's `data-error`; an empty block, or one with no scene,
+  says it has nothing to play. An element with no block and no text waits
+  for `mount`. Ready, the element has `data-ready`, and `data-playing`
+  while it plays.
+- `ExplainIt.mount(element, source, app?)` does the same from code, with a
+  block's text or a project as `explainer.html` carries it (its fonts may
+  be left out for the default font's; its `ask` is left out, as the host's
+  question button is the interactive page's). It resolves once the player
+  is ready, and refuses an element that already shows one; after a failure
+  the same element may be tried again.
+- The element's `app` attribute names where "Make your own from this"
+  opens (12.4); the local app when none does. The made-with mark shows
+  unless the look's `mark` is off.
+- Each player draws in its own shadow root, so the page's styles and its
+  own never meet, and keeps its own theme. It takes the width the page
+  gives it; the page's narrow-width rules apply to that width. It takes
+  keys only while the reader is in it (a click on the stage puts them
+  there), never changes the page's title or address, and goes full screen
+  alone. Presenting, the speaker notes, step links, the host's question
+  button and a voice are the interactive page's.
+- The script carries the layout engine, every icon and the default font:
+  about 2.4 MB, 0.8 MB gzipped, in ASCII alone, so a page that names no
+  charset still reads it. A header's other font shows in the default
+  font until 15.4. `npm run package` makes the package, with the licences
+  of what the script bundles (`LICENSES.md`) and the font's.
+- The interactive page is built from the same code: a mount function told
+  whether it owns the window, so `explainer.html` is the same to a reader.
+
 ### Docker
 
 A slim Node base (Debian) with Chrome's headless shell and an ffmpeg built
@@ -1676,6 +1726,7 @@ src/
   render/      capture, encode, outputs, job queue
   share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
   explainer/   the interactive page (browser), written into each render
+  player/      the player package (browser): the interactive page in an element of any page (12.1)
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
   explain/     the `explain` format: read and write

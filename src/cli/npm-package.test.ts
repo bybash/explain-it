@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appManifest, launcherManifest } from "./npm-package.ts";
+import { appManifest, launcherManifest, PLAYER_SCRIPT, playerManifest } from "./npm-package.ts";
 
 const app = {
   name: "explain-it",
@@ -67,5 +67,26 @@ describe("the launcher's npm package", () => {
 
   it("refuses any import that is not Node's own", () => {
     expect(() => launcherManifest({ app, imported: ["node:fs", "zod"] })).toThrow(/zod/);
+  });
+});
+
+describe("the player's npm package (12.1)", () => {
+  const manifest = playerManifest(app);
+
+  it("is `@bybash/explain-it-player`, of the app's version, its one script what a CDN serves", () => {
+    expect(manifest).toMatchObject({
+      name: "@bybash/explain-it-player",
+      version: "1.2.3",
+      license: "MIT",
+      browser: PLAYER_SCRIPT,
+      jsdelivr: PLAYER_SCRIPT,
+      unpkg: PLAYER_SCRIPT,
+    });
+    expect(PLAYER_SCRIPT).toBe("explain-player.js");
+  });
+
+  it("is for the browser: no dependencies, no command and no Node version", () => {
+    for (const key of ["dependencies", "optionalDependencies", "bin", "engines", "type"])
+      expect(manifest).not.toHaveProperty(key);
   });
 });

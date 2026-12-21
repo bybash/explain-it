@@ -793,6 +793,7 @@ const hostPage = (
   result: unknown,
   { answers = {}, input = true }: { answers?: Record<string, unknown>; input?: boolean } = {},
 ): string => `<!doctype html>
+<meta charset="utf-8">
 <body style="margin:0">
 <iframe sandbox="allow-scripts" style="border:0;width:800px;height:150px"></iframe>
 <script>
