@@ -46,7 +46,7 @@ Every render writes, in a light theme, a dark one or both:
   look, and the page's styles never reach them:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
   <explain-it-player>
     <script type="text/explain">
       title: Checkout
@@ -55,7 +55,9 @@ Every render writes, in a light theme, a dark one or both:
   </explain-it-player>
   ```
 
-  Code can call `ExplainIt.mount(element, block)` instead. The package is
+  `defer` lets the page show while the script (about 0.8 MB) downloads.
+  Code can call `ExplainIt.mount(element, block)` instead, once the page
+  has loaded (`DOMContentLoaded`). The package is
   published from the next release; until then, `npm run build:engine`
   writes the script to `dist/player/explain-player.js`.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in

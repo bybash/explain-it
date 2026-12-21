@@ -1637,10 +1637,11 @@ One line installs and starts the app with only Node:
 Any page can show an explainer with one script, `explain-player.js`, the
 npm package `@bybash/explain-it-player` (12.1, decision 103), which CDNs
 serve by its name. It is a classic script, so a page opened as a file
-plays it offline:
+plays it offline. `defer` lets the page show while it downloads; without
+it, it still works:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
 <explain-it-player>
   <script type="text/explain">
     title: Checkout
@@ -1657,7 +1658,8 @@ plays it offline:
   says it has nothing to play. An element with no block and no text waits
   for `mount`. Ready, the element has `data-ready`, and `data-playing`
   while it plays.
-- `ExplainIt.mount(element, source, app?)` does the same from code, with a
+- `ExplainIt.mount(element, source, app?)` does the same from code (once
+  the page has loaded, when the script is deferred), with a
   block's text or a project as `explainer.html` carries it (its fonts may
   be left out for the default font's; its `ask` is left out, as the host's
   question button is the interactive page's). It resolves once the player

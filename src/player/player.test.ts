@@ -26,17 +26,20 @@ const stepsOf = async (text: string): Promise<number> => {
 
 /**
  * A plain HTML page, as anyone writes one: the package's script, players
- * with their blocks, and elements its code hands a project to, by id.
+ * with their blocks, and elements its code hands a project to, by id. The
+ * script may be deferred, as the docs suggest: the page's code then waits
+ * for the page to load before it calls `mount`, which works either way.
  */
 const plainPage = (
   blocks: Readonly<Record<string, string>>,
   projects: Readonly<Record<string, unknown>>,
+  { defer = false }: { readonly defer?: boolean } = {},
 ): string => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>A post about our shop</title>
-<script src="explain-player.js"></script>
+<script${defer ? " defer" : ""} src="explain-player.js"></script>
 <style>
   /* The page's own styles, which must not reach into a player. */
   .count { color: rgb(255, 0, 0); }
@@ -56,9 +59,11 @@ ${Object.keys(projects)
   .join("\n")}
 <script>
   const projects = ${JSON.stringify(projects).replaceAll("<", "\\u003c")};
-  Promise.allSettled(
-    Object.entries(projects).map(([id, project]) => ExplainIt.mount(document.getElementById(id), project)),
-  ).then(() => { document.body.dataset.code = "settled"; });
+  document.addEventListener("DOMContentLoaded", () =>
+    Promise.allSettled(
+      Object.entries(projects).map(([id, project]) => ExplainIt.mount(document.getElementById(id), project)),
+    ).then(() => { document.body.dataset.code = "settled"; }),
+  );
 </script>
 </body>
 </html>`;
@@ -66,6 +71,7 @@ ${Object.keys(projects)
 describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () => {
   const dir = mkdtempSync(join(tmpdir(), "explain-it-player-"));
   const page = join(dir, "post.html");
+  const deferred = join(dir, "deferred.html");
   let browser: Browser;
   /** Requests for anything but the page and its script: the player must make none. */
   const fetched: string[] = [];
@@ -110,6 +116,14 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
         },
       ),
     );
+    writeFileSync(
+      deferred,
+      plainPage(
+        { checkout: fixture("checkout"), oauth: fixture("oauth-login") },
+        { code: pipelineData },
+        { defer: true },
+      ),
+    );
     [checkoutSteps, oauthSteps] = await Promise.all([
       stepsOf(fixture("checkout")),
       stepsOf(fixture("oauth-login")),
@@ -121,7 +135,7 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     rmSync(dir, { recursive: true, force: true });
   }, 60_000);
 
-  const open = async (): Promise<Page> => {
+  const open = async (file = page): Promise<Page> => {
     const tab = await browser.newPage({
       viewport: { width: 1100, height: 900 },
       reducedMotion: "reduce",
@@ -133,7 +147,7 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
       fetched.push(url);
       return route.abort();
     });
-    await tab.goto(pathToFileURL(page).href);
+    await tab.goto(pathToFileURL(file).href);
     await tab.waitForSelector("#checkout[data-ready]");
     await tab.waitForSelector("#oauth[data-ready]");
     await tab.waitForSelector("body[data-code]");
@@ -309,6 +323,15 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.locator("#oauth .full").click();
     await expect.poll(full).toBe("");
     await expect.poll(() => tab.locator("#oauth .full").getAttribute("aria-pressed")).toBe("false");
+    await tab.close();
+  }, 60_000);
+
+  it("plays its blocks when the page defers the script, and code mounts once the page has loaded", async () => {
+    const tab = await open(deferred);
+    expect(await count(tab, "checkout")).toBe(`1 / ${checkoutSteps}`);
+    expect(await count(tab, "oauth")).toBe(`1 / ${oauthSteps}`);
+    expect(await count(tab, "code")).toMatch(/^1 \/ \d+$/);
+    expect(errors).toEqual([]);
     await tab.close();
   }, 60_000);
 });

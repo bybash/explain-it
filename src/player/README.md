@@ -4,7 +4,7 @@ Play an [explAIn-it](https://github.com/bybash/explain-it) explainer on any
 page: one script, in the reader's browser, with no server.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player"></script>
 
 <explain-it-player>
   <script type="text/explain">
@@ -37,8 +37,11 @@ look; the script carries the default font.
   as the element's `data-error`. A ready player has `data-ready`.
 - `app="https://…"` on the element names where "Make your own from this"
   opens the explainer; the local explAIn-it app by default.
+- `defer` lets your page show while the script downloads; the players
+  start once the page is read either way.
 - From code: `ExplainIt.mount(element, blockText)` resolves when the player
-  is ready.
+  is ready. With a deferred script, call it once the page has loaded:
+  `document.addEventListener("DOMContentLoaded", () => ExplainIt.mount(…))`.
 - Copy `explain-player.js` beside your page to play it offline, from a
   file too.
 
