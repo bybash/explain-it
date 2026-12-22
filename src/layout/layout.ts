@@ -116,6 +116,10 @@ export const layoutGraph = async (
     return footprintOf(node.kind, position);
   };
 
+  // Measured once, not for each edge: each traces the outline of a drawing.
+  const standing = graph.nodes.map((node) =>
+    standingOf(node, positions[node.id] ?? { x: 0, y: 0 }),
+  );
   const routes: Record<string, Point[] | null> = {};
   for (const edge of result.edges ?? []) {
     const graphEdge = graph.edges.find((e) => e.id === edge.id);
@@ -147,7 +151,7 @@ export const layoutGraph = async (
         GRID,
         graph.nodes.map((node) => footprint(node.id)),
       ),
-      graph.nodes.map((node) => standingOf(node, positions[node.id] ?? { x: 0, y: 0 })),
+      standing,
       GRID,
     );
   }
