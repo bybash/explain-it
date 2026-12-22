@@ -1,10 +1,21 @@
 import { edgeTarget } from "../edges/flow.ts";
-import { dimTweens, nodeTarget, undimTweens, zoneTarget } from "../iso/tweens.ts";
+import { dimTweens, nodeTarget, subjectTweens, zoneTarget } from "../iso/tweens.ts";
 import { overlayTarget } from "../overlays/tweens.ts";
 import type { TweenSpec } from "../timeline.ts";
 
-/** A change of a scene's focus: a dim, keeping some nodes, or a beat without one, keeping all. */
-export type Focus = { readonly at: number; readonly kept?: ReadonlySet<string> };
+/**
+ * A change of a scene's focus: the nodes it keeps, and how far the rest go
+ * back (`level`: a dim's 1, or `QUIET` at the start of a beat about them);
+ * keeping none means keeping all.
+ */
+export type Focus = {
+  readonly at: number;
+  readonly kept?: ReadonlySet<string>;
+  readonly level?: number;
+};
+
+/** The nodes a beat is about, from its start: their name tags are solid (16.3). */
+export type Subjects = { readonly at: number; readonly nodes: ReadonlySet<string> };
 
 /**
  * What a scene's focus can fade: its nodes, the edges it draws and what they
@@ -21,13 +32,15 @@ export type FocusScene = {
 };
 
 /**
- * A scene's dims as its beats' focus (SPEC, Timing; decision 035): from a
- * dim's start, every node it does not keep, and each edge touching one,
- * fades back, and what it keeps comes back, so a later dim moves the focus
- * and a node both keep stays bright. A beat without a dim brings everything
- * back as it starts. The last focus holds through the scene's fade-out.
- * What belongs to a node fades with it: the badges and callouts on it, and
- * its zone, label and all, once the focus keeps none of the zone's nodes.
+ * A scene's focus as its beats go (SPEC, Timing; decisions 035 and 107):
+ * from a dim's start, every node it does not keep, and each edge touching
+ * one, fades back, and what it keeps comes back, so a later dim moves the
+ * focus and a node both keep stays bright. Each beat, as it starts, keeps
+ * the nodes it is about and quiets the others, less than a dim; a beat about
+ * none brings everything back. The last focus holds through the scene's
+ * fade-out. What belongs to a node fades with it: the badges and callouts
+ * on it, and its zone, label and all, once the focus keeps none of the
+ * zone's nodes.
  */
 export const focusTweens = (
   { nodes, edges, edgeEnds, zoneOf, onNode, inScene }: FocusScene,
@@ -35,24 +48,46 @@ export const focusTweens = (
 ): TweenSpec[] => {
   const zones = new Set(nodes.flatMap((n) => zoneOf.get(n) ?? []));
   const tweens: TweenSpec[] = [];
-  let fadedBefore = new Set<string>();
-  for (const { at, kept } of focuses) {
+  let before = new Map<string, number>();
+  // Of the changes at one moment, a beat's start and a dim as it starts, the last is the focus.
+  const changes = focuses.filter((f, i) => focuses[i + 1]?.at !== f.at);
+  for (const { at, kept, level = 1 } of changes) {
     const outOfFocus = new Set(kept ? nodes.filter((n) => !kept.has(n)) : []);
-    const fadedNow = new Set([
-      ...[...outOfFocus].map((n) => nodeTarget(inScene(n))),
-      ...edges
-        .filter((e) => edgeEnds.get(e)?.some((n) => outOfFocus.has(n)))
-        .map((e) => edgeTarget(inScene(e))),
-      ...[...zones]
-        .filter((z) => nodes.every((n) => zoneOf.get(n) !== z || outOfFocus.has(n)))
-        .map((z) => zoneTarget(inScene(z))),
-      ...[...onNode].filter(([, n]) => outOfFocus.has(n)).map(([id]) => overlayTarget(id)),
-    ]);
-    for (const target of fadedNow)
-      if (!fadedBefore.has(target)) tweens.push(...dimTweens(target, at));
-    for (const target of fadedBefore)
-      if (!fadedNow.has(target)) tweens.push(...undimTweens(target, at));
-    fadedBefore = fadedNow;
+    const now = new Map(
+      [
+        ...[...outOfFocus].map((n) => nodeTarget(inScene(n))),
+        ...edges
+          .filter((e) => edgeEnds.get(e)?.some((n) => outOfFocus.has(n)))
+          .map((e) => edgeTarget(inScene(e))),
+        ...[...zones]
+          .filter((z) => nodes.every((n) => zoneOf.get(n) !== z || outOfFocus.has(n)))
+          .map((z) => zoneTarget(inScene(z))),
+        ...[...onNode].filter(([, n]) => outOfFocus.has(n)).map(([id]) => overlayTarget(id)),
+      ].map((target) => [target, level]),
+    );
+    for (const target of new Set([...before.keys(), ...now.keys()])) {
+      const from = before.get(target) ?? 0;
+      const to = now.get(target) ?? 0;
+      if (from !== to) tweens.push(...dimTweens(target, at, from, to));
+    }
+    before = now;
+  }
+  return tweens;
+};
+
+/** Each beat's subjects take a solid name tag as it starts, and give it back as the next starts. */
+export const subjectsTweens = (
+  inScene: (id: string) => string,
+  beats: readonly Subjects[],
+): TweenSpec[] => {
+  const tweens: TweenSpec[] = [];
+  let before = new Set<string>();
+  for (const { at, nodes } of beats) {
+    for (const n of nodes)
+      if (!before.has(n)) tweens.push(...subjectTweens(nodeTarget(inScene(n)), at, 0, 1));
+    for (const n of before)
+      if (!nodes.has(n)) tweens.push(...subjectTweens(nodeTarget(inScene(n)), at, 1, 0));
+    before = new Set(nodes);
   }
   return tweens;
 };

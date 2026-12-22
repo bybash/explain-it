@@ -395,7 +395,7 @@ is to make the subject of each beat stand out from its neighbours.
 |---|---|---|
 | 16.1 ✅ | **Upright names**: a node's name on an upright tag at its box, as an edge's label is, with the icon on the top face; zone names too | The examples' stills, before and after, in both modes and both formats; no tag covers another or a label |
 | 16.2 ✅ | **Scenes fill the frame, and words match the picture**: tighter framing; the narration in full text colour; a node's name in a caption or the narration in that node's colour | The examples' contact sheets, before and after; coloured words meet the theme's contrast |
-| 16.3 | **One subject a beat**: the node a beat is about in full colour, the others quieter; a check that warns when the narration does not name it | The check finds a beat in a test project whose narration names something else; stills |
+| 16.3 ✅ | **One subject a beat**: the node a beat is about in full colour, the others quieter; a check that warns when the narration does not name it | The check finds a beat in a test project whose narration names something else; stills |
 | 16.4 | **A shape for each kind**: such as discs for a database, a row of cubes for a queue, a figure for an actor, sheets for a document | A still of every kind, told apart without its name; layout still never overlaps boxes |
 | 16.5 | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
 | 16.6 | **Packets and the floor**: a flow carries a small labelled token; a ring on the floor where it lands; finished paths stay lit | As 16.5 |
@@ -596,6 +596,13 @@ and watch npm and Docker publish from the tag.
 
 ## Carried over
 
+### From 16.3
+
+- With the next recording of the assistant conversation, have
+  `draft_script` repair its drafts against "names what it shows", and
+  reword the oauth example's consent beat ("signs in there") so it names
+  the provider. Rewording it now would break two recorded conversations.
+
 ### From 16.2
 
 - Clarify the new landscape default in the assistant’s camera guidance and
@@ -603,8 +610,8 @@ and watch npm and Docker publish from the tag.
 
 ### From 16.1
 
-- Give the active node a solid tag with the focus work in 16.3. Try thin
-  tiles and raised objects with the new shapes and connectors in 16.4.
+- Try thin tiles and raised objects with the new shapes and connectors
+  in 16.4.
 - Check the CI pipeline example when changing angles with a manual zoom.
   In wide landscape the platform and staging leave the safe area. In high
   vertical the last staging badge still overlaps the registry.

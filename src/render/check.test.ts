@@ -297,6 +297,22 @@ describe("checkProjectFolder, with only the checks that need no tools", () => {
     ).toBe(report.filesKey);
   });
 
+  it("warns at the example's beat whose narration names nothing it shows (16.3)", async () => {
+    const report = await checkProjectFolder({
+      dir,
+      project: await example(),
+      lines: [],
+      skip: skipAll,
+      now: new Date("2026-12-22T10:00:00.000Z"),
+    });
+    expect(report.warnings.filter((w) => w.check === "names-subject")).toEqual([
+      expect.objectContaining({
+        beat: "consent",
+        message: expect.stringMatching(/Identity provider/),
+      }),
+    ]);
+  });
+
   it("keys the graph, the script, the layout and the style, and not the measured voice", async () => {
     const project = await example();
     const key = checkedFilesKey(project);

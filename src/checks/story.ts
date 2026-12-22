@@ -1,7 +1,9 @@
 import type { BeatPlan } from "../engine/beats/build.ts";
 import { tenth } from "../engine/beats/timing.ts";
-import { type CheckWarning, ONE_THING } from "../schema/checks.ts";
+import { beatSubjects } from "../engine/iso/follow.ts";
+import { type BeatWarning, type CheckWarning, ONE_THING } from "../schema/checks.ts";
 import type { ValidationError } from "../schema/errors.ts";
+import type { Graph } from "../schema/graph.ts";
 import { HOOK_SECONDS, TARGET_SECONDS } from "../schema/story.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { wordProblems } from "./chat-report.ts";
@@ -84,6 +86,72 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
       message: `the video runs ${tenth(plan.duration)} s; it is best kept to ${target.min} to ${target.max} s`,
     });
   return warnings;
+};
+
+/** Text compared as read: accents composed, any case. */
+const plain = (text: string) => text.normalize("NFKC").toLowerCase();
+
+/** A text's words, without a plural or possessive ending, so "Providers'" and "provider's" read as "provider". */
+const words = (text: string): string[] =>
+  (plain(text).match(/[\p{L}\p{N}\p{M}]+(?:['’]s)?/gu) ?? []).map((w) =>
+    w.replace(/['’]s$/, "").replace(/(?<=..)s$/, ""),
+  );
+
+/** Scripts written without spaces between words: a name in them is found anywhere in the line. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+
+/** Whether `said` has `phrase`'s words, in order, as whole words. */
+const hasPhrase = (said: readonly string[], phrase: readonly string[]) =>
+  phrase.length > 0 && said.some((_, i) => phrase.every((w, j) => said[i + j] === w));
+
+/** Whether a line says a name, in full or by its last word ("the app" for Web app). */
+const saysName = (line: string, name: string) => {
+  if (UNSPACED.test(name)) return plain(line).includes(plain(name));
+  const said = words(line);
+  const phrase = words(name);
+  return hasPhrase(said, phrase) || hasPhrase(said, phrase.slice(-1));
+};
+
+/** A name made of letters or digits; a symbol alone cannot be said. */
+const sayable = (name: string) => UNSPACED.test(name) || words(name).length > 0;
+
+/**
+ * The subject check (16.3; SPEC, Checks): a narrated beat says the name of
+ * at least one node it is about (the nodes the camera follows), in full or
+ * by its last word, so "the app" names the Web app. The opening beat is a
+ * hook and may ask a question instead. Advice, like the story checks, but
+ * kept apart from them: the assistant does not repair its drafts against
+ * it until its next recording.
+ */
+export const subjectWarnings = (
+  plan: BeatPlan,
+  storyboard: Storyboard,
+  graph: Graph,
+): BeatWarning[] => {
+  const labels = new Map(graph.nodes.map((n) => [n.id, n.label]));
+  const edgeEnds = new Map(graph.edges.map((e) => [e.id, [e.from, e.to] as const]));
+  const timed = new Map(plan.beats.map((b) => [b.id, b]));
+  return storyboard.scenes
+    .flatMap((s) => s.beats)
+    .slice(1)
+    .flatMap((beat) => {
+      const span = timed.get(beat.id);
+      if (!span || beat.say === undefined) return [];
+      const say = beat.say;
+      const subjects = beatSubjects(beat, edgeEnds)
+        .flatMap((id) => labels.get(id) ?? [])
+        .filter(sayable);
+      if (subjects.length === 0 || subjects.some((name) => saysName(say, name))) return [];
+      return [
+        {
+          check: "names-subject",
+          scene: span.scene,
+          beat: beat.id,
+          at: span.start,
+          message: `the narration does not name what the beat shows (${subjects.join(", ")}); say one of them`,
+        },
+      ];
+    });
 };
 
 /**

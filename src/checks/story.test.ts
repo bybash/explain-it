@@ -7,7 +7,7 @@ import { parseConfig } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
-import { storyWarnings } from "./story.ts";
+import { storyWarnings, subjectWarnings } from "./story.ts";
 
 const graph = orThrow(parseGraph(graphJson), "graph.json");
 const config = orThrow(parseConfig(configJson), "config.json");
@@ -117,5 +117,67 @@ describe("storyWarnings: a vertical video (decision 068)", () => {
         message: expect.stringMatching(/as a Short only up to 180 s/),
       }),
     );
+  });
+});
+
+describe("subjectWarnings: the narration names what its beat shows (16.3)", () => {
+  const unnamed = (storyboard: Storyboard) =>
+    subjectWarnings(projectBeats({ storyboard, graph, config }), storyboard, graph);
+  const saying = (id: string, say: string) => changed((b) => (b.id === id ? { ...b, say } : b));
+
+  it("hears 'the app' for the Web app, and finds the one beat of the example that names nothing it shows", () => {
+    // The consent beat calls out the Identity provider but says only "there"; it waits for a new recording to be reworded.
+    expect(unnamed(example)).toEqual([
+      expect.objectContaining({ check: "names-subject", beat: "consent" }),
+    ]);
+  });
+
+  it("warns on a beat that talks about something it does not show", () => {
+    // The swap flows between the Web app and the Identity provider.
+    expect(unnamed(saying("swap", "Then the cache takes over, and nobody waits."))).toContainEqual(
+      expect.objectContaining({
+        check: "names-subject",
+        beat: "swap",
+        message: expect.stringMatching(/Web app.*Identity provider/),
+      }),
+    );
+  });
+
+  it("hears a name in any case, plural or possessive, but only as whole words", () => {
+    const swap = (say: string) => unnamed(saying("swap", say)).filter((w) => w.beat === "swap");
+    expect(swap("Both PROVIDERS' servers agree.")).toEqual([]);
+    expect(swap("The happy path goes on.")).toHaveLength(1);
+  });
+
+  it("hears possessives and names in scripts written without spaces or with combining accents", () => {
+    const named = (label: string, say: string) => {
+      const relabelled = {
+        ...graph,
+        nodes: graph.nodes.map((n) => (n.id === "idp" ? { ...n, label } : n)),
+      };
+      const board = saying("consent", say);
+      return subjectWarnings(
+        projectBeats({ storyboard: board, graph: relabelled, config }),
+        board,
+        relabelled,
+      ).every((w) => w.beat !== "consent");
+    };
+    expect(named("Identity provider", "The provider's page asks.")).toBe(true);
+    expect(named("S", "The app's page asks.")).toBe(false);
+    expect(named("数据库", "用户登录数据库很快。")).toBe(true);
+    expect(named("Café", "The cafe\u0301 opens.".normalize("NFD"))).toBe(true);
+    // A name with no letters cannot be said, so it is not asked for.
+    expect(named("🔒", "The user signs in there.")).toBe(true);
+  });
+
+  it("leaves out the opening beat, a hook, and beats that say nothing", () => {
+    const hook = saying("start", "Where does a password go?");
+    expect(unnamed(hook).map((w) => w.beat)).not.toContain("start");
+    const quiet = changed((b) => {
+      if (b.id !== "swap") return b;
+      const { say: _, ...silent } = b;
+      return silent;
+    });
+    expect(unnamed(quiet).map((w) => w.beat)).not.toContain("swap");
   });
 });

@@ -185,6 +185,10 @@ it("keeps mentions and upright names legible against their backgrounds in either
         expect(
           contrast(tokens[`--name-text-${id}`] ?? "", tokens[`--name-bg-${id}`] ?? ""),
         ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
+        // A beat's subject wears its colour as a solid tag (16.3).
+        expect(
+          contrast(tokens[`--name-solid-text-${id}`] ?? "", tokens[`--cat-${id}`] ?? ""),
+        ).toBeGreaterThanOrEqual(MIN_CONTRAST.muted);
       }
     }
   }

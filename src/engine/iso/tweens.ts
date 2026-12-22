@@ -11,6 +11,8 @@ export const NODE_TIMING = {
   dim: 0.6,
   /** The opacity a dimmed node, zone, edge or overlay fades back to. */
   dimmed: 0.22,
+  /** The opacity of what a beat is not about, when it dims nothing (16.3): quieter, still read. */
+  quieted: 0.55,
 } as const;
 
 /** The timeline target that holds one node's state. */
@@ -51,19 +53,28 @@ export const highlightTweens = (target: string, at: number): TweenSpec[] => {
 export const dimOpacity = (dim: number | undefined): number =>
   1 - (dim ?? 0) * (1 - NODE_TIMING.dimmed);
 
-/** `dim`: 0 in full colour, 1 faded back. Used on node, zone, edge and overlay targets alike. */
-export const dimTweens = (target: string, at: number): TweenSpec[] => fadeDim(target, at, 0, 1);
+/** The `dim` that leaves what a beat is not about at `NODE_TIMING.quieted`. */
+export const QUIET = (1 - NODE_TIMING.quieted) / (1 - NODE_TIMING.dimmed);
 
-/** Brings a dimmed node, zone, edge or overlay back to full colour, when the focus moves off it. */
-export const undimTweens = (target: string, at: number): TweenSpec[] => fadeDim(target, at, 1, 0);
+/** A property eased from one value to another as the focus changes, over `NODE_TIMING.dim`. */
+const fade =
+  (prop: "dim" | "subject") =>
+  (target: string, at: number, from: number, to: number): TweenSpec[] => [
+    {
+      target,
+      from: { [prop]: from },
+      to: { [prop]: to },
+      duration: NODE_TIMING.dim,
+      ease: "inOutSine",
+      at,
+    },
+  ];
 
-const fadeDim = (target: string, at: number, from: number, to: number): TweenSpec[] => [
-  {
-    target,
-    from: { dim: from },
-    to: { dim: to },
-    duration: NODE_TIMING.dim,
-    ease: "inOutSine",
-    at,
-  },
-];
+/**
+ * `dim` from one level to another: 0 in full colour, `QUIET` quieter, 1 faded
+ * back. Used on node, zone, edge and overlay targets alike.
+ */
+export const dimTweens = fade("dim");
+
+/** `subject`: 1 while a beat is about the node, so its name tag is solid (16.3); 0 otherwise. */
+export const subjectTweens = fade("subject");
