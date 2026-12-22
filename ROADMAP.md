@@ -386,9 +386,10 @@ graph and story, and the player can load it directly.
 
 ## Milestone 16: an isometric that is easy to read
 
-The goal: a viewer grasps what they read or hear at a glance, and the look
-is recognisably explAIn-it's. Today names lie slanted on the box tops, the
-scene leaves much of the frame empty, and every box has the same weight.
+A viewer should be able to connect what they read or hear to the drawing
+at a glance. Upright names and matching caption colours help viewers
+find a node. The camera follows the action by default. The next step
+is to make the subject of each beat stand out from its neighbours.
 
 | ID | Slice | Done when |
 |---|---|---|
