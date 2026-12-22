@@ -1,5 +1,8 @@
 # 045: Badges as tags, and arrowheads in sight
 
+Partly superseded by [110](110-pulses-and-arrows-inside-lines.md): a line runs to
+its target's platform, and has no arrowhead.
+
 ## Context
 
 From watching the examples (ROADMAP, Feedback 2026-11-27). A badge

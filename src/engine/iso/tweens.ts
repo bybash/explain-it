@@ -7,7 +7,7 @@ export const NODE_TIMING = {
   highlight: 1.2,
   swell: 0.4,
   /**
-   * A flow's dot lands: the object goes down for `press` seconds and comes
+   * A flow's pulse lands: the object goes down for `press` seconds and comes
    * back for `spring`. Together they fit the shortest pause after a beat, so
    * a paused step never shows an object half pressed.
    */
@@ -74,8 +74,11 @@ export const pressTweens = (target: string, at: number): TweenSpec[] => {
 export const dimOpacity = (dim: number | undefined): number =>
   1 - (dim ?? 0) * (1 - NODE_TIMING.dimmed);
 
-/** The `dim` that leaves what a beat is not about at `NODE_TIMING.quieted`. */
-export const QUIET = (1 - NODE_TIMING.quieted) / (1 - NODE_TIMING.dimmed);
+/** The `dim` that leaves something this opaque: `dimOpacity` the other way round. */
+export const dimFor = (opacity: number): number => (1 - opacity) / (1 - NODE_TIMING.dimmed);
+
+/** The `dim` that leaves what a beat is not about at `NODE_TIMING.quieted`; its lines have `USED`. */
+export const QUIET = dimFor(NODE_TIMING.quieted);
 
 /** A property eased from one value to another as the focus changes, over `NODE_TIMING.dim`. */
 const fade =
@@ -92,8 +95,8 @@ const fade =
   ];
 
 /**
- * `dim` from one level to another: 0 in full colour, `QUIET` quieter, 1 faded
- * back. Used on node, zone, edge and overlay targets alike.
+ * `dim` from one level to another: 0 in full colour, `QUIET` or `USED`
+ * quieter, 1 faded back. Used on node, zone, edge and overlay targets alike.
  */
 export const dimTweens = fade("dim");
 

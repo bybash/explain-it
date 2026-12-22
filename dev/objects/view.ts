@@ -314,9 +314,9 @@ function drawFlow() {
       apply({
         [edgeTarget("flow")]: {
           draw: Math.min(1, t * 3),
-          dot: Math.max(0, (t - 0.33) / 0.67),
-          dotOpacity: t > 0.33 && t < 1 ? 1 : 0,
-          dash: t * 92,
+          sent: Math.max(0, (t - 0.33) / 0.67),
+          land: t < 1 ? 0 : 1,
+          flow: t * 92,
         },
       });
   } else {

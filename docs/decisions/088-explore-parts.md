@@ -1,5 +1,8 @@
 # 088: Click a node or an edge to learn more
 
+Partly superseded by [110](110-pulses-and-arrows-inside-lines.md): an edge's
+dashes are gone, and its line thickens with its arrows instead.
+
 ## Context
 
 Slice 7.6e. The interactive page (decision 060) lets a reader step through

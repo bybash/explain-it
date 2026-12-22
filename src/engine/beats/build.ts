@@ -20,7 +20,6 @@ import {
   highlightTweens,
   nodeTarget,
   pressTweens,
-  QUIET,
   zoneTarget,
 } from "../iso/tweens.ts";
 import { sceneTitleText } from "../overlays/html.ts";
@@ -211,7 +210,7 @@ export const buildBeats = (
   }
   const opening = cards[0]?.until ?? 0;
 
-  // Times come first: a flow keeps its dashes moving, and a badge stays, until its scene has gone.
+  // Times come first: a flow keeps its arrows moving, and a badge stays, until its scene has gone.
   let clock = opening;
   const timed = storyboard.scenes.map((scene, index) => {
     const start = clock;
@@ -299,7 +298,7 @@ export const buildBeats = (
       const about = new Set(beatSubjects(beat, edgeEnds).filter((n) => scene.nodes.includes(n)));
       subjects.push({ at: beatStart, nodes: about });
       focuses.push(
-        about.size > 0 ? { at: beatStart, kept: about, level: QUIET } : { at: beatStart },
+        about.size > 0 ? { at: beatStart, kept: about, quiet: true } : { at: beatStart },
       );
       if (options.list) {
         // The line stays to the scene's end, fading once its beat is over (`faded`, 0..1).

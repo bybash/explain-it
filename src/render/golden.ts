@@ -37,17 +37,22 @@ const EVERY_BEAT: ReadonlySet<string> = new Set(["still"]);
 
 /**
  * Moments between beats' midpoints, of the same example: an object growing up
- * from its platform, one lifted and glowing, and one on its way down as a
- * flow lands (decision 109). Each is this share of the way through the
- * first tween that moves the property up.
+ * from its platform, one lifted and glowing, one on its way down as a flow
+ * lands (decision 109), and a flow's pulse on a long line and landing
+ * (decision 110). Each is this share of the way through the first tween
+ * that moves the property up, of any target or of the one `on` names.
  */
-const MOVES: Readonly<Record<string, { readonly property: string; readonly share: number }>> = {
+const MOVES: Readonly<
+  Record<string, { readonly property: string; readonly share: number; readonly on?: string }>
+> = {
   rising: { property: "shown", share: 0.4 },
   glowing: { property: "pulse", share: 1 },
   pressed: { property: "press", share: 0.4 },
+  sending: { property: "sent", share: 0.35, on: "edge:sign_in/callback" },
+  landing: { property: "land", share: 0.4, on: "edge:sign_in/callback" },
 };
 
-/** Stills are kept at this width: large enough to see a label or an arrowhead go, small enough to keep in the repository. */
+/** Stills are kept at this width: large enough to see a label or a line go, small enough to keep in the repository. */
 export const GOLDEN_WIDTH = 960;
 /**
  * How far a still may drift from its golden one: a pixel counts as changed
@@ -159,8 +164,10 @@ const movesIn = async (
   const page = await openPage(browser, pageUrl, { ...project, mode: "light" });
   try {
     const stills: Still[] = [];
-    for (const [id, { property, share }] of Object.entries(MOVES)) {
-      const tween = tweens.find((t) => t.target.startsWith("node:") && t.to[property] === 1);
+    for (const [id, { property, share, on }] of Object.entries(MOVES)) {
+      const tween = tweens.find(
+        (t) => (on ? t.target === on : t.target.startsWith("node:")) && t.to[property] === 1,
+      );
       if (!tween) throw new Error(`nothing in ${VARIANTS_EXAMPLE} moves "${property}"`);
       const png = await stillOf(page, tween.start + share * tween.duration);
       stills.push({ name: `move-${id}`, png: await shrink(tools, png) });

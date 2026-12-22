@@ -1,5 +1,8 @@
 # 095: What a part is, and labels and edges that read
 
+Partly superseded by [110](110-pulses-and-arrows-inside-lines.md): a line is
+12 px wide, with small arrows inside it and no arrowhead.
+
 ## Context
 
 Feedback on the hosted app (2026-12-13). A reader clicks a node or an edge

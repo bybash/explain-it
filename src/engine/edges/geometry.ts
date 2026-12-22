@@ -1,4 +1,4 @@
-import { clipPolyline, insideLength, overlapDepth, type Rect } from "../../checks/geometry.ts";
+import { clipPolyline, overlapDepth, type Rect } from "../../checks/geometry.ts";
 import type { FloorPoint } from "../../schema/layout.ts";
 import { project, type ScreenPoint, type View } from "../iso/project.ts";
 import type { Polygon } from "../iso/scene.ts";
@@ -10,6 +10,10 @@ export const routeInView = (points: readonly ScreenPoint[], bounds: Rect): boole
 /** Where something travelling along the edge is, and its unit direction of travel. */
 export type Travel = { readonly at: ScreenPoint; readonly direction: ScreenPoint };
 
+/** Points as an SVG `points` attribute. */
+export const pointList = (points: readonly ScreenPoint[]): string =>
+  points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+
 export type EdgeGeometry = {
   /** The route projected onto the screen, from source to target. */
   readonly points: readonly ScreenPoint[];
@@ -19,35 +23,25 @@ export type EdgeGeometry = {
   pointAt(distance: number): Travel;
   /** The path up to a draw-in fraction (0..1); always at least two points. */
   drawn(fraction: number): ScreenPoint[];
+  /** The path between two distances along it, in pixels, clamped to its ends; always at least two points. */
+  between(from: number, to: number): ScreenPoint[];
+  /** How high a circle on the floor looks, as a share of its width. */
+  readonly flatness: number;
   /** Where the label goes: the middle of the longest stretch no node hides. */
   readonly label: ScreenPoint;
 };
 
-/** Pixels between an edge's end and its target box's outline, when the box would hide the end. */
-export const ARROW_GAP = 6;
-/** An edge cut back shorter than this would have no room for its arrowhead, so it is left whole. */
-const MIN_CUT_LENGTH = 32;
-/** Less of an end inside the outline than this is rounding, not a box hiding it. */
-const HIDDEN_TOLERANCE = 0.5;
-
 /**
- * The screen geometry of one edge drawn on the floor. `occluders` are the
- * screen polygons of everything drawn over the edges (node faces), so the
- * label never lands behind a box. They must be convex. `target` is the
- * target box's outline on screen: an edge that arrives from behind the box
- * ends inside it, where the box would hide its arrowhead, so it is cut back
- * to just outside the outline.
+ * The screen geometry of one edge drawn on the floor, from platform to
+ * platform. `occluders` are the screen polygons of everything drawn over the
+ * edges, so the label never lands behind an object. They must be convex.
  */
 export const edgeGeometry = (
   route: readonly FloorPoint[],
   view: View,
   occluders: readonly Polygon[],
-  target?: Polygon,
 ): EdgeGeometry => {
-  const floor = route.map((p) => project({ x: p.x, y: p.y, z: 0 }, view));
-  const hidden = target ? hiddenEnd(floor, target) : 0;
-  const keep = lengthOf(floor) - hidden - ARROW_GAP;
-  const points = hidden > HIDDEN_TOLERANCE && keep >= MIN_CUT_LENGTH ? cutTo(floor, keep) : floor;
+  const points = route.map((p) => project({ x: p.x, y: p.y, z: 0 }, view));
   const starts: number[] = [];
   let length = 0;
   for (const [i, a] of points.entries()) {
@@ -89,66 +83,23 @@ export const edgeGeometry = (
     return [...points.slice(0, segment.i + 1), pointAt(d).at];
   };
 
-  return { points, length, pointAt, drawn, label: labelAnchor(points, occluders) };
+  const between = (from: number, to: number): ScreenPoint[] => [
+    pointAt(from).at,
+    ...points.filter((_, i) => (starts[i] ?? 0) > from && (starts[i] ?? 0) < to),
+    pointAt(to).at,
+  ];
+
+  const [origin, along] = [0, 1].map((x) => project({ x, y: 0, z: 0 }, view)) as [
+    ScreenPoint,
+    ScreenPoint,
+  ];
+  const flatness = (along.y - origin.y) / (along.x - origin.x);
+
+  const label = labelAnchor(points, occluders);
+  return { points, length, pointAt, drawn, between, flatness, label };
 };
 
 const distance = (a: ScreenPoint, b: ScreenPoint): number => Math.hypot(b.x - a.x, b.y - a.y);
-
-const lengthOf = (points: readonly ScreenPoint[]): number =>
-  points.reduce((sum, p, i) => {
-    const q = points[i + 1];
-    return q ? sum + distance(p, q) : sum;
-  }, 0);
-
-/** Whether a point lies inside a convex polygon, whichever way it winds. */
-const insideConvex = (p: ScreenPoint, polygon: Polygon): boolean => {
-  let sign = 0;
-  for (const [i, a] of polygon.entries()) {
-    const b = polygon[(i + 1) % polygon.length] ?? a;
-    const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-    if (cross === 0) continue;
-    if (sign === 0) sign = Math.sign(cross);
-    else if (Math.sign(cross) !== sign) return false;
-  }
-  return true;
-};
-
-/**
- * How much of the path's end lies inside a convex outline: walking back from
- * the end while it is inside, so a stretch that passes the outline earlier
- * is not counted.
- */
-const hiddenEnd = (points: readonly ScreenPoint[], outline: Polygon): number => {
-  let hidden = 0;
-  for (let i = points.length - 1; i > 0; i--) {
-    const a = points[i - 1];
-    const b = points[i];
-    if (!a || !b || !insideConvex(b, outline)) break;
-    const inside = insideLength([a, b], outline);
-    hidden += inside;
-    // The segment leaves the outline on its way back: the end's stretch is over.
-    if (inside < distance(a, b) - 1e-9) break;
-  }
-  return hidden;
-};
-
-/** The path up to `keep` pixels from its start; at least its first point twice. */
-const cutTo = (points: readonly ScreenPoint[], keep: number): ScreenPoint[] => {
-  const kept: ScreenPoint[] = [];
-  let left = Math.max(0, keep);
-  for (const [i, a] of points.entries()) {
-    kept.push(a);
-    const b = points[i + 1];
-    if (!b) break;
-    const span = distance(a, b);
-    if (span >= left) {
-      kept.push(lerp(a, b, span === 0 ? 0 : left / span));
-      break;
-    }
-    left -= span;
-  }
-  return kept.length > 1 ? kept : [kept[0] ?? { x: 0, y: 0 }, kept[0] ?? { x: 0, y: 0 }];
-};
 
 const lerp = (a: ScreenPoint, b: ScreenPoint, t: number): ScreenPoint => ({
   x: a.x + (b.x - a.x) * t,
