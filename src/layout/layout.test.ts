@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GRID } from "../engine/iso/sizes.ts";
 import { formatErrors } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import { footprints, layoutProblems } from "./layout.testing.ts";
-import { GRID, layoutGraph } from "./layout.ts";
+import { layoutGraph } from "./layout.ts";
 
 const example = ((): Graph => {
   const json = readFileSync(
@@ -27,8 +28,8 @@ describe("layoutGraph", () => {
     const layout = await laidOut(example);
     const boxes = footprints(example, layout);
     expect([...boxes.keys()].toSorted()).toEqual(example.nodes.map((n) => n.id).toSorted());
-    for (const box of boxes.values()) {
-      expect(Number.isInteger(box.x / GRID) && Number.isInteger(box.y / GRID)).toBe(true);
+    for (const { x, y } of Object.values(layout.positions)) {
+      expect(Number.isInteger(x / GRID) && Number.isInteger(y / GRID)).toBe(true);
     }
     expect(layoutProblems(example, layout)).toEqual([]);
   });
@@ -57,11 +58,10 @@ describe("layoutGraph", () => {
   it("leaves no near-zero jogs from snapping in the example's routes", async () => {
     const layout = await laidOut(example);
     expect(layoutProblems(example, layout).filter((p) => p.includes("jog"))).toEqual([]);
-    // click ran user → browser with a 0.1 jog; their sides overlap, so it is now straight.
-    expect(layout.routes.click).toEqual([
-      { x: 2.6, y: 2.7 },
-      { x: 5, y: 2.7 },
-    ]);
+    // user and browser stand side by side, so click runs straight between them.
+    const [start, end, ...bends] = layout.routes.click ?? [];
+    expect(bends).toEqual([]);
+    expect(start?.y).toBe(end?.y);
   });
 
   it("gives the same layout every time for the same graph", async () => {

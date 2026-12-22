@@ -1,6 +1,14 @@
 import elkBundled from "elkjs/lib/elk.bundled.js";
 import type { ELKConstructorArguments, ELK as ElkInstance, ElkNode } from "elkjs/lib/elk-api.js";
-import { type Footprint, footprintOf, KIND_SIZES, ZONE_MARGIN } from "../engine/iso/sizes.ts";
+import { standingOf } from "../engine/iso/objects/standing.ts";
+import {
+  type Footprint,
+  footprintOf,
+  GRID,
+  positionOf,
+  ROOM,
+  ZONE_MARGIN,
+} from "../engine/iso/sizes.ts";
 import { referenceErrors } from "../schema/common.ts";
 import type { Validated } from "../schema/errors.ts";
 import type { Graph, GraphNode } from "../schema/graph.ts";
@@ -13,8 +21,6 @@ import { inSight, withoutJogs } from "./routes.ts";
  * multiplied by this and come back divided by it.
  */
 const ELK_SCALE = 10;
-/** Positions are snapped to multiples of this, in grid units. */
-export const GRID = 0.5;
 
 /**
  * Space inside a zone around its members: the platform's margin, plus room
@@ -55,17 +61,17 @@ export const layoutGraph = async (
   graph: Graph,
   overrides: Layout["overrides"],
 ): Promise<Validated<Layout>> => {
-  const nodeIds = new Set(graph.nodes.map((node) => node.id));
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const { errors, add } = referenceErrors();
   for (const id of Object.keys(overrides)) {
-    if (!nodeIds.has(id)) add(["overrides", id], `unknown node "${id}"`);
+    if (!nodes.has(id)) add(["overrides", id], `unknown node "${id}"`);
   }
   if (errors.length > 0) return fail(errors);
 
   const box = (node: GraphNode): ElkNode => ({
     id: node.id,
-    width: KIND_SIZES[node.kind].w * ELK_SCALE,
-    height: KIND_SIZES[node.kind].d * ELK_SCALE,
+    width: ROOM * ELK_SCALE,
+    height: ROOM * ELK_SCALE,
   });
   const zones: ElkNode[] = graph.zones
     .map((zone) => ({
@@ -91,8 +97,10 @@ export const layoutGraph = async (
     const x = offsetX + (node.x ?? 0);
     const y = offsetY + (node.y ?? 0);
     origins.set(node.id, { x, y });
-    if (nodeIds.has(node.id)) {
-      const exact = { x: x / ELK_SCALE, y: y / ELK_SCALE };
+    const { kind } = nodes.get(node.id) ?? {};
+    if (kind) {
+      const middle = { x: x / ELK_SCALE + ROOM / 2, y: y / ELK_SCALE + ROOM / 2 };
+      const exact = positionOf(kind, middle);
       const snapped = { x: snap(exact.x), y: snap(exact.y) };
       positions[node.id] = snapped;
       snapOffsets.set(node.id, { x: snapped.x - exact.x, y: snapped.y - exact.y });
@@ -102,7 +110,7 @@ export const layoutGraph = async (
   visit(result, 0, 0);
 
   const footprint = (id: string): Footprint => {
-    const node = graph.nodes.find((n) => n.id === id);
+    const node = nodes.get(id);
     const position = positions[id];
     if (!node || !position) throw new Error(`no position for node "${id}"`);
     return footprintOf(node.kind, position);
@@ -139,7 +147,7 @@ export const layoutGraph = async (
         GRID,
         graph.nodes.map((node) => footprint(node.id)),
       ),
-      graph.nodes.map((node) => ({ ...footprint(node.id), h: KIND_SIZES[node.kind].h })),
+      graph.nodes.map((node) => standingOf(node, positions[node.id] ?? { x: 0, y: 0 })),
       GRID,
     );
   }

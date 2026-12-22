@@ -118,7 +118,8 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const sized = (lines: number) =>
     stageRegions(format, captions, onEveryFrame?.corner, lines, config.logo?.align ?? "corner");
   const regions = withStepLines(sized(1), storyboard, font.family, sized);
-  const routes = edgeRoutes(graph, layout);
+  const elevation = ANGLE_ELEVATIONS[config.angle];
+  const routes = edgeRoutes(graph, layout, elevation);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));
   frame.replaceChildren();
   // A manual landscape camera already specifies the exact framing for that scene.
@@ -133,7 +134,7 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
         plan,
         regions,
         cameras: config.camera ?? {},
-        elevation: ANGLE_ELEVATIONS[config.angle],
+        elevation,
         ...(follow && (format === "vertical" || !config.camera?.[scene.id]) ? { follow } : {}),
       },
       scene,

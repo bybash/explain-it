@@ -91,15 +91,6 @@ describe("themeFor: tokens", () => {
     const { tokens } = themeOf({ ...custom, categories: [] }, "light");
     expect(tokens["--cat-c1"]).toBe("#6d28d9");
   });
-
-  it.each(MODES)("shades box faces from the top down in %s mode", (mode) => {
-    const { tokens } = themeOf("default", mode);
-    const [top, left, right] = (["--face-top", "--face-left", "--face-right"] as const).map(
-      (name) => luminance(tokens[name] ?? ""),
-    );
-    expect(top).toBeGreaterThan(left ?? 0);
-    expect(left).toBeGreaterThan(right ?? 0);
-  });
 });
 
 describe("palette presets", () => {

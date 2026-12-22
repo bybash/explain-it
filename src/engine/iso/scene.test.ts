@@ -26,46 +26,39 @@ const sceneOf = (graph: Graph, positions: Positions): Scene => {
 const at = (x: number, y: number, z: number) => project({ x, y, z }, view);
 
 describe("buildScene: nodes", () => {
-  it("draws a box as its top, left and right faces at the node's position", () => {
-    const scene = sceneOf(graphOf([node("app")]), { app: { x: 2, y: 3 } });
-    const [app] = scene.nodes;
+  it("stands a node's object on the middle of its place, whose room is square", () => {
+    const [app] = sceneOf(graphOf([node("app")]), { app: { x: 2, y: 3 } }).nodes;
     if (!app) throw new Error("no node");
-    const { x, y, w, d, h } = app.box;
-    expect([x, y]).toEqual([2, 3]);
-    expect(app.faces.top).toEqual([
-      at(x, y, h),
-      at(x + w, y, h),
-      at(x + w, y + d, h),
-      at(x, y + d, h),
-    ]);
-    expect(app.faces.left).toEqual([
-      at(x, y + d, h),
-      at(x + w, y + d, h),
-      at(x + w, y + d, 0),
-      at(x, y + d, 0),
-    ]);
-    expect(app.faces.right).toEqual([
-      at(x + w, y, h),
-      at(x + w, y + d, h),
-      at(x + w, y + d, 0),
-      at(x + w, y, 0),
-    ]);
+    // A service's position is the corner of a 3 by 2.6 box.
+    expect(app.footprint).toEqual({ x: 2, y: 2.8, w: 3, d: 3 });
+    const middle = at(3.5, 4.3, 0);
+    expect(app.object.x).toBeCloseTo(middle.x, 9);
+    // The object stands on its platform, a little above the floor.
+    expect(app.object.y).toBeLessThan(middle.y);
+    expect(app.object.y).toBeGreaterThan(middle.y - 10);
   });
 
-  it("sizes boxes by kind: databases stand taller, queues are low and long", () => {
+  it("gives each node the outline of what it draws, within its own room at the sides", () => {
     const graph = graphOf(NODE_KINDS.map((kind, i) => node(`n${i}`, kind)));
     const positions = Object.fromEntries(NODE_KINDS.map((_, i) => [`n${i}`, { x: i * 5, y: 0 }]));
-    const boxes = new Map(sceneOf(graph, positions).nodes.map((n) => [n.kind, n.box]));
-    for (const box of boxes.values()) {
-      expect(Math.min(box.w, box.d, box.h)).toBeGreaterThan(0);
+    for (const { outline, footprint } of sceneOf(graph, positions).nodes) {
+      const { x, y, w, d } = footprint;
+      const xs = outline.map((p) => p.x);
+      expect(Math.min(...xs)).toBeGreaterThan(at(x, y + d, 0).x);
+      expect(Math.max(...xs)).toBeLessThan(at(x + w, y, 0).x);
+      expect(Math.max(...outline.map((p) => p.y))).toBeLessThan(at(x + w, y + d, 0).y);
     }
-    const service = boxes.get("service");
-    const database = boxes.get("database");
-    const queue = boxes.get("queue");
-    if (!service || !database || !queue) throw new Error("missing kinds");
-    expect(database.h).toBeGreaterThan(service.h);
-    expect(queue.h).toBeLessThan(service.h);
-    expect(queue.w).toBeGreaterThan(queue.d * 1.5);
+  });
+
+  it("puts an icon the object cannot show on the node's tag, and no other", () => {
+    const graph = graphOf([
+      { ...node("registry", "database"), icon: "package" },
+      { ...node("mail", "external"), icon: "mail" },
+      node("db", "database"),
+    ]);
+    const positions = { registry: { x: 0, y: 0 }, mail: { x: 5, y: 0 }, db: { x: 10, y: 0 } };
+    const icons = Object.fromEntries(sceneOf(graph, positions).nodes.map((n) => [n.id, n.tagIcon]));
+    expect(icons).toEqual({ registry: "package", mail: undefined, db: undefined });
   });
 });
 
@@ -92,7 +85,7 @@ describe("buildScene: depth order", () => {
   it("orders boxes that overlap along x by their y separation", () => {
     // The footprints overlap along x, so only y decides: the actor is in front.
     const graph = graphOf([node("actor", "actor"), node("queue", "queue")]);
-    expect(order(graph, { actor: { x: 0, y: 1.6 }, queue: { x: -1, y: 0 } })).toEqual([
+    expect(order(graph, { actor: { x: 0, y: 3.5 }, queue: { x: -1, y: 0 } })).toEqual([
       "queue",
       "actor",
     ]);
@@ -132,10 +125,12 @@ describe("buildScene: zones", () => {
   );
   const scene = sceneOf(graph, { app: { x: 0, y: 0 }, db: { x: 5, y: 1 }, user: { x: 0, y: 8 } });
 
-  it("draws a flat platform enclosing its members with an even margin", () => {
+  it("draws a flat platform enclosing its members' room with an even margin", () => {
     const [backend] = scene.zones;
     if (!backend) throw new Error("no zone");
-    const members = scene.nodes.filter((n) => n.id === "app" || n.id === "db").map((n) => n.box);
+    const members = scene.nodes
+      .filter((n) => n.id === "app" || n.id === "db")
+      .map((n) => n.footprint);
     const { x, y, w, d } = backend.rect;
     const margins = [
       Math.min(...members.map((b) => b.x)) - x,
@@ -174,7 +169,7 @@ describe("buildScene: floor", () => {
   it("reaches beyond every node", () => {
     const xs = scene.floor.map((dot) => dot.grid.x);
     const ys = scene.floor.map((dot) => dot.grid.y);
-    for (const { box } of scene.nodes) {
+    for (const { footprint: box } of scene.nodes) {
       expect(Math.min(...xs)).toBeLessThan(box.x);
       expect(Math.min(...ys)).toBeLessThan(box.y);
       expect(Math.max(...xs)).toBeGreaterThan(box.x + box.w);
@@ -187,25 +182,6 @@ describe("buildScene: floor", () => {
     expect(Math.min(...opacities)).toBe(0);
     expect(Math.max(...opacities)).toBeGreaterThan(0.8);
     expect(Math.max(...opacities)).toBeLessThanOrEqual(1);
-  });
-});
-
-describe("buildScene: top face", () => {
-  it("gives a transform that lays local content flat on the box top", () => {
-    const [app] = sceneOf(graphOf([node("app")]), { app: { x: 2, y: 1 } }).nodes;
-    if (!app) throw new Error("no node");
-    const { x, y, w, d, h } = app.box;
-    const { width, depth, transform } = app.topContent;
-    const [a, b, c, dd, e, f] = transform;
-    const apply = (u: number, v: number) => ({ x: a * u + c * v + e, y: b * u + dd * v + f });
-    const close = (p: { x: number; y: number }, q: { x: number; y: number }) => {
-      expect(p.x).toBeCloseTo(q.x, 9);
-      expect(p.y).toBeCloseTo(q.y, 9);
-    };
-    close(apply(0, 0), at(x, y, h));
-    close(apply(width, 0), at(x + w, y, h));
-    close(apply(width, depth), at(x + w, y + d, h));
-    close(apply(0, depth), at(x, y + d, h));
   });
 });
 

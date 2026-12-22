@@ -1,6 +1,6 @@
 import { clipPolygon } from "../../checks/geometry.ts";
 import type { ScreenPoint } from "../iso/project.ts";
-import type { NodeShape, Polygon } from "../iso/scene.ts";
+import type { Polygon } from "../iso/scene.ts";
 import type { Rect } from "./regions.ts";
 
 /** Pixels between a callout card and the corner of the node it points at. */
@@ -36,12 +36,12 @@ const SLIDES = [0, -0.25, 0.25, -0.5, 0.5] as const;
 /**
  * Where a callout card of `size` goes next to a node: to the right if it fits
  * inside `bounds` without covering any of `obstacles` (screen polygons, such as
- * every node's faces), else the left, above or below; then each side again
+ * every node's outline), else the left, above or below; then each side again
  * with the card slid along it. When nothing is free, it takes the place that
  * covers least, moved inside `bounds`.
  */
 export const placeCallout = (
-  node: NodeShape["faces"],
+  node: Polygon,
   size: Size,
   bounds: Rect,
   obstacles: readonly Polygon[],
@@ -66,23 +66,23 @@ export const placeCallout = (
   };
 };
 
-/** Pixels between a badge and the top corner of its node. */
+/** Pixels between a badge and the top of its node. */
 export const BADGE_LIFT = 10;
 
-/** Where a node's badge sits: the back corner of its top face, the highest point of the box. */
-export const badgeAnchor = (node: NodeShape["faces"]): ScreenPoint =>
-  node.top.reduce((highest, p) => (p.y < highest.y ? p : highest));
+/** Where a node's badge sits: over the highest point of its outline. */
+export const badgeAnchor = (node: Polygon): ScreenPoint =>
+  node.reduce((highest, p) => (p.y < highest.y ? p : highest));
 
 /** How far a badge may slide sideways off something in its way, in badge widths. */
 const BADGE_SLIDES = [0, -0.6, 0.6, -1.2, 1.2] as const;
 
 /**
- * A badge over its node: centred above the top face's back corner, or slid
+ * A badge over its node: centred above its highest point, or slid
  * sideways when something is already there (an edge's label, another
  * overlay), whichever covers least.
  */
 export const placeBadge = (
-  node: NodeShape["faces"],
+  node: Polygon,
   size: Size,
   bounds: Rect,
   obstacles: readonly Polygon[] = [],
@@ -124,22 +124,15 @@ export const placeBadge = (
   return best.box;
 };
 
-const allPoints = (node: NodeShape["faces"]): ScreenPoint[] => [
-  ...node.top,
-  ...node.left,
-  ...node.right,
-];
-
-/** The node's outermost point towards `side`: a top-face corner, or the bottom of the box. */
-const anchorOn = (node: NodeShape["faces"], side: CalloutSide): ScreenPoint => {
-  const points = side === "below" ? allPoints(node) : node.top;
+/** The outermost point of the node's outline towards `side`. */
+const anchorOn = (node: Polygon, side: CalloutSide): ScreenPoint => {
   const pick = {
     right: (a: ScreenPoint, b: ScreenPoint) => b.x > a.x,
     left: (a: ScreenPoint, b: ScreenPoint) => b.x < a.x,
     above: (a: ScreenPoint, b: ScreenPoint) => b.y < a.y,
     below: (a: ScreenPoint, b: ScreenPoint) => b.y > a.y,
   }[side];
-  return points.reduce((best, p) => (pick(best, p) ? p : best));
+  return node.reduce((best, p) => (pick(best, p) ? p : best));
 };
 
 const boxBeside = (anchor: ScreenPoint, side: CalloutSide, { width, height }: Size): Rect => {

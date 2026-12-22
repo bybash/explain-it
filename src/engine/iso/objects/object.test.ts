@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type GraphNode, NODE_KINDS } from "../../../schema/graph.ts";
+import { NODE_KINDS, type NodeKind } from "../../../schema/graph.ts";
+import { KIND_STYLES } from "../../theme/kinds.ts";
 import { project, type View } from "../project.ts";
-import { buildScene, type NodeShape } from "../scene.ts";
 import type { Mark } from "./marks.ts";
 import { type NodeObject, nodeObject } from "./object.ts";
 import { ICON_OBJECTS } from "./select.ts";
@@ -14,26 +14,18 @@ const viewFrom = (elevation?: number): View => ({
   elevation,
 });
 
-const nodeFrom = (view: View, node: Partial<GraphNode> = {}): NodeShape => {
-  const scene = buildScene(
-    {
-      version: 1,
-      title: "Test",
-      nodes: [{ id: "app", label: "App", kind: "service", ...node }],
-      edges: [],
-      zones: [],
-    },
-    { app: { x: 2, y: 3 } },
-    view,
-  );
-  const shape = scene.ok ? scene.value.nodes[0] : undefined;
-  if (!shape) throw new Error("no node");
-  return shape;
-};
+const CENTRE = { x: 3.5, y: 4.5 };
 
-/** Where the middle of a node's footprint is on the floor, in pixels. */
-const floorCentre = ({ box }: NodeShape, view: View, dx = 0, dy = 0) =>
-  project({ x: box.x + box.w / 2 + dx, y: box.y + box.d / 2 + dy, z: 0 }, view);
+const objectOn = (
+  view: View,
+  { kind = "service", icon }: { kind?: NodeKind; icon?: string } = {},
+  platform = true,
+): NodeObject =>
+  nodeObject({ kind, icon: icon ?? KIND_STYLES[kind].icon, centre: CENTRE }, view, { platform });
+
+/** Where a point of the floor beside the middle of the node is, in pixels. */
+const floorAt = (view: View, dx = 0, dy = 0) =>
+  project({ x: CENTRE.x + dx, y: CENTRE.y + dy, z: 0 }, view);
 
 const all = (marks: readonly Mark[]): Mark[] =>
   marks.flatMap((mark) => [mark, ...all(mark.children ?? [])]);
@@ -48,13 +40,12 @@ const corners = (object: NodeObject, mark: Mark) =>
     });
 
 describe("nodeObject", () => {
-  it("stands on the middle of the node's footprint, from every angle", () => {
+  it("stands on the middle of its place, from every angle", () => {
     for (const elevation of ELEVATIONS) {
       const view = viewFrom(elevation);
       for (const kind of NODE_KINDS) {
-        const node = nodeFrom(view, { kind });
-        const object = nodeObject(node, { platform: false });
-        const centre = floorCentre(node, view);
+        const object = objectOn(view, { kind }, false);
+        const centre = floorAt(view);
         expect(object.x).toBeCloseTo(centre.x, 6);
         expect(object.y).toBeCloseTo(centre.y, 6);
       }
@@ -66,32 +57,27 @@ describe("nodeObject", () => {
     for (const elevation of ELEVATIONS) {
       const view = viewFrom(elevation);
       for (const kind of NODE_KINDS) {
-        const node = nodeFrom(view, { kind });
-        const object = nodeObject(node, { platform: true });
+        const object = objectOn(view, { kind });
         const points = object.marks.slice(0, 3).flatMap((mark) => corners(object, mark));
-        const near = floorCentre(node, view, half, half);
-        const right = floorCentre(node, view, half, -half);
-        // Within a pixel: the approved drawing lifts the tile slightly at steep angles.
-        expect(Math.abs(Math.max(...points.map((p) => p.y)) - near.y)).toBeLessThan(1);
-        expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(right.x, 6);
+        expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(floorAt(view, half, half).y, 6);
+        expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(floorAt(view, half, -half).x, 6);
       }
     }
   });
 
   it("draws a bare object larger, without the platform", () => {
-    const node = nodeFrom(viewFrom());
-    const on = nodeObject(node, { platform: true });
-    const bare = nodeObject(node, { platform: false });
+    const on = objectOn(viewFrom());
+    const bare = objectOn(viewFrom(), {}, false);
     expect(bare.scale).toBeGreaterThan(on.scale);
     expect(bare.marks).toEqual(on.marks.slice(3));
   });
 
   it("stacks three discs for a database and sets three separate blocks in a row for a queue", () => {
     const view = viewFrom();
-    const database = nodeObject(nodeFrom(view, { kind: "database" }), { platform: false });
+    const database = objectOn(view, { kind: "database" }, false);
     expect(all(database.marks).filter((m) => m.fill === "gradient")).toHaveLength(3);
 
-    const queue = nodeObject(nodeFrom(view, { kind: "queue" }), { platform: false });
+    const queue = objectOn(view, { kind: "queue" }, false);
     const tops = queue.marks.filter((m) => m.fill === 3).map((m) => corners(queue, m));
     const [first = [], second = [], third = []] = tops;
     expect(tops).toHaveLength(3);
@@ -101,21 +87,54 @@ describe("nodeObject", () => {
   });
 
   it("stamps a service's own icon on its stack, and a server when Lucide has no such icon", () => {
-    const view = viewFrom();
-    const stamp = (icon: string) => {
-      const node = { ...nodeFrom(view), icon };
-      return nodeObject(node, { platform: true }).marks.at(-1);
-    };
+    const stamp = (icon: string) => objectOn(viewFrom(), { icon }).stamp;
     expect(stamp("rocket")?.children?.length).toBeGreaterThan(0);
     expect(stamp("rocket")).not.toEqual(stamp("server"));
     expect(stamp("no-such-icon")).toEqual(stamp("server"));
   });
+});
 
-  it("leaves the colour to the node: the drawing is the same in every category", () => {
+describe("nodeObject: outline", () => {
+  const extent = (points: readonly { x: number; y: number }[]) => ({
+    left: Math.min(...points.map((p) => p.x)),
+    right: Math.max(...points.map((p) => p.x)),
+    top: Math.min(...points.map((p) => p.y)),
+    bottom: Math.max(...points.map((p) => p.y)),
+  });
+
+  it("holds the platform, and rises to the top of what stands on it", () => {
     const view = viewFrom();
-    const drawn = (category: string) =>
-      nodeObject(nodeFrom(view, { category }), { platform: true });
-    expect(drawn("c1")).toEqual(drawn("c5"));
+    const half = 34 / 24;
+    const box = extent(objectOn(view, { icon: "lock" }).outline);
+    // The platform's corners, and half its outline's width.
+    expect(box.left).toBeCloseTo(floorAt(view, -half, half).x, -1);
+    expect(box.right).toBeCloseTo(floorAt(view, half, -half).x, -1);
+    expect(box.bottom).toBeCloseTo(floorAt(view, half, half).y, -1);
+    // The shackle is a half circle of 13 units, 9 wide, from 45 units up a face that leans back:
+    // worked out by hand, its top is 62.65 units above the platform, which is 3.5 units thick.
+    const { scale } = objectOn(view);
+    const platformTop = floorAt(view).y - 3.5 * Math.sqrt(2 / 3) * scale;
+    expect((platformTop - box.top) / scale).toBeCloseTo(62.65, 0);
+  });
+
+  it("is convex, and low for low things: a document's stays under a service's", () => {
+    for (const elevation of ELEVATIONS) {
+      const view = viewFrom(elevation);
+      const top = (kind: NodeKind) => extent(objectOn(view, { kind }).outline).top;
+      // From steep angles the platform's back corner is above both.
+      expect(top("document")).toBeGreaterThanOrEqual(top("queue"));
+      expect(top("queue")).toBeGreaterThan(top("service"));
+      for (const kind of NODE_KINDS) {
+        const { outline } = objectOn(view, { kind });
+        const turns = outline.map((a, i) => {
+          const b = outline[(i + 1) % outline.length] ?? a;
+          const c = outline[(i + 2) % outline.length] ?? a;
+          return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+        });
+        // Points in line may turn either way by rounding.
+        expect(Math.min(...turns) > -1e-6 || Math.max(...turns) < 1e-6).toBe(true);
+      }
+    }
   });
 });
 
@@ -128,9 +147,9 @@ describe("nodeObject: what an icon shows", () => {
       const view = viewFrom(elevation);
       const drawn = () =>
         [
-          ...NODE_KINDS.map((kind) => nodeFrom(view, { kind })),
-          ...icons.map((icon) => nodeFrom(view, { icon })),
-        ].map((node) => JSON.stringify(nodeObject(node, { platform: true })));
+          ...NODE_KINDS.map((kind) => objectOn(view, { kind })),
+          ...icons.map((icon) => objectOn(view, { icon })),
+        ].map((object) => JSON.stringify(object));
       expect(new Set(drawn()).size).toBe(16);
       expect(drawn()).toEqual(drawn());
       // JSON writes a number that is not finite as null; a path or matrix spells it out.
@@ -140,14 +159,13 @@ describe("nodeObject: what an icon shows", () => {
 
   it("draws the same thing for the app's own service and an outside provider", () => {
     const view = viewFrom();
-    const marks = (kind: GraphNode["kind"]) =>
-      nodeObject(nodeFrom(view, { kind, icon: "mail" }), { platform: true }).marks;
+    const marks = (kind: NodeKind) => objectOn(view, { kind, icon: "mail" }).marks;
     expect(marks("service")).toEqual(marks("external"));
   });
 
   it("sets both ends of the padlock's shackle in its sockets, halfway back on the lid", () => {
     for (const elevation of ELEVATIONS) {
-      const lock = nodeObject(nodeFrom(viewFrom(elevation), { icon: "lock" }), { platform: true });
+      const lock = objectOn(viewFrom(elevation), { icon: "lock" });
       const body = lock.marks.find((m) => m.children?.some((c) => c.tag === "ellipse"));
       const sockets = (body?.children ?? []).filter((c) => c.tag === "ellipse");
       const arches = (body?.children ?? []).filter((c) => /A/.test(String(c.attributes.d)));
@@ -171,7 +189,7 @@ describe("nodeObject: what an icon shows", () => {
 
   it("hangs the bell's clapper behind its rim, showing below it", () => {
     for (const elevation of ELEVATIONS) {
-      const bell = nodeObject(nodeFrom(viewFrom(elevation), { icon: "bell" }), { platform: true });
+      const bell = objectOn(viewFrom(elevation), { icon: "bell" });
       const clapper = bell.marks.findLastIndex((m) => m.tag === "circle");
       const [dome, rim] = bell.marks.slice(clapper + 1);
       expect(dome?.fill).toBe("gradient");

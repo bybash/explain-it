@@ -1,4 +1,4 @@
-import type { NodeShape } from "../scene.ts";
+import { project, type View } from "../project.ts";
 
 /** A point on an object: x and y along the floor's axes from its middle, z up. */
 export type LocalPoint = readonly [x: number, y: number, z: number];
@@ -30,15 +30,25 @@ export type Gradient = {
   readonly stops: readonly (readonly [offset: number, tint: number])[];
 };
 
-/** An object's marks from back to front, and the one gradient they may use. */
-export type Drawing = { readonly marks: readonly Mark[]; readonly gradient?: Gradient };
+/** How wide a line is when its mark does not say, in the object's units. */
+export const LINE_WIDTH = 1.5;
 
-/** The scene's own projection, read from the node, so objects follow the angle. */
-export const frameOf = ({ transform: [across, down] }: NodeShape["topContent"]): Frame => ({
-  across,
-  down,
-  up: Math.sqrt(1 - (down / across) ** 2),
-});
+/** An object's marks from back to front, and the one gradient they may use. */
+export type Drawing = {
+  readonly marks: readonly Mark[];
+  readonly gradient?: Gradient;
+  /** The node's own icon, lying on top of the marks and within their outline. */
+  readonly stamp?: Mark;
+};
+
+/** The scene's own projection for one unit, so objects follow the angle. */
+export const frameOf = (view: View): Frame => {
+  const origin = project({ x: 0, y: 0, z: 0 }, view);
+  const alongX = project({ x: 1, y: 0, z: 0 }, view);
+  const across = (alongX.x - origin.x) / view.scale;
+  const down = (alongX.y - origin.y) / view.scale;
+  return { across, down, up: Math.sqrt(1 - (down / across) ** 2) };
+};
 
 export const projectLocal = (
   { across, down, up }: Frame,
@@ -59,7 +69,7 @@ export const line = (
   frame: Frame,
   from: LocalPoint,
   to: LocalPoint,
-  width = 1.5,
+  width = LINE_WIDTH,
   tint = 100,
 ): Mark => {
   const [x1, y1] = projectLocal(frame, from);

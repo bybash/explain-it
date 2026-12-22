@@ -5,7 +5,7 @@ import { renderEdges } from "../../src/engine/edges/svg.ts";
 import { drawObject } from "../../src/engine/iso/object-svg.ts";
 import { nodeObject } from "../../src/engine/iso/objects/object.ts";
 import { buildScene } from "../../src/engine/iso/scene.ts";
-import { KIND_SIZES } from "../../src/engine/iso/sizes.ts";
+import { positionOf } from "../../src/engine/iso/sizes.ts";
 import { renderScene } from "../../src/engine/iso/svg.ts";
 import { NODE_TIMING } from "../../src/engine/iso/tweens.ts";
 import type { NodeKind } from "../../src/schema/graph.ts";
@@ -53,8 +53,7 @@ function paint(svg: SVGSVGElement, items: [Sample, number, number][], scale: num
     nodes.map(({ kind, id, x, y }) => {
       const sum = y / (cos * Math.sin((elevation * Math.PI) / 180)),
         diff = x / cos;
-      const { w, d } = KIND_SIZES[kind];
-      return [id, { x: (sum + diff - w) / 2, y: (sum - diff - d) / 2 }];
+      return [id, positionOf(kind, { x: (sum + diff) / 2, y: (sum - diff) / 2 })];
     }),
   );
   const view = { scale, originX: 0, originY: 0, elevation };
@@ -74,10 +73,13 @@ function paint(svg: SVGSVGElement, items: [Sample, number, number][], scale: num
     );
     for (const token of ["name-bg", "name-text", "name-solid-text"])
       box.style.setProperty(`--${token}`, `var(--${token}-${node.category})`);
-    const base = $("#base").value;
-    if (base === "box") continue;
+    const centre = {
+      x: node.footprint.x + node.footprint.w / 2,
+      y: node.footprint.y + node.footprint.d / 2,
+    };
+    const object = nodeObject({ ...node, centre }, view, { platform: $("#base").value === "tile" });
     box.replaceChildren();
-    drawObject(box, nodeObject(node, { platform: base === "tile" }), `ink${serial++}`);
+    drawObject(box, object, `ink${serial++}`);
   }
   return view;
 }

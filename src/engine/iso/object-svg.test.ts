@@ -5,9 +5,9 @@ import type { NodeObject } from "./objects/object.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const drawn = (object: Partial<NodeObject>, id = "ink"): Element => {
+const drawn = (object: Pick<Partial<NodeObject>, "marks" | "gradient">, id = "ink"): Element => {
   const parent = document.createElementNS(SVG_NS, "g");
-  drawObject(parent, { x: 100, y: 50, scale: 2, marks: [], ...object }, id);
+  drawObject(parent, { x: 100, y: 50, scale: 2, marks: [], outline: [], ...object }, id);
   const root = parent.firstElementChild;
   if (!root) throw new Error("nothing drawn");
   return root;
@@ -47,32 +47,8 @@ describe("drawObject", () => {
     expect(root.querySelector("circle")?.getAttribute("fill")).toBe("currentColor");
   });
 
-  it("outlines polygons itself, over the page's style for a box's faces", () => {
-    const root = drawn({
-      marks: [{ tag: "polygon", attributes: { points: "0,0", "stroke-width": 3 }, stroke: 100 }],
-    });
-    const style = root.querySelector("polygon")?.getAttribute("style");
-    expect(style).toContain("stroke-width:3");
-    expect(style).toContain("stroke:var(--cat)");
-  });
-
-  it("lets a polygon inside an icon keep the icon's own line", () => {
-    const root = drawn({
-      marks: [
-        {
-          tag: "g",
-          attributes: { "stroke-width": 2 },
-          children: [{ tag: "polygon", attributes: { points: "0,0" } }],
-        },
-      ],
-    });
-    expect(root.querySelector("polygon")?.getAttribute("style")).toBe(
-      "stroke:inherit;stroke-width:inherit",
-    );
-  });
-
   it("gives the gradient the caller's id, so two objects on a page never share one", () => {
-    const object: Partial<NodeObject> = {
+    const object: Pick<NodeObject, "marks" | "gradient"> = {
       gradient: {
         type: "linear",
         stops: [

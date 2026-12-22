@@ -1,4 +1,5 @@
 import { convexHull, insideLength } from "../checks/geometry.ts";
+import type { Standing } from "../engine/iso/objects/standing.ts";
 import type { Footprint } from "../engine/iso/sizes.ts";
 import type { FloorPoint as Point } from "../schema/layout.ts";
 
@@ -187,9 +188,6 @@ const keepsDirection = (
   const is = Math.sign(far[key] - now[key]);
   return is === 0 || is === was;
 };
-
-/** A box on the floor, with its height: what it can hide behind it. */
-export type Standing = Footprint & { readonly h: number };
 
 /** Room kept beyond what a box hides, and around a box, when a run moves. */
 const SIGHT_MARGIN = 0.3;

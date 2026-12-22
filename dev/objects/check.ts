@@ -100,7 +100,7 @@ try {
         (theme === "dark")
       )
         await page.locator("#dark").click();
-      for (const base of ["tile", "bare", "box"]) {
+      for (const base of ["tile", "bare"]) {
         await page.selectOption("#base", base);
         for (const angle of ["25", "30", "50"]) {
           await page.selectOption("#angle", angle);

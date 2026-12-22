@@ -1,4 +1,3 @@
-import { convexHull } from "../../checks/geometry.ts";
 import { DEFAULT_CATEGORY } from "../../schema/colours.ts";
 import { ANGLE_ELEVATIONS, type Config } from "../../schema/config.ts";
 import { orThrow } from "../../schema/errors.ts";
@@ -10,7 +9,7 @@ import { edgeTarget } from "../edges/flow.ts";
 import { edgeGeometry } from "../edges/geometry.ts";
 import { renderEdges } from "../edges/svg.ts";
 import { fitView } from "../iso/frame.ts";
-import { framingPoints, nodePoints } from "../iso/framing.ts";
+import { framingPoints } from "../iso/framing.ts";
 import { nameRegion } from "../iso/names.ts";
 import type { View } from "../iso/project.ts";
 import { buildScene } from "../iso/scene.ts";
@@ -38,9 +37,13 @@ const SHAPE_STYLES: Readonly<Record<string, string>> = {
   "stroke-linecap": "butt",
   "stroke-linejoin": "miter",
 };
+/** The look of a gradient's stop, which SVG never inherits. */
+const STOP_STYLES: Readonly<Record<string, string>> = { "stop-color": "" };
 /** Text's own look, written on every text element: few, and they need it. */
 const TEXT_STYLES = ["font-size", "font-weight"] as const;
-const COLOURS: ReadonlySet<string> = new Set(["fill", "stroke"]);
+const COLOURS: ReadonlySet<string> = new Set(["fill", "stroke", "stop-color"]);
+/** What only the page uses, and the file does without. */
+const PAGE_ONLY = ".node-outline";
 
 /** A part of the stage, in its pixels. */
 export type Box = {
@@ -72,7 +75,7 @@ export const drawDiagram = (
   frame.appendChild(stage);
 
   const elevation = ANGLE_ELEVATIONS[config.angle];
-  const routes = edgeRoutes(graph, layout);
+  const routes = edgeRoutes(graph, layout, elevation);
   const shapeAt = (view: View) => orThrow(buildScene(graph, layout.positions, view), "diagram");
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
@@ -90,8 +93,8 @@ export const drawDiagram = (
   };
   const shape = shapeAt(view);
   const applyNodes = renderScene(stage, shape, { node: nodeTarget, zone: zoneTarget });
-  const occluders = shape.nodes.flatMap((n) => [n.faces.top, n.faces.left, n.faces.right]);
-  const outlines = new Map(shape.nodes.map((n) => [n.id, convexHull(nodePoints(n))]));
+  const outlines = new Map(shape.nodes.map((n) => [n.id, n.outline]));
+  const occluders = [...outlines.values()];
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -101,7 +104,7 @@ export const drawDiagram = (
     width: size.width - 2 * MARGIN.cut,
     height: size.height - 2 * MARGIN.cut,
   };
-  const obstacles = renderNames(stage, shape, [...outlines.values()], bounds);
+  const obstacles = renderNames(stage, shape, occluders, bounds);
   const applyEdges = renderEdges(
     { lines, labels },
     graph.edges.map((edge) => ({
@@ -165,7 +168,7 @@ const standaloneSvg = (stage: SVGSVGElement, box: Box, title: string): string =>
     // An unseen element goes with all it holds: nothing the engine draws shows inside a hidden group.
     const unseen =
       style.visibility === "hidden" || style.display === "none" || style.opacity === "0";
-    if (unseen || outside(el)) {
+    if (unseen || outside(el) || el.matches(PAGE_ONLY)) {
       copied.remove();
       return;
     }
@@ -174,10 +177,13 @@ const standaloneSvg = (stage: SVGSVGElement, box: Box, title: string): string =>
     const up = el.parentNode;
     const parent = up === stage || !(up instanceof Element) ? undefined : up;
     const inherited = parent ? getComputedStyle(parent) : undefined;
-    for (const [property, initial] of Object.entries(SHAPE_STYLES)) {
+    const looks = el.tagName === "stop" ? STOP_STYLES : SHAPE_STYLES;
+    for (const [property, initial] of Object.entries(looks)) {
       const value = style.getPropertyValue(property);
-      if (value && value !== (inherited?.getPropertyValue(property) ?? initial))
+      if (value && value !== (inherited?.getPropertyValue(property) || initial))
         copied.setAttribute(property, COLOURS.has(property) ? plainColour(value) : value);
+      // Written on the element as the page's own colours, and the same as what it inherits.
+      else copied.removeAttribute(property);
     }
     if (el.tagName === "text")
       for (const property of TEXT_STYLES)

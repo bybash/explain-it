@@ -154,7 +154,7 @@ type GraphEdge = { id: string; from: string; to: string; label?: string; categor
 type Zone = { id: string; label: string; category?: string };
 ```
 
-Each kind has a default box size, height, category and icon. A zone is drawn
+Each kind has a drawing of its own, and a default category and icon. A zone is drawn
 as a tinted platform under its nodes. A dashed upright heading outside the
 platform points back to its edge (decision 105). Categories are `accent`, `muted` and
 `c1` to `c6`; a palette with fewer than six category colours repeats them in
@@ -405,8 +405,14 @@ for frame capture, so what the user approves is what gets rendered.
   Manual overrides in `layout.json` win. Layout runs on the server and is
   saved, so the page never lays out.
 - **Isometric drawing.** One projection function maps grid positions to the
-  screen. A node is three faces of a box with an icon centred on the top.
-  Its name sits upright in a tinted tag, preferably above the box, then
+  screen. A node is a recognisable object on a thin square platform
+  (decision 108): each kind has its own, and some icons choose another, such
+  as an envelope for `mail`. An object that cannot show the icon the graph
+  chose leaves it to the name's tag, small, before the name. Every platform
+  is the same size, 2.8 grid units a side, and the layout keeps 3 for it. A
+  node's saved position is the corner of the box its kind had before, so
+  older layouts keep every node's middle where it was.
+  Its name sits upright in a tinted tag, preferably above the object, then
   higher, to one side or below. A long name splits at the space that keeps
   the longer line shortest before the font shrinks. Name text has at least
   4.5:1 contrast against the tag before dimming. While a beat is about
@@ -415,10 +421,9 @@ for frame capture, so what the user approves is what gets rendered.
   scene, before edge labels and cards (decision 105). The floor is a dotted grid. Elements are depth-sorted.
   The `angle` setting draws the scenes flatter or deeper than isometric
   (decision 047): wide draws the floor as it looks from 25° above it, so a
-  layout fills a 16:9 frame with larger boxes; high as from 50°, for a tall
-  layout. Box heights keep isometric's ratio to the floor, so a box hides
-  as much of the floor as it does in isometric: wide and high are the
-  isometric picture squashed or stretched vertically, not a new viewpoint.
+  layout fills a 16:9 frame with larger objects; high as from 50°, for a tall
+  layout. Objects are drawn as they look from there, so from lower down they
+  stand taller and hide more of the floor behind them.
 - **Theme.** A palette (a preset or a custom palette) and a mode become CSS
   custom properties on the page; the stylesheet only refers to them. Presets
   carry a hand-picked dark variant; a custom palette without one gets a
@@ -429,15 +434,17 @@ for frame capture, so what the user approves is what gets rendered.
   Extended subsets, so languages such as Turkish (ğ, ş, İ) and Polish draw
   in the chosen font.
 - **Edges.** The routed path is drawn on the floor, 10 px wide with a
-  26 px arrowhead, so it reads beside the boxes (decision 095). `flow` draws it in, then
+  26 px arrowhead, so it reads beside the objects (decision 095). `flow` draws it in, then
   sends a dot along it; flowing dashes follow the timeline. The label sits on
   the longest visible segment, in a pill drawn above the nodes. An edge
-  that arrives from behind its target box would end where the box hides its
-  arrowhead, so it stops just outside the box's outline on screen (decision
-  045). Layout
+  meets the platforms at their edges. One that arrives from behind its target
+  would end where the object hides its arrowhead, so it stops just outside
+  the object's outline on screen (decision 045). A run of a saved route that
+  an object hides is drawn past what it hides, or in front of it, where
+  there is room; the runs that end on a platform stay. Layout
   straightens jogs shorter than a grid step that snapping leaves in a route.
   Where the layout dropped a route (an end was overridden), the engine draws
-  a simple orthogonal one: straight between boxes that share enough of a
+  a simple orthogonal one: straight between platforms that share enough of a
   side, otherwise with one bend.
 - **Caption colours** (decision 106). The step, beat list, narration and
   interactive subtitle use the scene's node colours for whole names.
@@ -464,8 +471,8 @@ for frame capture, so what the user approves is what gets rendered.
   at the bottom. At the top, the step band takes two lines when a step
   caption does not fit on one in the video's font. A callout card
   sits beside its node, to the right if that side is free, else the left,
-  above or below, sliding along a side before covering a box or an edge
-  label. A badge prefers the back corner and moves aside or below to clear
+  above or below, sliding along a side before covering an object or an edge
+  label. A badge prefers the place above its object and moves aside or below to clear
   names and other obstacles. It has pointed ends and is
   outlined in its tone over a grey from the palette, so a node's state never
   reads as an edge's label pill (decision 045). Badge tones keep fixed
@@ -631,13 +638,13 @@ Checks run on the server against the preview page before rendering, and write
 a JSON report, `checks.json` in the project's folder, that the Preview gate
 shows as warnings linked to beats. `explain-it check` and the MCP `check`
 tool run them, timed by the voice. The page seeks each beat's midpoint and
-reports what it draws (`__shapes()`): every node's box, every zone's platform
+reports what it draws (`__shapes()`): every node's outline, every zone's platform
 and label, every edge as drawn so far, and every overlay (scene title,
 captions, callouts, badges, node names, edge labels, the logo). The overlap check counts
 two nodes, a node on a zone it is not in, a zone's label under another heading,
 a node or an overlay, an edge through a node it does not connect, an overlay on a node
 (but not a callout or badge on its own node), and two overlays. An edge
-under a box counts as running through it: the box hides that stretch of
+under an object counts as running through it: the object hides that stretch of
 floor. The title and end cards are laid out on their own and are not
 checked. Reading speed and narration fit come from the beat plan the video
 plays; loudness from the soundtrack a render would make, mixed into a
@@ -649,7 +656,7 @@ reading-checked. A check that cannot run (no Chrome for the layout, no
 ffmpeg for loudness, no voice for narration fit and loudness) is listed in
 the report as skipped, with the reason; the others still run. `explain-it check` exits 1 when it finds problems (the story
 checks are advice, and do not count) and 2 when it cannot check. Layout warnings do not stop a render; the layout engine keeps
-routes in sight of boxes and places edge labels and badges clear of boxes and
+routes out from behind objects and places edge labels and badges clear of objects and
 of each other. Decision 016 says why.
 
 The Preview gate runs the same checks from a button. They wait for the
@@ -669,7 +676,7 @@ than hiding it. Decision 027 says why.
 
 | Check | Measured | Warns when |
 |---|---|---|
-| Overlap | Projected node-top polygons and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
+| Overlap | Node outlines and overlay boxes, at each beat's midpoint | Two elements overlap by more than 4 px (they would have to move more than 4 px apart; an edge runs more than 4 px inside a box) |
 | Off frame | The same shapes | Anything leaves the format's safe area: a 5% margin on 1920×1080; on a vertical 1080×1920, 11% at the top, 12% at the right, 21% at the bottom and 6% at the left, clear of what YouTube Shorts lays over a video |
 | Reading speed | Caption characters ÷ seconds on screen; a callout's seconds on screen against its words | Above 15 characters per second for a step caption, or 17 for a narration caption (a subtitle of speech also heard); a callout on screen for less than its words at 250 a minute plus 1 s |
 | Narration fit | Voice length against the room its beat leaves it, from the lead-in to the beat's end | A line would need speeding up by more than 1.05× |

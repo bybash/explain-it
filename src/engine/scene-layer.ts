@@ -1,7 +1,6 @@
 // One scene drawn on its own layer: its nodes, edges and overlays, framed in the
 // content area, and, in a vertical video, its camera (decision 069). The player
 // draws each scene with `drawScene` and poses it from the timeline.
-import { convexHull } from "../checks/geometry.ts";
 import { DEFAULT_CATEGORY } from "../schema/colours.ts";
 import type { Camera } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
@@ -13,7 +12,7 @@ import { edgeGeometry } from "./edges/geometry.ts";
 import { renderEdges } from "./edges/svg.ts";
 import { followTweens, nameOpacity, shotTarget } from "./iso/follow.ts";
 import { fitView, withCamera } from "./iso/frame.ts";
-import { framingPoints, nodePoints } from "./iso/framing.ts";
+import { framingPoints } from "./iso/framing.ts";
 import { nameRegion, rectangle } from "./iso/names.ts";
 import type { View } from "./iso/project.ts";
 import { buildScene, type Scene } from "./iso/scene.ts";
@@ -124,10 +123,9 @@ export const drawScene = (
     zone: (id) => zoneTarget(scoped(scene.id, id)),
   });
 
-  const occluders = shape.nodes.flatMap((n) => [n.faces.top, n.faces.left, n.faces.right]);
-  /** Each box's outline on screen: labels keep clear of them, and an edge stops at its target's. */
-  const outlines = new Map(shape.nodes.map((n) => [n.id, convexHull(nodePoints(n))]));
-  const boxes = [...outlines.values()];
+  /** Each object's outline on screen: labels keep clear of them, and an edge stops at its target's. */
+  const outlines = new Map(shape.nodes.map((n) => [n.id, n.outline]));
+  const occluders = [...outlines.values()];
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -135,7 +133,7 @@ export const drawScene = (
   const obstacles = renderNames(
     stage,
     shape,
-    boxes,
+    occluders,
     shot
       ? {
           x: content.x + 14,
@@ -184,7 +182,7 @@ export const drawScene = (
             id: o.id,
             shown,
             nodeId: o.node,
-            node: node.faces,
+            node: node.outline,
             text: o.text,
             category: node.category,
             ...(o.title === undefined ? {} : { title: o.title }),
@@ -196,7 +194,7 @@ export const drawScene = (
             id: o.id,
             shown,
             nodeId: o.node,
-            node: shapeOf(o.node).faces,
+            node: shapeOf(o.node).outline,
             text: o.text,
             tone: o.tone,
           };

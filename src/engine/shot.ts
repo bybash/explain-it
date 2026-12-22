@@ -4,7 +4,6 @@ import { FOLLOW, type Format, MANUAL_VERTICAL, SHOT_LIMITS, type Size } from "..
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, type ScenePlan, scoped } from "./beats/build.ts";
 import { beatSubjects, boxAround, type Shot, shotOf, WHOLE_SCENE } from "./iso/follow.ts";
-import { nodePoints } from "./iso/framing.ts";
 import type { NodeShape } from "./iso/scene.ts";
 import { type OverlayDrawing, onNode } from "./overlays/html.ts";
 import type { Rect } from "./overlays/regions.ts";
@@ -155,8 +154,8 @@ export const sceneShots = ({
           .querySelector<SVGGElement>(`.node[data-id="${id}"] .node-name`)
           ?.getBBox();
         return tag
-          ? [...nodePoints(node), ...corners(tag.x, tag.y, tag.width, tag.height)]
-          : nodePoints(node);
+          ? [...node.outline, ...corners(tag.x, tag.y, tag.width, tag.height)]
+          : [...node.outline];
       });
       const near = nearBox(boxAround(nodes), limits.near);
       const labels = (beat?.actions ?? []).flatMap((a) => {

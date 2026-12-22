@@ -4,6 +4,7 @@ import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
 import { element } from "./element.ts";
 import { inView, nameBox, rectangle, zoneBox } from "./names.ts";
+import { drawObject } from "./object-svg.ts";
 import type { Polygon, Scene } from "./scene.ts";
 import { dimOpacity, NODE_TIMING } from "./tweens.ts";
 
@@ -75,18 +76,15 @@ export const renderScene = (
       { class: `node kind-${node.kind}`, "data-id": node.id, style: categoryStyle(node.category) },
       nodes,
     );
-    element("polygon", { class: "face-left", points: points(node.faces.left) }, g);
-    element("polygon", { class: "face-right", points: points(node.faces.right) }, g);
-    element("polygon", { class: "face-top", points: points(node.faces.top) }, g);
-    const { width, depth, transform } = node.topContent;
-    const top = element("g", { transform: `matrix(${transform.join(",")})` }, g);
-    const icon = lucideIcon(node.icon);
-    const size = Math.min(width, depth) * 0.54;
-    if (icon) drawIcon(top, icon, (width - size) / 2, (depth - size) / 2, size);
-    return poseNode(g, targets.node(node.id));
+    const target = targets.node(node.id);
+    // An id on the page, from a target such as `scene/node`.
+    drawObject(g, node.object, `ink-${target.replace(/[^\w-]/g, ".")}`);
+    // Unseen: the checks measure it, and it rings the node the keyboard is on.
+    element("polygon", { class: "node-outline", points: points(node.outline) }, g);
+    return poseNode(g, target);
   });
 
-  // Edge labels stand upright above everything, so a box never hides one.
+  // Edge labels stand upright above everything, so an object never hides one.
   element("g", { class: "edge-labels" }, root);
   return (state) => {
     for (const pose of [...zonePosers, ...posers]) pose(state);
@@ -113,21 +111,25 @@ const poseNode =
     g.style.setProperty("--solid", `${((s.subject ?? 0) * 100).toFixed(1)}%`);
   };
 
-/** Draws a Lucide icon of `size`, its top left at (x, y), lying flat on the top face of the node. */
+/** Draws a Lucide icon of `size`, its top left at (x, y). */
 const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: number): void => {
   const g = element(
     "g",
     {
-      class: "icon",
+      class: "tag-icon",
       "stroke-width": LUCIDE_STROKE,
       transform: `translate(${x},${y}) scale(${size / LUCIDE_GRID})`,
     },
     parent,
   );
-  for (const [tag, attributes] of icon) {
-    element(tag, attributes, g);
-  }
+  for (const [tag, attributes] of icon) element(tag, attributes, g);
 };
+
+/** The space inside a tag, before and after what it holds, in pixels. */
+const TAG_PADDING = 12;
+
+/** The icon before a name on its tag, and the space between them, in pixels. */
+const TAG_ICON = { size: 22, gap: 8 };
 
 /**
  * The label in one line, or two split at the space that keeps the longer
@@ -157,7 +159,11 @@ const tagFor = (
   category: string,
   zone: boolean,
   maxWidth: number,
+  iconName?: string,
 ) => {
+  const icon = iconName === undefined ? undefined : lucideIcon(iconName);
+  /** What the icon takes of the tag, before the name. */
+  const lead = icon ? TAG_ICON.size + TAG_ICON.gap : 0;
   const tag = element(
     "g",
     {
@@ -178,7 +184,7 @@ const tagFor = (
     label.textContent = line;
     return label.getComputedTextLength();
   };
-  const fits = Math.min(zone ? 200 : 176, maxWidth - 24);
+  const fits = Math.min(zone ? 200 : 176, maxWidth - 2 * TAG_PADDING - lead);
   const lines = labelLines(text, fits, measure);
   const widest = Math.max(...lines.map(measure));
   const font =
@@ -186,16 +192,17 @@ const tagFor = (
   label.style.fontSize = `${font}px`;
   const lineHeight = font * 1.25;
   const size = {
-    width: Math.ceil(Math.min(fits, widest)) + 24,
+    width: Math.ceil(Math.min(fits, widest)) + 2 * TAG_PADDING + lead,
     height: Math.ceil(lineHeight * lines.length) + 14,
   };
   const place = ({ x, y, width, height }: Rect) => {
     for (const [key, value] of Object.entries({ x, y, width, height }))
       bg.setAttribute(key, String(value));
+    if (icon) drawIcon(tag, icon, x + TAG_PADDING, y + (height - TAG_ICON.size) / 2, TAG_ICON.size);
     label.replaceChildren();
     lines.forEach((line, i) => {
       const el = lines.length === 1 ? label : element("tspan", {}, label);
-      el.setAttribute("x", String(x + width / 2));
+      el.setAttribute("x", String(x + (width + lead) / 2));
       el.setAttribute(
         "y",
         String(y + height / 2 + font * 0.35 + (i - (lines.length - 1) / 2) * lineHeight),
@@ -210,17 +217,17 @@ const tagFor = (
 export const renderNames = (
   stage: SVGSVGElement,
   scene: Scene,
-  boxes: readonly Polygon[],
+  outlines: readonly Polygon[],
   bounds: Rect,
   reserved: readonly Polygon[] = [],
 ): Polygon[] => {
-  const obstacles = [...boxes, ...reserved];
+  const obstacles = [...outlines, ...reserved];
   const owners = stage.querySelectorAll(".node");
   scene.nodes.forEach((node, i) => {
     const owner = owners[i],
-      outline = boxes[i];
+      outline = outlines[i];
     if (!owner || !outline || !inView(outline, bounds)) return;
-    const tag = tagFor(owner, node.label, node.category, false, bounds.width);
+    const tag = tagFor(owner, node.label, node.category, false, bounds.width, node.tagIcon);
     const box = nameBox(outline, tag.size, bounds, obstacles);
     tag.place(box);
     obstacles.push(rectangle(box));

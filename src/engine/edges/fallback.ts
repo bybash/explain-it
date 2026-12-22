@@ -1,8 +1,10 @@
+import { inSight } from "../../layout/routes.ts";
 import type { Graph } from "../../schema/graph.ts";
 import type { FloorPoint, Layout } from "../../schema/layout.ts";
-import { type Footprint, footprintOf } from "../iso/sizes.ts";
+import { standingOf } from "../iso/objects/standing.ts";
+import { type Footprint, GRID, platformOf } from "../iso/sizes.ts";
 
-/** How much of a side two boxes must share for a straight route, so it never grazes a corner. */
+/** How much of a side two platforms must share for a straight route, so it never grazes a corner. */
 const MIN_SHARED = 0.5;
 
 type Span = { readonly start: number; readonly end: number };
@@ -14,7 +16,7 @@ const shared = (a: Span, b: Span): Span => ({
   start: Math.max(a.start, b.start),
   end: Math.min(a.end, b.end),
 });
-/** Strictly apart: boxes that touch have no room for a route between them. */
+/** Strictly apart: platforms that touch have no room for a route between them. */
 const apart = (a: Span, b: Span): boolean => a.end < b.start || b.end < a.start;
 /** The side of `a` that faces `b`, and the side of `b` that faces `a`, along one axis. */
 const facing = (a: Span, b: Span): [number, number] =>
@@ -22,7 +24,7 @@ const facing = (a: Span, b: Span): [number, number] =>
 
 /**
  * A simple orthogonal route for an edge the layout could not route, because
- * one of its ends was moved by hand: straight between boxes that share enough
+ * one of its ends was moved by hand: straight between platforms that share enough
  * of a side, otherwise out of the source along x and into the target along y.
  */
 export const fallbackRoute = (from: Footprint, to: Footprint): FloorPoint[] => {
@@ -60,27 +62,61 @@ export const fallbackRoute = (from: Footprint, to: Footprint): FloorPoint[] => {
       { x, y: entryY },
     ];
   }
-  // Touching or overlapping boxes (an override placed one on another): join the centres.
+  // Touching or overlapping platforms (an override placed one on another): join the centres.
   const start = { x: centre(fx), y };
   const end = { x, y: centre(ty) };
   return end.y === y ? [start, end] : [start, { x, y }, end];
 };
 
+const covers = ({ x, y, w, d }: Footprint, p: FloorPoint): boolean =>
+  p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + d;
+
 /**
- * A route for every edge: the layout's where it has one, otherwise the
- * fallback. The layout must have been validated against the graph.
+ * A route that starts at the edge of its source's platform: cut back to it
+ * where the platform covers the start, and drawn on to it where the start
+ * falls short. Layouts saved before the platforms ran to other boxes. A route
+ * that never leaves the platform is left as it is.
  */
-export const edgeRoutes = (graph: Graph, layout: Layout): Record<string, FloorPoint[]> => {
-  const footprint = (id: string): Footprint => {
-    const node = graph.nodes.find((n) => n.id === id);
-    const position = layout.positions[id];
-    if (!node || !position) throw new Error(`no position for node "${id}"`);
-    return footprintOf(node.kind, position);
+const fromEdge = (route: readonly FloorPoint[], platform: Footprint): readonly FloorPoint[] => {
+  const out = route.findIndex((p, i) => i > 0 && !covers(platform, p));
+  const [a, b] = [route[out - 1], route[out]];
+  if (!a || !b) return route;
+  const { x, y, w, d } = platform;
+  const start =
+    a.y === b.y ? { x: b.x > a.x ? x + w : x, y: a.y } : { x: a.x, y: b.y > a.y ? y + d : y };
+  return [start, ...route.slice(out)];
+};
+
+/**
+ * A route for every edge, from platform to platform: the layout's where it
+ * has one, otherwise the fallback. A saved route is kept in sight again, as
+ * the layout does: objects hide more floor than the boxes older layouts were
+ * made for, and more again from a lower `elevation`. The layout must have been validated against the graph.
+ */
+export const edgeRoutes = (
+  graph: Graph,
+  layout: Layout,
+  elevation?: number,
+): Record<string, FloorPoint[]> => {
+  const placed = graph.nodes.map((node) => {
+    const { id, kind } = node;
+    const at = layout.positions[id];
+    if (!at) throw new Error(`no position for node "${id}"`);
+    return { id, platform: platformOf(kind, at), standing: standingOf(node, at, elevation) };
+  });
+  const standing = placed.map((node) => node.standing);
+  const platform = (id: string): Footprint => {
+    const node = placed.find((n) => n.id === id);
+    if (!node) throw new Error(`no node "${id}"`);
+    return node.platform;
   };
   return Object.fromEntries(
-    graph.edges.map((edge) => [
-      edge.id,
-      layout.routes[edge.id] ?? fallbackRoute(footprint(edge.from), footprint(edge.to)),
-    ]),
+    graph.edges.map((edge) => {
+      const [from, to] = [platform(edge.from), platform(edge.to)];
+      const laidOut = layout.routes[edge.id];
+      if (!laidOut) return [edge.id, fallbackRoute(from, to)];
+      const left = fromEdge(inSight(laidOut, standing, GRID), from);
+      return [edge.id, [...fromEdge(left.toReversed(), to)].reverse()];
+    }),
   );
 };
