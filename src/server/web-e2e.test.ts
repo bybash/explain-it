@@ -279,13 +279,15 @@ const flow = (
   it("shows a project made elsewhere without a reload", async () => {
     await page.goto(`${server.url}/#/`);
     await page.waitForSelector(PROJECTS);
+    // The two made by the tests before this one.
+    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(2);
     const made = await fetch(`${server.url}/api/projects`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ name: "Made over MCP" }),
     });
     expect(made.status).toBe(201);
-    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(2);
+    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(3);
     // Longer than its wait, so a slow runner reports the step and the count rather than the test's time.
   }, 30_000);
 
