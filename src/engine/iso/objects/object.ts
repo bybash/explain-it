@@ -1,5 +1,6 @@
-import type { Point } from "../../../checks/geometry.ts";
+import { convexHull, type Point } from "../../../checks/geometry.ts";
 import type { NodeKind } from "../../../schema/graph.ts";
+import { MAX_LIFT } from "../motion.ts";
 import { project, type View } from "../project.ts";
 import { PLATFORM, UNITS_PER_GRID } from "../sizes.ts";
 import { KIND_OBJECTS } from "./kinds.ts";
@@ -15,13 +16,19 @@ type ObjectNode = {
   readonly centre: { readonly x: number; readonly y: number };
 };
 
-/** A node's object: its marks in its own units, `scale` pixels each, with its middle at (x, y). */
+/**
+ * A node's object: its marks in its own units, `scale` pixels each, with its
+ * middle at (x, y). `base` stays on the floor: the platform and the shadow.
+ */
 export type NodeObject = Drawing & {
   readonly x: number;
   readonly y: number;
   readonly scale: number;
-  /** The convex outline of all it paints, on screen. */
+  readonly base: readonly Mark[];
+  /** The convex outline of all it paints at rest, on screen. */
   readonly outline: readonly Point[];
+  /** The same with the object lifted as high as it goes: what names and cards keep clear of. */
+  readonly reach: readonly Point[];
 };
 
 const OBJECTS = { ...KIND_OBJECTS, ...SEMANTIC_OBJECTS };
@@ -48,7 +55,7 @@ export const nodeObject = (
     stroke: "none",
   };
   const drawing = OBJECTS[objectOf(kind, icon)](frame, icon);
-  const marks = [
+  const base = [
     ...(platform
       ? block(frame, {
           halfWidth: PLATFORM.half,
@@ -58,16 +65,19 @@ export const nodeObject = (
         })
       : []),
     shadow,
-    ...drawing.marks,
   ];
   const x = floor.x;
   const y = floor.y - (platform ? PLATFORM.height * frame.up * scale : 0);
+  const onScreen = (p: Point): Point => ({ x: x + p.x * scale, y: y + p.y * scale });
+  const outline = outlineOf([...base, ...drawing.marks], LINE_WIDTH);
+  const lifted = outlineOf(drawing.marks, LINE_WIDTH).map((p) => ({ x: p.x, y: p.y - MAX_LIFT }));
   return {
     ...drawing,
     x,
     y,
     scale,
-    marks,
-    outline: outlineOf(marks, LINE_WIDTH).map((p) => ({ x: x + p.x * scale, y: y + p.y * scale })),
+    base,
+    outline: outline.map(onScreen),
+    reach: convexHull([...outline, ...lifted]).map(onScreen),
   };
 };

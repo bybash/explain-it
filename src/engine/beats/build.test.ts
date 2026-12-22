@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import graphJson from "../../../examples/oauth-login/graph.json" with { type: "json" };
 import storyboardJson from "../../../examples/oauth-login/storyboard.json" with { type: "json" };
-import { DEFAULT_CONFIG, PACE_TIMINGS } from "../../schema/config.ts";
+import { DEFAULT_CONFIG, PACE_TIMINGS, PACES } from "../../schema/config.ts";
 import { formatErrors, type Validated } from "../../schema/errors.ts";
 import { parseGraph } from "../../schema/graph.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
@@ -194,6 +194,36 @@ describe("buildBeats: actions", () => {
     const dashes = (t: number) => at(t, edge("sign_in", "click")).dash;
     expect(dashes(first.end)).toBeLessThan(dashes(second.start) ?? 0);
     expect(dashes(second.start)).toBeCloseTo(dashes(plan.duration) ?? 0);
+  });
+
+  it("presses the receiver as a flow's dot lands, and only then", () => {
+    // The start beat sends "click" from the user to the browser.
+    const pressOf = (id: string, t: number) => at(t, node("sign_in", id)).press ?? 0;
+    const { start, end } = beat("start");
+    const times = Array.from({ length: 2000 }, (_, i) => start + (i / 2000) * (end - start));
+    const landed = times.find((t) => at(t, edge("sign_in", "click")).dot === 1) ?? Number.NaN;
+    const pressed = times.filter((t) => pressOf("browser", t) > 0);
+    expect(pressed[0]).toBeCloseTo(landed, 1);
+    expect(pressed[0]).toBeGreaterThanOrEqual(landed - 0.01);
+    expect(Math.max(...times.map((t) => pressOf("browser", t)))).toBeGreaterThan(0.95);
+    expect(times.every((t) => pressOf("user", t) === 0)).toBe(true);
+  });
+
+  it.each(PACES)("has every object done moving by the end of its step, at a %s pace", (pacing) => {
+    const paced = buildBeats(storyboard, graph, { pace: pacing });
+    const state = seeker(paced);
+    for (const { scene, end } of paced.beats)
+      for (const { id } of graph.nodes) {
+        const { press = 0, pulse = 0, shown = 1, subject = 0 } = state(end, node(scene, id));
+        expect([press, pulse]).toEqual([0, 0]);
+        expect([0, 1]).toContain(shown);
+        expect([0, 1]).toContain(subject);
+      }
+  });
+
+  it("presses for no longer than the shortest pause after a beat", () => {
+    const pauses = PACES.map((pace) => PACE_TIMINGS[pace].pauseAfter);
+    expect(NODE_TIMING.press + NODE_TIMING.spring).toBeLessThanOrEqual(Math.min(...pauses) + 1e-9);
   });
 
   it("pulses a highlighted node and lets it settle within the beat", () => {

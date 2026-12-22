@@ -12,7 +12,7 @@ const tinted = (tint: number): string =>
  * Draws an object into `parent`, a node's group, in the colour of the node's
  * category. `gradientId` must be unique on the page: SVG finds a gradient by
  * its id, in any scene. This is the thin browser edge; `nodeObject` has the
- * geometry.
+ * geometry. Returns the part that moves: the object, without its base.
  */
 export const drawObject = (parent: Element, object: NodeObject, gradientId: string): SVGElement => {
   const paint = (value: Paint): string => {
@@ -38,9 +38,12 @@ export const drawObject = (parent: Element, object: NodeObject, gradientId: stri
     parent,
   );
   if (object.gradient) drawGradient(root, object.gradient, gradientId);
-  for (const mark of object.marks) draw(mark, root);
-  if (object.stamp) draw(object.stamp, root);
-  return root;
+  const base = element("g", { class: "node-base" }, root);
+  for (const mark of object.base) draw(mark, base);
+  const moving = element("g", { class: "node-object" }, root);
+  for (const mark of object.marks) draw(mark, moving);
+  if (object.stamp) draw(object.stamp, moving);
+  return moving;
 };
 
 const drawGradient = (parent: Element, { type, stops }: Gradient, id: string): void => {

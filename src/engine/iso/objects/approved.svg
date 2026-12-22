@@ -6,18 +6,25 @@
 <stop offset="0.55" stop-color="color-mix(in srgb,var(--cat) 24%,var(--surface))"/>
 <stop offset="1" stop-color="color-mix(in srgb,var(--cat) 66%,var(--surface))"/>
 </radialGradient>
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <path d="M-23 0C-23 -32 23 -32 23 0A23 7.5 0 0 1 -23 0Z" fill="url(&quot;#ink-actor&quot;)"/>
 <circle cx="0" cy="-27.76" r="13" fill="url(&quot;#ink-actor&quot;)"/>
 </g>
+</g>
 <g transform="translate(635.2 122.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <polygon points="-34.64,-11 -19.05,-2 -19.05,-17.51 -34.64,-26.51" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 25%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-19.05,-2 -3.46,-11 -3.46,-26.51 -19.05,-17.51" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 60%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-19.05,-35.51 -3.46,-26.51 -19.05,-17.51 -34.64,-26.51" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 3%,var(--surface))" stroke="var(--cat)"/>
@@ -28,6 +35,7 @@
 <polygon points="19.05,20 34.64,11 34.64,-4.51 19.05,4.49" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 60%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="19.05,-13.51 34.64,-4.51 19.05,4.49 3.46,-4.51" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 3%,var(--surface))" stroke="var(--cat)"/>
 </g>
+</g>
 <g transform="translate(448.14 124.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
 <linearGradient id="ink-database">
 <stop offset="0" stop-color="color-mix(in srgb,var(--cat) 44%,var(--surface))"/>
@@ -35,10 +43,13 @@
 <stop offset="0.67" stop-color="color-mix(in srgb,var(--cat) 27%,var(--surface))"/>
 <stop offset="1" stop-color="color-mix(in srgb,var(--cat) 74%,var(--surface))"/>
 </linearGradient>
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <path d="M-23 -10.61v10.61a23 13.28 0 0 0 46 0v-10.61" fill="url(&quot;#ink-database&quot;)"/>
 <ellipse cx="0" cy="-10.61" rx="23" ry="13.28" fill="color-mix(in srgb,var(--cat) 7%,var(--surface))"/>
 <circle cx="-12" cy="5.85" r="1.3" fill="var(--cat)" stroke="none"/>
@@ -49,11 +60,15 @@
 <ellipse cx="0" cy="-35.11" rx="23" ry="13.28" fill="color-mix(in srgb,var(--cat) 7%,var(--surface))"/>
 <circle cx="-12" cy="-18.65" r="1.3" fill="var(--cat)" stroke="none"/>
 </g>
+</g>
 <g transform="translate(276.67 125.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <polygon points="-38.11,-1 1.73,22 1.73,11.39 -38.11,-11.61" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="1.73,22 38.11,1 38.11,-9.61 1.73,11.39" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-1.73,-32.61 38.11,-9.61 1.73,11.39 -38.11,-11.61" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
@@ -94,11 +109,15 @@
 <line x1="6" x2="6.01" y1="18" y2="18"/>
 </g>
 </g>
+</g>
 <g transform="translate(96.54 223.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <polygon points="-37.24,3.5 -6.06,21.5 -6.06,19.05 -37.24,1.05" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-6.06,21.5 37.24,-3.5 37.24,-5.95 -6.06,19.05" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="6.06,-23.95 37.24,-5.95 -6.06,19.05 -37.24,1.05" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
@@ -122,11 +141,15 @@
 <line x1="-24.25" y1="-8.61" x2="-12.99" y2="-2.11" stroke-width="1.5" stroke="var(--cat)"/>
 <polygon points="26.85,-20.11 26.85,-8.11 16.45,-14.11" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 46%,var(--surface))" stroke="var(--cat)"/>
 </g>
+</g>
 <g transform="translate(273.21 223.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <polygon points="-4.33,2.5 21.65,-4.55 30.31,-9.55 4.33,-2.5" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 60%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="21.65,-4.55 -4.33,-41.59 4.33,-46.59 30.31,-9.55" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 18%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-4.33,-41.59 -30.31,-34.55 -21.65,-39.55 4.33,-46.59" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 18%,var(--surface))" stroke="var(--cat)"/>
@@ -135,16 +158,20 @@
 <line x1="-4.33" y1="-18.73" x2="-12.12" y2="-30.58" stroke-width="1.5" stroke="var(--cat)"/>
 <line x1="-4.33" y1="-18.73" x2="3.46" y2="-21.58" stroke-width="1.5" stroke="var(--cat)"/>
 </g>
+</g>
 <g transform="translate(449.87 225.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
 <radialGradient id="ink-external" cx="0.3" cy="0.23" r="0.76">
 <stop offset="0" stop-color="color-mix(in srgb,var(--cat) 0%,var(--surface))"/>
 <stop offset="0.6" stop-color="color-mix(in srgb,var(--cat) 17%,var(--surface))"/>
 <stop offset="1" stop-color="color-mix(in srgb,var(--cat) 58%,var(--surface))"/>
 </radialGradient>
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="translate(0 -25) rotate(17)">
 <circle r="25" fill="url(&quot;#ink-external&quot;)"/>
 <ellipse rx="12" ry="25" fill="none"/>
@@ -153,11 +180,15 @@
 <path d="M0 -25V25M-25 0H25"/>
 </g>
 </g>
+</g>
 <g transform="translate(623.08 225.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 5.2 -3)">
 <path d="M-30 0V-30L-3 -49Q0 -51 3 -49L30 -30V0Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 50%,var(--surface))"/>
 </g>
@@ -194,11 +225,15 @@
 <path d="M-30 0L-3 -17Q0 -19 3 -17L30 0Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 6%,var(--surface))"/>
 </g>
 </g>
+</g>
 <g transform="translate(103.46 325.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 2.6 -1.5)">
 <rect x="-34" y="-43" width="68" height="43" rx="5" fill="color-mix(in srgb,var(--cat) 56%,var(--surface))"/>
 </g>
@@ -223,11 +258,15 @@
 <circle cx="24" cy="-11" r="5" fill="color-mix(in srgb,var(--cat) 3%,var(--surface))"/>
 </g>
 </g>
+</g>
 <g transform="translate(276.67 325.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 2.6 -1.5)">
 <rect x="-33" y="-48" width="66" height="48" rx="4" fill="color-mix(in srgb,var(--cat) 56%,var(--surface))"/>
 </g>
@@ -254,11 +293,15 @@
 <path d="M-4 -15H25M-4 -9H16" stroke-width="1.6" fill="none"/>
 </g>
 </g>
+</g>
 <g transform="translate(449.87 325.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 4.33 -2.5)">
 <g transform="scale(-1 1)">
 <path d="M11 -38L18 -44L36 -24L18 -4L11 -10L24 -24Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 56%,var(--surface))"/>
@@ -359,11 +402,15 @@
 <path d="M4 -49H12L-4 0H-12Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 35%,var(--surface))"/>
 </g>
 </g>
+</g>
 <g transform="translate(623.08 325.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <polygon points="-40.7,-2.5 4.33,23.5 4.33,9.62 -40.7,-16.38" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="4.33,23.5 40.7,2.5 40.7,-11.38 4.33,9.62" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="-4.33,-37.38 40.7,-11.38 4.33,9.62 -40.7,-16.38" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
@@ -377,11 +424,15 @@
 <ellipse cx="0" cy="-13.88" rx="2" ry="1.15" fill="color-mix(in srgb,var(--cat) 32%,var(--surface))"/>
 <line x1="28.58" y1="-11.2" x2="8.66" y2="-13.7" stroke-width="3" stroke="var(--cat)"/>
 </g>
+</g>
 <g transform="translate(103.46 425.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 3.46 -2)">
 <path d="M3 -19L10 -26L30 -6Q33 -3 25 1Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 76%,var(--surface))"/>
 <circle cx="-10" cy="-36" r="22" fill="color-mix(in srgb,var(--cat) 70%,var(--surface))"/>
@@ -421,11 +472,15 @@
 <path d="M-21 -38Q-19 -46 -12 -47" stroke-width="2.5" fill="none"/>
 </g>
 </g>
+</g>
 <g transform="translate(276.67 425.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <g transform="matrix(0.87 0.34 -0.13 0.99 0 0)">
 <path d="M-30.78,-23.9L13.22,-23.9L30.78,-40.1L-13.22,-40.1Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 7%,var(--surface))"/>
 <path d="M13.22,-23.9L30.78,-40.1L30.78,-8.1L13.22,8.1Z" stroke-width="1.6" fill="color-mix(in srgb,var(--cat) 55%,var(--surface))"/>
@@ -440,26 +495,34 @@
 <path d="M0 -18V-10" stroke-width="4" fill="none"/>
 </g>
 </g>
+</g>
 <g transform="translate(449.87 425.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
 <linearGradient id="ink-bell">
 <stop offset="0" stop-color="color-mix(in srgb,var(--cat) 48%,var(--surface))"/>
 <stop offset="0.3" stop-color="color-mix(in srgb,var(--cat) 6%,var(--surface))"/>
 <stop offset="1" stop-color="color-mix(in srgb,var(--cat) 65%,var(--surface))"/>
 </linearGradient>
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <circle cx="0" cy="-40.01" r="5" fill="color-mix(in srgb,var(--cat) 40%,var(--surface))"/>
 <circle cx="0" cy="12.86" r="5.5" fill="color-mix(in srgb,var(--cat) 34%,var(--surface))"/>
 <path d="M-24 -5C-13 -14 -25 -36.74 0 -36.74S13 -14 24 -5A24 13.86 0 0 1 -24 -5Z" fill="url(&quot;#ink-bell&quot;)"/>
 <path d="M-24 -5a24 13.86 0 0 0 48 0v4a24 13.86 0 0 1 -48 0Z" fill="color-mix(in srgb,var(--cat) 46%,var(--surface))"/>
 </g>
+</g>
 <g transform="translate(623.08 425.62) scale(0.83)" stroke="var(--cat)" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5">
+<g class="node-base">
 <polygon points="-58.89,2.86 0,36.86 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 23%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,36.86 58.89,2.86 58.89,0 0,34" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-34 58.89,0 0,34 -58.89,0" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <ellipse cx="3" cy="2" rx="31" ry="10.5" opacity="0.16" fill="var(--cat)" stroke="none"/>
+</g>
+<g class="node-object">
 <line x1="-12.12" y1="-24.45" x2="38.11" y2="4.55" stroke-width="3" stroke="color-mix(in srgb,var(--cat) 95%,var(--surface))"/>
 <line x1="12.12" y1="-24.45" x2="-38.11" y2="4.55" stroke-width="3" stroke="color-mix(in srgb,var(--cat) 95%,var(--surface))"/>
 <line x1="-17.32" y1="-21.45" x2="32.91" y2="7.55" stroke-width="3" stroke="color-mix(in srgb,var(--cat) 95%,var(--surface))"/>
@@ -479,5 +542,6 @@
 <polygon points="0,5.02 24.25,-8.98 24.25,-12.25 0,1.75" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 58%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-26.25 24.25,-12.25 0,1.75 -24.25,-12.25" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 5%,var(--surface))" stroke="var(--cat)"/>
 <polygon points="0,-21.25 15.59,-12.25 0,-3.25 -15.59,-12.25" stroke-width="1.45" fill="color-mix(in srgb,var(--cat) 36%,var(--surface))" stroke="var(--cat)"/>
+</g>
 </g>
 </svg>

@@ -31,8 +31,10 @@ export type NodeShape = {
   readonly footprint: Footprint;
   /** Its drawing, placed on the screen. */
   readonly object: NodeObject;
-  /** The convex outline of the drawing on screen: what names, cards and edges keep clear of. */
+  /** The convex outline of the drawing at rest, on screen: what the checks measure. */
   readonly outline: Polygon;
+  /** The same with the object lifted (decision 109): what names, cards, edges and the camera keep clear of. */
+  readonly reach: Polygon;
 };
 
 /** A flat platform under the nodes of one zone. */
@@ -89,6 +91,7 @@ export const buildScene = (graph: Graph, positions: Positions, view: View): Vali
         footprint: footprintOf(kind, position),
         object,
         outline: object.outline,
+        reach: object.reach,
       },
     ];
   });

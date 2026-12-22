@@ -399,7 +399,7 @@ is to make the subject of each beat stand out from its neighbours.
 | 16.4A ✅ | **A shape for each kind, the study**: sixteen objects, thin platforms and directional pulses compared side by side in `dev/objects/` | The study passes its checks in Chrome; the owner approves the designs |
 | 16.4B.1 ✅ | **Production object geometry**: the approved objects as engine modules, chosen by kind and icon; the study draws with them, the videos not yet | The study's drawings and the examples' golden stills do not change |
 | 16.4B.2 ✅ | **A shape for each kind**, switched on: the scenes draw the objects on thin platforms, with connectors that meet their shapes | A still of every kind, told apart without its name; layout still never overlaps boxes |
-| 16.5 | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
+| 16.5 ✅ | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
 | 16.6 | **Packets and the floor**: a flow carries a small labelled token; a ring on the floor where it lands; finished paths stay lit | As 16.5 |
 | 16.7 | **Light and shadow**: one light direction, soft gradients on the faces, a contact shadow under each box, in SVG | Stills in light and dark; the interactive page is at most a few KB larger |
 
@@ -597,6 +597,12 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### From 16.5
+
+- With the next recording of the assistant conversation, reword what `appear`
+  says to authors, "The node rises into the scene" (`schema/storyboard.ts`):
+  its platform fades in and its object grows.
 
 ### From 16.4B.2
 

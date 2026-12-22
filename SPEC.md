@@ -424,6 +424,16 @@ for frame capture, so what the user approves is what gets rendered.
   layout fills a 16:9 frame with larger objects; high as from 50°, for a tall
   layout. Objects are drawn as they look from there, so from lower down they
   stand taller and hide more of the floor behind them.
+- **Movement** (decision 109). Only a node's object moves: its platform,
+  shadow and name, and the lines that meet it, stay where they are. An
+  appearing node's platform fades in and the object grows up from it. While
+  a beat is about a node its object is lifted, and it lifts a little more,
+  with a glow, as it is highlighted. When a flow's dot lands, the object that
+  receives it goes down to its platform and springs back, in 0.3 s: the
+  shortest pause after a beat, so a step that has ended never shows one half
+  pressed. Names, cards, lines and the camera keep clear of an object at its
+  highest; the checks measure it at rest. The exported diagram shows every
+  object at rest.
 - **Theme.** A palette (a preset or a custom palette) and a mode become CSS
   custom properties on the page; the stylesheet only refers to them. Presets
   carry a hand-picked dark variant; a custom palette without one gets a
@@ -552,7 +562,7 @@ for frame capture, so what the user approves is what gets rendered.
      scenes crossfade; a scene of a few nodes is not zoomed past a fixed
      largest scale. A scene draws only the edges it flows; its nodes
      without an `appear` are there from its start, and a zone's platform
-     rises with the first of its nodes to appear.
+     fades in with the first of its nodes to appear.
   Narration is first: a spoken line's length is measured from its audio
   once the voice exists (the MCP `check` tool, and every render, generate
   it); before that it is estimated at 2.5 words per second. With the voice
@@ -886,7 +896,7 @@ Decision 018 says why.
     `EXPLAIN_IT_APP_URL` must be http or https with no query or `#`; a
     render checks it before it starts.
     Each node and edge can be clicked, or reached with Tab and opened with
-    Enter (decision 088): on hover a node lifts with a shadow and an edge's
+    Enter (decision 088): on hover a node's object lifts with a shadow and an edge's
     dashes flow. It opens a drawer in the transcript's place with the
     part's name, a short line on what kind of thing it is (a node's kind
     and zone, an edge's ends), and only what its author wrote of it

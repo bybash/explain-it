@@ -154,8 +154,8 @@ export const sceneShots = ({
           .querySelector<SVGGElement>(`.node[data-id="${id}"] .node-name`)
           ?.getBBox();
         return tag
-          ? [...node.outline, ...corners(tag.x, tag.y, tag.width, tag.height)]
-          : [...node.outline];
+          ? [...node.reach, ...corners(tag.x, tag.y, tag.width, tag.height)]
+          : [...node.reach];
       });
       const near = nearBox(boxAround(nodes), limits.near);
       const labels = (beat?.actions ?? []).flatMap((a) => {

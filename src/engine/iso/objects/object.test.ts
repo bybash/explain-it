@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NODE_KINDS, type NodeKind } from "../../../schema/graph.ts";
 import { KIND_STYLES } from "../../theme/kinds.ts";
+import { MAX_LIFT } from "../motion.ts";
 import { project, type View } from "../project.ts";
 import type { Mark } from "./marks.ts";
 import { type NodeObject, nodeObject } from "./object.ts";
@@ -58,7 +59,7 @@ describe("nodeObject", () => {
       const view = viewFrom(elevation);
       for (const kind of NODE_KINDS) {
         const object = objectOn(view, { kind });
-        const points = object.marks.slice(0, 3).flatMap((mark) => corners(object, mark));
+        const points = object.base.slice(0, 3).flatMap((mark) => corners(object, mark));
         expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(floorAt(view, half, half).y, 6);
         expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(floorAt(view, half, -half).x, 6);
       }
@@ -69,7 +70,8 @@ describe("nodeObject", () => {
     const on = objectOn(viewFrom());
     const bare = objectOn(viewFrom(), {}, false);
     expect(bare.scale).toBeGreaterThan(on.scale);
-    expect(bare.marks).toEqual(on.marks.slice(3));
+    expect(bare.marks).toEqual(on.marks);
+    expect(bare.base).toEqual(on.base.slice(3));
   });
 
   it("stacks three discs for a database and sets three separate blocks in a row for a queue", () => {
@@ -100,6 +102,13 @@ describe("nodeObject: outline", () => {
     right: Math.max(...points.map((p) => p.x)),
     top: Math.min(...points.map((p) => p.y)),
     bottom: Math.max(...points.map((p) => p.y)),
+  });
+
+  it("reaches as high as its object lifts, with the platform where it was", () => {
+    const { outline, reach, scale } = objectOn(viewFrom(), { icon: "lock" });
+    expect(extent(reach).top).toBeCloseTo(extent(outline).top - MAX_LIFT * scale, 6);
+    for (const side of ["left", "right", "bottom"] as const)
+      expect(extent(reach)[side]).toBeCloseTo(extent(outline)[side], 6);
   });
 
   it("holds the platform, and rises to the top of what stands on it", () => {

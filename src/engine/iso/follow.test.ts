@@ -136,9 +136,3 @@ it("fades the whole name as a following shot reaches its edge", () => {
   expect(mid).toBeGreaterThan(0);
   expect(mid).toBeLessThan(1);
 });
-
-it("fades a name while its owner rises past the bottom of a shot", () => {
-  const tag = { x: 80, y: 1244, width: 100, height: 42 };
-  expect(nameOpacity(tag, WHOLE_SCENE, content, 21)).toBe(0);
-  expect(nameOpacity(tag, WHOLE_SCENE, content, 0)).toBe(1);
-});

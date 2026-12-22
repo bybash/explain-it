@@ -100,9 +100,9 @@ export const followTweens = (
 const sameShot = (a: Shot, b: Shot) => a.zoom === b.zoom && a.x === b.x && a.y === b.y;
 
 /** Fade a peripheral name as a unit before the moving camera cuts a word in half. */
-export const nameOpacity = (box: Rect, shot: Shot, window: Rect, offsetY = 0): number => {
+export const nameOpacity = (box: Rect, shot: Shot, window: Rect): number => {
   const x = box.x * shot.zoom + shot.x - window.x;
-  const y = (box.y + offsetY) * shot.zoom + shot.y - window.y;
+  const y = box.y * shot.zoom + shot.y - window.y;
   const room = Math.min(
     x,
     y,
