@@ -340,8 +340,20 @@ export const openPage = async (
   return page;
 };
 
+/**
+ * The frame at `t`, drawn from scratch: Chrome otherwise keeps pieces of the
+ * frame before, a few of whose edge pixels then differ by a step or two, so
+ * a video would depend on how its frames were shared out between pages.
+ */
 const frameAt = async (page: Page, t: number): Promise<Buffer> => {
-  await page.evaluate((time) => (window as unknown as Seekable).__seek(time), t);
+  await page.evaluate((time) => {
+    (window as unknown as Seekable).__seek(time);
+    const { style } = document.body;
+    style.display = "none";
+    // Reading a size makes Chrome lay the page out without it.
+    void document.body.offsetHeight;
+    style.display = "";
+  }, t);
   return page.screenshot({ type: "png" });
 };
 
