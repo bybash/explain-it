@@ -1,6 +1,6 @@
 import type { Point } from "../checks/geometry.ts";
 import type { Graph } from "../schema/graph.ts";
-import { FOLLOW, type Format, SHOT_LIMITS, type Size } from "../schema/stage.ts";
+import { FOLLOW, type Format, MANUAL_VERTICAL, SHOT_LIMITS, type Size } from "../schema/stage.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import { type BeatPlan, type ScenePlan, scoped } from "./beats/build.ts";
 import { beatSubjects, boxAround, type Shot, shotOf, WHOLE_SCENE } from "./iso/follow.ts";
@@ -110,6 +110,7 @@ export const sceneShots = ({
   plan,
   scene,
   follow,
+  manual,
   content,
   scale,
   nodeAt,
@@ -120,6 +121,7 @@ export const sceneShots = ({
   readonly plan: BeatPlan;
   readonly scene: ScenePlan;
   readonly follow: Follow;
+  readonly manual: boolean;
   readonly content: Rect;
   /** The scene's pixels per grid unit as fitted, which bounds how close the camera goes. */
   readonly scale: number;
@@ -136,7 +138,8 @@ export const sceneShots = ({
       corners(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight),
     ]),
   );
-  const limits = SHOT_LIMITS[follow.format];
+  const limits =
+    manual && follow.format === "vertical" ? MANUAL_VERTICAL : SHOT_LIMITS[follow.format];
   const maxZoom = Math.min(limits.maxZoom, limits.maxScale / scale);
   return plan.beats
     .filter((b) => b.scene === scene.id)

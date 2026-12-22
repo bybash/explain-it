@@ -147,7 +147,7 @@ export const mountExplainer = async (
   // The stage's own size, which the page scales to its width, and its shape (decision 067).
   const stage = stageOf(config.output.format);
   place.theme.style.setProperty("--stage-aspect", `${stage.width} / ${stage.height}`);
-  const subtitle = element<HTMLElement>(".subtitle span");
+  const subtitle = element<HTMLElement>(".subtitle > span");
   const count = element<HTMLElement>(".count");
   const sceneName = element<HTMLElement>(".scene");
   const buttons = {
@@ -222,6 +222,7 @@ export const mountExplainer = async (
   });
   element<HTMLElement>(".progress").append(...segments);
 
+  let subtitleScene: string | undefined;
   const draw = () => {
     player.seek(state.t);
     parts.follow();
@@ -233,8 +234,11 @@ export const mountExplainer = async (
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";
     const said = subtitleAt(player.plan.cues, steps, state.t) ?? "";
-    if (subtitle.textContent !== said) {
-      subtitle.textContent = said;
+    if (subtitle.textContent !== said || subtitleScene !== step?.scene) {
+      subtitleScene = step?.scene;
+      const write = subtitleScene && player.subtitle.writers.get(subtitleScene);
+      if (write) write(subtitle, said);
+      else subtitle.textContent = said;
       fitSubtitle(subtitle, player.subtitle.fontSize);
     }
     buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");

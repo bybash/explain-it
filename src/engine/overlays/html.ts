@@ -3,6 +3,7 @@ import type { NodeShape, Polygon } from "../iso/scene.ts";
 import { dimOpacity } from "../iso/tweens.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
+import { type CaptionWriter, captionWriter } from "./caption.ts";
 import { type CalloutPlacement, placeBadge, placeCallout } from "./place.ts";
 import { LINE_HEIGHT, NARRATION_LINES, type Rect, type StageRegions } from "./regions.ts";
 import { overlayTarget } from "./tweens.ts";
@@ -48,7 +49,7 @@ export type OverlayDrawing = { readonly shown?: Interval } & (
 );
 
 /** Sets every overlay from the timeline's state; overlays missing from it stay hidden. */
-export type ApplyOverlays = (state: State) => void;
+export type ApplyOverlays = (state: State, badgeOpacity?: (box: Rect) => number) => void;
 
 /** How a scene's title reads on screen: "1 · Login" for the first scene, or just "Login" when it is the only one. */
 export const sceneTitleText = (index: number, title: string, scenes: number): string =>
@@ -91,6 +92,7 @@ export const renderOverlays = (
   overlays: readonly OverlayDrawing[],
   regions: StageRegions,
   obstacles: readonly Polygon[],
+  caption: CaptionWriter = captionWriter([]),
 ): ApplyOverlays => {
   root.replaceChildren();
   root.style.setProperty("--title-size", `${regions.fonts.title}px`);
@@ -113,15 +115,26 @@ export const renderOverlays = (
   const cards: { readonly box: Polygon; readonly shown?: Interval }[] = [];
   const posers = ordered.map((overlay) => {
     const showing = cards.filter((c) => together(c.shown, overlay.shown)).map((c) => c.box);
-    const el = draw(root, lines, overlay, regions, [...obstacles, ...showing]);
+    const el = draw(root, lines, overlay, regions, [...obstacles, ...showing], caption);
     const [main] = el;
     if (onNode(overlay.kind) && main instanceof HTMLElement)
       cards.push({ box: boxOf(main), ...(overlay.shown ? { shown: overlay.shown } : {}) });
-    return (state: State): void => {
+    const badge =
+      overlay.kind === "badge" && main instanceof HTMLElement
+        ? {
+            x: main.offsetLeft,
+            y: main.offsetTop,
+            width: main.offsetWidth,
+            height: main.offsetHeight,
+          }
+        : undefined;
+    return (state: State, badgeOpacity?: (box: Rect) => number): void => {
       const s = state[overlayTarget(overlay.id)] ?? {};
       // A badge or callout fades with the node it is on (`dim`, see `focusTweens`); a line of the
       // beat list fades once its beat is over (`faded`).
-      const opacity = (s.opacity ?? 0) * dimOpacity(s.dim) * (1 - LIST_FADE * (s.faded ?? 0));
+      const fade = badge && badgeOpacity ? badgeOpacity(badge) : 1;
+      const opacity =
+        fade * (s.opacity ?? 0) * dimOpacity(s.dim) * (1 - LIST_FADE * (s.faded ?? 0));
       for (const part of el) {
         part.style.visibility = opacity > 0 ? "visible" : "hidden";
         part.style.opacity = opacity.toFixed(3);
@@ -132,8 +145,8 @@ export const renderOverlays = (
     };
   });
   const fitList = listFitter(root, regions);
-  return (state) => {
-    for (const pose of posers) pose(state);
+  return (state, badgeOpacity) => {
+    for (const pose of posers) pose(state, badgeOpacity);
     fitList();
   };
 };
@@ -211,6 +224,7 @@ const draw = (
   overlay: OverlayDrawing,
   regions: StageRegions,
   obstacles: readonly Polygon[],
+  caption: CaptionWriter,
 ): (HTMLElement | SVGElement)[] => {
   switch (overlay.kind) {
     case "title": {
@@ -226,7 +240,7 @@ const draw = (
       line.dataset.index = String(overlay.index);
       line.style.left = `${regions.list.x}px`;
       line.style.width = `${regions.list.width}px`;
-      div("caption-text", line, overlay.text);
+      caption(div("caption-text", line), overlay.text);
       return [line];
     }
     case "step":
@@ -237,7 +251,7 @@ const draw = (
       const corner = overlay.kind === "step" && regions.place === "bottom" ? " in-corner" : "";
       const band = div(`overlay caption ${overlay.kind}-caption${corner}`, root);
       positionAt(band, rect);
-      div("caption-text", band, overlay.text);
+      caption(div("caption-text", band), overlay.text);
       return [band];
     }
     case "badge": {

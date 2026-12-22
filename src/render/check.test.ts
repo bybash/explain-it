@@ -56,6 +56,82 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
     await server?.close();
     await page?.remove();
   });
+  it("keeps manual landscape scenes still and follows the other scenes by default", async () => {
+    const project = await example();
+    const first = project.storyboard.scenes[0];
+    if (!first) throw new Error("Missing first scene");
+    const browser = await launchBrowser();
+    try {
+      const view = await openPage(browser, server.url, {
+        ...project,
+        mode: "light",
+        config: { ...project.config, camera: { [first.id]: { zoom: 1.15, x: 0, y: 0 } } },
+      });
+      const layers = view.locator(".scene-layer");
+      expect(await layers.first().locator(".shot").count()).toBe(0);
+      expect(await layers.nth(1).locator(".shot").count()).toBe(1);
+    } finally {
+      await browser.close();
+    }
+  }, 60000);
+
+  it("fades the old payment edge label before the camera cuts it, even on reverse seeks", async () => {
+    const loaded = await loadProject(resolve("examples/checkout"));
+    if (!loaded.ok) throw new Error("Missing checkout");
+    const browser = await launchBrowser();
+    try {
+      const view = await openPage(browser, server.url, { ...loaded.value, mode: "light" });
+      const beats = await beatsOnPage(view);
+      const read = async (id: string) => {
+        const beat = beats.find((b) => b.id === id);
+        if (!beat) throw new Error(id);
+        return view.evaluate((t) => {
+          const api = window as unknown as { __seek: (t: number) => void; __shapes: () => Shape[] };
+          api.__seek(t);
+          return [...document.querySelectorAll(".edge-label")]
+            .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map((el) => el.textContent);
+        }, stillAt(beat));
+      };
+      expect(await read("take_payment")).toContain("Take payment");
+      expect(await read("email")).not.toContain("Take payment");
+      expect(await read("take_payment")).toContain("Take payment");
+    } finally {
+      await browser.close();
+    }
+  }, 60000);
+
+  it("keeps a vertical badge whole until it leaves the shot", async () => {
+    const loaded = await loadProject(resolve("examples/checkout"));
+    if (!loaded.ok) throw new Error("Missing checkout");
+    const browser = await launchBrowser();
+    try {
+      const { config } = loaded.value;
+      const view = await openPage(browser, server.url, {
+        ...loaded.value,
+        config: { ...config, output: { ...config.output, format: "vertical" } },
+        mode: "light",
+      });
+      const beats = await beatsOnPage(view);
+      const showsHeld = async (id: string) => {
+        const beat = beats.find((b) => b.id === id);
+        if (!beat) throw new Error(id);
+        return view.evaluate((t) => {
+          (window as unknown as { __seek(t: number): void }).__seek(t);
+          return [...document.querySelectorAll(".badge")].some(
+            (el) =>
+              el.textContent === "Held" &&
+              el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+          );
+        }, beat.end - 0.1);
+      };
+      expect(await showsHeld("hold_stock")).toBe(true);
+      expect(await showsHeld("confirm")).toBe(false);
+    } finally {
+      await browser.close();
+    }
+  }, 60000);
+
   it("draws a horizontal name with the node, stable across seeks", async () => {
     const project = await example();
     const graph = {
@@ -68,10 +144,10 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
     try {
       const view = await openPage(browser, server.url, { ...project, graph, mode: "light" });
       const beats = await beatsOnPage(view);
-      const read = async (t: number) =>
+      const read = async (t?: number) =>
         view.evaluate((at) => {
           const api = window as unknown as { __seek: (t: number) => void; __shapes: () => Shape[] };
-          api.__seek(at);
+          if (at !== undefined) api.__seek(at);
           return api
             .__shapes()
             .filter((s) => s.kind === "overlay" && s.role === "node-label" && s.node === "browser");
@@ -86,8 +162,12 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
       expect(await label.evaluate((el) => (el as SVGTextElement).getScreenCTM()?.b)).toBe(0);
       await read(0);
       expect(await read(stillAt(last))).toEqual(names);
-      await label.evaluate((el) => el.closest(".node-name")?.setAttribute("opacity", "0"));
-      expect(await read(stillAt(last))).toEqual([]);
+      await label.evaluate((el) => {
+        const tag = el.closest<SVGGElement>(".node-name");
+        if (tag) tag.style.opacity = "0";
+      });
+      expect(await read()).toEqual([]);
+      expect(await read(stillAt(last))).toEqual(names);
     } finally {
       await browser.close();
     }

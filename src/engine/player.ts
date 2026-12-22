@@ -25,6 +25,7 @@ import {
 } from "./cards/html.ts";
 import { closingCardOf, logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
+import type { CaptionWriter } from "./overlays/caption.ts";
 import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type Rect, type StageRegions, stageRegions, subtitleBox } from "./overlays/regions.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
@@ -74,7 +75,11 @@ export type Player = {
   /** What is drawn now, for the checks (see `shapes.ts`). */
   readonly shapes: () => Shape[];
   /** Where a page shows the narration itself, on the stage, and its size in stage pixels (12.8). */
-  readonly subtitle: { readonly box: Rect; readonly fontSize: number };
+  readonly subtitle: {
+    readonly box: Rect;
+    readonly fontSize: number;
+    readonly writers: ReadonlyMap<string, CaptionWriter>;
+  };
 };
 
 /**
@@ -116,8 +121,7 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   const routes = edgeRoutes(graph, layout);
   const plan = buildBeats(storyboard, graph, beatOptions(config, input.narration));
   frame.replaceChildren();
-  // A vertical frame is too narrow for a whole scene to read, so its camera follows the beats
-  // (decision 069); a landscape one does when its config asks (decision 087).
+  // A manual landscape camera already specifies the exact framing for that scene.
   const follow = follows(format, config.follow) ? followOf(storyboard, graph, format) : undefined;
   const scenes = plan.scenes.map((scene) =>
     drawScene(
@@ -130,7 +134,7 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
         regions,
         cameras: config.camera ?? {},
         elevation: ANGLE_ELEVATIONS[config.angle],
-        ...(follow ? { follow } : {}),
+        ...(follow && (format === "vertical" || !config.camera?.[scene.id]) ? { follow } : {}),
       },
       scene,
     ),
@@ -160,7 +164,11 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     cues: plan.cues.map(({ start, end, text }) => ({ start, end, text })),
     plan,
     shapes: () => drawnShapes(frame, graph, follow ? regions.content : undefined),
-    subtitle: { box: subtitleBox(regions), fontSize: regions.fonts.narration },
+    subtitle: {
+      box: subtitleBox(regions),
+      fontSize: regions.fonts.narration,
+      writers: new Map(scenes.map((s) => [s.id, s.caption])),
+    },
   };
 };
 

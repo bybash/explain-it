@@ -197,6 +197,13 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("colours the user's name in the interactive subtitle with reduced motion", async () => {
+    const page = await open("#step=2");
+    expect(await text(page, ".subtitle")).toBe(subtitleOf(1));
+    expect(await page.locator(".subtitle > span span").allTextContents()).toContain("user");
+    await page.close();
+  }, 60000);
+
   it("plays the next step and stops on it, with its subtitle; Back goes to the one before", async () => {
     const page = await open("", "no-preference");
     await page.getByRole("button", { name: "Next step" }).click();
@@ -674,7 +681,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     );
     await page.goto(`${pathToFileURL(longFile).href}#step=${firstBeat + 1}`);
     await page.waitForSelector("body[data-ready]");
-    const caption = page.locator(".viewport .subtitle span");
+    const caption = page.locator(".viewport .subtitle > span");
     await expect.poll(async () => (await caption.textContent())?.replace(/\s/g, "")).toBe(said);
     expect(
       await caption.evaluate((span) => {
@@ -714,9 +721,11 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
   it("shows a step's narration on the stage, and none on a card (12.8)", async () => {
     const beat = steps().findIndex((_, i) => i > 0 && subtitleOf(i) !== "");
     const onBeat = await open(`#step=${beat + 1}`);
-    await expect.poll(() => onBeat.locator(".subtitle span").textContent()).toBe(subtitleOf(beat));
+    await expect
+      .poll(() => onBeat.locator(".subtitle > span").textContent())
+      .toBe(subtitleOf(beat));
     const [box, stage] = await Promise.all([
-      onBeat.locator(".subtitle span").boundingBox(),
+      onBeat.locator(".subtitle > span").boundingBox(),
       onBeat.locator(".viewport").boundingBox(),
     ]);
     if (!box || !stage) throw new Error("no box");
@@ -726,7 +735,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await onBeat.evaluate(() => {
       location.hash = "#step=1";
     });
-    await expect.poll(() => onBeat.locator(".subtitle span").isVisible()).toBe(false);
+    await expect.poll(() => onBeat.locator(".subtitle > span").isVisible()).toBe(false);
     await onBeat.close();
   }, 60_000);
 

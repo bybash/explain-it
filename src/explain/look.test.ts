@@ -324,7 +324,7 @@ describe("writing the look and sound", () => {
         "palette: default, light",
         "font: inter",
         "view: isometric",
-        "camera: still",
+        "camera: follow",
         "format: landscape 1080p",
         "pace: relaxed",
         "voice: af_heart 1",
@@ -390,7 +390,7 @@ describe("writing the look and sound", () => {
       const { text, notes } = exportExplain({ graph, storyboard, look: wholeLook(config) });
       expect(notes).toEqual([]);
       const { $schema: _, ...settings } = config;
-      expect(resolved(lookOf(text))).toEqual({ ...settings, follow: false });
+      expect(resolved(lookOf(text))).toEqual({ ...settings, follow: true });
     },
   );
 

@@ -62,7 +62,7 @@ const QUESTIONS: Readonly<
       question:
         "Zoom in on each step as it plays (a vertical video always does), or show each scene whole?",
       choices: [ZOOM.on, ZOOM.off],
-      suggestion: ZOOM.off,
+      suggestion: ZOOM.on,
     }),
     // A vertical video always follows the beats, so there is nothing to ask (decision 087).
     skip: (raw) => {

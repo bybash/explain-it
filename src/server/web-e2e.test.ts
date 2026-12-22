@@ -286,7 +286,8 @@ const flow = (
     });
     expect(made.status).toBe(201);
     await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(2);
-  });
+    // Longer than its wait, so a slow runner reports the step and the count rather than the test's time.
+  }, 30_000);
 
   it("stays live in more tabs of a project than Chrome has connections to a host, and a reload loads (3.23)", async () => {
     // Chrome opens at most six connections to a host, across all of a browser's tabs;

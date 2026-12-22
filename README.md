@@ -68,8 +68,19 @@ Every render writes, in a light theme, a dark one or both:
 - **A vertical video** (new in 0.4.0) for YouTube Shorts and phone feeds:
   pick Vertical in the Look tab, and the same project renders at 9:16,
   with its words at the top, clear of what Shorts lays over a video, and a
-  camera that follows each beat. A landscape video can follow the beats
-  too (new in 0.7.0): tick **Zoom in on each step** in the Look tab.
+  camera that follows each beat.
+- **Landscape framing** now follows each step by default, including when
+  you render an older project with no camera preference. To keep the
+  whole scene in view, clear **Zoom in on each step** in the Look tab or
+  use `camera: still` in an `explain` file. An explicit opt-out stays in
+  effect. A manual landscape camera takes priority for its scene.
+- **Names and captions.** Node names sit in upright tags near their
+  boxes. Dashed headings point to zones. Steps, the beat list and
+  narration highlight complete node names in matching colours. For
+  example, “GitHub Actions” takes the colour of that node even if the
+  scene also has a node called “GitHub”. Duplicate names stay plain.
+  The interactive subtitle uses the same colours. Downloaded subtitle
+  files keep the original words and timing.
 - **For a pull request or a chat**: a GIF of one scene, a TL;DR card, a
   storyboard strip (new in 0.5.0: the video in a few captioned stills, one image), the
   diagram as SVG and PNG, the graph as a Mermaid block GitHub draws, and a

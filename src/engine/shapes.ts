@@ -45,8 +45,10 @@ const visible = <T extends Element>(root: ParentNode, selector: string): T[] =>
  * and captions, so only what is inside counts.
  */
 export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape[] => {
-  const area = (polygon: Point[]): Point[] => (seen ? clipPolygon(polygon, seen) : polygon);
-  const lines = (line: Point[]): Point[][] => (seen ? clipPolyline(line, seen) : [line]);
+  // A manually framed landscape scene can share a project with camera shots.
+  // Clip only the elements actually inside a shot window.
+  const area = (el: Element, polygon: Point[]): Point[] =>
+    seen && el.closest(".shot") ? clipPolygon(polygon, seen) : polygon;
   const zoneOf = new Map(graph.nodes.map((n) => [n.id, n.zone]));
   const edgeEnds = new Map(graph.edges.map((e) => [e.id, e]));
   const shapes: Shape[] = [];
@@ -54,11 +56,11 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
     const id = node.dataset.id ?? "";
     const zone = zoneOf.get(id);
     const faces = [...node.querySelectorAll<SVGPolygonElement>("polygon")]
-      .map((face) => area(screenPoints(face)))
+      .map((face) => area(node, screenPoints(face)))
       .filter((face) => face.length >= 3);
     const tag = node.querySelector(".node-name");
     if (tag && shows(tag)) {
-      const polygon = area(boxOf(tag));
+      const polygon = area(tag, boxOf(tag));
       if (polygon.length >= 3)
         shapes.push({ kind: "overlay", role: "node-label", node: id, polygon });
     }
@@ -67,22 +69,25 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
   for (const zone of visible<SVGGElement>(frame, ".zone[data-id]")) {
     const id = zone.dataset.id ?? "";
     const platform = zone.querySelector<SVGPolygonElement>("polygon");
-    const polygon = platform ? area(screenPoints(platform)) : [];
+    const polygon = platform ? area(zone, screenPoints(platform)) : [];
     if (polygon.length >= 3) shapes.push({ kind: "zone", id, polygon });
     const label = zone.querySelector(".zone-name");
-    const outline = label?.textContent && shows(label) ? area(boxOf(label)) : [];
+    const outline = label?.textContent && shows(label) ? area(label, boxOf(label)) : [];
     if (outline.length >= 3) shapes.push({ kind: "zone-label", zone: id, polygon: outline });
   }
   for (const edge of visible<SVGGElement>(frame, ".edge[data-id]")) {
     const id = edgeId(edge);
     const line = edge.querySelector<SVGPolylineElement>(".edge-line");
     const endpoints = edgeEnds.get(id);
-    if (line && endpoints)
-      for (const points of lines(screenPoints(line)))
+    if (line && endpoints) {
+      const route = screenPoints(line);
+      const lines = seen && line.closest(".shot") ? clipPolyline(route, seen) : [route];
+      for (const points of lines)
         shapes.push({ kind: "edge", id, from: endpoints.from, to: endpoints.to, points });
+    }
   }
   for (const label of visible<SVGGElement>(frame, ".edge-label[data-id]")) {
-    const polygon = area(boxOf(label));
+    const polygon = area(label, boxOf(label));
     if (polygon.length >= 3)
       shapes.push({ kind: "overlay", role: "edge-label", edge: edgeId(label), polygon });
   }
@@ -100,7 +105,7 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
       const node = element.dataset.node;
       // A card on a node moves with the scene, so the window cuts it as it does the scene; the shot
       // keeps the cards of what a beat is about inside it whole.
-      const polygon = onNode(role) ? area(boxOf(element)) : boxOf(element);
+      const polygon = onNode(role) ? area(element, boxOf(element)) : boxOf(element);
       if (polygon.length < 3) continue;
       shapes.push({ kind: "overlay", role, ...(node ? { node } : {}), polygon });
     }

@@ -20,7 +20,7 @@ export const exampleNames = (): string[] =>
  * The settings that draw a scene differently, each kept as golden stills of
  * one example at each scene's last beat, light: the angles (047), the beat
  * list (048), the titles in the bottom-left corner (049), and the camera
- * that follows the beats in landscape (087).
+ * held still in landscape (106).
  */
 const VARIANTS_EXAMPLE = "oauth-login";
 const VARIANTS: Readonly<Record<string, (config: Config) => Config>> = {
@@ -28,10 +28,10 @@ const VARIANTS: Readonly<Record<string, (config: Config) => Config>> = {
   high: (config) => ({ ...config, angle: "high" }),
   list: (config) => ({ ...config, captions: { ...config.captions, list: true } }),
   bottom: (config) => ({ ...config, captions: { ...config.captions, place: "bottom" } }),
-  follow: (config) => ({ ...config, follow: true }),
+  still: (config) => ({ ...config, follow: false }),
 };
-/** The variants kept at every beat, not just each scene's last: the camera frames each beat on its own (decision 087). */
-const EVERY_BEAT: ReadonlySet<string> = new Set(["follow"]);
+/** The variants kept at every beat, not just each scene's last: compare the fixed camera against each default shot. */
+const EVERY_BEAT: ReadonlySet<string> = new Set(["still"]);
 
 /** Stills are kept at this width: large enough to see a label or an arrowhead go, small enough to keep in the repository. */
 export const GOLDEN_WIDTH = 960;

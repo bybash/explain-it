@@ -57,7 +57,7 @@ describe("shotOf", () => {
     const pair = { x: 800, y: 500, width: 300, height: 160 };
     const { maxZoom, fill: landscape } = SHOT_LIMITS.landscape;
     const shot = shotOf(pair, wide, maxZoom, landscape);
-    expect(shot.zoom).toBeLessThanOrEqual(maxZoom);
+    expect(shot.zoom).toBe(1.32);
     expect(shot.zoom * pair.width).toBeLessThanOrEqual(wide.width * landscape.width + 0.5);
     expect(shot.zoom * pair.height).toBeLessThanOrEqual(wide.height * landscape.height + 0.5);
     expect(shotOf(pair, wide, SHOT_LIMITS.vertical.maxZoom, fill).zoom).toBeGreaterThan(shot.zoom);
