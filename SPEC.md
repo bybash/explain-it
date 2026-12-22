@@ -136,7 +136,7 @@ type Graph = {
 
 type GraphNode = {
   id: string;           // [a-z][a-z0-9_]*, stable across edits; not a Mermaid keyword (end, graph, subgraph…)
-  label: string;        // shown on the node top, ≤ 24 characters
+  label: string;        // shown in an upright tag, ≤ 24 characters
   kind: NodeKind;
   icon?: string;        // a Lucide icon name, validated against the icon set
   zone?: string;        // a zone id
@@ -155,9 +155,8 @@ type Zone = { id: string; label: string; category?: string };
 ```
 
 Each kind has a default box size, height, category and icon. A zone is drawn
-as a tinted platform under its nodes, its label laid flat on the floor along
-the platform's front-left edge, just outside it, where its own boxes cannot
-cover it. Categories are `accent`, `muted` and
+as a tinted platform under its nodes. A dashed upright heading outside the
+platform points back to its edge (decision 105). Categories are `accent`, `muted` and
 `c1` to `c6`; a palette with fewer than six category colours repeats them in
 order, and an unknown category draws in the accent colour. Edges and zones
 without a category use the accent. An edge's arrowhead takes its edge's
@@ -407,12 +406,12 @@ for frame capture, so what the user approves is what gets rendered.
   Manual overrides in `layout.json` win. Layout runs on the server and is
   saved, so the page never lays out.
 - **Isometric drawing.** One projection function maps grid positions to the
-  screen. A node is three faces of a box with a flat top carrying the icon and
-  label. A label too long for one line splits at the space that keeps its
-  longer line shortest, and only then takes a smaller font; the icon and
-  label are centred together on the top, so a wide, shallow box has the
-  same room above as below, and on a box too shallow for both the icon
-  gives way first (decision 095). The floor is a dotted grid. Elements are depth-sorted.
+  screen. A node is three faces of a box with an icon centred on the top.
+  Its name sits upright in a tinted tag, preferably above the box, then
+  higher, to one side or below. A long name splits at the space that keeps
+  the longer line shortest before the font shrinks. Name text has at least
+  4.5:1 contrast against the tag before dimming. Names are placed once per
+  scene, before edge labels and cards (decision 105). The floor is a dotted grid. Elements are depth-sorted.
   The `angle` setting draws the scenes flatter or deeper than isometric
   (decision 047): wide draws the floor as it looks from 25° above it, so a
   layout fills a 16:9 frame with larger boxes; high as from 50°, for a tall
@@ -459,7 +458,8 @@ for frame capture, so what the user approves is what gets rendered.
   caption does not fit on one in the video's font. A callout card
   sits beside its node, to the right if that side is free, else the left,
   above or below, sliding along a side before covering a box or an edge
-  label. A badge stands on its node's back corner: a tag with pointed ends,
+  label. A badge prefers the back corner and moves aside or below to clear
+  names and other obstacles. It has pointed ends and is
   outlined in its tone over a grey from the palette, so a node's state never
   reads as an edge's label pill (decision 045). Badge tones keep fixed
   hues in every palette (info is the accent, ok green, warn amber, error
@@ -622,9 +622,9 @@ shows as warnings linked to beats. `explain-it check` and the MCP `check`
 tool run them, timed by the voice. The page seeks each beat's midpoint and
 reports what it draws (`__shapes()`): every node's box, every zone's platform
 and label, every edge as drawn so far, and every overlay (scene title,
-captions, callouts, badges, edge labels, the logo). The overlap check counts
-two nodes, a node on a zone it is not in, a zone's label under a node or an
-overlay, an edge through a node it does not connect, an overlay on a node
+captions, callouts, badges, node names, edge labels, the logo). The overlap check counts
+two nodes, a node on a zone it is not in, a zone's label under another heading,
+a node or an overlay, an edge through a node it does not connect, an overlay on a node
 (but not a callout or badge on its own node), and two overlays. An edge
 under a box counts as running through it: the box hides that stretch of
 floor. The title and end cards are laid out on their own and are not

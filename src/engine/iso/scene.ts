@@ -36,7 +36,7 @@ export type NodeShape = {
   /** Faces in screen space. Left faces +y (towards the viewer, left), right faces +x. */
   readonly faces: { readonly top: Polygon; readonly left: Polygon; readonly right: Polygon };
   /**
-   * For drawing icons and labels flat on the top face: content laid out in a
+   * For drawing icons flat on the top face: content laid out in a
    * `width` × `depth` pixel area, placed with the SVG `matrix(...transform)`.
    */
   readonly topContent: {

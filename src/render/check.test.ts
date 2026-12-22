@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sheetLayout } from "../checks/sheet.ts";
+import { sheetLayout, stillAt } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
+import type { Shape } from "../schema/checks.ts";
 import { CheckReportSchema } from "../schema/checks.ts";
 import { stageOf } from "../schema/stage.ts";
 import { checkLayout, checkProjectFolder } from "./check.ts";
@@ -12,6 +13,7 @@ import { checkedFilesKey } from "./check-files.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { loadProject, type ProjectFiles } from "./load.ts";
 import { buildRenderPage, serveRenderPage } from "./page.ts";
+import { beatsOnPage, launchBrowser, openPage } from "./render.ts";
 
 // The whole check also measures a soundtrack, so it needs ffmpeg too.
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
@@ -54,6 +56,42 @@ describe.skipIf(!hasChrome)("the layout checks on the render page (Chrome)", () 
     await server?.close();
     await page?.remove();
   });
+  it("draws a horizontal name with the node, stable across seeks", async () => {
+    const project = await example();
+    const graph = {
+      ...project.graph,
+      nodes: project.graph.nodes.map((n) =>
+        n.id === "browser" ? { ...n, label: "İstanbul Ödeme Hizmeti" } : n,
+      ),
+    };
+    const browser = await launchBrowser();
+    try {
+      const view = await openPage(browser, server.url, { ...project, graph, mode: "light" });
+      const beats = await beatsOnPage(view);
+      const read = async (t: number) =>
+        view.evaluate((at) => {
+          const api = window as unknown as { __seek: (t: number) => void; __shapes: () => Shape[] };
+          api.__seek(at);
+          return api
+            .__shapes()
+            .filter((s) => s.kind === "overlay" && s.role === "node-label" && s.node === "browser");
+        }, t);
+      const first = beats.find((b) => b.scene === beats[0]?.scene);
+      if (!first) throw new Error("No beat");
+      const last = beats.filter((b) => b.scene === first.scene).at(-1) ?? first;
+      const names = await read(stillAt(last));
+      expect(names).toHaveLength(1);
+      const label = view.locator('.node[data-id="browser"] .label').first();
+      expect(await label.evaluate((el) => el.querySelectorAll("tspan").length)).toBe(2);
+      expect(await label.evaluate((el) => (el as SVGTextElement).getScreenCTM()?.b)).toBe(0);
+      await read(0);
+      expect(await read(stillAt(last))).toEqual(names);
+      await label.evaluate((el) => el.closest(".node-name")?.setAttribute("opacity", "0"));
+      expect(await read(stillAt(last))).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  }, 60000);
 
   it("looks at every beat, at its midpoint, telling how far it is", async () => {
     const project = await example();

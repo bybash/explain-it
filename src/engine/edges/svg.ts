@@ -1,9 +1,10 @@
+import type { Rect } from "../../checks/geometry.ts";
 import type { ScreenPoint } from "../iso/project.ts";
 import { dimOpacity } from "../iso/tweens.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
 import { edgeTarget } from "./flow.ts";
-import { type EdgeGeometry, placeLabel } from "./geometry.ts";
+import { type EdgeGeometry, placeLabel, routeInView } from "./geometry.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -50,6 +51,7 @@ export const renderEdges = (
   edges: readonly EdgeDrawing[],
   /** The boxes' outlines, which labels keep clear of. */
   boxes: readonly (readonly ScreenPoint[])[] = [],
+  bounds?: Rect,
 ): ApplyEdges => {
   layers.lines.replaceChildren();
   layers.labels.replaceChildren();
@@ -62,7 +64,10 @@ export const renderEdges = (
     const dashes = element("polyline", { class: "edge-dashes" }, g);
     const arrow = element("polygon", { class: "edge-arrow" }, g);
     const dot = element("circle", { class: "edge-dot", r: 11 }, g);
-    const pill = label ? labelPill(layers.labels, id, label, geometry, style, avoid) : undefined;
+    const pill =
+      label && (!bounds || routeInView(geometry.points, bounds))
+        ? labelPill(layers.labels, id, label, geometry, style, avoid, bounds)
+        : undefined;
 
     return (state: State): void => {
       const s = state[edgeTarget(id)] ?? {};
@@ -121,6 +126,7 @@ const labelPill = (
   geometry: EdgeGeometry,
   style: string,
   avoid: (readonly ScreenPoint[])[],
+  bounds?: Rect,
 ): SVGElement => {
   const g = element("g", { class: "edge-label", "data-id": id, opacity: 0, style }, parent);
   const rect = element("rect", {}, g);
@@ -133,7 +139,7 @@ const labelPill = (
   const box = label.getBBox();
   const width = box.width + 2 * PILL_PADDING.x;
   const height = box.height + 2 * PILL_PADDING.y;
-  const at = placeLabel(geometry.points, { width, height }, avoid, geometry.label);
+  const at = placeLabel(geometry.points, { width, height }, avoid, geometry.label, bounds);
   label.setAttribute("x", at.x.toFixed(2));
   label.setAttribute("y", at.y.toFixed(2));
   avoid.push([

@@ -20,7 +20,10 @@ export type CalloutPlacement = {
 type Size = { readonly width: number; readonly height: number };
 
 /** Overlap below this many square pixels counts as none: shared edges and rounding. */
-const TOUCHING = 1;
+export const TOUCHING = 1;
+
+const coveredArea = (obstacles: readonly Polygon[], box: Rect) =>
+  obstacles.reduce((sum, shape) => sum + overlapArea(shape, box), 0);
 
 const SIDES: readonly CalloutSide[] = ["right", "left", "above", "below"];
 /**
@@ -48,7 +51,7 @@ export const placeCallout = (
       const anchor = anchorOn(node, side);
       const wanted = slid(boxBeside(anchor, side, size), side, slide);
       const box = clampInto(wanted, bounds);
-      const covered = obstacles.reduce((sum, polygon) => sum + overlapArea(polygon, box), 0);
+      const covered = coveredArea(obstacles, box);
       const free = covered < TOUCHING && box.x === wanted.x && box.y === wanted.y;
       return { side, anchor, box, covered, free };
     }),
@@ -70,7 +73,6 @@ export const BADGE_LIFT = 10;
 export const badgeAnchor = (node: NodeShape["faces"]): ScreenPoint =>
   node.top.reduce((highest, p) => (p.y < highest.y ? p : highest));
 
-/** A badge of `size` standing centred over its node's anchor, moved inside `bounds`. */
 /** How far a badge may slide sideways off something in its way, in badge widths. */
 const BADGE_SLIDES = [0, -0.6, 0.6, -1.2, 1.2] as const;
 
@@ -86,20 +88,39 @@ export const placeBadge = (
   obstacles: readonly Polygon[] = [],
 ): Rect => {
   const anchor = badgeAnchor(node);
-  const candidates = BADGE_SLIDES.map((slide) => {
-    const box = clampInto(
-      {
-        x: anchor.x - size.width / 2 + slide * size.width,
-        y: anchor.y - BADGE_LIFT - size.height,
-        ...size,
-      },
-      bounds,
-    );
-    return { box, covered: obstacles.reduce((sum, polygon) => sum + overlapArea(polygon, box), 0) };
-  });
+  const bottom = anchorOn(node, "below");
+  // Step past a name, including its padding, before trying the opposite side.
+  const row = size.height + 2 * BADGE_LIFT;
+  const candidates = [
+    anchor.y - BADGE_LIFT - size.height,
+    anchor.y - BADGE_LIFT - size.height - row,
+    bottom.y + BADGE_LIFT,
+    bottom.y + BADGE_LIFT + row,
+    anchor.y - BADGE_LIFT - size.height - 2 * row,
+    bottom.y + BADGE_LIFT + 2 * row,
+  ].flatMap((y) =>
+    BADGE_SLIDES.map((slide) => {
+      const box = clampInto(
+        {
+          x: anchor.x - size.width / 2 + slide * size.width,
+          y,
+          ...size,
+        },
+        bounds,
+      );
+      return {
+        box,
+        covered: coveredArea(obstacles, box),
+      };
+    }),
+  );
   const best =
     candidates.find((c) => c.covered < TOUCHING) ??
     candidates.reduce((a, b) => (b.covered < a.covered ? b : a));
+  if (best.covered >= TOUCHING) {
+    const alternate = placeCallout(node, size, bounds, obstacles).box;
+    if (coveredArea(obstacles, alternate) < best.covered) return alternate;
+  }
   return best.box;
 };
 
@@ -140,7 +161,7 @@ const slid = (box: Rect, side: CalloutSide, share: number): Rect =>
     : { ...box, x: box.x + share * box.width };
 
 /** Moves `box` inside `bounds`; a box larger than the bounds keeps its top left inside. */
-const clampInto = (box: Rect, bounds: Rect): Rect => {
+export const clampInto = (box: Rect, bounds: Rect): Rect => {
   const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
   return {
     ...box,
@@ -155,7 +176,7 @@ const nearestIn = (box: Rect, p: ScreenPoint): ScreenPoint => ({
 });
 
 /** The area of a convex polygon inside a rectangle: the polygon clipped to it. */
-const overlapArea = (polygon: Polygon, rect: Rect): number => {
+export const overlapArea = (polygon: Polygon, rect: Rect): number => {
   const clipped = clipPolygon(polygon, rect);
   const twice = clipped.reduce((sum, a, i) => {
     const b = clipped[(i + 1) % clipped.length] ?? a;

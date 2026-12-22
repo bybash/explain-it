@@ -72,6 +72,19 @@ const toneColourOn = (tone: keyof typeof TONES, background: string, mode: ThemeM
   return step > 0 ? "#ffffff" : "#000000";
 };
 
+/** Preserve the category hue until the tint needs a darker or lighter ink. */
+const nameInk = (category: string, background: string, text: string): string => {
+  const preferred = mix(category, text, 0.17);
+  if (contrast(preferred, background) >= MIN_CONTRAST.muted) return preferred;
+  const end =
+    contrast("#000000", background) > contrast("#ffffff", background) ? "#000000" : "#ffffff";
+  for (let i = 1; i < 20; i++) {
+    const ink = mix(preferred, end, i / 20);
+    if (contrast(ink, background) >= MIN_CONTRAST.muted) return ink;
+  }
+  return end;
+};
+
 const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
   const { background, surface, text, muted, accent, categories } = colours;
   const categoryTokens = Object.fromEntries(
@@ -79,6 +92,18 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
       `--cat-${name}`,
       categories[i % Math.max(1, categories.length)] ?? accent,
     ]),
+  );
+  const nameTokens = Object.fromEntries(
+    Object.entries({ "--cat-accent": accent, "--cat-muted": muted, ...categoryTokens }).flatMap(
+      ([key, colour]) => {
+        const id = key.slice("--cat-".length);
+        const bg = mix(surface, colour, 0.08);
+        return [
+          [`--name-bg-${id}`, bg],
+          [`--name-text-${id}`, nameInk(colour, bg, text)],
+        ];
+      },
+    ),
   );
   const faces =
     mode === "light"
@@ -95,6 +120,7 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
   return {
     "--bg": background,
     "--surface": surface,
+    "--zone-text": nameInk(text, surface, text),
     "--text": text,
     "--muted": muted,
     "--accent": accent,
@@ -104,6 +130,7 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
     "--cat-accent": accent,
     "--cat-muted": muted,
     ...categoryTokens,
+    ...nameTokens,
     ...Object.fromEntries(
       BADGE_TONES.map((tone) => [
         `--tone-${tone}`,

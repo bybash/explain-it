@@ -32,6 +32,7 @@ export const OVERLAY_ROLES = [
   "callout",
   "badge",
   "edge-label",
+  "node-label",
   "logo",
 ] as const;
 
