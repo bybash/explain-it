@@ -2,13 +2,14 @@ import { edgeTarget } from "../../src/engine/edges/flow.ts";
 import type { EdgeGeometry } from "../../src/engine/edges/geometry.ts";
 import { edgeGeometry } from "../../src/engine/edges/geometry.ts";
 import { renderEdges } from "../../src/engine/edges/svg.ts";
+import { drawObject } from "../../src/engine/iso/object-svg.ts";
+import { nodeObject } from "../../src/engine/iso/objects/object.ts";
 import { buildScene } from "../../src/engine/iso/scene.ts";
 import { KIND_SIZES } from "../../src/engine/iso/sizes.ts";
 import { renderScene } from "../../src/engine/iso/svg.ts";
 import { NODE_TIMING } from "../../src/engine/iso/tweens.ts";
 import type { NodeKind } from "../../src/schema/graph.ts";
 import { create, required } from "./drawing.ts";
-import { drawNodeObject } from "./object.ts";
 
 type Sample = readonly [NodeKind, string, string?];
 type Position = [number, number];
@@ -73,8 +74,10 @@ function paint(svg: SVGSVGElement, items: [Sample, number, number][], scale: num
     );
     for (const token of ["name-bg", "name-text", "name-solid-text"])
       box.style.setProperty(`--${token}`, `var(--${token}-${node.category})`);
-    if ($("#base").value !== "box")
-      drawNodeObject(box, node, create, `ink${serial++}`, $("#base").value);
+    const base = $("#base").value;
+    if (base === "box") continue;
+    box.replaceChildren();
+    drawObject(box, nodeObject(node, { platform: base === "tile" }), `ink${serial++}`);
   }
   return view;
 }
