@@ -1,4 +1,4 @@
-import { storyWarnings } from "../checks/story.ts";
+import { storyWarnings, subjectWarnings } from "../checks/story.ts";
 import { readingProblems } from "../checks/timing.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { tenth } from "../engine/beats/timing.ts";
@@ -274,8 +274,11 @@ export const beatHints = (
   const said = new Map<string, string[]>();
   for (const { kind, beat } of readingProblems(plan))
     said.set(beat.id, [...new Set([...(said.get(beat.id) ?? []), HINTS[kind]])]);
-  // The story checks (2.8) at each beat: the hook, the outcome, one thing per beat.
-  for (const warning of storyWarnings(plan, parsed.value))
+  // The story checks (2.8) at each beat: the hook, the outcome, one thing per beat, and its subject named (16.3).
+  for (const warning of [
+    ...storyWarnings(plan, parsed.value),
+    ...subjectWarnings(plan, parsed.value, graph),
+  ])
     if ("beat" in warning) {
       const hint = `${warning.message.charAt(0).toUpperCase()}${warning.message.slice(1)}.`;
       said.set(warning.beat, [...(said.get(warning.beat) ?? []), hint]);

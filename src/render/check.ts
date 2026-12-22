@@ -7,7 +7,7 @@ import { makeSoundtrack } from "../audio/soundtrack.ts";
 import type { VoiceLine } from "../audio/voice.ts";
 import { layoutWarnings } from "../checks/layout.ts";
 import { stillAt } from "../checks/sheet.ts";
-import { storyWarnings } from "../checks/story.ts";
+import { storyWarnings, subjectWarnings } from "../checks/story.ts";
 import { loudnessWarnings, narrationFitWarnings, readingWarnings } from "../checks/timing.ts";
 import { projectBeats } from "../engine/beats/build.ts";
 import { logoLift } from "../engine/overlays/regions.ts";
@@ -265,6 +265,7 @@ export const checkProjectFolder = async ({
     ...layout.warnings,
     ...readingWarnings(plan),
     ...storyWarnings(plan, project.storyboard),
+    ...subjectWarnings(plan, project.storyboard, project.graph),
     ...(skipped.has("narration-fit") ? [] : narrationFitWarnings(plan, project.narration ?? {})),
     ...(skipped.has("loudness") ? [] : await checkSoundtrack({ project, lines, soundtrack })),
   ];

@@ -7,7 +7,7 @@ import { formatErrors, type Validated } from "../../schema/errors.ts";
 import { parseGraph } from "../../schema/graph.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
 import { edgeTarget } from "../edges/flow.ts";
-import { nodeTarget, zoneTarget } from "../iso/tweens.ts";
+import { dimOpacity, NODE_TIMING, nodeTarget, QUIET, zoneTarget } from "../iso/tweens.ts";
 import { overlayTarget } from "../overlays/tweens.ts";
 import { timeline } from "../timeline.ts";
 import {
@@ -212,10 +212,11 @@ describe("buildBeats: actions", () => {
     const end = plan.duration;
     expect(at(end, node("exchange", "idp")).dim).toBe(1);
     expect(at(end, node("exchange", "sessions")).dim).toBe(1);
-    expect(at(end, node("exchange", "app")).dim).toBeUndefined();
+    expect(at(end, node("exchange", "app")).dim ?? 0).toBe(0);
     expect(at(end, edge("exchange", "exchange")).dim).toBe(1);
-    expect(at(end, edge("exchange", "fetch")).dim).toBeUndefined();
-    expect(at(beat("done").start, node("exchange", "idp")).dim).toBe(0);
+    expect(at(end, edge("exchange", "fetch")).dim ?? 0).toBe(0);
+    // Before its dim, the beat before it, about the app and the API, leaves the provider quieter, not faded (16.3).
+    expect(at(beat("done").start, node("exchange", "idp")).dim).toBeCloseTo(QUIET);
   });
 
   it("numbers no scene when there is only one", () => {
@@ -642,9 +643,10 @@ describe("buildBeats: a dim is its beat's focus", () => {
     for (let t = one.start; t <= two.end; t += 0.05) expect(dim(t, nodeOf("b")), `at ${t}`).toBe(0);
   });
 
-  it("brings everything back for a beat without a dim", () => {
-    for (const target of [nodeOf("a"), nodeOf("b"), nodeOf("c"), edgeOf("ab"), edgeOf("bc")])
-      expect(dim(mid("three"), target), target).toBe(0);
+  it("lifts the dim for a beat without one: what it is about in full, the rest quieter (16.3)", () => {
+    expect(dim(mid("three"), nodeOf("a"))).toBe(0);
+    for (const target of [nodeOf("b"), nodeOf("c"), edgeOf("ab"), edgeOf("bc")])
+      expect(dim(mid("three"), target), target).toBeCloseTo(QUIET);
   });
 
   it("moves the focus within a beat at each of its dims", () => {
@@ -769,10 +771,10 @@ describe("buildBeats: a dim fades what belongs to a faded node", () => {
     expect(dim(plan.duration, zone)).toBe(1);
   });
 
-  it("keeps a zone bright while the focus keeps one of its nodes, or there is no focus", () => {
+  it("keeps a zone bright while the focus keeps one of its nodes, and quiets it while a beat is about none (16.3)", () => {
     expect(dim(mid("marked"), zone)).toBe(0);
     expect(dim(mid("a_and_b"), zone)).toBe(0);
-    expect(dim(mid("all"), zone)).toBe(0);
+    expect(dim(mid("all"), zone)).toBeCloseTo(QUIET);
   });
 
   it("fades a badge with the node it sits on, and brings it back with it", () => {
@@ -819,6 +821,95 @@ describe("buildBeats: a scene whose dims went semi-transparent", () => {
       expect(at(t, nodeTarget(scoped(scene.id, node))).dim ?? 0, node).toBe(0);
     for (const edge of scenePlan.edges)
       expect(at(t, edgeTarget(scoped(scene.id, edge))).dim ?? 0, edge).toBe(0);
+  });
+});
+
+describe("buildBeats: one subject a beat (16.3)", () => {
+  const subjectGraph = unwrap(
+    parseGraph({
+      version: 1,
+      title: "Subject",
+      nodes: [
+        { id: "a", label: "A", kind: "service" },
+        { id: "b", label: "B", kind: "service" },
+        { id: "c", label: "C", kind: "service" },
+      ],
+      edges: [
+        { id: "ab", from: "a", to: "b" },
+        { id: "bc", from: "b", to: "c" },
+      ],
+      zones: [],
+    }),
+  );
+  const board = unwrap(
+    parseStoryboard(
+      {
+        version: 1,
+        scenes: [
+          {
+            id: "s",
+            title: "Subject",
+            nodes: ["a", "b", "c"],
+            beats: [
+              { id: "flow", caption: "A asks B.", actions: [{ type: "flow", edge: "ab" }] },
+              { id: "talk", caption: "Nothing moves.", say: "Nothing moves.", actions: [] },
+              { id: "only", caption: "Only C.", actions: [{ type: "dim", except: ["c"] }] },
+              { id: "on", caption: "B asks C.", actions: [{ type: "flow", edge: "bc" }] },
+              {
+                id: "late",
+                caption: "A asks B, then only they matter.",
+                actions: [
+                  { type: "flow", edge: "ab" },
+                  { type: "dim", except: ["a", "b"] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      subjectGraph,
+    ),
+  );
+  const plan = buildBeats(board, subjectGraph);
+  const at = seeker(plan);
+  const mid = (id: string) => {
+    const b = spanOf(plan.beats, id);
+    return (b.start + b.end) / 2;
+  };
+  const opacity = (id: string, target: string) => dimOpacity(at(mid(id), target).dim);
+  const solid = (id: string, node: string) =>
+    at(mid(id), nodeTarget(scoped("s", node))).subject ?? 0;
+  const node = (id: string) => nodeTarget(scoped("s", id));
+  const edge = (id: string) => edgeTarget(scoped("s", id));
+
+  it("keeps what a beat is about in full colour and quiets the rest, edges that touch it included", () => {
+    expect(opacity("flow", node("a"))).toBe(1);
+    expect(opacity("flow", node("b"))).toBe(1);
+    expect(opacity("flow", edge("ab"))).toBe(1);
+    expect(opacity("flow", node("c"))).toBeCloseTo(NODE_TIMING.quieted);
+    expect(opacity("flow", edge("bc"))).toBeCloseTo(NODE_TIMING.quieted);
+  });
+
+  it("gives what a beat is about a solid name tag, for that beat only", () => {
+    expect([solid("flow", "a"), solid("flow", "b"), solid("flow", "c")]).toEqual([1, 1, 0]);
+    expect([solid("only", "a"), solid("only", "b"), solid("only", "c")]).toEqual([0, 0, 1]);
+  });
+
+  it("quiets nothing and marks nothing in a beat about nothing", () => {
+    for (const target of [node("a"), node("b"), node("c"), edge("ab"), edge("bc")])
+      expect(opacity("talk", target), target).toBe(1);
+    expect([solid("talk", "a"), solid("talk", "b"), solid("talk", "c")]).toEqual([0, 0, 0]);
+  });
+
+  it("keeps what a beat is about in full from its start, before a dim later in it", () => {
+    const late = spanOf(plan.beats, "late");
+    // The beat before is about B and C, so A was quieter; the dim comes after the flow.
+    expect(dimOpacity(at(late.start + NODE_TIMING.dim, node("a")).dim)).toBe(1);
+  });
+
+  it("still fades what a dim leaves out all the way back, below quiet", () => {
+    expect(opacity("only", node("a"))).toBeCloseTo(NODE_TIMING.dimmed);
+    expect(opacity("only", node("c"))).toBe(1);
   });
 });
 

@@ -100,6 +100,8 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
         return [
           [`--name-bg-${id}`, bg],
           [`--name-text-${id}`, readableInk(mix(colour, text, 0.17), bg)],
+          // A beat's subject has a solid tag in its colour (16.3); its name keeps the 4.5:1 a tinted tag's does.
+          [`--name-solid-text-${id}`, readableInk(surface, colour)],
           [`--mention-${id}`, readableInk(colour, background)],
         ];
       },

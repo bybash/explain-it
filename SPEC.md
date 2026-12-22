@@ -409,7 +409,9 @@ for frame capture, so what the user approves is what gets rendered.
   Its name sits upright in a tinted tag, preferably above the box, then
   higher, to one side or below. A long name splits at the space that keeps
   the longer line shortest before the font shrinks. Name text has at least
-  4.5:1 contrast against the tag before dimming. Names are placed once per
+  4.5:1 contrast against the tag before dimming. While a beat is about
+  the node, its tag fills with the node's colour, the name in an ink with
+  the same contrast against it (decision 107). Names are placed once per
   scene, before edge labels and cards (decision 105). The floor is a dotted grid. Elements are depth-sorted.
   The `angle` setting draws the scenes flatter or deeper than isometric
   (decision 047): wide draws the floor as it looks from 25° above it, so a
@@ -525,8 +527,12 @@ for frame capture, so what the user approves is what gets rendered.
      until the scene ends. A `dim` is its beat's focus: from its start,
      every node it does not keep, and each edge touching one, fades
      back, and what it keeps comes back, so a later dim moves the focus and
-     a node both keep stays bright. A beat without a dim brings everything
-     back as it starts; the last beat's focus holds through the scene's
+     a node both keep stays bright. Each beat, as it starts, keeps what
+     it is about (both ends of each edge it flows, and each node it
+     raises, highlights, labels or marks: what the camera follows) and
+     quiets the rest, edges touching them included, to 55% (dimmed is
+     22%) until a dim in it; a beat about none brings everything back
+     (decision 107). The last beat's focus holds through the scene's
      fade-out (decision 035). What belongs to a faded node fades with it:
      its label and icon, the badges and callouts on it, and its zone, name
      and all, once the focus keeps none of the zone's nodes (decision 042).
@@ -671,12 +677,14 @@ than hiding it. Decision 027 says why.
 | Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
 | One thing (story) | Each narrated beat | More than two flows, or more than two sentences |
+| Names what it shows (story) | Each narrated beat after the first, against the nodes it is about | Its narration says none of their names, in full or by the name's last word ("the app" for Web app), ignoring case, plurals and "'s" (decision 107) |
 | Length (story) | The whole video | Outside 45 to 90 s; a vertical video outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's
-`draft_script` repairs its own script against them. Judgement calls
-(jargon, tone) stay with the LLM.
+`draft_script` repairs its own script against them, all but "names what
+it shows", which waits for the next recording of the assistant's
+conversations. Judgement calls (jargon, tone) stay with the LLM.
 
 Layout problems go back to the layout engine first and to the LLM second.
 

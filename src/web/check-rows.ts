@@ -13,6 +13,7 @@ const CHECK_LABELS: Readonly<Record<Check, string>> = {
   hook: "Hook",
   outcome: "Outcome",
   "one-thing": "One thing per beat",
+  "names-subject": "Names what it shows",
   length: "Length",
 };
 

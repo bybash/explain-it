@@ -14,12 +14,13 @@ import type { Narration } from "../../schema/narration.ts";
 import type { Format } from "../../schema/stage.ts";
 import type { BADGE_TONES, Storyboard } from "../../schema/storyboard.ts";
 import { EDGE_TIMING, flowTweens } from "../edges/flow.ts";
-import { appearTweens, highlightTweens, nodeTarget, zoneTarget } from "../iso/tweens.ts";
+import { beatSubjects } from "../iso/follow.ts";
+import { appearTweens, highlightTweens, nodeTarget, QUIET, zoneTarget } from "../iso/tweens.ts";
 import { sceneTitleText } from "../overlays/html.ts";
 import { type Entrance, listFadeTween, overlayTweens } from "../overlays/tweens.ts";
 import type { TweenSpec } from "../timeline.ts";
 import { splitCues } from "./cues.ts";
-import { type Focus, focusTweens } from "./focus.ts";
+import { type Focus, focusTweens, type Subjects, subjectsTweens } from "./focus.ts";
 import {
   type BeatTiming,
   beatTiming,
@@ -282,11 +283,17 @@ export const buildBeats = (
     const inScene = (id: string) => scoped(scene.id, id);
     let listed = 0;
     const appears = new Map<string, number>();
-    /** The scene's focus as it changes: each dim, and the start of each beat without one. */
+    /** The scene's focus as it changes: the start of each beat, and each dim. */
     const focuses: Focus[] = [];
+    /** What each beat is about, which the camera follows too: solid name tags (16.3). */
+    const subjects: Subjects[] = [];
     for (const { beat, timing, start: beatStart, end: beatEnd } of sceneBeats) {
       beats.push({ id: beat.id, scene: scene.id, start: beatStart, end: beatEnd });
-      if (!beat.actions.some((a) => a.type === "dim")) focuses.push({ at: beatStart });
+      const about = new Set(beatSubjects(beat, edgeEnds).filter((n) => scene.nodes.includes(n)));
+      subjects.push({ at: beatStart, nodes: about });
+      focuses.push(
+        about.size > 0 ? { at: beatStart, kept: about, level: QUIET } : { at: beatStart },
+      );
       if (options.list) {
         // The line stays to the scene's end, fading once its beat is over (`faded`, 0..1).
         const id = `list:${beat.id}`;
@@ -395,6 +402,7 @@ export const buildBeats = (
     );
     tweens.push(
       ...focusTweens({ nodes: scene.nodes, edges, edgeEnds, zoneOf, onNode, inScene }, focuses),
+      ...subjectsTweens(inScene, subjects),
     );
   }
   return { format, duration, cards, scenes, beats, overlays, cues, tweens };

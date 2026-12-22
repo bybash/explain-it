@@ -75,7 +75,8 @@ export const LAYOUT_CHECKS = ["overlap", "off-frame"] as const;
 /** The checks that need no browser and no sound, which the chat runs after every change (decision 038). */
 export const QUICK_CHECKS = ["reading-speed", "narration-fit"] as const;
 /** The story checks at a beat (2.8): the hook, the outcome, one thing per beat. */
-export const STORY_BEAT_CHECKS = ["hook", "outcome", "one-thing"] as const;
+// The assistant's drafts are repaired against all but "names-subject" (16.3), until its next recording.
+export const STORY_BEAT_CHECKS = ["hook", "outcome", "one-thing", "names-subject"] as const;
 /** The checks that find a problem at a beat. */
 export const BEAT_CHECKS = [...LAYOUT_CHECKS, ...QUICK_CHECKS, ...STORY_BEAT_CHECKS] as const;
 /** The checks that judge the whole video: the mix, and the story's length. */

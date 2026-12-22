@@ -124,6 +124,12 @@ describe("beatHints", () => {
     for (const hint of hints?.values() ?? []) expect(hint.seconds).toBeGreaterThan(0);
   });
 
+  it("hints at the beat whose narration names nothing it shows (16.3)", () => {
+    const hints = beatHints(example, graph, DEFAULT_CONFIG);
+    expect(hints?.get("consent")?.hints.join(" ")).toMatch(/^The narration does not name/);
+    expect(hints?.get("swap")?.hints).toEqual([]);
+  });
+
   it("times a line already spoken by its voice, as the checks do, rather than by its words", () => {
     // Estimated from its words, this line (the example's before 6.2) goes by faster than it can be read.
     const say = "The provider redirects back with a short-lived, one-time code.";

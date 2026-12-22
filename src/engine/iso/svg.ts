@@ -104,7 +104,10 @@ export const renderScene = (
   };
 };
 
-/** `shown` raises the node into place, `dim` fades it back, `pulse` lifts it with a glow. */
+/**
+ * `shown` raises the node into place, `dim` fades it back, `pulse` lifts it
+ * with a glow, and `subject` fills its name tag with its colour (16.3).
+ */
 const poseNode =
   (g: SVGElement, target: string) =>
   (state: State): void => {
@@ -118,6 +121,7 @@ const poseNode =
     g.setAttribute("transform", `translate(0 ${y.toFixed(2)})`);
     g.style.filter =
       pulse > 0 ? `drop-shadow(0 0 ${(pulse * PULSE.glow).toFixed(1)}px var(--cat))` : "";
+    g.style.setProperty("--solid", `${((s.subject ?? 0) * 100).toFixed(1)}%`);
   };
 
 /** Lucide draws on a 24 by 24 grid with 2-unit strokes. */
@@ -175,7 +179,7 @@ const tagFor = (
       class: zone ? "zone-name" : "node-name",
       style: zone
         ? undefined
-        : `--name-bg:var(--name-bg-${category},var(--name-bg-accent));--name-text:var(--name-text-${category},var(--name-text-accent))`,
+        : `--name-bg:var(--name-bg-${category},var(--name-bg-accent));--name-text:var(--name-text-${category},var(--name-text-accent));--name-solid-text:var(--name-solid-text-${category},var(--name-solid-text-accent))`,
     },
     owner,
   );
