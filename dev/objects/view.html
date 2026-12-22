@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Objects &amp; flow · explAIn-it</title><style>/*styles*/</style></head>
+<body><main>
+<header><div><b>explAIn-it</b> <small>16.4 &nbsp; / &nbsp; VISUAL STUDY</small></div><button type="button" id="dark" aria-pressed="false">◐ &nbsp; Dark mode</button></header>
+<h1>Objects &amp; flow</h1>
+<div class="bar">
+<label>Shape<select id="base"><option value="tile">Thin tile</option><option value="bare">Object only</option><option value="box">Original box</option></select></label>
+<label>Angle<select id="angle"><option value="25">25° · Wide</option><option selected value="30">30° · Standard</option><option value="50">50° · High</option></select></label>
+<label>Connector<select id="flow"><option value="pulse">Glow pulse</option><option value="line">Line only</option><option value="arrow">Original arrow</option></select></label>
+<label>Scene<select id="example"><option value="checkout">Checkout</option><option value="delivery">Delivery</option><option value="approval">Approval</option><option value="lookup">Search</option><option value="alerts">Alerts</option></select></label>
+<label>Route<select id="path"><option value="bent">Middle · Right</option><option value="front">Left · Middle</option><option value="short">Short path</option></select></label>
+</div>
+<div class="panel">
+<div class="controls"><div><button type="button" data-reply="no" aria-pressed="true">Request</button><button type="button" data-reply="yes" aria-pressed="false">Reply</button></div><label><input id="names" type="checkbox" checked> Names</label></div>
+<svg id="scene" class="stage" viewBox="0 0 1100 384" role="img" aria-label="Checkout flow between a shopper, a web app and the orders database"></svg>
+<footer><button type="button" id="play">Pause</button><input aria-label="Flow progress" type="range" min="0" max="1000" id="time"><label><input id="still" type="checkbox"> Reduced motion</label></footer>
+</div>
+<p>The ring marks the receiver on arrowless paths. Switch to Reply to reverse the flow.</p>
+<h2>Object library</h2><p>Seven node types and nine service variations. Hide names to test the silhouettes.</p>
+<section></section></main><script>/*script*/</script></body></html>
