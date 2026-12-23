@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NODE_KINDS } from "../../../schema/graph.ts";
 import { lucideIcon } from "../../../schema/icons.ts";
 import { KIND_STYLES } from "../../theme/kinds.ts";
-import { ICON_OBJECTS, objectOf } from "./select.ts";
+import { ICON_OBJECTS, objectOf, showsIcon } from "./select.ts";
 
 describe("objectOf", () => {
   it("draws each kind with its own icon as that kind", () => {
@@ -45,5 +45,22 @@ describe("objectOf", () => {
 
   it("only maps icons a graph can name", () => {
     for (const icon of ICON_OBJECTS.keys()) expect(lucideIcon(icon), icon).toBeDefined();
+  });
+});
+
+describe("showsIcon", () => {
+  it("is so for a service, which carries any icon, and for an icon with an object", () => {
+    expect(showsIcon("service", "rocket")).toBe(true);
+    expect(showsIcon("external", "mail")).toBe(true);
+  });
+
+  it("is so for a kind's own icon, whose meaning its shape already has", () => {
+    for (const kind of NODE_KINDS) expect(showsIcon(kind, KIND_STYLES[kind].icon)).toBe(true);
+  });
+
+  it("is not for an icon the graph chose and the shape cannot show", () => {
+    expect(showsIcon("database", "package")).toBe(false);
+    expect(showsIcon("external", "cloud")).toBe(false);
+    expect(showsIcon("actor", "mail")).toBe(false);
   });
 });

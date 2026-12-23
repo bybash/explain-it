@@ -47,7 +47,7 @@ Web app -> Photos API: GET /photos + token [id fetch]
   show Identity provider
   Browser -> Identity provider: authorize
 - The user signs in with the provider. [id consent]
-  "The user signs in there, and agrees to share their photos with the app."
+  "The provider checks their password, then asks to share their photos with the app."
   callout Identity provider: One password | The user signs in with an account they already have.
   highlight Identity provider
 - The provider sends back a one-time code. [id code]

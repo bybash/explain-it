@@ -29,7 +29,9 @@ describe("the examples (6.2)", () => {
       expect(parseProject(json(name, "project.json")).ok).toBe(true);
       // Timed by the estimated voice, as a fresh checkout without the voice model times it.
       const plan = projectBeats(project.value);
-      expect(formatErrors(scriptProblems(plan, project.value.storyboard))).toEqual([]);
+      expect(
+        formatErrors(scriptProblems(plan, project.value.storyboard, project.value.graph)),
+      ).toEqual([]);
     },
   );
 

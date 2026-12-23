@@ -1,10 +1,9 @@
 // Test support: what is wrong with a layout, in words. Used by the layout
 // tests only; dependency-cruiser keeps production code from importing it.
 import { buildScene } from "../engine/iso/scene.ts";
-import { footprintOf, type Footprint as Rect } from "../engine/iso/sizes.ts";
+import { footprintOf, GRID, type Footprint as Rect } from "../engine/iso/sizes.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { FloorPoint, Layout } from "../schema/layout.ts";
-import { GRID } from "./layout.ts";
 
 /** Layout coordinates are rounded to 1e-6, so this is as close as two of them need to be. */
 const TOLERANCE = 1e-6;

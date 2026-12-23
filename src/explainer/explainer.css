@@ -549,7 +549,7 @@ button.icon:focus-visible,
   filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.28));
 }
 
-.frame .part-node:focus-visible .face-top,
+.frame .part-node:focus-visible .node-outline,
 .frame .part-edge:focus-visible .edge-line {
   stroke: var(--accent, #2563eb);
   stroke-width: 4;

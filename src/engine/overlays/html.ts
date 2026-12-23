@@ -1,5 +1,5 @@
 import type { BADGE_TONES } from "../../schema/storyboard.ts";
-import type { NodeShape, Polygon } from "../iso/scene.ts";
+import type { Polygon } from "../iso/scene.ts";
 import { dimOpacity } from "../iso/tweens.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
@@ -23,7 +23,7 @@ export type OverlayDrawing = { readonly shown?: Interval } & (
       readonly id: string;
       /** The node it points at, for the checks to know a callout is meant to sit by it. */
       readonly nodeId: string;
-      readonly node: NodeShape["faces"];
+      readonly node: Polygon;
       readonly title?: string;
       readonly text: string;
       /** The palette category of the node it points at. */
@@ -33,7 +33,7 @@ export type OverlayDrawing = { readonly shown?: Interval } & (
       readonly kind: "badge";
       readonly id: string;
       readonly nodeId: string;
-      readonly node: NodeShape["faces"];
+      readonly node: Polygon;
       readonly text: string;
       readonly tone: (typeof BADGE_TONES)[number];
     }
@@ -83,7 +83,7 @@ export const onNode = (kind: string): boolean => kind === "callout" || kind === 
  * pixel size, and returns the function that poses them for a
  * moment of the timeline. Captions and the title sit in their `regions`;
  * callouts are measured, then placed beside their node inside the content
- * region, away from `obstacles` (every node's faces) and from the badges and
+ * region, away from `obstacles` (every node's outline) and from the badges and
  * callouts on screen with them. This is the browser edge; placement and
  * timing are in `place.ts` and `tweens.ts`.
  */

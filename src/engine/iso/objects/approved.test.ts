@@ -4,7 +4,6 @@ import { NODE_KINDS } from "../../../schema/graph.ts";
 import { themeFor } from "../../theme/theme.ts";
 import { drawObject } from "../object-svg.ts";
 import { buildScene } from "../scene.ts";
-import { nodeObject } from "./object.ts";
 import { ICON_OBJECTS } from "./select.ts";
 
 const COLUMN = 5;
@@ -50,8 +49,7 @@ it("draws the approved objects", async () => {
   const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
   title.textContent = "The approved node objects";
   svg.append(title);
-  for (const node of scene.value.nodes)
-    drawObject(svg, nodeObject(node, { platform: true }), `ink-${node.id}`);
+  for (const node of scene.value.nodes) drawObject(svg, node.object, `ink-${node.id}`);
 
   const drawn = new XMLSerializer()
     .serializeToString(svg)

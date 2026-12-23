@@ -37,16 +37,6 @@ const coloursFor = (
 };
 
 /**
- * How much the side faces of a box move towards shadow: the left face a
- * little, the right face more. Light themes shade towards the text colour,
- * dark themes towards the background.
- */
-const SHADE = { left: 0.08, right: 0.16, edge: 0.24 };
-const DARK_SHADE = { left: 0.35, right: 0.6 };
-/** In the dark a box's outline is lighter than its faces, catching the light. */
-const DARK_EDGE_LIGHT = 0.35;
-
-/**
  * Badge tones other than info (which is the accent) keep fixed hues in every
  * palette, so a green badge always means ok. Their lightness moves away from
  * the background until they reach the accent's contrast.
@@ -107,18 +97,6 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
       },
     ),
   );
-  const faces =
-    mode === "light"
-      ? {
-          "--face-left": mix(surface, text, SHADE.left),
-          "--face-right": mix(surface, text, SHADE.right),
-          "--face-edge": mix(surface, text, SHADE.edge),
-        }
-      : {
-          "--face-left": mix(surface, background, DARK_SHADE.left),
-          "--face-right": mix(surface, background, DARK_SHADE.right),
-          "--face-edge": mix(surface, text, DARK_EDGE_LIGHT),
-        };
   return {
     "--bg": background,
     "--surface": surface,
@@ -126,8 +104,6 @@ const tokensOf = (colours: PaletteColours, mode: ThemeMode): Tokens => {
     "--text": text,
     "--muted": muted,
     "--accent": accent,
-    "--face-top": surface,
-    ...faces,
     "--dot": mix(background, muted, mode === "light" ? 0.7 : 0.5),
     "--cat-accent": accent,
     "--cat-muted": muted,

@@ -7,7 +7,7 @@ import { parseConfig } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
-import { storyWarnings, subjectWarnings } from "./story.ts";
+import { scriptProblems, storyWarnings, subjectWarnings } from "./story.ts";
 
 const graph = orThrow(parseGraph(graphJson), "graph.json");
 const config = orThrow(parseConfig(configJson), "config.json");
@@ -125,11 +125,22 @@ describe("subjectWarnings: the narration names what its beat shows (16.3)", () =
     subjectWarnings(projectBeats({ storyboard, graph, config }), storyboard, graph);
   const saying = (id: string, say: string) => changed((b) => (b.id === id ? { ...b, say } : b));
 
-  it("hears 'the app' for the Web app, and finds the one beat of the example that names nothing it shows", () => {
-    // The consent beat calls out the Identity provider but says only "there"; it waits for a new recording to be reworded.
-    expect(unnamed(example)).toEqual([
-      expect.objectContaining({ check: "names-subject", beat: "consent" }),
-    ]);
+  it("hears 'the app' for the Web app, so every beat of the example names what it shows", () => {
+    expect(unnamed(example)).toEqual([]);
+  });
+
+  it("is one of the things a drafted script is sent back for, by its place", () => {
+    const swap = saying("swap", "Then the cache takes over, and nobody waits.");
+    const [scene, beat] = swap.scenes.flatMap((s, i) =>
+      s.beats.flatMap((b, j) => (b.id === "swap" ? [[i, j]] : [])),
+    )[0] ?? [-1, -1];
+    const problems = (storyboard: Storyboard) =>
+      scriptProblems(projectBeats({ storyboard, graph, config }), storyboard, graph);
+    expect(problems(example)).toEqual([]);
+    expect(problems(swap)).toContainEqual({
+      path: `scenes[${scene}].beats[${beat}]`,
+      message: expect.stringMatching(/does not name what the beat shows \(.*Web app.*\)/),
+    });
   });
 
   it("warns on a beat that talks about something it does not show", () => {

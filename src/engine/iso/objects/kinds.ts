@@ -5,6 +5,7 @@ import {
   block,
   type Drawing,
   type Frame,
+  LINE_WIDTH,
   type LocalPoint,
   line,
   type Mark,
@@ -41,7 +42,7 @@ const service = (frame: Frame, icon: string): Drawing => {
       const [cx, cy] = projectLocal(frame, [x, 21, z + 6]);
       return { tag: "circle", attributes: { cx, cy, r: 1.55 }, fill: 100, stroke: "none" };
     }),
-    ...[-10, -5, 0, 5, 10].map((y) => line(frame, [23, y, z + 4], [23, y, z + 9], 1.5, 94)),
+    ...[-10, -5, 0, 5, 10].map((y) => line(frame, [23, y, z + 4], [23, y, z + 9], LINE_WIDTH, 94)),
   ]);
   const size = 1.36;
   const top = -45 * up - LUCIDE_GRID * down * size;
@@ -53,7 +54,7 @@ const service = (frame: Frame, icon: string): Drawing => {
     fill: "none",
     children: drawing.map(([tag, attributes]) => ({ tag, attributes })),
   };
-  return { marks: [...units, stamp] };
+  return { marks: units, stamp };
 };
 
 const database = ({ across, down, up }: Frame): Drawing => {

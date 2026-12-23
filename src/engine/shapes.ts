@@ -37,7 +37,7 @@ const visible = <T extends Element>(root: ParentNode, selector: string): T[] =>
 
 /**
  * Everything drawn on the stage now, as the checks measure it (SPEC,
- * Checks): each node's faces, each zone's platform and label, each edge as
+ * Checks): each node's outline, each zone's platform and label, each edge as
  * drawn so far, and each overlay's box, with what it belongs to. Only what
  * shows counts; a scene that has faded out reports nothing. With a camera
  * that follows the beats (decision 069), the scene is seen through `seen`,
@@ -55,9 +55,9 @@ export const drawnShapes = (frame: ParentNode, graph: Graph, seen?: Rect): Shape
   for (const node of visible<SVGGElement>(frame, ".node[data-id]")) {
     const id = node.dataset.id ?? "";
     const zone = zoneOf.get(id);
-    const faces = [...node.querySelectorAll<SVGPolygonElement>("polygon")]
-      .map((face) => area(node, screenPoints(face)))
-      .filter((face) => face.length >= 3);
+    const faces = [...node.querySelectorAll<SVGPolygonElement>(".node-outline")]
+      .map((outline) => area(node, screenPoints(outline)))
+      .filter((outline) => outline.length >= 3);
     const tag = node.querySelector(".node-name");
     if (tag && shows(tag)) {
       const polygon = area(tag, boxOf(tag));

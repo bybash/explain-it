@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRID } from "./layout.ts";
+import { GRID } from "../engine/iso/sizes.ts";
 import { inSight, withoutJogs } from "./routes.ts";
 
 const box = (x: number, y: number, w = 2, d = 2) => ({ x, y, w, d });

@@ -76,24 +76,128 @@ describe("edgeRoutes", () => {
     zones: [],
   };
 
-  it("keeps the layout's routes and fills the dropped ones with a fallback route", () => {
-    const routed = [
+  const routesFor = (
+    positions: Record<string, { x: number; y: number }>,
+    ab: { x: number; y: number }[] | null,
+  ) => edgeRoutes(graph, { version: 1, positions, overrides: {}, routes: { ab, bc: null } });
+  const near = (route: readonly { x: number; y: number }[] | undefined, expected: number[][]) => {
+    expect(route).toHaveLength(expected.length);
+    route?.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(expected[i]?.[0] ?? Number.NaN, 9);
+      expect(p.y).toBeCloseTo(expected[i]?.[1] ?? Number.NaN, 9);
+    });
+  };
+  // A service's middle is 1.5 and 1.3 from its position, and a platform reaches 17/12 from it.
+  const reach = 17 / 12;
+
+  it("keeps the layout's routes, ending on the platforms, and fills the dropped ones", () => {
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 5, y: 0 }, c: { x: 5, y: 10 } }, [
       { x: 3, y: 1 },
       { x: 5, y: 1 },
-    ];
-    const routes = edgeRoutes(graph, {
+    ]);
+    near(routes.ab, [
+      [1.5 + reach, 1],
+      [6.5 - reach, 1],
+    ]);
+    near(routes.bc, [
+      [6.5, 1.3 + reach],
+      [6.5, 11.3 - reach],
+    ]);
+  });
+
+  it("trims a saved route that ran to an older, smaller side, and keeps its bends", () => {
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 8, y: 8 }, c: { x: 20, y: 20 } }, [
+      { x: 1.5, y: 2.6 },
+      { x: 1.5, y: 9.3 },
+      { x: 8, y: 9.3 },
+    ]);
+    near(routes.ab, [
+      [1.5, 1.3 + reach],
+      [1.5, 9.3],
+      [9.5 - reach, 9.3],
+    ]);
+  });
+
+  it("reattaches a saved line outside the narrower queue platforms", () => {
+    const queues: Graph = {
+      ...graph,
+      nodes: graph.nodes.map((n) => ({ ...n, kind: "queue" as const })),
+    };
+    const routes = edgeRoutes(queues, {
       version: 1,
-      positions: { a: { x: 0, y: 0 }, b: { x: 5, y: 0 }, c: { x: 5, y: 10 } },
-      overrides: { c: { x: 5, y: 10 } },
-      routes: { ab: routed, bc: null },
+      positions: { a: { x: 0, y: 0 }, b: { x: 0, y: 8 }, c: { x: 20, y: 20 } },
+      overrides: {},
+      routes: {
+        ab: [
+          { x: 3.3, y: 1.6 },
+          { x: 3.3, y: 8 },
+        ],
+        bc: null,
+      },
     });
-    // Services are 3 × 2.6, so b and c share x 5 to 8 and face each other at y 2.6 and 10.
-    expect(routes).toEqual({
-      ab: routed,
-      bc: [
-        { x: 6.5, y: 2.6 },
-        { x: 6.5, y: 10 },
-      ],
+    near(routes.ab, [
+      [1.7, 0.8 + reach],
+      [1.7, 8.8 - reach],
+    ]);
+  });
+
+  it("moves a missed endpoint with its bend, keeping the next run horizontal", () => {
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 8, y: 8 }, c: { x: 20, y: 20 } }, [
+      { x: 2.98, y: 2.6 },
+      { x: 2.98, y: 9.3 },
+      { x: 8, y: 9.3 },
+    ]);
+    near(routes.ab, [
+      [1.5, 1.3 + reach],
+      [1.5, 9.3],
+      [9.5 - reach, 9.3],
+    ]);
+  });
+
+  it("drops a bend the platform covers", () => {
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 8, y: 0 }, c: { x: 20, y: 20 } }, [
+      { x: 1.5, y: 2.6 },
+      { x: 1.5, y: 2.7 },
+      { x: 8, y: 2.7 },
+    ]);
+    near(routes.ab, [
+      [1.5 + reach, 2.7],
+      [9.5 - reach, 2.7],
+    ]);
+  });
+
+  it("moves a saved run out from behind an object taller than the box it was laid out for", () => {
+    // c, a database at y 6, hides the floor behind it, where the long run passes at y 5.
+    const hidden: Graph = {
+      ...graph,
+      nodes: graph.nodes.map((n) => (n.id === "c" ? { ...n, kind: "database" as const } : n)),
+    };
+    const positions = { a: { x: 0, y: 0 }, b: { x: 20, y: 12 }, c: { x: 10, y: 6 } };
+    const ab = [
+      { x: 1.5, y: 2.7 },
+      { x: 1.5, y: 5 },
+      { x: 21.5, y: 5 },
+      { x: 21.5, y: 12 },
+    ];
+    const routes = edgeRoutes(hidden, {
+      version: 1,
+      positions,
+      overrides: {},
+      routes: { ab, bc: null },
     });
+    const [start, left, right, end] = routes.ab ?? [];
+    expect([start?.x, left?.x, right?.x, end?.x]).toEqual([1.5, 1.5, 21.5, 21.5]);
+    expect(left?.y).toBe(right?.y);
+    // The database's room is y 5.8 to 8.8 and hides 0.9 behind it: 0.3 past that, on either side.
+    expect(left?.y).toBeCloseTo(4.6, 1);
+  });
+
+  it("leaves a route alone between platforms that overlap, which the checks report", () => {
+    const inside = [
+      { x: 1.5, y: 1 },
+      { x: 2, y: 1 },
+    ];
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 0.5, y: 0 }, c: { x: 9, y: 9 } }, inside);
+    expect(routes.ab).toEqual(inside);
   });
 });

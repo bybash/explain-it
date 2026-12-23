@@ -1,5 +1,5 @@
 import { element } from "./element.ts";
-import type { Gradient, Mark, Paint } from "./objects/marks.ts";
+import { type Gradient, LINE_WIDTH, type Mark, type Paint } from "./objects/marks.ts";
 import type { NodeObject } from "./objects/object.ts";
 
 /** Where the light falls on a round shape, as fractions of its box. */
@@ -23,12 +23,6 @@ export const drawObject = (parent: Element, object: NodeObject, gradientId: stri
     const el = element(tag, attributes, into);
     if (fill !== undefined) el.setAttribute("fill", paint(fill));
     if (stroke !== undefined) el.setAttribute("stroke", paint(stroke));
-    // The page's stylesheet outlines every polygon of a node as a box's face; a style wins over it.
-    if (tag === "polygon") {
-      const line = stroke === undefined ? "inherit" : paint(stroke);
-      const width = attributes["stroke-width"] ?? "inherit";
-      el.setAttribute("style", `stroke:${line};stroke-width:${width}`);
-    }
     for (const child of children) draw(child, el);
   };
 
@@ -39,12 +33,13 @@ export const drawObject = (parent: Element, object: NodeObject, gradientId: stri
       stroke: tinted(100),
       "stroke-linejoin": "round",
       "stroke-linecap": "round",
-      "stroke-width": 1.5,
+      "stroke-width": LINE_WIDTH,
     },
     parent,
   );
   if (object.gradient) drawGradient(root, object.gradient, gradientId);
   for (const mark of object.marks) draw(mark, root);
+  if (object.stamp) draw(object.stamp, root);
   return root;
 };
 

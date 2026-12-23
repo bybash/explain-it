@@ -86,7 +86,7 @@
                           "node"
                         ],
                         "additionalProperties": false,
-                        "description": "The node rises into the scene."
+                        "description": "The node's platform fades in and its object grows on it."
                       },
                       {
                         "type": "object",
@@ -111,7 +111,7 @@
                           "edge"
                         ],
                         "additionalProperties": false,
-                        "description": "The edge draws in and carries a moving dot."
+                        "description": "The edge draws in and sends a pulse of light to the node it points to."
                       },
                       {
                         "type": "object",

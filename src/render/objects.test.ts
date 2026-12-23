@@ -1,0 +1,178 @@
+import type { Browser, Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { layoutWarnings } from "../checks/layout.ts";
+import type { Diagram } from "../engine/diagram/draw.ts";
+import { ICON_OBJECTS } from "../engine/iso/objects/select.ts";
+import { layoutGraph } from "../layout/layout.ts";
+import type { Shape } from "../schema/checks.ts";
+import { ANGLES, type Angle, DEFAULT_CONFIG } from "../schema/config.ts";
+import { type Graph, NODE_KINDS } from "../schema/graph.ts";
+import { buildRenderPage, type RenderPageBuild, serveRenderPage } from "./page.ts";
+import { launchBrowser, openPage } from "./render.ts";
+
+/** Every object there is, and a node whose icon goes on its tag. */
+const graph: Graph = {
+  version: 1,
+  title: "Every object",
+  nodes: [
+    ...NODE_KINDS.map((kind) => ({ id: kind, label: kind, kind })),
+    ...[...new Map([...ICON_OBJECTS].map(([icon, name]) => [name, icon]))].map(([name, icon]) => ({
+      id: `a_${name}`,
+      label: name,
+      kind: "service" as const,
+      icon,
+    })),
+    { id: "registry", label: "Registry", kind: "database", icon: "package" },
+  ],
+  edges: [{ id: "e", from: "actor", to: "service", label: "asks" }],
+  zones: [],
+};
+/** The page wants a script; what is tested is the diagram, which draws the whole graph. */
+const storyboard = {
+  version: 1,
+  scenes: [
+    {
+      id: "one",
+      title: "One",
+      nodes: ["actor", "service"],
+      beats: [
+        { id: "b", caption: "Go", actions: [{ type: "flow", edge: "e" }] },
+        { id: "c", caption: "On", actions: [{ type: "highlight", node: "actor" }] },
+        { id: "d", caption: "Done", actions: [{ type: "highlight", node: "service" }] },
+      ],
+    },
+  ],
+};
+
+describe("the objects in Chrome", () => {
+  let build: RenderPageBuild;
+  let server: Awaited<ReturnType<typeof serveRenderPage>>;
+  let browser: Browser;
+  beforeAll(async () => {
+    build = await buildRenderPage();
+    server = await serveRenderPage(build.dir);
+    browser = await launchBrowser();
+  }, 120_000);
+  afterAll(async () => {
+    await browser?.close();
+    await server?.close();
+    await build?.remove();
+    // Beside the rest of the suite Chrome can take longer than the default 10 s to close.
+  }, 60_000);
+
+  /** The render page with the project on it, seen from `angle`. */
+  const openWith = async (angle: Angle): Promise<Page> => {
+    const layout = await layoutGraph(graph, {});
+    if (!layout.ok) throw new Error(JSON.stringify(layout.errors));
+    // A camera that follows the beats would crop what is measured.
+    const config = { ...DEFAULT_CONFIG, angle, follow: false };
+    return openPage(browser, server.url, {
+      graph,
+      storyboard,
+      layout: layout.value,
+      config,
+      mode: "light",
+    });
+  };
+
+  /** The whole graph drawn as the diagram, still on the page, and as its file. */
+  const diagramAt = async (angle: Angle): Promise<{ page: Page; svg: string }> => {
+    const page = await openWith(angle);
+    const { svg } = await page.evaluate(() =>
+      (window as unknown as { __diagram: () => Diagram }).__diagram(),
+    );
+    return { page, svg };
+  };
+
+  it.each(ANGLES)(
+    "keeps every drawing inside its outline, closely, seen from %s",
+    async (angle) => {
+      const { page } = await diagramAt(angle);
+      const fits = await page.evaluate(() =>
+        [...document.querySelectorAll<SVGGElement>(".stage .node")].map((node) => {
+          const outline = node.querySelector<SVGPolygonElement>(".node-outline");
+          const stage = node.ownerSVGElement;
+          if (!outline || !stage) throw new Error("no outline");
+          const drawn = [...node.querySelectorAll<SVGGeometryElement>("*")].filter(
+            (el) => el instanceof SVGGeometryElement && el !== outline && !el.closest(".node-name"),
+          );
+          const toOutline = outline.getScreenCTM()?.inverse();
+          let out = 0;
+          const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+          for (const el of drawn) {
+            const own = el.getScreenCTM();
+            if (!own || !toOutline) throw new Error("no place");
+            const place = toOutline.multiply(own);
+            const length = el.getTotalLength();
+            for (let i = 0; i <= 48; i++) {
+              const at = el.getPointAtLength((length * i) / 48);
+              const p = new DOMPoint(at.x, at.y).matrixTransform(place);
+              if (!outline.isPointInFill(p)) out++;
+              box.left = Math.min(box.left, p.x);
+              box.right = Math.max(box.right, p.x);
+              box.top = Math.min(box.top, p.y);
+              box.bottom = Math.max(box.bottom, p.y);
+            }
+          }
+          const o = outline.getBBox();
+          const slack = Math.max(
+            box.left - o.x,
+            o.x + o.width - box.right,
+            box.top - o.y,
+            o.y + o.height - box.bottom,
+          );
+          const unit = new DOMPoint(1, 0).matrixTransform(drawn[0]?.getCTM() ?? undefined);
+          const zero = new DOMPoint(0, 0).matrixTransform(drawn[0]?.getCTM() ?? undefined);
+          return {
+            id: node.dataset.id,
+            out,
+            slack: slack / Math.hypot(unit.x - zero.x, unit.y - zero.y),
+          };
+        }),
+      );
+      await page.close();
+      expect(fits).toHaveLength(graph.nodes.length);
+      for (const { id, out, slack } of fits) {
+        expect(out, `${id}: points outside its outline`).toBe(0);
+        // At most half the widest stroke, the padlock's 9 units, and a little sampling.
+        expect(slack, `${id}: loose outline, in the object's units`).toBeLessThan(5);
+      }
+    },
+  );
+
+  it("measures each object by its outline, one shape a node, and finds no overlap", async () => {
+    const page = await openWith("isometric");
+    const shapes = await page.evaluate(() => {
+      const { __seek, __shapes } = window as unknown as {
+        __seek: (t: number) => void;
+        __shapes: () => Shape[];
+      };
+      __seek(8);
+      return __shapes();
+    });
+    const outlines = await page.evaluate(() =>
+      [...document.querySelectorAll(".node-outline")].map(
+        (el) => el.getAttribute("points")?.split(" ").length,
+      ),
+    );
+    await page.close();
+    const nodes = shapes.flatMap((shape) => (shape.kind === "node" ? [shape] : []));
+    expect(nodes.map(({ id }) => id).sort()).toEqual(["actor", "service"]);
+    expect(nodes.map(({ faces }) => faces.map((face) => face.length))).toEqual(
+      outlines.map((points) => [points]),
+    );
+    expect(layoutWarnings(shapes, { scene: "one", beat: "b", at: 8 }, "landscape")).toEqual([]);
+  });
+
+  it("writes a diagram that keeps its shading with no page around it", async () => {
+    const { page, svg } = await diagramAt("isometric");
+    await page.close();
+    expect(svg).not.toMatch(/var\(|color\(|color-mix|class=|node-outline/);
+    const used = [...svg.matchAll(/url\((?:&quot;|")?#([^)"&]+)/g)].map((m) => m[1]);
+    expect(new Set(used).size).toBeGreaterThan(3);
+    for (const id of used) expect(svg).toContain(`id="${id}"`);
+    const stops = [...svg.matchAll(/<stop [^>]*>/g)].map((m) => m[0]);
+    expect(stops.length).toBeGreaterThan(8);
+    for (const stop of stops) expect(stop).toMatch(/stop-color="rgb\(/);
+  });
+});

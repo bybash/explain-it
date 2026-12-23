@@ -4,23 +4,16 @@ import type { Validated, ValidationError } from "../../schema/errors.ts";
 import type { Graph, NodeKind } from "../../schema/graph.ts";
 import { fail, ok } from "../../schema/result.ts";
 import { KIND_STYLES } from "../theme/kinds.ts";
+import { type NodeObject, nodeObject } from "./objects/object.ts";
+import { showsIcon } from "./objects/select.ts";
 import { project, type ScreenPoint, type View } from "./project.ts";
-import { KIND_SIZES, ZONE_MARGIN } from "./sizes.ts";
+import { centreOf, type Footprint, footprintOf, ZONE_MARGIN } from "./sizes.ts";
 
 /** Projects a grid point (x, y, height) to the screen, with the view already applied. */
 type Projector = (x: number, y: number, z: number) => ScreenPoint;
 
 /** Where each node's footprint starts, in grid units. Layout produces these. */
 export type Positions = Readonly<Record<string, { readonly x: number; readonly y: number }>>;
-
-/** A box in grid units: footprint x, y, w (along x), d (along y), and height h. */
-export type Box = {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly d: number;
-  readonly h: number;
-};
 
 export type Polygon = readonly ScreenPoint[];
 
@@ -30,20 +23,16 @@ export type NodeShape = {
   readonly label: string;
   /** The palette category it is coloured with: its own, or its kind's. */
   readonly category: string;
-  /** The Lucide icon on its top: its own, or its kind's. */
+  /** Its Lucide icon: its own, or its kind's. */
   readonly icon: string;
-  readonly box: Box;
-  /** Faces in screen space. Left faces +y (towards the viewer, left), right faces +x. */
-  readonly faces: { readonly top: Polygon; readonly left: Polygon; readonly right: Polygon };
-  /**
-   * For drawing icons flat on the top face: content laid out in a
-   * `width` × `depth` pixel area, placed with the SVG `matrix(...transform)`.
-   */
-  readonly topContent: {
-    readonly width: number;
-    readonly depth: number;
-    readonly transform: readonly [number, number, number, number, number, number];
-  };
+  /** The icon its tag shows beside the name: one the graph chose and the object cannot show. */
+  readonly tagIcon?: string;
+  /** The floor the layout keeps for it, in grid units. */
+  readonly footprint: Footprint;
+  /** Its drawing, placed on the screen. */
+  readonly object: NodeObject;
+  /** The convex outline of the drawing on screen: what names, cards and edges keep clear of. */
+  readonly outline: Polygon;
 };
 
 /** A flat platform under the nodes of one zone. */
@@ -52,7 +41,7 @@ export type ZoneShape = {
   readonly label: string;
   readonly category: string;
   /** The platform in grid units, at floor level. */
-  readonly rect: Omit<Box, "h">;
+  readonly rect: Footprint;
   readonly polygon: Polygon;
 };
 
@@ -84,29 +73,34 @@ export const buildScene = (graph: Graph, positions: Positions, view: View): Vali
   const nodes = graph.nodes.flatMap((node): NodeShape[] => {
     const position = positions[node.id];
     if (!position) return [];
-    const box: Box = { x: position.x, y: position.y, ...KIND_SIZES[node.kind] };
+    const { kind } = node;
+    const icon = node.icon ?? KIND_STYLES[kind].icon;
+    const object = nodeObject({ kind, icon, centre: centreOf(kind, position) }, view, {
+      platform: true,
+    });
     return [
       {
         id: node.id,
-        kind: node.kind,
+        kind,
         label: node.label,
-        category: node.category ?? KIND_STYLES[node.kind].category,
-        icon: node.icon ?? KIND_STYLES[node.kind].icon,
-        box,
-        faces: facesOf(box, at),
-        topContent: topContentOf(box, at, view.scale),
+        category: node.category ?? KIND_STYLES[kind].category,
+        icon,
+        ...(showsIcon(kind, icon) ? {} : { tagIcon: icon }),
+        footprint: footprintOf(kind, position),
+        object,
+        outline: object.outline,
       },
     ];
   });
   const zones = zonesOf(graph, nodes, at);
   return ok({
-    floor: floorOf([...nodes.map((n) => n.box), ...zones.map((z) => z.rect)], at),
+    floor: floorOf([...nodes.map((n) => n.footprint), ...zones.map((z) => z.rect)], at),
     zones,
     nodes: depthSorted(nodes),
   });
 };
 
-const floorOf = (footprints: readonly Omit<Box, "h">[], at: Projector): FloorDot[] => {
+const floorOf = (footprints: readonly Footprint[], at: Projector): FloorDot[] => {
   if (footprints.length === 0) return [];
   const minX = Math.floor(Math.min(...footprints.map((f) => f.x)) - FLOOR_MARGIN);
   const minY = Math.floor(Math.min(...footprints.map((f) => f.y)) - FLOOR_MARGIN);
@@ -139,12 +133,12 @@ const zonesOf = (graph: Graph, nodes: readonly NodeShape[], at: Projector): Zone
   // non-members out of a zone's rectangle.
   graph.zones.flatMap((zone): ZoneShape[] => {
     const memberIds = new Set(graph.nodes.filter((n) => n.zone === zone.id).map((n) => n.id));
-    const boxes = nodes.filter((n) => memberIds.has(n.id)).map((n) => n.box);
-    if (boxes.length === 0) return [];
-    const x = Math.min(...boxes.map((b) => b.x)) - ZONE_MARGIN;
-    const y = Math.min(...boxes.map((b) => b.y)) - ZONE_MARGIN;
-    const w = Math.max(...boxes.map((b) => b.x + b.w)) + ZONE_MARGIN - x;
-    const d = Math.max(...boxes.map((b) => b.y + b.d)) + ZONE_MARGIN - y;
+    const rooms = nodes.filter((n) => memberIds.has(n.id)).map((n) => n.footprint);
+    if (rooms.length === 0) return [];
+    const x = Math.min(...rooms.map((b) => b.x)) - ZONE_MARGIN;
+    const y = Math.min(...rooms.map((b) => b.y)) - ZONE_MARGIN;
+    const w = Math.max(...rooms.map((b) => b.x + b.w)) + ZONE_MARGIN - x;
+    const d = Math.max(...rooms.map((b) => b.y + b.d)) + ZONE_MARGIN - y;
     return [
       {
         id: zone.id,
@@ -175,13 +169,13 @@ const positionErrors = (graph: Graph, positions: Positions): ValidationError[] =
  * overlap. Boxes separated along both axes in opposite directions never
  * overlap on screen, so they need no order.
  */
-const isBehind = (a: Box, b: Box): boolean =>
+const isBehind = (a: Footprint, b: Footprint): boolean =>
   (a.x + a.w <= b.x && a.y < b.y + b.d) || (a.y + a.d <= b.y && a.x < b.x + b.w);
 
-const nearness = (box: Box): number => box.x + box.w / 2 + box.y + box.d / 2;
+const nearness = (box: Footprint): number => box.x + box.w / 2 + box.y + box.d / 2;
 
 /**
- * Painter's order: a topological sort over `isBehind`. Among boxes free to
+ * Painter's order: a topological sort over `isBehind`. Among places free to
  * go next, the one furthest back goes first, then graph order. `isBehind`
  * cannot form a cycle for footprints that do not overlap; overlapping ones (a
  * layout bug) are simply left unordered, and the fallback below is defensive.
@@ -192,41 +186,16 @@ const depthSorted = (nodes: readonly NodeShape[]): NodeShape[] => {
   while (remaining.length > 0) {
     const free = remaining.filter(
       (candidate) =>
-        !remaining.some((other) => other !== candidate && isBehind(other.box, candidate.box)),
+        !remaining.some(
+          (other) => other !== candidate && isBehind(other.footprint, candidate.footprint),
+        ),
     );
     const pool = free.length > 0 ? free : remaining;
-    const next = pool.reduce((best, n) => (nearness(n.box) < nearness(best.box) ? n : best));
+    const next = pool.reduce((best, n) =>
+      nearness(n.footprint) < nearness(best.footprint) ? n : best,
+    );
     sorted.push(next);
     remaining.splice(remaining.indexOf(next), 1);
   }
   return sorted;
 };
-
-/** Maps one pixel along the top face's x and y edges to its screen direction. */
-const topContentOf = (
-  { x, y, w, d, h }: Box,
-  at: Projector,
-  scale: number,
-): NodeShape["topContent"] => {
-  const origin = at(x, y, h);
-  const alongX = at(x + 1, y, h);
-  const alongY = at(x, y + 1, h);
-  return {
-    width: w * scale,
-    depth: d * scale,
-    transform: [
-      (alongX.x - origin.x) / scale,
-      (alongX.y - origin.y) / scale,
-      (alongY.x - origin.x) / scale,
-      (alongY.y - origin.y) / scale,
-      origin.x,
-      origin.y,
-    ],
-  };
-};
-
-const facesOf = ({ x, y, w, d, h }: Box, at: Projector): NodeShape["faces"] => ({
-  top: [at(x, y, h), at(x + w, y, h), at(x + w, y + d, h), at(x, y + d, h)],
-  left: [at(x, y + d, h), at(x + w, y + d, h), at(x + w, y + d, 0), at(x, y + d, 0)],
-  right: [at(x + w, y, h), at(x + w, y + d, h), at(x + w, y + d, 0), at(x + w, y, 0)],
-});

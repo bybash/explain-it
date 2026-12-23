@@ -50,28 +50,15 @@ body {
   fill: var(--cat);
 }
 
-.node polygon {
-  stroke: var(--face-edge);
-  stroke-width: 1;
+/* A node's outline: unseen, for the checks to measure and the keyboard's ring. */
+.node-outline {
+  fill: none;
+  stroke: none;
   stroke-linejoin: round;
 }
 
-.node .face-top {
-  fill: var(--face-top);
-  stroke: var(--cat);
-  stroke-width: 2.5;
-}
-
-.node .face-left {
-  fill: var(--face-left);
-}
-
-.node .face-right {
-  fill: var(--face-right);
-}
-
 /* A beat's subject (16.3): `--solid` blends the tinted tag to one filled with the node's colour. */
-.node-name rect {
+.node-name > rect {
   fill: color-mix(in srgb, var(--cat) var(--solid, 0%), var(--name-bg));
   stroke: color-mix(in srgb, var(--cat) 56%, var(--surface));
   stroke-width: 1.5;
@@ -82,9 +69,10 @@ body {
   font-weight: 750;
 }
 
-.node .icon {
+/* An icon the object cannot show, before the name in the name's own ink. */
+.node .tag-icon {
   fill: none;
-  stroke: var(--cat);
+  stroke: color-mix(in srgb, var(--name-solid-text) var(--solid, 0%), var(--name-text));
   stroke-linecap: round;
   stroke-linejoin: round;
 }
