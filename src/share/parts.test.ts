@@ -15,23 +15,34 @@ const graph = unwrap(parseGraph(graphJson));
 const storyboard = unwrap(parseStoryboard(storyboardJson, graph));
 
 describe("aboutPart", () => {
-  it("names a node and its kind, and says nothing more of it than its author wrote", () => {
+  it("names a node, its kind and what it gets and sends, and says nothing more than its author wrote", () => {
     const idp = aboutPart({ kind: "node", id: "idp" }, { graph });
     expect(idp).toEqual({
       kind: "node",
       id: "idp",
       label: "Identity provider",
       what: "Outside service",
+      flows: [
+        { way: "gets", what: "authorize", other: "Browser" },
+        { way: "gets", what: "code + client secret", other: "Web app" },
+        { way: "sends", what: "authorization code", other: "Browser" },
+        { way: "sends", what: "access token", other: "Web app" },
+      ],
     });
   });
 
   it("names a node's zone, and an edge's ends", () => {
-    expect(aboutPart({ kind: "node", id: "app" }, { graph })?.what).toBe(
-      "Service · in Your backend",
-    );
+    expect(aboutPart({ kind: "node", id: "app" }, { graph })?.what).toBe("Service in Your backend");
     const login = aboutPart({ kind: "edge", id: "login" }, { graph });
     expect(login?.label).toBe("GET /login");
     expect(login?.what).toBe("From Browser to Web app");
+  });
+
+  it("names only the other end of an edge without a label, and lists no flows for an edge", () => {
+    const edges = graph.edges.map(({ label: _, ...edge }) => edge);
+    const user = aboutPart({ kind: "node", id: "user" }, { graph: { ...graph, edges } });
+    expect(user?.flows).toEqual([{ way: "sends", other: "Browser" }]);
+    expect(aboutPart({ kind: "edge", id: "login" }, { graph })?.flows).toBeUndefined();
   });
 
   it("adds the author's description, link, and note for the beat on screen", () => {

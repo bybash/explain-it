@@ -13,12 +13,21 @@ export type PartAbout = PartRef & {
   readonly label: string;
   /** A node's kind and zone, an edge's ends: a short line, never a description. */
   readonly what: string;
+  /** What a node gets and sends: the edges into it and out of it, in the graph's order. */
+  readonly flows?: readonly PartFlow[];
   /** The author's description of it (notes.json, or `about:` in a block). */
   readonly note?: string;
   /** Where to read more about it. */
   readonly link?: string;
   /** The author's note on it for the beat on screen, where its role there differs. */
   readonly now?: string;
+};
+
+/** An edge at a node, as the node sees it: what it carries, when it has a label, and the part at its other end. */
+export type PartFlow = {
+  readonly way: "gets" | "sends";
+  readonly what?: string;
+  readonly other: string;
 };
 
 /** Each kind of node, named for the drawer. */
@@ -40,7 +49,7 @@ type Project = {
 /**
  * What the drawer says of one part, or undefined for a part the graph does
  * not have. Only the author's words describe it: a part with none shows its
- * name and kind alone. `beat` is the beat on screen, for its note there.
+ * name and kind, and a node what it gets and sends. `beat` is the beat on screen, for its note there.
  */
 export const aboutPart = (
   ref: PartRef,
@@ -55,12 +64,21 @@ export const aboutPart = (
   if (node) {
     const zone = graph.zones?.find((z) => z.id === node.zone);
     label = node.label;
-    what = `${KIND_NAMES[node.kind]}${zone ? ` · in ${zone.label}` : ""}`;
+    what = `${KIND_NAMES[node.kind]}${zone ? ` in ${zone.label}` : ""}`;
   } else if (edge) {
     const ends = `${nodeLabel(edge.from)} to ${nodeLabel(edge.to)}`;
     label = edge.label ?? ends;
     what = `From ${ends}`;
   } else return undefined;
+  const flowsOf = (way: PartFlow["way"]): PartFlow[] =>
+    graph.edges
+      .filter((e) => (way === "gets" ? e.to : e.from) === node?.id)
+      .map((e) => ({
+        way,
+        ...(e.label ? { what: e.label } : {}),
+        other: nodeLabel(way === "gets" ? e.from : e.to),
+      }));
+  const flows = node ? [...flowsOf("gets"), ...flowsOf("sends")] : [];
   const noteOn = (part: PartNotes | undefined) =>
     (ref.kind === "node" ? part?.nodes : part?.edges)?.[ref.id];
   const note = noteOn(notes);
@@ -70,6 +88,7 @@ export const aboutPart = (
     ...ref,
     label,
     what,
+    ...(flows.length === 0 ? {} : { flows }),
     ...(note === undefined ? {} : { note }),
     ...(link === undefined ? {} : { link }),
     ...(now === undefined ? {} : { now }),

@@ -1,4 +1,5 @@
 import type { BADGE_TONES } from "../../schema/storyboard.ts";
+import { element } from "../iso/element.ts";
 import type { Polygon } from "../iso/scene.ts";
 import { dimOpacity } from "../iso/tweens.ts";
 import { categoryStyle } from "../theme/kinds.ts";
@@ -277,6 +278,7 @@ const draw = (
       if (overlay.title) div("callout-title", card, overlay.title);
       div("callout-text", card, overlay.text);
       const size = { width: card.offsetWidth, height: card.offsetHeight };
+      calloutEdge(card, size);
       const placed = placeCallout(overlay.node, size, regions.content, obstacles);
       card.style.left = `${placed.box.x}px`;
       card.style.top = `${placed.box.y}px`;
@@ -285,6 +287,40 @@ const draw = (
       return [card, connector(lines, placed, overlay.category)];
     }
   }
+};
+
+/** How far back a callout's block goes, in stage pixels. */
+const CALLOUT_DEPTH = 9;
+
+/** Draws the side and the underside of a callout's block, outside the card, so its size and place stay the card's. */
+const calloutEdge = (card: HTMLElement, { width, height }: { width: number; height: number }) => {
+  const d = CALLOUT_DEPTH;
+  const svg = element(
+    "svg",
+    {
+      class: "callout-edge",
+      width: width + d,
+      height: height + d,
+      viewBox: `0 0 ${width + d} ${height + d}`,
+    },
+    card,
+  );
+  // On the middle of the card's own line, 2 px wide.
+  const [right, bottom] = [width - 1, height - 1];
+  const face = (name: string, points: readonly (readonly [number, number])[]) =>
+    element("polygon", { class: name, points: points.map((p) => p.join(",")).join(" ") }, svg);
+  face("side", [
+    [right, 1],
+    [right + d, 1 + d],
+    [right + d, bottom + d],
+    [right, bottom],
+  ]);
+  face("under", [
+    [1, bottom],
+    [1 + d, bottom + d],
+    [right + d, bottom + d],
+    [right, bottom],
+  ]);
 };
 
 /** Where a callout grows from: the side facing its node. */

@@ -3,7 +3,7 @@
 // this file only draws it and listens.
 
 import type { Graph } from "../schema/graph.ts";
-import type { PartAbout, PartRef } from "../share/parts.ts";
+import type { PartAbout, PartFlow, PartRef } from "../share/parts.ts";
 
 /** What a drawn element is. A flow's label is not a target: it stays in place, unseen, once its edge has gone. */
 type Drawn = PartRef;
@@ -91,7 +91,7 @@ export const partsOn = (
 
 /**
  * Writes what the drawer says of a part (decision 095): its name and kind,
- * and the author's description, link and note for the step shown, each only
+ * what a node gets and sends, and the author's description, link and note for the step shown, each only
  * when there is one. `ask`, when the host offers it, is a button that asks
  * the host about the part.
  */
@@ -114,6 +114,7 @@ export const fillDrawer = (
   };
   shown(".part-note", about.note);
   shown(".part-now", about.now);
+  fillFlows(find(".part-flows"), about.flows ?? []);
   // The link is made here, with its address: the page's markup has none to give it.
   drawer.querySelector(".part-link")?.remove();
   const button = find<HTMLButtonElement>(".ask-part");
@@ -132,6 +133,32 @@ export const fillDrawer = (
     ? () => ask.ask({ kind: about.kind, id: about.id, label: about.label })
     : null;
   find(".part-more").hidden = !about.link && button.hidden;
+};
+
+/** What a node gets and sends, a row for each way with every edge that goes it. */
+const fillFlows = (list: HTMLElement, flows: readonly PartFlow[]): void => {
+  const add = (tag: string, text: string, parent: HTMLElement) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  list.hidden = flows.length === 0;
+  list.replaceChildren();
+  for (const [way, title, side] of [
+    ["gets", "Gets", "from"],
+    ["sends", "Sends", "to"],
+  ] as const) {
+    const going = flows.filter((flow) => flow.way === way);
+    if (going.length === 0) continue;
+    const row = add("div", "", list);
+    add("dt", title, row);
+    for (const { what, other } of going) {
+      const each = add("dd", "", row);
+      if (what) add("b", what, each);
+      add("span", `${side} ${other}`, each);
+    }
+  }
 };
 
 /** A host's question button (decision 095): its label, and what a press tells the host. */
