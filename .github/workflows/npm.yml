@@ -117,10 +117,13 @@ jobs:
       - name: The ffmpeg tests, with it (and the renders, where the runner has Chrome)
         run: |
           if [ "${{ matrix.chrome }}" = true ]; then
-            # The look picker's test is of a chat page, the same on every system, and CI's Linux run
-            # covers it; here it timed out on the Intel Mac runner, blocking 0.8.0's publish.
-            set -- src/audio src/render src/mcp/server.test.ts --exclude src/render/golden.test.ts \
-              --exclude src/render/look-picker.test.ts
+            # The look picker, the objects and the pictures are Chrome's drawing alone, with no ffmpeg,
+            # and CI's Linux run covers them; here they timed out on the Intel Mac runner, which
+            # blocks a publish. One file at a time, as in ci.yml: renders side by side outlast
+            # their time there too.
+            set -- --no-file-parallelism src/audio src/render src/mcp/server.test.ts \
+              --exclude src/render/golden.test.ts --exclude src/render/look-picker.test.ts \
+              --exclude src/render/objects.test.ts --exclude src/render/pictures.test.ts
           else
             set -- src/audio src/render/ffmpeg.test.ts src/render/check-audio.test.ts
           fi
