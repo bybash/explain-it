@@ -33,6 +33,8 @@ export const pictureFont = async (font: string, characters: string): Promise<str
       if (!wanted) return "";
       const cut = await subsetFont(await readFile(join(FONTS, file.file)), wanted, {
         targetFormat: "woff2",
+        // The box for a missing letter: without it, a letter the reader's computer lacks shows as nothing.
+        notdefOutline: true,
       });
       return `@font-face{font-family:${PICTURE_FONT};font-weight:${file.weight};unicode-range:${file.unicodeRange};src:url(data:font/woff2;base64,${cut.toString("base64")}) format("woff2")}`;
     }),

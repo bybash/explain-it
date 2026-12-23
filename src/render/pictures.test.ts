@@ -152,6 +152,8 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
   it.each([
     ["Arabic, which runs to the left", (p: ProjectFiles) => saying(p, "يدفع المتسوق في التطبيق")],
     ["letters the font lacks", (p: ProjectFiles) => saying(p, "支払い 🛒 déjà ışık")],
+    // Unassigned in Unicode, so that every computer has only the font's box for a missing letter.
+    ["letters no font has", (p: ProjectFiles) => saying(p, "Pay \u0378\u0379 now")],
     [
       "a list of captions, a logo on every frame and another font and angle",
       (p: ProjectFiles): ProjectFiles => ({
