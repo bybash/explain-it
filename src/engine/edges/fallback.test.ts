@@ -118,6 +118,42 @@ describe("edgeRoutes", () => {
     ]);
   });
 
+  it("reattaches a saved line outside the narrower queue platforms", () => {
+    const queues: Graph = {
+      ...graph,
+      nodes: graph.nodes.map((n) => ({ ...n, kind: "queue" as const })),
+    };
+    const routes = edgeRoutes(queues, {
+      version: 1,
+      positions: { a: { x: 0, y: 0 }, b: { x: 0, y: 8 }, c: { x: 20, y: 20 } },
+      overrides: {},
+      routes: {
+        ab: [
+          { x: 3.3, y: 1.6 },
+          { x: 3.3, y: 8 },
+        ],
+        bc: null,
+      },
+    });
+    near(routes.ab, [
+      [1.7, 0.8 + reach],
+      [1.7, 8.8 - reach],
+    ]);
+  });
+
+  it("moves a missed endpoint with its bend, keeping the next run horizontal", () => {
+    const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 8, y: 8 }, c: { x: 20, y: 20 } }, [
+      { x: 2.98, y: 2.6 },
+      { x: 2.98, y: 9.3 },
+      { x: 8, y: 9.3 },
+    ]);
+    near(routes.ab, [
+      [1.5, 1.3 + reach],
+      [1.5, 9.3],
+      [9.5 - reach, 9.3],
+    ]);
+  });
+
   it("drops a bend the platform covers", () => {
     const routes = routesFor({ a: { x: 0, y: 0 }, b: { x: 8, y: 0 }, c: { x: 20, y: 20 } }, [
       { x: 1.5, y: 2.6 },
