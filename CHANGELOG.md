@@ -3,6 +3,32 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.9.0](https://github.com/bybash/explain-it/compare/v0.8.0...v0.9.0) (2026-12-23)
+
+
+### Features
+
+* **engine:** a shape for each kind [16.4B.2] ([#231](https://github.com/bybash/explain-it/issues/231)) ([c53ff26](https://github.com/bybash/explain-it/commit/c53ff26808ea0c1277efb7ca16745afdcac9fdff))
+* **engine:** boxes that react [16.5] ([#232](https://github.com/bybash/explain-it/issues/232)) ([78b89d4](https://github.com/bybash/explain-it/commit/78b89d46d1dd999675a9f36cfacdc492cff7e38b))
+* **engine:** framing and coloured captions [16.2] ([#226](https://github.com/bybash/explain-it/issues/226)) ([507d0e7](https://github.com/bybash/explain-it/commit/507d0e74af473b5e9acf16ffa481590f0d857d8e))
+* **engine:** one subject a beat [16.3] ([#228](https://github.com/bybash/explain-it/issues/228)) ([fbad471](https://github.com/bybash/explain-it/commit/fbad471fedca31b60ee453d18ea1eae01c9eee3b))
+* **engine:** our logo in the made-with mark [14.3a] ([#236](https://github.com/bybash/explain-it/issues/236)) ([4d3e129](https://github.com/bybash/explain-it/commit/4d3e129eb30baac7906b7ff1c227d4e3bc668aa6))
+* **engine:** packets and the floor [16.6] ([#233](https://github.com/bybash/explain-it/issues/233)) ([38c767b](https://github.com/bybash/explain-it/commit/38c767b385140e7deb7cb9b5bc756e72d1a50e30))
+* **engine:** upright names [16.1] ([#225](https://github.com/bybash/explain-it/issues/225)) ([274f5b8](https://github.com/bybash/explain-it/commit/274f5b8f813731b3091b64cc77336d0dc3efc041))
+* **explain:** boxes placed by hand, and a graph alone, in a text [15.3b] ([#218](https://github.com/bybash/explain-it/issues/218)) ([17b9d88](https://github.com/bybash/explain-it/commit/17b9d887566f6bb8f1888ec311eff45f0bee87fe))
+* **explain:** change a look line and keep the rest as typed [15.3a] ([#216](https://github.com/bybash/explain-it/issues/216)) ([ac0f8a2](https://github.com/bybash/explain-it/commit/ac0f8a27a726b74df06a293a11fff68d67e03986))
+* **explainer:** block cards, tooltips, notes that open, and our logo in the app ([#241](https://github.com/bybash/explain-it/issues/241)) ([061f01b](https://github.com/bybash/explain-it/commit/061f01bf264c2dfff4a0ba42b215012af2978547))
+* **explain:** the look and sound in the file's header [15.1] ([#215](https://github.com/bybash/explain-it/issues/215)) ([a3c15bc](https://github.com/bybash/explain-it/commit/a3c15bc315670f5db0980adfaccbd28c15ff2f96))
+* **llm:** bundle the prompts so drafting runs without a file system ([#210](https://github.com/bybash/explain-it/issues/210)) ([38d26e0](https://github.com/bybash/explain-it/commit/38d26e051be2b36b74ac042b0f3ef50e035d8f69))
+* **llm:** cache Claude prompts on OpenRouter and report each call's usage ([#212](https://github.com/bybash/explain-it/issues/212)) ([be28145](https://github.com/bybash/explain-it/commit/be28145b2fb8d6020bc420c9c197274d05eaf152))
+* **llm:** fuller drafts, with an end card, a palette and only the user's links [5.9] ([#217](https://github.com/bybash/explain-it/issues/217)) ([ee69e61](https://github.com/bybash/explain-it/commit/ee69e615492bdbd0e8cb4be7828464cac380f6a4))
+* **mcp:** ask less over MCP [4.9] ([#237](https://github.com/bybash/explain-it/issues/237)) ([c5c1970](https://github.com/bybash/explain-it/commit/c5c19707c8cd45085902d35e27357ef8b4ca49b2))
+* **player:** the player as a package [12.1] ([#221](https://github.com/bybash/explain-it/issues/221)) ([772d362](https://github.com/bybash/explain-it/commit/772d362aedf688067401086fd01c7aa93a857c75))
+* **player:** the player reads the header [15.4] ([#222](https://github.com/bybash/explain-it/issues/222)) ([cec6321](https://github.com/bybash/explain-it/commit/cec63210879af84d7055781934d1f163ca919646))
+* **render:** the explainer as an animated SVG [14.3b] ([#238](https://github.com/bybash/explain-it/issues/238)) ([cc6cb56](https://github.com/bybash/explain-it/commit/cc6cb561bc318018f3c2489042c7bfa67ae6ee5d))
+* **render:** the picture opens the interactive page [14.3c] ([#239](https://github.com/bybash/explain-it/issues/239)) ([9a74e0f](https://github.com/bybash/explain-it/commit/9a74e0f0e2a829b3451abeb9cbe15dba2247b1c6))
+* **server:** the explain file as the project's source [15.3] ([#219](https://github.com/bybash/explain-it/issues/219)) ([7bc4c28](https://github.com/bybash/explain-it/commit/7bc4c285598140d475fcfccefaf6e28e99ca3183))
+
 ## 0.8.0
 
 - **Write a whole explainer as one block of text.** The new `explain`
