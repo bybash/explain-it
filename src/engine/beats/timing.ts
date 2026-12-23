@@ -7,7 +7,7 @@ import { NODE_TIMING } from "../iso/tweens.ts";
 /** How long each action takes at default speed, in seconds (SPEC, Timing). */
 export const ACTION_DURATIONS: Readonly<Record<(typeof ACTION_TYPES)[number], number>> = {
   appear: NODE_TIMING.appear,
-  // A flow draws its edge in, then sends the dot along it.
+  // A flow draws its edge in, then sends the pulse along it.
   flow: EDGE_TIMING.draw + EDGE_TIMING.send,
   highlight: NODE_TIMING.highlight,
   callout: 0.8,

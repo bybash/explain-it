@@ -93,8 +93,7 @@ export const drawDiagram = (
   };
   const shape = shapeAt(view);
   const applyNodes = renderScene(stage, shape, { node: nodeTarget, zone: zoneTarget });
-  const reaches = new Map(shape.nodes.map((n) => [n.id, n.reach]));
-  const occluders = [...reaches.values()];
+  const occluders = shape.nodes.map((n) => n.reach);
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -109,7 +108,7 @@ export const drawDiagram = (
     { lines, labels },
     graph.edges.map((edge) => ({
       id: edge.id,
-      geometry: edgeGeometry(routes[edge.id] ?? [], view, occluders, reaches.get(edge.to)),
+      geometry: edgeGeometry(routes[edge.id] ?? [], view, occluders),
       ...(edge.label === undefined ? {} : { label: edge.label }),
       category: edge.category ?? DEFAULT_CATEGORY,
     })),
@@ -148,7 +147,7 @@ const drawnBox = (stage: SVGSVGElement, size: Size): Box => {
 /**
  * The stage as an SVG file that looks the same with no page around it: each
  * shown element's computed look written on it, unseen ones (an edge's
- * travelling dot, at rest) and the floor's dots outside `box` left out, the
+ * pulse, at rest) and the floor's dots outside `box` left out, the
  * page's background behind, cut to `box`, and named `title`.
  */
 const standaloneSvg = (stage: SVGSVGElement, box: Box, title: string): string => {

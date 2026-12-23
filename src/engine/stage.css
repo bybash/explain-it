@@ -81,31 +81,40 @@ body {
   fill: none;
   stroke: var(--cat);
   stroke-opacity: 0.85;
-  stroke-width: 10;
+  stroke-width: 12;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.edge-dashes {
+.edge-arrows {
   fill: none;
   stroke: var(--surface);
-  stroke-width: 3.6;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1 20;
 }
 
-.edge-arrow {
-  fill: var(--cat);
-  stroke: var(--cat);
-  stroke-width: 2;
+.edge-pulse {
+  fill: none;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.edge-dot {
-  fill: var(--cat);
-  stroke: var(--surface);
-  stroke-width: 3;
+.edge-pulse-glow {
+  stroke: var(--cat);
+  stroke-opacity: 0.15;
+}
+
+.edge-pulse-core {
+  stroke: #fff3b8;
+  stroke-opacity: 0.26;
+  stroke-width: 4.4;
+}
+
+.edge-wave {
+  fill: none;
+  stroke: var(--cat);
+  stroke-width: 4;
 }
 
 .edge-label rect {

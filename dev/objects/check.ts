@@ -44,9 +44,9 @@ try {
   await page.getByRole("button", { name: "Reply" }).click();
   assert.ok((await receiver()) < right);
   await page.locator("#flow").selectOption("arrow");
-  assert.equal(await scene.locator(".edge-arrow").count(), 1);
+  assert.equal(await scene.locator(".edge-arrows").count(), 1);
   await page.locator("#flow").selectOption("line");
-  assert.equal(await scene.locator(".edge-arrow").count(), 0);
+  assert.equal(await scene.locator(".edge-arrows").count(), 0);
   await page.locator("#flow").selectOption("pulse");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Still", exact: true }).waitFor();

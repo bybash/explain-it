@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG, PACE_TIMINGS, PACES } from "../../schema/config.ts";
 import { formatErrors, type Validated } from "../../schema/errors.ts";
 import { parseGraph } from "../../schema/graph.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
-import { edgeTarget } from "../edges/flow.ts";
+import { EDGE_TIMING, edgeTarget } from "../edges/flow.ts";
 import { dimOpacity, NODE_TIMING, nodeTarget, QUIET, zoneTarget } from "../iso/tweens.ts";
 import { overlayTarget } from "../overlays/tweens.ts";
 import { timeline } from "../timeline.ts";
@@ -187,39 +187,54 @@ describe("buildBeats: actions", () => {
     expect(at(second.start, node("exchange", "sessions")).shown).toBe(0);
   });
 
-  it("draws a flowed edge within its beat, and stops its dashes once the scene has gone", () => {
+  it("draws a flowed edge within its beat, and stops its arrows once the scene has gone", () => {
     expect(at(0, edge("sign_in", "click")).draw).toBe(0);
     expect(at(beat("start").end, edge("sign_in", "click")).draw).toBe(1);
     expect(at(beat("swap").start, edge("exchange", "exchange")).draw).toBe(0);
-    const dashes = (t: number) => at(t, edge("sign_in", "click")).dash;
-    expect(dashes(first.end)).toBeLessThan(dashes(second.start) ?? 0);
-    expect(dashes(second.start)).toBeCloseTo(dashes(plan.duration) ?? 0);
+    const flowed = (t: number) => at(t, edge("sign_in", "click")).flow;
+    expect(flowed(first.end)).toBeLessThan(flowed(second.start) ?? 0);
+    expect(flowed(second.start)).toBeCloseTo(flowed(plan.duration) ?? 0);
   });
 
-  it("presses the receiver as a flow's dot lands, and only then", () => {
+  it("presses the receiver as a flow's pulse lands, and only then", () => {
     // The start beat sends "click" from the user to the browser.
     const pressOf = (id: string, t: number) => at(t, node("sign_in", id)).press ?? 0;
     const { start, end } = beat("start");
     const times = Array.from({ length: 2000 }, (_, i) => start + (i / 2000) * (end - start));
-    const landed = times.find((t) => at(t, edge("sign_in", "click")).dot === 1) ?? Number.NaN;
+    const landed = times.find((t) => at(t, edge("sign_in", "click")).sent === 1) ?? Number.NaN;
     const pressed = times.filter((t) => pressOf("browser", t) > 0);
     expect(pressed[0]).toBeCloseTo(landed, 1);
     expect(pressed[0]).toBeGreaterThanOrEqual(landed - 0.01);
+    const landing = times.filter((t) => {
+      const { land = 0 } = at(t, edge("sign_in", "click"));
+      return land > 0 && land < 1;
+    });
+    expect(landing[0]).toBe(pressed[0]);
+    expect(landing.at(-1)).toBe(pressed.at(-1));
     expect(Math.max(...times.map((t) => pressOf("browser", t)))).toBeGreaterThan(0.95);
     expect(times.every((t) => pressOf("user", t) === 0)).toBe(true);
   });
 
-  it.each(PACES)("has every object done moving by the end of its step, at a %s pace", (pacing) => {
-    const paced = buildBeats(storyboard, graph, { pace: pacing });
-    const state = seeker(paced);
-    for (const { scene, end } of paced.beats)
-      for (const { id } of graph.nodes) {
-        const { press = 0, pulse = 0, shown = 1, subject = 0 } = state(end, node(scene, id));
-        expect([press, pulse]).toEqual([0, 0]);
-        expect([0, 1]).toContain(shown);
-        expect([0, 1]).toContain(subject);
+  it.each(PACES)(
+    "has every object and pulse done moving by the end of its step, at a %s pace",
+    (pacing) => {
+      const paced = buildBeats(storyboard, graph, { pace: pacing });
+      const state = seeker(paced);
+      for (const { scene, end } of paced.beats) {
+        for (const { id } of graph.edges) {
+          const { sent = 0, land = 0 } = state(end, edge(scene, id));
+          expect([0, 1]).toContain(land);
+          expect(sent).toBe(land);
+        }
+        for (const { id } of graph.nodes) {
+          const { press = 0, pulse = 0, shown = 1, subject = 0 } = state(end, node(scene, id));
+          expect([press, pulse]).toEqual([0, 0]);
+          expect([0, 1]).toContain(shown);
+          expect([0, 1]).toContain(subject);
+        }
       }
-  });
+    },
+  );
 
   it("presses for no longer than the shortest pause after a beat", () => {
     const pauses = PACES.map((pace) => PACE_TIMINGS[pace].pauseAfter);
@@ -675,8 +690,16 @@ describe("buildBeats: a dim is its beat's focus", () => {
 
   it("lifts the dim for a beat without one: what it is about in full, the rest quieter (16.3)", () => {
     expect(dim(mid("three"), nodeOf("a"))).toBe(0);
-    for (const target of [nodeOf("b"), nodeOf("c"), edgeOf("ab"), edgeOf("bc")])
+    for (const target of [nodeOf("b"), nodeOf("c")])
       expect(dim(mid("three"), target), target).toBeCloseTo(QUIET);
+  });
+
+  it("keeps the lines already used brighter than the quieter nodes, until a dim (16.6)", () => {
+    for (const target of [edgeOf("ab"), edgeOf("bc")]) {
+      expect(dimOpacity(dim(mid("three"), target)), target).toBeCloseTo(EDGE_TIMING.used);
+      expect(dim(mid("four"), target), target).toBe(1);
+    }
+    expect(EDGE_TIMING.used).toBeGreaterThan(NODE_TIMING.quieted);
   });
 
   it("moves the focus within a beat at each of its dims", () => {
@@ -917,7 +940,7 @@ describe("buildBeats: one subject a beat (16.3)", () => {
     expect(opacity("flow", node("b"))).toBe(1);
     expect(opacity("flow", edge("ab"))).toBe(1);
     expect(opacity("flow", node("c"))).toBeCloseTo(NODE_TIMING.quieted);
-    expect(opacity("flow", edge("bc"))).toBeCloseTo(NODE_TIMING.quieted);
+    expect(opacity("flow", edge("bc"))).toBeCloseTo(EDGE_TIMING.used);
   });
 
   it("gives what a beat is about a solid name tag, for that beat only", () => {

@@ -159,7 +159,7 @@ as a tinted platform under its nodes. A dashed upright heading outside the
 platform points back to its edge (decision 105). Categories are `accent`, `muted` and
 `c1` to `c6`; a palette with fewer than six category colours repeats them in
 order, and an unknown category draws in the accent colour. Edges and zones
-without a category use the accent. An edge's arrowhead takes its edge's
+without a category use the accent. An edge's pulse takes its edge's
 colour. A colour is always a category, never a hex value, so it follows the
 palette in light and dark; a colour of one's own goes in a custom palette
 (decision 043).
@@ -428,7 +428,7 @@ for frame capture, so what the user approves is what gets rendered.
   shadow and name, and the lines that meet it, stay where they are. An
   appearing node's platform fades in and the object grows up from it. While
   a beat is about a node its object is lifted, and it lifts a little more,
-  with a glow, as it is highlighted. When a flow's dot lands, the object that
+  with a glow, as it is highlighted. When a flow's pulse lands, the object that
   receives it goes down to its platform and springs back, in 0.3 s: the
   shortest pause after a beat, so a step that has ended never shows one half
   pressed. Names, cards, lines and the camera keep clear of an object at its
@@ -443,13 +443,16 @@ for frame capture, so what the user approves is what gets rendered.
   labels are fitted by measuring them. Each ships its Latin and Latin
   Extended subsets, so languages such as Turkish (ğ, ş, İ) and Polish draw
   in the chosen font.
-- **Edges.** The routed path is drawn on the floor, 10 px wide with a
-  26 px arrowhead, so it reads beside the objects (decision 095). `flow` draws it in, then
-  sends a dot along it; flowing dashes follow the timeline. The label sits on
-  the longest visible segment, in a pill drawn above the nodes. An edge
-  meets the platforms at their edges. One that arrives from behind its target
-  would end where the object hides its arrowhead, so it stops just outside
-  the object's outline on screen (decision 045). A run of a saved route that
+- **Edges.** The routed path is drawn on the floor, 12 px wide, so it
+  reads beside the objects (decision 095). It runs from platform to platform,
+  with nothing on its ends; small arrows inside it, 28 px apart, show its
+  direction all along it, also in a still picture and in the exported diagram
+  (decision 110). `flow` draws the line in, and the arrows move along it with
+  the timeline. Then a pulse with a fading tail runs along the line in 1.1 s,
+  bright inside a glow of the line's colour. It lands as the receiver is
+  pressed down: its tail runs in and one wave spreads over the floor, in the
+  same 0.3 s. The label sits on the longest visible segment, in a pill drawn
+  above the nodes. A run of a saved route that
   an object hides is drawn past what it hides, or in front of it, where
   there is room; the runs that end on a platform stay. Layout
   straightens jogs shorter than a grid step that snapping leaves in a route.
@@ -547,8 +550,8 @@ for frame capture, so what the user approves is what gets rendered.
      a node both keep stays bright. Each beat, as it starts, keeps what
      it is about (both ends of each edge it flows, and each node it
      raises, highlights, labels or marks: what the camera follows) and
-     quiets the rest, edges touching them included, to 55% (dimmed is
-     22%) until a dim in it; a beat about none brings everything back
+     quiets the rest to 55%, and the edges touching them to 80%, so the way
+     so far can be followed (dimmed is 22%, for both), until a dim in it; a beat about none brings everything back
      (decision 107). The last beat's focus holds through the scene's
      fade-out (decision 035). What belongs to a faded node fades with it:
      its label and icon, the badges and callouts on it, and its zone, name
@@ -896,7 +899,7 @@ Decision 018 says why.
     render checks it before it starts.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node's object lifts with a shadow and an edge's
-    dashes flow. It opens a drawer in the transcript's place with the
+    line thickens with its arrows. It opens a drawer in the transcript's place with the
     part's name, a short line on what kind of thing it is (a node's kind
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step

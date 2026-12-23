@@ -123,9 +123,8 @@ export const drawScene = (
     zone: (id) => zoneTarget(scoped(scene.id, id)),
   });
 
-  /** How far each object reaches on screen: labels keep clear of it, and an edge stops at its target's. */
-  const reaches = new Map(shape.nodes.map((n) => [n.id, n.reach]));
-  const occluders = [...reaches.values()];
+  /** How far each object reaches on screen: labels keep clear of it. */
+  const occluders = shape.nodes.map((n) => n.reach);
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -150,12 +149,7 @@ export const drawScene = (
       const label = scene.edgeLabels[edge.id] ?? edge.label;
       return {
         id: scoped(scene.id, edge.id),
-        geometry: edgeGeometry(
-          drawing.routes[edge.id] ?? [],
-          view,
-          occluders,
-          reaches.get(edge.to),
-        ),
+        geometry: edgeGeometry(drawing.routes[edge.id] ?? [], view, occluders),
         ...(label === undefined ? {} : { label }),
         category: edge.category ?? DEFAULT_CATEGORY,
       };

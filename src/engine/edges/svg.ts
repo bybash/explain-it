@@ -1,24 +1,13 @@
 import type { Rect } from "../../checks/geometry.ts";
+import { element } from "../iso/element.ts";
 import type { ScreenPoint } from "../iso/project.ts";
 import { dimOpacity } from "../iso/tweens.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
+import { drawArrows } from "./arrows.ts";
 import { edgeTarget } from "./flow.ts";
-import { type EdgeGeometry, placeLabel, routeInView } from "./geometry.ts";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-type Attributes = Readonly<Record<string, string | number>>;
-
-const element = (tag: string, attributes: Attributes, parent: Element): SVGElement => {
-  const el = document.createElementNS(SVG_NS, tag) as SVGElement;
-  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, String(value));
-  parent.appendChild(el);
-  return el;
-};
-
-const pointList = (points: readonly ScreenPoint[]): string =>
-  points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+import { type EdgeGeometry, placeLabel, pointList, routeInView } from "./geometry.ts";
+import { drawPulse } from "./pulse.ts";
 
 export type EdgeDrawing = {
   readonly id: string;
@@ -31,8 +20,6 @@ export type EdgeDrawing = {
 /** Sets every edge from the timeline's state; edges missing from it stay hidden. */
 export type ApplyEdges = (state: State) => void;
 
-/** Arrowhead length and half-width, in pixels: wide enough to read beside the boxes, past the line's own width. */
-const ARROW = { length: 26, halfWidth: 12 };
 /** Space around a label inside its pill, in pixels. */
 const PILL_PADDING = { x: 12, y: 7 };
 
@@ -41,10 +28,9 @@ export type EdgeLayers = { readonly lines: SVGGElement; readonly labels: SVGGEle
 
 /**
  * Draws edges and returns the function that poses them for a moment of the
- * timeline. Each edge is a solid line, flowing dashes over it, an arrowhead
- * at the tip of the drawn part, a travelling dot, and a label pill, all in
- * the edge's category colour from the theme. A `dim` state fades it back
- * with the nodes.
+ * timeline. Each edge is a solid line with small arrows moving inside it, a
+ * travelling pulse and a label pill, all in the edge's category colour from
+ * the theme. A `dim` state fades it back with the nodes.
  */
 export const renderEdges = (
   layers: EdgeLayers,
@@ -61,9 +47,8 @@ export const renderEdges = (
     const style = categoryStyle(category);
     const g = element("g", { class: "edge", "data-id": id, style }, layers.lines);
     const line = element("polyline", { class: "edge-line" }, g);
-    const dashes = element("polyline", { class: "edge-dashes" }, g);
-    const arrow = element("polygon", { class: "edge-arrow" }, g);
-    const dot = element("circle", { class: "edge-dot", r: 11 }, g);
+    const poseArrows = drawArrows(g, geometry);
+    const posePulse = drawPulse(g, geometry);
     const pill =
       label && (!bounds || routeInView(geometry.points, bounds))
         ? labelPill(layers.labels, id, label, geometry, style, avoid, bounds)
@@ -71,47 +56,21 @@ export const renderEdges = (
 
     return (state: State): void => {
       const s = state[edgeTarget(id)] ?? {};
-      const draw = s.draw ?? 0;
+      const { draw = 0, flow = 0, sent = 0, land = 0 } = s;
       const visibility = draw > 0 ? "visible" : "hidden";
-      g.setAttribute("visibility", visibility);
-      pill?.setAttribute("visibility", visibility);
-      if (draw <= 0) {
-        // Back as drawn, so the page at a moment never depends on the moments sought before it.
-        g.removeAttribute("opacity");
-        for (const el of [line, dashes, arrow]) el.removeAttribute("points");
-        dashes.removeAttribute("stroke-dashoffset");
-        for (const name of ["cx", "cy", "opacity"]) dot.removeAttribute(name);
-        pill?.setAttribute("opacity", "0");
-        return;
-      }
       const faded = dimOpacity(s.dim);
+      g.setAttribute("visibility", visibility);
       g.setAttribute("opacity", faded.toFixed(3));
-      const points = pointList(geometry.drawn(draw));
-      line.setAttribute("points", points);
-      dashes.setAttribute("points", points);
-      dashes.setAttribute("stroke-dashoffset", (-(s.dash ?? 0)).toFixed(2));
-      arrow.setAttribute("points", pointList(arrowHead(geometry, draw)));
-      const travel = geometry.pointAt((s.dot ?? 0) * geometry.length);
-      dot.setAttribute("cx", travel.at.x.toFixed(2));
-      dot.setAttribute("cy", travel.at.y.toFixed(2));
-      dot.setAttribute("opacity", (s.dotOpacity ?? 0).toFixed(3));
+      line.setAttribute("points", pointList(geometry.drawn(draw)));
+      poseArrows({ draw, flow });
+      posePulse({ sent, land });
+      pill?.setAttribute("visibility", visibility);
       pill?.setAttribute("opacity", ((s.label ?? 0) * faded).toFixed(3));
     };
   });
   return (state) => {
     for (const pose of posers) pose(state);
   };
-};
-
-const arrowHead = (geometry: EdgeGeometry, draw: number): ScreenPoint[] => {
-  const { at, direction: u } = geometry.pointAt(draw * geometry.length);
-  const base = { x: at.x - u.x * ARROW.length, y: at.y - u.y * ARROW.length };
-  const side = { x: -u.y * ARROW.halfWidth, y: u.x * ARROW.halfWidth };
-  return [
-    at,
-    { x: base.x + side.x, y: base.y + side.y },
-    { x: base.x - side.x, y: base.y - side.y },
-  ];
 };
 
 /**

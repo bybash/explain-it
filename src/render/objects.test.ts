@@ -144,6 +144,49 @@ describe("the objects in Chrome", () => {
     },
   );
 
+  it("runs a pulse from the sender to the receiver, and leaves a still line that meets both platforms", async () => {
+    const page = await openWith("isometric");
+    const { beats, tweens } = buildBeats(
+      orThrow(parseStoryboard(storyboard, graph), "storyboard"),
+      graph,
+    );
+    const sent = timelineOf(tweens).tweens.find((t) => t.to.sent === 1);
+    const [first, second] = beats;
+    if (!sent || !first || !second) throw new Error("no flow");
+    const sceneAt = (t: number) =>
+      page.evaluate((at) => {
+        (window as unknown as { __seek: (t: number) => void }).__seek(at);
+        const middle = (selector: string) => {
+          const box = document.querySelector(`.stage ${selector}`)?.getBoundingClientRect();
+          return {
+            x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+            y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+          };
+        };
+        const pulse = document.querySelector(".stage .edge-pulse");
+        return {
+          pulse: middle(".edge-pulse-core:last-child"),
+          shown: pulse !== null && getComputedStyle(pulse).visibility === "visible",
+          wave: getComputedStyle(document.querySelector(".stage .edge-wave") as Element).visibility,
+          line: document.querySelector(".stage .edge-line")?.getAttribute("points"),
+          sender: middle('.node[data-id="actor"] .node-base'),
+          receiver: middle('.node[data-id="service"] .node-base'),
+        };
+      }, t);
+    const early = await sceneAt(sent.start + 0.3 * sent.duration);
+    const late = await sceneAt(sent.start + 0.7 * sent.duration);
+    const done = await sceneAt(first.end);
+    const after = await sceneAt(second.end);
+    await page.close();
+    type Spot = { readonly x: number; readonly y: number };
+    const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+    expect([early.shown, late.shown, done.shown]).toEqual([true, true, false]);
+    expect(apart(late.pulse, late.receiver)).toBeLessThan(apart(early.pulse, early.receiver));
+    expect(apart(late.pulse, late.sender)).toBeGreaterThan(apart(early.pulse, early.sender));
+    expect([done.wave, after.wave]).toEqual(["hidden", "hidden"]);
+    expect(after.line).toBe(done.line);
+  });
+
   it("moves only the object, and has it at rest or lifted when each step ends", async () => {
     const page = await openWith("isometric");
     const { beats, tweens } = buildBeats(

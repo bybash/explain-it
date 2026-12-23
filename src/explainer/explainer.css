@@ -529,7 +529,7 @@ button.icon:focus-visible,
 /*
  * A node or an edge can be clicked to learn more (decision 088). On hover or
  * focus a node's object lifts with a shadow (in its own units, about two
- * pixels each), and an edge's dashes flow and its line thickens.
+ * pixels each), and an edge's line thickens with the arrows in it.
  * The cards and captions over the scene let the pointer through to it.
  */
 .frame .overlays {
@@ -564,29 +564,17 @@ button.icon:focus-visible,
 .frame .part-edge:hover .edge-line,
 .frame .part-edge:focus-visible .edge-line,
 .frame .part-edge.chosen .edge-line {
-  stroke-width: 9;
+  stroke-width: 15;
   stroke-opacity: 1;
+}
+
+.frame .part-edge:is(:hover, :focus-visible, .chosen) .edge-arrows {
+  stroke-width: 3.2;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .frame .part-node .node-object {
     transition: translate 160ms ease-out;
-  }
-
-  .frame .part-edge:hover .edge-dashes,
-  .frame .part-edge:focus-visible .edge-dashes,
-  .frame .part-edge.chosen .edge-dashes {
-    animation: part-flow 0.8s linear infinite;
-  }
-}
-
-@keyframes part-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  /* Two periods of the dashes' `1 16` (src/engine/stage.css), so the loop has no seam. */
-  to {
-    stroke-dashoffset: -34;
   }
 }
 
