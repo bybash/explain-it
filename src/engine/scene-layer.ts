@@ -123,9 +123,9 @@ export const drawScene = (
     zone: (id) => zoneTarget(scoped(scene.id, id)),
   });
 
-  /** Each object's outline on screen: labels keep clear of them, and an edge stops at its target's. */
-  const outlines = new Map(shape.nodes.map((n) => [n.id, n.outline]));
-  const occluders = [...outlines.values()];
+  /** How far each object reaches on screen: labels keep clear of it, and an edge stops at its target's. */
+  const reaches = new Map(shape.nodes.map((n) => [n.id, n.reach]));
+  const occluders = [...reaches.values()];
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -154,7 +154,7 @@ export const drawScene = (
           drawing.routes[edge.id] ?? [],
           view,
           occluders,
-          outlines.get(edge.to),
+          reaches.get(edge.to),
         ),
         ...(label === undefined ? {} : { label }),
         category: edge.category ?? DEFAULT_CATEGORY,
@@ -182,7 +182,7 @@ export const drawScene = (
             id: o.id,
             shown,
             nodeId: o.node,
-            node: node.outline,
+            node: node.reach,
             text: o.text,
             category: node.category,
             ...(o.title === undefined ? {} : { title: o.title }),
@@ -194,7 +194,7 @@ export const drawScene = (
             id: o.id,
             shown,
             nodeId: o.node,
-            node: shapeOf(o.node).outline,
+            node: shapeOf(o.node).reach,
             text: o.text,
             tone: o.tone,
           };
@@ -245,7 +245,6 @@ export const drawScene = (
     ? [...stage.querySelectorAll<SVGGElement>(".node-name,.zone-heading,.edge-heading")].map(
         (tag) => ({
           tag,
-          owner: tag.closest<SVGGElement>(".node"),
           box: (tag.querySelector<SVGGElement>(".zone-name") ?? tag).getBBox(),
         }),
       )
@@ -284,11 +283,8 @@ export const drawScene = (
         const camera = shotNow(state, target);
         poseShot(shot.inner, camera);
         applyCards?.(state, (box) => nameOpacity(box, camera, windowBounds));
-        for (const { tag, box, owner } of names) {
-          // poseNode has just set the owner's translation for this exact frame.
-          const offsetY = owner?.transform.baseVal.getItem(0).matrix.f ?? 0;
-          tag.style.opacity = String(nameOpacity(box, camera, windowBounds, offsetY));
-        }
+        for (const { tag, box } of names)
+          tag.style.opacity = String(nameOpacity(box, camera, windowBounds));
       }
       applyEdges(state);
       applyBands(state);

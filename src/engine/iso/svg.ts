@@ -3,10 +3,11 @@ import type { Rect } from "../overlays/regions.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
 import { element } from "./element.ts";
+import { objectPose } from "./motion.ts";
 import { inView, nameBox, rectangle, zoneBox } from "./names.ts";
 import { drawObject } from "./object-svg.ts";
 import type { Polygon, Scene } from "./scene.ts";
-import { dimOpacity, NODE_TIMING } from "./tweens.ts";
+import { dimOpacity } from "./tweens.ts";
 
 const points = (polygon: Polygon): string =>
   polygon.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
@@ -14,8 +15,8 @@ const points = (polygon: Polygon): string =>
 /** Sets every node and zone from the timeline's state; one missing from it shows in full. */
 export type ApplyNodes = (state: State) => void;
 
-/** How far a highlighted node lifts, in pixels, and how wide its glow spreads at the peak. */
-const PULSE = { lift: 8, glow: 22 };
+/** How wide a highlighted node's glow spreads, in pixels. */
+const GLOW = 22;
 
 /**
  * Draws a scene into `root` as SVG: floor, then zones, an empty `.edges`
@@ -78,10 +79,10 @@ export const renderScene = (
     );
     const target = targets.node(node.id);
     // An id on the page, from a target such as `scene/node`.
-    drawObject(g, node.object, `ink-${target.replace(/[^\w-]/g, ".")}`);
+    const object = drawObject(g, node.object, `ink-${target.replace(/[^\w-]/g, ".")}`);
     // Unseen: the checks measure it, and it rings the node the keyboard is on.
     element("polygon", { class: "node-outline", points: points(node.outline) }, g);
-    return poseNode(g, target);
+    return poseNode(g, object, target);
   });
 
   // Edge labels stand upright above everything, so an object never hides one.
@@ -92,22 +93,25 @@ export const renderScene = (
 };
 
 /**
- * `shown` raises the node into place, `dim` fades it back, `pulse` lifts it
- * with a glow, and `subject` fills its name tag with its colour (16.3).
+ * Poses a node for one moment: `objectPose` says where its object is, `dim`
+ * fades all of it back, `pulse` gives it a glow, and `subject` fills its name
+ * tag with its colour (16.3). The name shows with the platform.
  */
 const poseNode =
-  (g: SVGElement, target: string) =>
+  (g: SVGElement, object: SVGElement, target: string) =>
   (state: State): void => {
     const s = state[target] ?? {};
-    const shown = s.shown ?? 1;
+    const pose = objectPose(s);
     const pulse = s.pulse ?? 0;
-    const opacity = shown * dimOpacity(s.dim);
+    const opacity = pose.platform * dimOpacity(s.dim);
     g.setAttribute("visibility", opacity > 0 ? "visible" : "hidden");
     g.setAttribute("opacity", opacity.toFixed(3));
-    const y = (1 - shown) * NODE_TIMING.rise - pulse * PULSE.lift;
-    g.setAttribute("transform", `translate(0 ${y.toFixed(2)})`);
-    g.style.filter =
-      pulse > 0 ? `drop-shadow(0 0 ${(pulse * PULSE.glow).toFixed(1)}px var(--cat))` : "";
+    object.setAttribute("opacity", pose.object.toFixed(3));
+    object.setAttribute(
+      "transform",
+      `translate(0 ${(-pose.lift).toFixed(3)}) scale(${pose.scale.toFixed(4)})`,
+    );
+    g.style.filter = pulse > 0 ? `drop-shadow(0 0 ${(pulse * GLOW).toFixed(1)}px var(--cat))` : "";
     g.style.setProperty("--solid", `${((s.subject ?? 0) * 100).toFixed(1)}%`);
   };
 

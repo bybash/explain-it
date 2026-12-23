@@ -399,7 +399,7 @@ is to make the subject of each beat stand out from its neighbours.
 | 16.4A ✅ | **A shape for each kind, the study**: sixteen objects, thin platforms and directional pulses compared side by side in `dev/objects/` | The study passes its checks in Chrome; the owner approves the designs |
 | 16.4B.1 ✅ | **Production object geometry**: the approved objects as engine modules, chosen by kind and icon; the study draws with them, the videos not yet | The study's drawings and the examples' golden stills do not change |
 | 16.4B.2 ✅ | **A shape for each kind**, switched on: the scenes draw the objects on thin platforms, with connectors that meet their shapes | A still of every kind, told apart without its name; layout still never overlaps boxes |
-| 16.5 | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
+| 16.5 ✅ | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
 | 16.6 | **Packets and the floor**: a flow carries a small labelled token; a ring on the floor where it lands; finished paths stay lit | As 16.5 |
 | 16.7 | **Light and shadow**, not built: one light, soft gradients on the faces and shadows were tried in light and dark, and the owner preferred the flat look of 16.4B.2 to 16.6 | Nothing to do |
 

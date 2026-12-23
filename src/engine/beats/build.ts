@@ -15,7 +15,14 @@ import type { Format } from "../../schema/stage.ts";
 import type { BADGE_TONES, Storyboard } from "../../schema/storyboard.ts";
 import { EDGE_TIMING, flowTweens } from "../edges/flow.ts";
 import { beatSubjects } from "../iso/follow.ts";
-import { appearTweens, highlightTweens, nodeTarget, QUIET, zoneTarget } from "../iso/tweens.ts";
+import {
+  appearTweens,
+  highlightTweens,
+  nodeTarget,
+  pressTweens,
+  QUIET,
+  zoneTarget,
+} from "../iso/tweens.ts";
 import { sceneTitleText } from "../overlays/html.ts";
 import { type Entrance, listFadeTween, overlayTweens } from "../overlays/tweens.ts";
 import type { TweenSpec } from "../timeline.ts";
@@ -352,7 +359,11 @@ export const buildBeats = (
           case "highlight":
             tweens.push(...highlightTweens(nodeTarget(inScene(action.node)), at));
             break;
-          case "flow":
+          case "flow": {
+            const receiver = edgeEnds.get(action.edge)?.[1];
+            const lands = at + EDGE_TIMING.draw + EDGE_TIMING.send;
+            if (receiver !== undefined)
+              tweens.push(...pressTweens(nodeTarget(inScene(receiver)), lands));
             tweens.push(
               ...flowTweens(inScene(action.edge), {
                 at,
@@ -360,6 +371,7 @@ export const buildBeats = (
               }),
             );
             break;
+          }
           case "dim":
             // Made into tweens with the scene's other changes of focus (see `focusTweens`).
             focuses.push({ at, kept: new Set(action.except) });
@@ -409,7 +421,7 @@ export const buildBeats = (
 };
 
 /**
- * A zone's platform rises with the first of its nodes to appear. When one of
+ * A zone's platform fades in with the first of its nodes to appear. When one of
  * its nodes is there from the start of the scene, so is the platform.
  */
 const zoneAppears = (

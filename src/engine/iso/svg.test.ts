@@ -49,8 +49,9 @@ describe("renderScene", () => {
     const style = document.createElement("style");
     style.textContent = "text { font-size: 20px }";
     document.body.replaceChildren(style, svg);
-    renderScene(svg, scene.value, { node: (id) => id, zone: (id) => id })({});
-    return { svg, scene: scene.value };
+    const pose = renderScene(svg, scene.value, { node: (id) => id, zone: (id) => id });
+    pose({});
+    return { svg, scene: scene.value, pose };
   };
   const node = (svg: Element, id: string) => svg.querySelector(`.node[data-id="${id}"]`);
 
@@ -65,6 +66,41 @@ describe("renderScene", () => {
       const drawn = node(svg, id)?.querySelector(".node-outline")?.getAttribute("points");
       expect(drawn?.split(" ")).toHaveLength(outline.length);
     }
+  });
+
+  it("moves the object and leaves its platform, name and outline where they are", () => {
+    const { svg, pose } = stageOf([{ id: "db", label: "Orders", kind: "database" }]);
+    const part = node(svg, "db");
+    const object = part?.querySelector(".node-object");
+    const atRest = object?.getAttribute("transform");
+    pose({ db: { subject: 1 } });
+    expect(object?.getAttribute("transform")).not.toBe(atRest);
+    pose({ db: { subject: 1, press: 1 } });
+    expect(object?.getAttribute("transform")).toBe(atRest);
+    pose({ db: { shown: 0.4, subject: 1 } });
+    // The whole part fades in with its platform, before the object.
+    expect(part?.getAttribute("opacity")).toBe("0.400");
+    expect(object?.getAttribute("opacity")).toBe("0.000");
+    expect(part?.getAttribute("transform")).toBeNull();
+    expect(part?.querySelector(".node-base")?.getAttribute("transform")).toBeNull();
+  });
+
+  it("draws a moment the same whatever was drawn before it", () => {
+    const { svg, pose } = stageOf([{ id: "db", label: "Orders", kind: "database" }]);
+    const moments = [
+      {},
+      { db: { shown: 0.7 } },
+      { db: { subject: 1, press: 0.4 } },
+      { db: { subject: 1, pulse: 0.5, dim: 0.3 } },
+    ];
+    const drawn = (state: (typeof moments)[number]) => {
+      pose(state);
+      return svg.innerHTML;
+    };
+    const forwards = moments.map(drawn);
+    const backwards = moments.toReversed().map(drawn).reverse();
+    expect(backwards).toEqual(forwards);
+    expect(new Set(forwards).size).toBe(moments.length);
   });
 
   it("gives every gradient on the stage an id of its own", () => {

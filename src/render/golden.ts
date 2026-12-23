@@ -2,9 +2,11 @@ import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { stillAt } from "../checks/sheet.ts";
+import { beatOptions, buildBeats } from "../engine/beats/build.ts";
+import { timelineOf } from "../engine/timeline.ts";
 import type { Config } from "../schema/config.ts";
 import { formatErrors } from "../schema/errors.ts";
-import { loadProject } from "./load.ts";
+import { loadProject, type ProjectFiles } from "./load.ts";
 import { beatsOnPage, openPage } from "./render.ts";
 
 /** The example projects, each with its golden stills (6.3, decision 046). */
@@ -32,6 +34,18 @@ const VARIANTS: Readonly<Record<string, (config: Config) => Config>> = {
 };
 /** The variants kept at every beat, not just each scene's last: compare the fixed camera against each default shot. */
 const EVERY_BEAT: ReadonlySet<string> = new Set(["still"]);
+
+/**
+ * Moments between beats' midpoints, of the same example: an object growing up
+ * from its platform, one lifted and glowing, and one on its way down as a
+ * flow lands (decision 109). Each is this share of the way through the
+ * first tween that moves the property up.
+ */
+const MOVES: Readonly<Record<string, { readonly property: string; readonly share: number }>> = {
+  rising: { property: "shown", share: 0.4 },
+  glowing: { property: "pulse", share: 1 },
+  pressed: { property: "press", share: 0.4 },
+};
 
 /** Stills are kept at this width: large enough to see a label or an arrowhead go, small enough to keep in the repository. */
 export const GOLDEN_WIDTH = 960;
@@ -92,7 +106,9 @@ export const exampleStills = async (
           )),
         );
       }
-    return [...light, ...dark, ...variants];
+    const moves =
+      name === VARIANTS_EXAMPLE ? await movesIn(browser, tools, pageUrl, project.value) : [];
+    return [...light, ...dark, ...variants, ...moves];
   } finally {
     await tools.close();
   }
@@ -115,11 +131,7 @@ const stillsIn = async (
     const stills: Still[] = [];
     for (const [i, beat] of beats.entries()) {
       if (lastOfScene && beats[i + 1]?.scene === beat.scene) continue;
-      await page.evaluate(
-        (t) => (window as unknown as { __seek: (t: number) => void }).__seek(t),
-        stillAt(beat),
-      );
-      const full = await page.screenshot({ type: "png" });
+      const full = await stillOf(page, stillAt(beat));
       stills.push({
         name: `${prefix}${String(i + 1).padStart(2, "0")}-${beat.id}`,
         png: await shrink(tools, full),
@@ -129,6 +141,39 @@ const stillsIn = async (
   } finally {
     await page.close();
   }
+};
+
+/** A still of each of `MOVES`, light. */
+const movesIn = async (
+  browser: Browser,
+  tools: Page,
+  pageUrl: string,
+  project: ProjectFiles,
+): Promise<Still[]> => {
+  const plan = buildBeats(
+    project.storyboard,
+    project.graph,
+    beatOptions(project.config, project.narration),
+  );
+  const { tweens } = timelineOf(plan.tweens);
+  const page = await openPage(browser, pageUrl, { ...project, mode: "light" });
+  try {
+    const stills: Still[] = [];
+    for (const [id, { property, share }] of Object.entries(MOVES)) {
+      const tween = tweens.find((t) => t.target.startsWith("node:") && t.to[property] === 1);
+      if (!tween) throw new Error(`nothing in ${VARIANTS_EXAMPLE} moves "${property}"`);
+      const png = await stillOf(page, tween.start + share * tween.duration);
+      stills.push({ name: `move-${id}`, png: await shrink(tools, png) });
+    }
+    return stills;
+  } finally {
+    await page.close();
+  }
+};
+
+const stillOf = async (page: Page, at: number): Promise<Buffer> => {
+  await page.evaluate((t) => (window as unknown as { __seek: (t: number) => void }).__seek(t), at);
+  return page.screenshot({ type: "png" });
 };
 
 /** A still shrunk to `GOLDEN_WIDTH` by Chrome's own canvas, so no image library is needed. */

@@ -11,7 +11,7 @@ export const framingPoints = (
   routes: readonly (readonly { readonly x: number; readonly y: number }[])[],
   unitView: View,
 ): ScreenPoint[] => [
-  ...unit.nodes.flatMap((n) => n.outline),
+  ...unit.nodes.flatMap((n) => n.reach),
   ...unit.zones.flatMap((z) => z.polygon),
   ...routes.flatMap((route) => route.map((p) => project({ x: p.x, y: p.y, z: 0 }, unitView))),
 ];

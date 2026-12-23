@@ -223,3 +223,7 @@ const valueAt = (track: Track, time: number): number => {
   const progress = (time - active.start) / active.duration;
   return from + (to - from) * EASES[active.ease](progress);
 };
+
+/** The timeline that plays `tweens`, each at its own time. */
+export const timelineOf = (tweens: readonly TweenSpec[]): Timeline =>
+  tweens.reduce((builder, tween) => builder.add(tween), timeline()).build();

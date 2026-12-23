@@ -1,12 +1,16 @@
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { layoutWarnings } from "../checks/layout.ts";
+import { buildBeats } from "../engine/beats/build.ts";
 import type { Diagram } from "../engine/diagram/draw.ts";
 import { ICON_OBJECTS } from "../engine/iso/objects/select.ts";
+import { timelineOf } from "../engine/timeline.ts";
 import { layoutGraph } from "../layout/layout.ts";
 import type { Shape } from "../schema/checks.ts";
 import { ANGLES, type Angle, DEFAULT_CONFIG } from "../schema/config.ts";
+import { orThrow } from "../schema/errors.ts";
 import { type Graph, NODE_KINDS } from "../schema/graph.ts";
+import { parseStoryboard } from "../schema/storyboard.ts";
 import { buildRenderPage, type RenderPageBuild, serveRenderPage } from "./page.ts";
 import { launchBrowser, openPage } from "./render.ts";
 
@@ -139,6 +143,38 @@ describe("the objects in Chrome", () => {
       }
     },
   );
+
+  it("moves only the object, and has it at rest or lifted when each step ends", async () => {
+    const page = await openWith("isometric");
+    const { beats, tweens } = buildBeats(
+      orThrow(parseStoryboard(storyboard, graph), "storyboard"),
+      graph,
+    );
+    const pressed = timelineOf(tweens).tweens.find((t) => t.to.press === 1);
+    if (!pressed) throw new Error("no flow lands");
+    const poseAt = (t: number) =>
+      page.evaluate((at) => {
+        (window as unknown as { __seek: (t: number) => void }).__seek(at);
+        const part = document.querySelector('.stage .node[data-id="service"]');
+        const top = (selector: string) =>
+          part?.querySelector(selector)?.getBoundingClientRect().top;
+        return { base: top(".node-base"), object: top(".node-object"), name: top(".node-name") };
+      }, t);
+    const [first, second, third] = beats;
+    if (!first || !second || !third) throw new Error("three beats");
+    const lifted = await poseAt(first.end);
+    const down = await poseAt(pressed.start + pressed.duration);
+    const rest = await poseAt(second.end);
+    const highlighted = await poseAt(third.end);
+    await page.close();
+    expect(down.object).toBeGreaterThan((lifted.object ?? 0) + 2);
+    expect(rest.object).toBeCloseTo(down.object ?? 0, 1);
+    expect(highlighted.object).toBeCloseTo(lifted.object ?? 0, 1);
+    for (const pose of [down, rest, highlighted]) {
+      expect(pose.base).toBe(lifted.base);
+      expect(pose.name).toBe(lifted.name);
+    }
+  });
 
   it("measures each object by its outline, one shape a node, and finds no overlap", async () => {
     const page = await openWith("isometric");

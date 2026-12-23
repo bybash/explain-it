@@ -5,9 +5,16 @@ import type { NodeObject } from "./objects/object.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const drawn = (object: Pick<Partial<NodeObject>, "marks" | "gradient">, id = "ink"): Element => {
+const drawn = (
+  object: Pick<Partial<NodeObject>, "base" | "marks" | "gradient">,
+  id = "ink",
+): Element => {
   const parent = document.createElementNS(SVG_NS, "g");
-  drawObject(parent, { x: 100, y: 50, scale: 2, marks: [], outline: [], ...object }, id);
+  drawObject(
+    parent,
+    { x: 100, y: 50, scale: 2, base: [], marks: [], outline: [], reach: [], ...object },
+    id,
+  );
   const root = parent.firstElementChild;
   if (!root) throw new Error("nothing drawn");
   return root;
@@ -26,10 +33,24 @@ describe("drawObject", () => {
       ],
     });
     expect(root.getAttribute("transform")).toBe("translate(100 50) scale(2)");
-    expect([...root.children].map((el) => el.tagName)).toEqual(["circle", "g"]);
+    const object = root.querySelector(".node-object");
+    expect([...(object?.children ?? [])].map((el) => el.tagName)).toEqual(["circle", "g"]);
     const path = root.querySelector("g > path");
     expect(path?.getAttribute("d")).toBe("M0 0H1");
     expect(path?.hasAttribute("rx")).toBe(false);
+  });
+
+  it("draws what stays on the floor apart from the object that moves on it", () => {
+    const root = drawn({
+      base: [{ tag: "polygon", attributes: {} }],
+      marks: [{ tag: "circle", attributes: {} }],
+    });
+    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual([
+      "node-base",
+      "node-object",
+    ]);
+    expect(root.querySelector(".node-base > polygon")).not.toBeNull();
+    expect(root.querySelector(".node-object > circle")).not.toBeNull();
   });
 
   it("paints tints with the node's colour and the theme's surface, never a fixed colour", () => {

@@ -93,8 +93,8 @@ export const drawDiagram = (
   };
   const shape = shapeAt(view);
   const applyNodes = renderScene(stage, shape, { node: nodeTarget, zone: zoneTarget });
-  const outlines = new Map(shape.nodes.map((n) => [n.id, n.outline]));
-  const occluders = [...outlines.values()];
+  const reaches = new Map(shape.nodes.map((n) => [n.id, n.reach]));
+  const occluders = [...reaches.values()];
   const lines = stage.querySelector<SVGGElement>(".edges");
   const labels = stage.querySelector<SVGGElement>(".edge-labels");
   if (!lines || !labels) throw new Error("missing edge layers");
@@ -109,7 +109,7 @@ export const drawDiagram = (
     { lines, labels },
     graph.edges.map((edge) => ({
       id: edge.id,
-      geometry: edgeGeometry(routes[edge.id] ?? [], view, occluders, outlines.get(edge.to)),
+      geometry: edgeGeometry(routes[edge.id] ?? [], view, occluders, reaches.get(edge.to)),
       ...(edge.label === undefined ? {} : { label: edge.label }),
       category: edge.category ?? DEFAULT_CATEGORY,
     })),

@@ -1,13 +1,18 @@
 import type { TweenSpec } from "../timeline.ts";
 
-/** How nodes change, in seconds and pixels. */
+/** How long nodes take to change, in seconds, and how far they fade. */
 export const NODE_TIMING = {
   appear: 0.6,
-  /** How far below its place an appearing node starts. */
-  rise: 28,
   /** A highlight swells for `swell` seconds, then settles for the rest. */
   highlight: 1.2,
   swell: 0.4,
+  /**
+   * A flow's dot lands: the object goes down for `press` seconds and comes
+   * back for `spring`. Together they fit the shortest pause after a beat, so
+   * a paused step never shows an object half pressed.
+   */
+  press: 0.1,
+  spring: 0.2,
   dim: 0.6,
   /** The opacity a dimmed node, zone, edge or overlay fades back to. */
   dimmed: 0.22,
@@ -21,7 +26,7 @@ export const nodeTarget = (id: string): string => `node:${id}`;
 /** The timeline target that holds one zone platform's state: `shown`, as for a node. */
 export const zoneTarget = (id: string): string => `zone:${id}`;
 
-/** `shown`: 0 while hidden below its place, 1 once it has risen into the scene. */
+/** `shown`: 0 while hidden, 1 once it stands in the scene. */
 export const appearTweens = (target: string, at: number): TweenSpec[] => [
   {
     target,
@@ -45,6 +50,22 @@ export const highlightTweens = (target: string, at: number): TweenSpec[] => {
       duration: highlight - swell,
       ease: "inOutSine",
       at: at + swell,
+    },
+  ];
+};
+
+/** `press`: 1 while an arriving flow holds the object down on its platform. */
+export const pressTweens = (target: string, at: number): TweenSpec[] => {
+  const { press, spring } = NODE_TIMING;
+  return [
+    { target, from: { press: 0 }, to: { press: 1 }, duration: press, ease: "outQuad", at },
+    {
+      target,
+      from: { press: 1 },
+      to: { press: 0 },
+      duration: spring,
+      ease: "outCubic",
+      at: at + press,
     },
   ];
 };
@@ -76,5 +97,5 @@ const fade =
  */
 export const dimTweens = fade("dim");
 
-/** `subject`: 1 while a beat is about the node, so its name tag is solid (16.3); 0 otherwise. */
+/** `subject`: 1 while a beat is about the node, so its name tag is solid (16.3) and its object lifted; 0 otherwise. */
 export const subjectTweens = fade("subject");

@@ -528,8 +528,8 @@ button.icon:focus-visible,
 
 /*
  * A node or an edge can be clicked to learn more (decision 088). On hover or
- * focus a node lifts with a shadow (`translate` adds to the transform the
- * engine poses it with), and an edge's dashes flow and its line thickens.
+ * focus a node's object lifts with a shadow (in its own units, about two
+ * pixels each), and an edge's dashes flow and its line thickens.
  * The cards and captions over the scene let the pointer through to it.
  */
 .frame .overlays {
@@ -542,11 +542,9 @@ button.icon:focus-visible,
   outline: none;
 }
 
-.frame .part-node:hover,
-.frame .part-node:focus-visible,
-.frame .part-node.chosen {
-  translate: 0 -8px;
-  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.28));
+.frame .part-node:is(:hover, :focus-visible, .chosen) .node-object {
+  translate: 0 -4px;
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.28));
 }
 
 .frame .part-node:focus-visible .node-outline,
@@ -571,7 +569,7 @@ button.icon:focus-visible,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .frame .part-node {
+  .frame .part-node .node-object {
     transition: translate 160ms ease-out;
   }
 

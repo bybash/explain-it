@@ -36,7 +36,7 @@ import { applyTheme, type FontFiles, loadFont } from "./theme/apply.ts";
 import { fontFor } from "./theme/fonts.ts";
 import type { ThemeMode } from "./theme/palettes.ts";
 import { themeFor } from "./theme/theme.ts";
-import { timeline } from "./timeline.ts";
+import { timelineOf } from "./timeline.ts";
 
 /** A project's files, already validated, and the theme mode to draw it in. */
 export type PlayerInput = {
@@ -149,13 +149,11 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
   if (config.mark && closing) posers.push(renderMarkLayer(frame, closing.id, logo));
   if (onEveryFrame) posers.push(renderLogoLayer(frame, onEveryFrame));
   await Promise.all([...frame.querySelectorAll("img")].map((img) => img.decode()));
-  const tl = [
+  const tl = timelineOf([
     ...plan.tweens,
     ...scenes.flatMap((scene) => scene.tweens),
     ...(progress ? progressTweens(plan.beats) : []),
-  ]
-    .reduce((builder, tween) => builder.add(tween), timeline())
-    .build();
+  ]);
   return {
     seek: (t) => {
       const state = tl.seek(t);
