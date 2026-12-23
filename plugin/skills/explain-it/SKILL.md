@@ -68,7 +68,9 @@ its voice. A video
 render writes, in each theme's folder: the video with and without
 captions, the captions, a GIF of one scene, a TL;DR card, a storyboard
 strip (the video in a few captioned stills, one image), the diagram, and
-`explainer.html`, the interactive page.
+`explainer.html`, the interactive page. Beside the themes, `github/` holds
+one scene as animated pictures that play in a README, and `scene.md`, the
+Markdown to paste; the four pictures go in the README's folder.
 
 ## Showing the interactive page
 

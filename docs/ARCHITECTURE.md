@@ -88,7 +88,8 @@ compare them.
 Chrome browsers, seeks each to its share of the frames, and pipes the PNGs in order
 to one ffmpeg, which encodes H.264 with the mixed soundtrack. Each theme
 gives a captioned video, a clean one, captions (`.srt`) and a poster, in
-`out/<time>/<theme>/`. The **render queue** runs one job at a time and
+`out/<time>/<theme>/`. `src/engine/picture/` turns one scene into animated
+SVGs for GitHub, in `out/<time>/github/` (decision 113). The **render queue** runs one job at a time and
 reports progress over SSE.
 
 ## The checks

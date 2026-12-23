@@ -25,6 +25,7 @@ import {
 } from "./cards/html.ts";
 import { closingCardOf, logoShowsOn } from "./cards/show.ts";
 import { edgeRoutes } from "./edges/fallback.ts";
+import type { EdgeGeometry } from "./edges/geometry.ts";
 import type { CaptionWriter } from "./overlays/caption.ts";
 import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type Rect, type StageRegions, stageRegions, subtitleBox } from "./overlays/regions.ts";
@@ -36,7 +37,7 @@ import { applyTheme, type FontFiles, loadFont } from "./theme/apply.ts";
 import { fontFor } from "./theme/fonts.ts";
 import type { ThemeMode } from "./theme/palettes.ts";
 import { themeFor } from "./theme/theme.ts";
-import { timelineOf } from "./timeline.ts";
+import { type State, timelineOf } from "./timeline.ts";
 
 /** A project's files, already validated, and the theme mode to draw it in. */
 export type PlayerInput = {
@@ -69,6 +70,10 @@ export type PlayerInput = {
 /** What a page exposes as `__seek`, `__duration` and `__cues` (SPEC, Engine). */
 export type Player = {
   readonly seek: (t: number) => void;
+  /** The timeline's state at `t`, for the animated picture, which moves lines without redrawing them. */
+  readonly stateAt: (t: number) => State;
+  /** The way every scene's lines go, by their `data-id`. */
+  readonly edges: ReadonlyMap<string, EdgeGeometry>;
   readonly duration: number;
   readonly cues: readonly { readonly start: number; readonly end: number; readonly text: string }[];
   readonly plan: BeatPlan;
@@ -159,6 +164,8 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
       const state = tl.seek(t);
       for (const pose of posers) pose(state);
     },
+    stateAt: (t) => tl.seek(t),
+    edges: new Map(scenes.flatMap((scene) => [...scene.edges])),
     duration: plan.duration,
     cues: plan.cues.map(({ start, end, text }) => ({ start, end, text })),
     plan,

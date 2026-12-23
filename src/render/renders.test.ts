@@ -18,10 +18,12 @@ const rendered = (
     themes = ["light"],
     finished = true,
     audio = true,
+    pictures = false,
   }: {
     themes?: ("light" | "dark")[];
     finished?: boolean;
     audio?: boolean;
+    pictures?: boolean;
   } = {},
 ) => {
   for (const theme of themes) {
@@ -33,6 +35,13 @@ const rendered = (
     if (audio) writeFileSync(join(folder, "audio.wav"), "x".repeat(500));
     writeFileSync(join(folder, "poster.png"), "x".repeat(40));
     writeFileSync(join(folder, "contact-sheet.png"), "x".repeat(90));
+  }
+  if (pictures) {
+    const folder = join(dir, "out", stamp, "github");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "scene-dark.svg"), "x".repeat(60));
+    writeFileSync(join(folder, "scene.md"), "<picture>");
+    writeFileSync(join(folder, "notes.txt"), "not one of its files");
   }
   if (!finished) return;
   const manifest: RenderManifest = {
@@ -71,6 +80,17 @@ describe("rendersIn", () => {
     expect(renders[1]?.files.map((f) => f.name)).toContain("audio.wav");
   });
 
+  it("lists the pictures for GitHub once, whatever themes the video has", async () => {
+    rendered("2026-11-22T09-00-00.000Z");
+    rendered("2026-11-23T10-30-00.000Z", { themes: ["light", "dark"], pictures: true });
+    const [newest, older] = await rendersIn(dir);
+    expect(newest?.github).toEqual([
+      { file: "dark", name: "scene-dark.svg", bytes: 60 },
+      { file: "markdown", name: "scene.md", bytes: 9 },
+    ]);
+    expect(older?.github).toEqual([]);
+  });
+
   it("leaves out a render still running, and folders that are not renders", async () => {
     rendered("2026-11-23T10-30-00.000Z", { finished: false });
     mkdirSync(join(dir, "out", "notes"), { recursive: true });
@@ -90,6 +110,21 @@ describe("renderFilePath", () => {
     expect(await renderFilePath(dir, "2026-11-23T10-30-00.000Z", "light", "video.mp4")).toBe(
       join(dir, "out", "2026-11-23T10-30-00.000Z", "light", "video.mp4"),
     );
+  });
+
+  it("finds a picture for GitHub, and nothing else in or by way of its folder", async () => {
+    const stamp = "2026-11-23T10-30-00.000Z";
+    rendered(stamp, { pictures: true });
+    expect(await renderFilePath(dir, stamp, "github", "scene-dark.svg")).toBe(
+      join(dir, "out", stamp, "github", "scene-dark.svg"),
+    );
+    for (const [folder, name] of [
+      ["github", "notes.txt"],
+      ["github", "video.mp4"],
+      ["github", "../render.json"],
+      ["light", "scene-dark.svg"],
+    ] as const)
+      expect(await renderFilePath(dir, stamp, folder, name)).toBeUndefined();
   });
 
   it("finds nothing outside a finished render's own files", async () => {

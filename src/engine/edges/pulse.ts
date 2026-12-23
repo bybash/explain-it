@@ -14,6 +14,33 @@ const GLOW = { tail: 12, head: 30 } as const;
 /** The wave a landing pulse sends over the floor: its half-width as it leaves and as it goes, in pixels. */
 const WAVE = { from: 15, to: 36 } as const;
 
+/** The wave's half-width, in pixels, and its opacity, once a pulse has `land`ed this far. */
+export const waveAt = (land: number): { readonly radius: number; readonly opacity: number } => ({
+  radius: WAVE.from + (WAVE.to - WAVE.from) * land,
+  opacity: 1 - land,
+});
+
+/** One stroke of a pulse: its class, how far it reaches back from the head, and its own width when it has one. */
+export type PulseStroke = {
+  readonly name: "edge-pulse-glow" | "edge-pulse-core";
+  readonly tail: number;
+  readonly width?: number;
+};
+
+/** The strokes of the pulse on a line of `length`, from back to front: the whole glow under the whole core. */
+export const pulseStrokes = (length: number): readonly PulseStroke[] => {
+  const longest = Math.min(TAIL.length, length * TAIL.share);
+  const shares = Array.from({ length: TAIL.strokes }, (_, i) => 1 - i / TAIL.strokes);
+  return [
+    ...shares.map((share) => ({
+      name: "edge-pulse-glow" as const,
+      tail: longest * share,
+      width: GLOW.head - (GLOW.head - GLOW.tail) * share,
+    })),
+    ...shares.map((share) => ({ name: "edge-pulse-core" as const, tail: longest * share })),
+  ];
+};
+
 /** Poses a line's pulse: its head `sent` of the way along, and how far it has `land`ed. */
 export type PosePulse = (state: { readonly sent: number; readonly land: number }) => void;
 
@@ -28,37 +55,24 @@ export const drawPulse = (parent: Element, geometry: EdgeGeometry): PosePulse =>
   const place = { cx: at.x.toFixed(2), cy: at.y.toFixed(2), visibility: "hidden" };
   const wave = element("ellipse", { class: "edge-wave", ...place }, parent);
   const group = element("g", { class: "edge-pulse", visibility: "hidden" }, parent);
-  const nested = Array.from({ length: TAIL.strokes }, (_, i) => 1 - i / TAIL.strokes);
-  // The whole glow under the whole core.
-  const strokes = [
-    ...nested.map((share) => ({
-      share,
-      name: "edge-pulse-glow",
-      width: GLOW.head - (GLOW.head - GLOW.tail) * share,
-    })),
-    ...nested.map((share) => ({ share, name: "edge-pulse-core", width: undefined })),
-  ].map(({ share, name, width }) => ({
-    share,
+  const strokes = pulseStrokes(length).map(({ name, tail, width }) => ({
+    tail,
     el: element("polyline", { class: name, "stroke-width": width?.toFixed(2) }, group),
   }));
-  const tail = Math.min(TAIL.length, length * TAIL.share);
   return ({ sent, land }) => {
     const travelling = sent > 0 && land < 1;
     group.setAttribute("visibility", travelling ? "visible" : "hidden");
     const head = sent * length;
-    for (const { share, el } of strokes) {
+    for (const { tail, el } of strokes) {
       if (travelling)
-        el.setAttribute(
-          "points",
-          pointList(geometry.between(head - tail * share * (1 - land), head)),
-        );
+        el.setAttribute("points", pointList(geometry.between(head - tail * (1 - land), head)));
       else el.removeAttribute("points");
     }
     const landing = land > 0 && land < 1;
-    const radius = landing ? WAVE.from + (WAVE.to - WAVE.from) * land : 0;
+    const { radius, opacity } = landing ? waveAt(land) : { radius: 0, opacity: 0 };
     wave.setAttribute("visibility", landing ? "visible" : "hidden");
     wave.setAttribute("rx", radius.toFixed(2));
     wave.setAttribute("ry", (radius * flatness).toFixed(2));
-    wave.setAttribute("opacity", landing ? (1 - land).toFixed(3) : "0");
+    wave.setAttribute("opacity", landing ? opacity.toFixed(3) : "0");
   };
 };

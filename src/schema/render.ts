@@ -119,6 +119,32 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   explainer: "text/html; charset=utf-8",
 };
 
+/** The folder of a render's pictures for GitHub, `out/<time>/github/`: one for all its themes (decision 113). */
+export const PICTURE_DIR = "github";
+
+/**
+ * The GIF's clip as SVGs that play inside GitHub's Markdown, light and dark
+ * whichever themes the video has, a still of each for readers who turned
+ * motion off, and the Markdown that picks between them.
+ */
+export const PICTURE_FILES = {
+  light: "scene-light.svg",
+  dark: "scene-dark.svg",
+  lightStill: "scene-light-still.svg",
+  darkStill: "scene-dark-still.svg",
+  markdown: "scene.md",
+} as const;
+export type PictureFile = keyof typeof PICTURE_FILES;
+
+/** How each of them is served. */
+export const PICTURE_FILE_TYPES: Readonly<Record<PictureFile, string>> = {
+  light: "image/svg+xml",
+  dark: "image/svg+xml",
+  lightStill: "image/svg+xml",
+  darkStill: "image/svg+xml",
+  markdown: "text/markdown; charset=utf-8",
+};
+
 /** Written into `out/<time>/` once every theme is: a folder without it is not a finished render. */
 export const RENDER_MANIFEST = "render.json";
 
@@ -153,6 +179,8 @@ export const RenderedThemeSchema = z.object({
   diagramMermaid: z.string(),
   /** The interactive page: the video stepped by the reader, as one HTML file (decision 060). */
   explainer: z.string(),
+  /** The folder of the pictures for GitHub and the Markdown to paste, the same for every theme (decision 113). */
+  github: z.string(),
   /** The soundtrack, when the video has voice or music. */
   audio: z.string().optional(),
 });
@@ -222,6 +250,14 @@ export const RenderedFolderSchema = RenderManifestSchema.omit({ version: true })
       theme: RenderedThemeModeSchema,
       file: z.enum(Object.keys(RENDER_FILES) as [RenderFile, ...RenderFile[]]),
       name: z.enum(Object.values(RENDER_FILES) as [string, ...string[]]),
+      bytes: z.int().nonnegative(),
+    }),
+  ),
+  /** The pictures for GitHub and their Markdown; none in a render made before there were any. */
+  github: z.array(
+    z.object({
+      file: z.enum(Object.keys(PICTURE_FILES) as [PictureFile, ...PictureFile[]]),
+      name: z.enum(Object.values(PICTURE_FILES) as [string, ...string[]]),
       bytes: z.int().nonnegative(),
     }),
   ),

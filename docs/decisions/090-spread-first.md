@@ -22,7 +22,8 @@ the docs they write.
   meetings, and a "make your own from this" button that opens an
   explainer in the app.
 - **A "made with explAIn-it" mark**, on by default in the player, the page
-  and the video's end card, free to turn off.
+  and the video's end card, free to turn off. (Decision 113: the pictures
+  for GitHub are always signed.)
 - **The core as packages** (12.5): the schemas, the format, layout and the
   engine published with a stated public API, so other apps can build on
   them.

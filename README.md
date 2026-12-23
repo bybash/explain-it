@@ -40,6 +40,11 @@ Every render writes, in a light theme, a dark one or both:
   own explAIn-it app, ready to change (set `EXPLAIN_IT_APP_URL` to point
   readers at another app). Put the file on
   any static host and embed it in a page with an `<iframe>`.
+- **A picture that plays on GitHub** (new in the next release): one scene as
+  an animated SVG, in the `github/` folder of the render. It follows the
+  reader's light or dark theme, and is a still for one who turned motion
+  off. Put the four pictures beside your README and paste `scene.md` into
+  it. They always say "Made with" explAIn-it, in a strip under the clip.
 - **The player on any page**: one script plays an `explain` block written
   right in your post, docs or site, in the reader's browser, with no
   render and no server. Several can sit on one page, each with its own

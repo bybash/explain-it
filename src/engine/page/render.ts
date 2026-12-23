@@ -1,6 +1,6 @@
 // The page the renderer captures. The CLI puts the project's files on
 // `window.__project` before the page loads; the page validates them, draws
-// them and exposes `__seek`, `__duration`, `__cues` and `__diagram`, then sets
+// them and exposes `__seek`, `__duration`, `__cues`, `__diagram` and `__picture`, then sets
 // `data-ready` on the body. Errors go on `data-error` so the capture can
 // report them.
 
@@ -11,6 +11,7 @@ import { parseLayout } from "../../schema/layout.ts";
 import { parseNarration } from "../../schema/narration.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
 import { drawDiagram } from "../diagram/draw.ts";
+import { drawPicture, type PictureClip } from "../picture/draw.ts";
 import { expose, mountPlayer } from "../player.ts";
 import type { ThemeMode } from "../theme/palettes.ts";
 
@@ -52,8 +53,12 @@ const start = async (): Promise<void> => {
     ...(narration ? { narration } : {}),
   });
   expose(player);
-  // The whole graph as one still, drawn over the video once its frames are taken (decision 057).
-  Object.assign(window, { __diagram: () => drawDiagram(frame, { graph, layout, config }) });
+  Object.assign(window, {
+    // The whole graph as one still, drawn over the video once its frames are taken (decision 057).
+    __diagram: () => drawDiagram(frame, { graph, layout, config }),
+    // A part of the video as an SVG that plays by itself (decision 113).
+    __picture: (clip: PictureClip) => drawPicture(frame, player, clip),
+  });
   player.seek(0);
   document.body.dataset.ready = "true";
 };
