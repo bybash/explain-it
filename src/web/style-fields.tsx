@@ -33,7 +33,7 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
 };
 
 /** A text box whose empty value means the field is left out. */
-const Text = ({
+export const Text = ({
   id,
   label,
   value,
@@ -44,7 +44,8 @@ const Text = ({
   id: string;
   label: string;
   value: string | undefined;
-  max: number;
+  /** Where typing stops; none for a text that is wrong when cut, whose length the schema refuses. */
+  max?: number;
   onChange: (value: string | undefined) => void;
   long?: boolean;
 }) => {
@@ -66,13 +67,13 @@ const Text = ({
   );
 };
 
-/** `card` with `field` set, or without it when the value is left out. */
-const withField = <C extends object, K extends keyof C>(
-  card: C,
+/** `settings` with `field` set, or without it when the value is left out. */
+export const withField = <C extends object, K extends keyof C>(
+  settings: C,
   field: K,
   value: C[K] | undefined,
 ) => {
-  const { [field]: _old, ...rest } = card;
+  const { [field]: _old, ...rest } = settings;
   return (value === undefined ? rest : { ...rest, [field]: value }) as C;
 };
 

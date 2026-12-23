@@ -145,11 +145,11 @@ describe("changing the look in a text", () => {
 
   it("makes the text say any config, over any default look, and leaves every other line", () => {
     const parts = fc.subarray(
-      Object.keys(DEFAULT_CONFIG).concat("cards", "logo", "follow", "camera"),
+      Object.keys(DEFAULT_CONFIG).concat("cards", "logo", "follow", "camera", "explainerUrl"),
     );
     fc.assert(
       fc.property(configs, configs, configs, parts, parts, (base, own, next, said, set) => {
-        const { camera: _, ...over } = base;
+        const { camera: _, explainerUrl: _page, ...over } = base;
         const start = parseExplain(`title: T\n${STORY}`);
         if (!start.ok) throw new Error("the story does not read");
         const whole = wholeLook(own) as Record<string, unknown>;

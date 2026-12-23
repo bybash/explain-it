@@ -1,11 +1,11 @@
 import { z } from "zod";
+import { isThisMachine } from "./address.ts";
 import { ApproveSchema } from "./api.ts";
 import { SlugSchema } from "./common.ts";
 import { LOGO_ALIGNS, LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
 import { SOUNDS, SoundSchema, SPEAKER_NAMES, SpeakerSchema } from "./defaults.ts";
 import { ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
 import { JobIdSchema, MakeSchema, RenderedThemeModeSchema, RenderRequestSchema } from "./render.ts";
-import { isThisMachine } from "./settings.ts";
 
 /**
  * The MCP tools' arguments. The documents they carry (graph, storyboard,
@@ -190,7 +190,7 @@ export const SetStyleArgsSchema = z.strictObject({
     .literal(true)
     .optional()
     .describe(
-      "Keep this project's look (all but its title card and its scenes' cameras) as the default every new project starts from; only when the user says so.",
+      "Keep this project's look (all but its title card, its scenes' cameras and its page's address) as the default every new project starts from; only when the user says so.",
     ),
 });
 

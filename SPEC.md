@@ -266,8 +266,8 @@ first, above the advice they override, and `get_project` returns them.
 
 **The default look** is a project's look and its logo, kept in
 `.default-look/look.json` in the projects folder (decision 079): all of its
-`config.json` but the title card, which names one video, and the scenes'
-cameras, with the parts of the look the user decided. Every new
+`config.json` but the title card, which names one video, the scenes'
+cameras and the page's address, with the parts of the look the user decided. Every new
 project, made in the app or over MCP, starts from it. The Style gate keeps
 a project's look as it ("Use this look for new projects"), as does
 `set_style` with `saveAsDefault`; Settings shows it and forgets it.
@@ -309,6 +309,7 @@ type Config = {
                                         // by scene id: zoom 1–2, x and y −0.5–0.5 (right and down positive)
   follow?: boolean;                     // follow by default, false holds a landscape scene still
   mark: boolean;                        // "Made with" and explAIn-it's logo on the closing card and the interactive page; true by default (decisions 090, 111)
+  explainerUrl?: string;                     // where the author put the interactive page: https, not this machine, ≤ 500 characters (decision 113)
 };
 
 type CustomPalette = {
@@ -822,6 +823,11 @@ Decision 018 says why.
     reader's theme and motion setting. It names the files alone, so they go
     in the folder of the page it is pasted into. A vertical clip is shown
     400 px wide.
+  - **With `explainerUrl`** they open the interactive page: `scene.md` links the
+    pictures to it, and the strip has a button, "Play with sound" when that
+    render's page carries the voice, else "Play at your own pace". The
+    address is not in the SVGs, where a link would open nothing. Without it
+    there is no link and no button.
   - Each file is whole in itself: CSS keyframes and the part of the video's
     font that it uses, with no script, no link and no address outside. Every
     text of the project is escaped. A clip aims under 100 KB.
@@ -1302,7 +1308,8 @@ connect with `.mcp.json`, a server of type `http`. All are named
   Its Look tab sets how long the title card holds (Auto, which is 2 s in a
   vertical video, or 2 to 10 s), and
   has a Camera card: Zoom, Left or right and Up or down sliders for one
-  scene at a time, with Reset (decision 044).
+  scene at a time, with Reset (decision 044). A "Link from GitHub" card
+  takes the interactive page's address (`explainerUrl`).
   Its Colours tab lists the nodes, edges and areas (zones), each with the
   palette's category swatches, the default marked; a node's row can give its
   colour to every node of its kind. Save writes only the categories in
@@ -1479,6 +1486,7 @@ Shopper: actor
 | `music:` | A mood, `take 3` (the seed), a level in dB; `off` for none | `music` |
 | `logo:` | The light mode's file, then the dark mode's (`dark logo.svg` when that is the only one), the corner, `show …`, `align …`; or `none` | `logo` |
 | `mark:` | `on` or `off`: the made-with line | `mark` |
+| `page link:` | The https address of the interactive page, which the pictures for GitHub open | `explainerUrl` |
 | `start card:`, `start text:`, `start time:` | The title card: its title, its text, its time (`4 s`); `start card: none` for no card | `cards.title` |
 | `end card:`, `end link:`, `end where:`, `end credit:` | The closing card; `end card: none` for no card | `cards.end` |
 | `# Title [zoom 1.2, move 0.1 -0.05]` | The scene's camera: its zoom, and how far it moves right and down | `camera` |
@@ -1500,7 +1508,8 @@ Shopper: actor
   copies them into the project; one that is missing or not an image is left
   out with a note, and the project is still made. Text sent over MCP or
   pasted in the app brings no files, so its logo is left out with a note.
-- **Exporting** (CLI `export`) writes every line, also for what the project
+- **Exporting** (CLI `export`) writes every line but an empty `page link:`
+  (no default look has one), also for what the project
   does not have (`logo: none`), so the block looks the same over anyone's
   default look. With `--out`, the logo's files are copied beside the block;
   one whose name another file there has is numbered (`logo-light-2.svg`),

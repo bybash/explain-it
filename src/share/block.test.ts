@@ -114,6 +114,7 @@ describe("blockProject (12.1)", () => {
       music: "music: upbeat, take 7, -18 dB",
       logo: "logo: light.svg, dark.png, bottom-right, show all, align progress",
       mark: "mark: off",
+      "page link": "page link: https://example.com/checkout.html",
       "start card": "start card: Checkout in our shop",
       "start text": "start text: Stock is held first.",
       "start time": "start time: 4 s",

@@ -97,6 +97,7 @@ const WRITES: Readonly<Record<HeaderKey, string>> = {
   music: "music",
   logo: "logo",
   mark: "mark",
+  "page link": "explainerUrl",
   "start card": "cards.title.title",
   "start text": "cards.title.description",
   "start time": "cards.title.seconds",
@@ -259,6 +260,7 @@ const readHeader = (headers: ReadonlyMap<HeaderKey, Header>) => {
   }
   const mark = valuesOf("mark", [STATE]);
   if (mark) look.mark = mark.state === "on";
+  if (headers.has("page link")) look.explainerUrl = text("page link");
 
   const start = headers.get("start card");
   const end = headers.get("end card");

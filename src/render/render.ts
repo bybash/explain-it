@@ -131,8 +131,11 @@ export const renderProject = async (options: RenderOptions): Promise<RenderedThe
     const { themes } = options.settings;
     options.signal?.throwIfAborted();
     // Before the frames: they take a second, and one that cannot be drawn is told now, not after minutes.
-    const github = await writePictures(options.project, options.outDir, (mode) =>
-      openPage(browsers[0] as Browser, options.pageUrl, { ...options.project, mode }),
+    const github = await writePictures(
+      options.project,
+      options.outDir,
+      (mode) => openPage(browsers[0] as Browser, options.pageUrl, { ...options.project, mode }),
+      { voice: voice !== undefined },
     );
     for (const [themeIndex, theme] of themes.entries()) {
       options.signal?.throwIfAborted();

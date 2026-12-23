@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isThisMachine } from "./address.ts";
 
 /**
  * The LLM settings (SPEC, LLM): one OpenAI-compatible endpoint, its key and
@@ -178,15 +179,6 @@ const MIN_HINTED_KEY = 12;
 /** Model ids, URLs and keys have no spaces; a line break would also write a second line into `.env`. */
 const NO_SPACES = /^\S+$/;
 const SPACES_MESSAGE = "must not contain spaces or line breaks";
-
-/** Names of this machine, as a URL's hostname gives them; a request addressed to any other did not come from its user. */
-export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"] as const;
-/** Docker's name for the machine it runs on, where Ollama or LM Studio listen. */
-const DOCKER_HOST = "host.docker.internal";
-
-/** Whether a hostname is this machine, as Ollama and LM Studio are: their calls never cross the network. */
-export const isThisMachine = (hostname: string): boolean =>
-  (LOCAL_HOSTS as readonly string[]).includes(hostname) || hostname === DOCKER_HOST;
 
 /** Whether calls to this base URL keep the key off the network: anything but http, or http to this machine. */
 const keepsKeyPrivate = (url: string) => {

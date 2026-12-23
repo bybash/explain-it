@@ -24,6 +24,9 @@ export const pictureClip = (project: ProjectFiles): PictureClip => {
   return { start, end, rest, fps: FPS, hold: HOLD, title: project.graph.title };
 };
 
+/** What the button on a picture says, by whether the interactive page it opens carries the voice. */
+const BUTTONS = { voice: "Play with sound", silent: "Play at your own pace" } as const;
+
 /** A clip as two files' text: one that plays, and a still of it. */
 export type PictureTexts = { readonly moving: string; readonly still: string };
 
@@ -49,18 +52,24 @@ const MODES = ["light", "dark"] as const satisfies readonly ThemeMode[];
  * Writes a render's pictures for GitHub (decision 113) into its folder of
  * their own in `outDir`, and returns that folder. `open` gives a render page
  * with the project on it in the mode asked for, which is closed afterwards.
+ * With the address of the interactive page they open it: the Markdown links
+ * them, and their button says whether that page has the voice.
  */
 export const writePictures = async (
   project: ProjectFiles,
   outDir: string,
   open: (mode: ThemeMode) => Promise<Page>,
+  { voice }: { readonly voice: boolean },
 ): Promise<string> => {
   const dir = join(outDir, PICTURE_DIR);
   await mkdir(dir, { recursive: true });
+  const { explainerUrl } = project.config;
+  const button = BUTTONS[voice ? "voice" : "silent"];
+  const clip = { ...pictureClip(project), ...(explainerUrl ? { button } : {}) };
   const draw = async (mode: ThemeMode) => {
     const page = await open(mode);
     try {
-      const { moving, still } = await pictureOn(page, project);
+      const { moving, still } = await pictureOn(page, project, clip);
       await writeFile(join(dir, PICTURE_FILES[mode]), moving);
       await writeFile(join(dir, PICTURE_FILES[`${mode}Still`]), still);
     } finally {
@@ -70,6 +79,9 @@ export const writePictures = async (
   await Promise.all(MODES.map(draw));
   const { title } = project.graph;
   const { format } = project.config.output;
-  await writeFile(join(dir, PICTURE_FILES.markdown), pictureMarkdown({ title, format }));
+  await writeFile(
+    join(dir, PICTURE_FILES.markdown),
+    pictureMarkdown({ title, format, explainerUrl }),
+  );
   return dir;
 };

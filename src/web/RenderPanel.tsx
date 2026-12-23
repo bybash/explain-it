@@ -74,7 +74,8 @@ const GitHubPictures = ({ slug, render }: { slug: string; render: RenderedFolder
       <h5 className="font-semibold text-muted text-sm">For GitHub</h5>
       <p className="mt-1 text-sm text-muted">
         One scene as a picture that plays in a README, in the reader's light or dark theme. Put the
-        four pictures beside your README, then paste the Markdown into it.
+        four pictures beside your README, then paste the Markdown into it. To have a click open the
+        interactive page, give its address in the Look tab of the Style gate and render again.
       </p>
       <FileList
         label="Pictures for GitHub"

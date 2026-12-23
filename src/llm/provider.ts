@@ -12,6 +12,7 @@ import {
   Output,
   tool,
 } from "ai";
+import { isThisMachine } from "../schema/address.ts";
 import type { Validated } from "../schema/errors.ts";
 import {
   type AgentMessage,
@@ -20,7 +21,7 @@ import {
   MAX_OUTPUT_TOKENS,
 } from "../schema/llm.ts";
 import { fail, ok } from "../schema/result.ts";
-import { ANTHROPIC_HOST, isThisMachine, OPENROUTER_HOST } from "../schema/settings.ts";
+import { ANTHROPIC_HOST, OPENROUTER_HOST } from "../schema/settings.ts";
 import type { LlmClient, LlmRequest, LlmTurnRequest, LlmUsage } from "./client.ts";
 
 /** What a call needs from Settings: the endpoint, the model, and the key when there is one. */
