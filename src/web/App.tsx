@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Connect } from "./Connect.tsx";
+import { Logo } from "./Logo.tsx";
 import { MakeFromLink } from "./MakeFromLink.tsx";
 import { ProjectList } from "./ProjectList.tsx";
 import { ProjectView } from "./ProjectView.tsx";
@@ -18,8 +19,8 @@ export const App = () => {
   return (
     <div>
       <header className="flex h-14 items-center justify-between border-b border-line bg-surface px-6">
-        <a className="font-bold text-lg" href="#/">
-          expl<span className="text-accent">AI</span>n-it
+        <a href="#/">
+          <Logo />
         </a>
         <nav className="flex gap-5">
           <a

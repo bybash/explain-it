@@ -6,19 +6,21 @@ import { svgPicture } from "./shapes.ts";
 import { textPicture } from "./text.ts";
 import { escaped } from "./writing.ts";
 
-/** The classes that give a card and a badge their shadows. */
-const SHADOWS = { card: "s1", badge: "s2" } as const;
-/** The style of those classes, in the theme's text colour. */
-export const shadowStyle = (text: string): string => {
-  const shadow = (name: string, y: number, blur: number) =>
-    `.${name}{filter:drop-shadow(0 ${y}px ${blur}px ${text}24)}`;
-  return shadow(SHADOWS.card, 10, 14) + shadow(SHADOWS.badge, 4, 8);
-};
+/** The class that gives a badge its shadow. */
+const BADGE_SHADOW = "s1";
+/** The style of that class, in the theme's text colour. */
+export const shadowStyle = (text: string): string =>
+  `.${BADGE_SHADOW}{filter:drop-shadow(0 4px 8px ${text}24)}`;
 
 /** The page's elements the picture knows how to draw. */
 const KNOWN = "div, p, h1, span";
 /** What would show on the page and not in the picture. */
-const UNDRAWN = { "background-image": "none", "mix-blend-mode": "normal", "outline-style": "none" };
+const UNDRAWN = {
+  "background-image": "none",
+  "box-shadow": "none",
+  "mix-blend-mode": "normal",
+  "outline-style": "none",
+};
 
 /** An element of the page's HTML with all it holds, as SVG in the same place. */
 export const htmlPicture = (el: Element, pen: Pen): string => {
@@ -41,7 +43,7 @@ export const htmlPicture = (el: Element, pen: Pen): string => {
   ].join("");
   if (!inner) return "";
   const [ox = 0, oy = 0] = style.transformOrigin.split(" ").map(Number.parseFloat);
-  const shadow = shadowOf(el, style);
+  const shadow = el.matches(".badge") ? BADGE_SHADOW : "";
   const own = motionOf(el, pen, { origin: { x: place.x + ox, y: place.y + oy }, extra: shadow });
   const seen = windowed(style, roundedOff(el, style, at, place, inner, pen), pen);
   return own ? `<g${own}>${seen}</g>` : seen;
@@ -54,11 +56,6 @@ const onPixels = ({ left, top, right, bottom }: DOMRect): DOMRect => {
 };
 
 type Place = { readonly x: number; readonly y: number };
-
-const shadowOf = (el: Element, style: CSSStyleDeclaration): string => {
-  if (style.boxShadow !== "none") return SHADOWS.card;
-  return el.matches(".badge") ? SHADOWS.badge : "";
-};
 
 const radiusOf = (style: CSSStyleDeclaration, at: DOMRect): number =>
   Math.min(Number.parseFloat(style.borderTopLeftRadius) || 0, at.height / 2);

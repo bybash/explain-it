@@ -486,7 +486,10 @@ for frame capture, so what the user approves is what gets rendered.
   caption does not fit on one in the video's font. A callout card
   sits beside its node, to the right if that side is free, else the left,
   above or below, sliding along a side before covering an object or an edge
-  label. A badge prefers the place above its object and moves aside or below to clear
+  label. It is a block, as the objects are: one even outline in its node's
+  colour, a side and an underside in its shades, and its words in the
+  text's colour (decision 114). The block's depth is outside the card, so it
+  takes no part in where the card goes. A badge prefers the place above its object and moves aside or below to clear
   names and other obstacles. It has pointed ends and is
   outlined in its tone over a grey from the palette, so a node's state never
   reads as an edge's label pill (decision 045). Badge tones keep fixed
@@ -898,7 +901,8 @@ Decision 018 says why.
     page's body has `data-playing`, for a host that plays it from its own
     buttons.
     The controls are drawn in the video's palette: Play filled in its
-    accent, the step's number as a chip like the scene's. On its own the
+    accent, the step's number as a chip like the scene's. On hover or
+    keyboard focus each says what a press does, and its key. On its own the
     page fills the window: the stage as large as both the width and the
     height allow, in the middle, so the controls stay on screen on a phone
     held sideways; on a narrow or short page the bar is smaller, and a
@@ -910,7 +914,9 @@ Decision 018 says why.
     two scroll the page otherwise), and P again, or leaving full screen,
     ends it. Speaker notes (or N) open a second window that follows the
     step: its number and scene, its caption, the spoken line to read, and
-    the next step's caption, with Back and Next. Open them before
+    the next step's caption, with Back and Next. The page writes in that
+    window itself, or sends it messages where it may not (the app serves
+    the page sandboxed, in an origin of its own; decision 114). Open them before
     presenting: some browsers (Chrome on Linux) leave full screen when a
     window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone. Unless the project's
@@ -938,7 +944,9 @@ Decision 018 says why.
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
     shown, and a Read more link, each only when there is one; a part with
-    none shows its name and kind alone. A host can offer a question button
+    none shows its name and kind, and a node what it gets and sends, which
+    it always lists from the graph's own edges: each one's label and the
+    part at its other end (decision 114). A host can offer a question button
     (the page's data `ask: { label }`, at most 24 characters): it shows in
     the controls and on the drawer, and a press posts
     `{ type: "explain-it:ask", part? }` to the frame's parent and

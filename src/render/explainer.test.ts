@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Locator, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIO_RATE } from "../audio/level.ts";
 import { encodeWav } from "../audio/wav.ts";
@@ -564,6 +566,87 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("fills the notes window where the app serves the page sandboxed, in a tab and in a frame", async () => {
+    const lines = transcriptOf(steps(), project.storyboard, project.config.cards);
+    const sandbox = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+    const html = readFileSync(join(dir, "explainer.html"));
+    const server = createServer((request, response) => {
+      response.setHeader("content-type", "text/html; charset=utf-8");
+      if (request.url === "/framed")
+        return response.end(`<iframe src="/page" sandbox="${sandbox}" width="1200" height="800">`);
+      response.setHeader("content-security-policy", `sandbox ${sandbox}`);
+      response.end(html);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+    for (const path of ["page", "framed"]) {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${port}/${path}`);
+      const at = path === "framed" ? page.frameLocator("iframe") : page;
+      await at.locator("body[data-ready]").waitFor();
+      const [notes] = await Promise.all([
+        page.waitForEvent("popup"),
+        at.locator(".speaker-notes").click(),
+      ]);
+      const heading = () => notes.locator("h1").textContent();
+      await expect.poll(heading, { message: path }).toBe(lines[0]?.caption);
+      expect(await notes.title()).toMatch(/^Notes: /);
+      await notes.getByRole("button", { name: "Next" }).click();
+      await expect.poll(heading, { message: path }).toBe(lines[1]?.caption);
+      await notes.keyboard.press("PageUp");
+      await expect.poll(heading, { message: path }).toBe(lines[0]?.caption);
+      await at.locator(".controls .next").click();
+      await expect.poll(heading, { message: path }).toBe(lines[1]?.caption);
+      await notes.close();
+      await page.close();
+    }
+    await new Promise((done) => server.close(done));
+  }, 60_000);
+
+  it("says what each control does over it, inside the page", async () => {
+    for (const width of [1280, 800, 330]) {
+      const page = await open("", "reduce", { width, height: 700 });
+      const tip = (control: Locator) =>
+        control.evaluate((el) => getComputedStyle(el, "::after").content.replaceAll('"', ""));
+      const controls = await page.locator(".controls button.icon:visible").all();
+      expect(controls.length).toBeGreaterThanOrEqual(5);
+      for (const control of controls) {
+        await control.hover({ force: true });
+        expect((await tip(control)).trim()).not.toMatch(/^(none|normal|)$/);
+        // No tip makes the page scroll sideways.
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+          `${await control.getAttribute("class")} at ${width}`,
+        ).toBeLessThanOrEqual(0);
+      }
+      // The words, with the key where there is one.
+      if (width === 1280)
+        for (const [name, words] of [
+          ["prev", "Previous step (←)"],
+          ["play", "Play (Space)"],
+          ["speaker-notes", "Speaker notes (N)"],
+          ["full", "Full screen (F)"],
+        ] as const) {
+          const control = page.locator(`.controls .${name}`);
+          await control.hover({ force: true });
+          expect((await tip(control)).replaceAll(/\s+/g, " ")).toBe(words);
+          expect(await control.evaluate((el) => getComputedStyle(el).opacity), name).toBe("1");
+        }
+      // By keyboard too.
+      await page.mouse.move(0, 0);
+      await page.keyboard.press("Tab");
+      await page.locator(".controls .open-transcript").focus();
+      expect(await tip(page.locator(".controls .open-transcript"))).toContain("Transcript");
+      // A pressed control says what the next press does.
+      const mode = page.locator(".controls .mode");
+      await mode.hover();
+      expect(await tip(mode)).toContain("Dark theme");
+      await mode.click();
+      expect(await tip(mode)).toContain("Light theme");
+      await page.close();
+    }
+  }, 60_000);
+
   it("links to the local app with the project as an explain block, to make your own from it (12.4)", async () => {
     const page = await open();
     const button = page.locator(".make-own");
@@ -963,12 +1046,22 @@ describe.skipIf(!hasChrome)(
       await page.close();
     }, 60_000);
 
-    it("shows only the name and kind of a part with nothing written of it", async () => {
+    it("shows the name and kind of a part with nothing written of it, and what it gets and sends", async () => {
       const page = await open("#step=3");
       await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="browser"]').click();
       const drawer = page.locator(".part-drawer");
       await expect.poll(() => drawer.isVisible()).toBe(true);
       expect(await drawer.locator("h2").textContent()).toBe("Browser");
+      const rows = drawer.locator(".part-flows > div");
+      expect(await rows.locator("dt").allTextContents()).toEqual(["Gets", "Sends"]);
+      expect(await rows.locator("dd b").allTextContents()).toEqual([
+        "Sign in",
+        "authorization code",
+        "GET /login",
+        "authorize",
+        "callback with code",
+      ]);
+      expect(await rows.locator("dd span").first().textContent()).toBe("from User");
       for (const empty of [".part-note", ".part-now", ".part-more"])
         expect(await drawer.locator(empty).isVisible(), empty).toBe(false);
       expect(errors).toEqual([]);

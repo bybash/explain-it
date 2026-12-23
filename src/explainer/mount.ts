@@ -275,7 +275,6 @@ export const mountExplainer = async (
   buttons.ask.hidden = ask === undefined;
   if (ask) {
     buttons.ask.setAttribute("aria-label", ask.label);
-    buttons.ask.title = ask.label;
     buttons.ask.addEventListener("click", () => ask.ask());
   }
   let chosen: PartRef | undefined;
