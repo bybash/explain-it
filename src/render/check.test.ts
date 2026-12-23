@@ -297,10 +297,16 @@ describe("checkProjectFolder, with only the checks that need no tools", () => {
     ).toBe(report.filesKey);
   });
 
-  it("warns at the example's beat whose narration names nothing it shows (16.3)", async () => {
+  it("warns at a beat whose narration names nothing it shows (16.3)", async () => {
+    const project = await example();
+    const say = "The user signs in there, and agrees to share their photos.";
+    const scenes = project.storyboard.scenes.map((scene) => ({
+      ...scene,
+      beats: scene.beats.map((b) => (b.id === "consent" ? { ...b, say } : b)),
+    }));
     const report = await checkProjectFolder({
       dir,
-      project: await example(),
+      project: { ...project, storyboard: { ...project.storyboard, scenes } },
       lines: [],
       skip: skipAll,
       now: new Date("2026-12-22T10:00:00.000Z"),

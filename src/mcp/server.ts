@@ -155,7 +155,7 @@ const TOOLS = [
     schema: SetStyleArgsSchema,
     run: setStyleTool,
     description:
-      "Updates a project's config.json: `config` merges into it (theme, font, captions, output, cards and so on; objects merge, other values replace). `logo` copies a logo for light and dark from an absolute file path or a data URL into the project. Returns the config and a preview link.",
+      "Updates a project's config.json: `config` merges into it (theme, font, captions, output, cards and so on; objects merge, other values replace). The camera zooms in on each beat unless `follow` is false (a vertical video always zooms). `logo` copies a logo for light and dark from an absolute file path or a data URL into the project. Returns the config and a preview link.",
   },
   {
     name: TOOL_NAMES.check,

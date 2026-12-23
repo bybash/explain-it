@@ -119,9 +119,8 @@ const sayable = (name: string) => UNSPACED.test(name) || words(name).length > 0;
  * The subject check (16.3; SPEC, Checks): a narrated beat says the name of
  * at least one node it is about (the nodes the camera follows), in full or
  * by its last word, so "the app" names the Web app. The opening beat is a
- * hook and may ask a question instead. Advice, like the story checks, but
- * kept apart from them: the assistant does not repair its drafts against
- * it until its next recording.
+ * hook and may ask a question instead. Advice, like the story checks; kept
+ * apart from them because it needs the graph's names.
  */
 export const subjectWarnings = (
   plan: BeatPlan,
@@ -156,16 +155,24 @@ export const subjectWarnings = (
 
 /**
  * What a drafted script is sent back for (5.4), each named by its place in
- * the script: the story checks, and words that cannot be read or said in
- * time, with the most characters that would fit.
+ * the script: the story checks, a beat that names nothing it shows, and
+ * words that cannot be read or said in time, with the most characters that
+ * would fit.
  */
-export const scriptProblems = (plan: BeatPlan, storyboard: Storyboard): ValidationError[] => {
+export const scriptProblems = (
+  plan: BeatPlan,
+  storyboard: Storyboard,
+  graph: Graph,
+): ValidationError[] => {
   const places = new Map(
     storyboard.scenes.flatMap((scene, i) =>
       scene.beats.map((beat, j) => [beat.id, `scenes[${i}].beats[${j}]`] as const),
     ),
   );
-  const story = storyWarnings(plan, storyboard).map((w) => ({
+  const story = [
+    ...storyWarnings(plan, storyboard),
+    ...subjectWarnings(plan, storyboard, graph),
+  ].map((w) => ({
     path: "beat" in w ? (places.get(w.beat) ?? "scenes") : "scenes",
     message: w.message,
   }));
