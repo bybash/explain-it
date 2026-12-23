@@ -2,6 +2,10 @@ import { type IconNode, icons } from "lucide";
 
 export type { IconNode };
 
+/** Lucide draws on a 24 by 24 grid with 2-unit strokes. */
+export const LUCIDE_GRID = 24;
+export const LUCIDE_STROKE = 2;
+
 /** `shield-check` → `ShieldCheck`, `clock-10` → `Clock10`: how lucide keys its icons. */
 const exportName = (name: string): string =>
   name

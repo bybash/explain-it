@@ -396,7 +396,9 @@ is to make the subject of each beat stand out from its neighbours.
 | 16.1 ✅ | **Upright names**: a node's name on an upright tag at its box, as an edge's label is, with the icon on the top face; zone names too | The examples' stills, before and after, in both modes and both formats; no tag covers another or a label |
 | 16.2 ✅ | **Scenes fill the frame, and words match the picture**: tighter framing; the narration in full text colour; a node's name in a caption or the narration in that node's colour | The examples' contact sheets, before and after; coloured words meet the theme's contrast |
 | 16.3 ✅ | **One subject a beat**: the node a beat is about in full colour, the others quieter; a check that warns when the narration does not name it | The check finds a beat in a test project whose narration names something else; stills |
-| 16.4 | **A shape for each kind**: such as discs for a database, a row of cubes for a queue, a figure for an actor, sheets for a document | A still of every kind, told apart without its name; layout still never overlaps boxes |
+| 16.4A ✅ | **A shape for each kind, the study**: sixteen objects, thin platforms and directional pulses compared side by side in `dev/objects/` | The study passes its checks in Chrome; the owner approves the designs |
+| 16.4B.1 ✅ | **Production object geometry**: the approved objects as engine modules, chosen by kind and icon; the study draws with them, the videos not yet | The study's drawings and the examples' golden stills do not change |
+| 16.4B.2 | **A shape for each kind**, switched on: the scenes draw the objects on thin platforms, with connectors that meet their shapes | A still of every kind, told apart without its name; layout still never overlaps boxes |
 | 16.5 | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
 | 16.6 | **Packets and the floor**: a flow carries a small labelled token; a ring on the floor where it lands; finished paths stay lit | As 16.5 |
 | 16.7 | **Light and shadow**: one light direction, soft gradients on the faces, a contact shadow under each box, in SVG | Stills in light and dark; the interactive page is at most a few KB larger |
@@ -596,6 +598,18 @@ and watch npm and Docker publish from the tag.
 
 ## Carried over
 
+### From 16.4B.1
+
+- For 16.4B.2: a platform is about 2.8 grid units square, the same for every
+  kind, but `KIND_SIZES` reserves less for most of them (a queue is 1.6
+  deep). Settle the sizes before switching the objects on, or platforms can
+  reach past a zone's edge or into a neighbour's space.
+- For 16.4B.2: seen from steep angles, the approved platform sits up to a
+  pixel above the floor. Decide whether to lower it when the examples'
+  stills are made again.
+- For 16.4B.2: say in `SPEC.md` how a node is drawn, with a decision record,
+  and measure objects in the checks (`engine/shapes.ts` reads polygons only).
+
 ### From 16.3
 
 - With the next recording of the assistant conversation, have
@@ -611,7 +625,7 @@ and watch npm and Docker publish from the tag.
 ### From 16.1
 
 - Try thin tiles and raised objects with the new shapes and connectors
-  in 16.4.
+  in 16.4B.2.
 - Check the CI pipeline example when changing angles with a manual zoom.
   In wide landscape the platform and staging leave the safe area. In high
   vertical the last staging badge still overlaps the registry.

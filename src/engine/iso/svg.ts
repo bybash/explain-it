@@ -1,22 +1,11 @@
-import { type IconNode, lucideIcon } from "../../schema/icons.ts";
+import { type IconNode, LUCIDE_GRID, LUCIDE_STROKE, lucideIcon } from "../../schema/icons.ts";
 import type { Rect } from "../overlays/regions.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
+import { element } from "./element.ts";
 import { inView, nameBox, rectangle, zoneBox } from "./names.ts";
 import type { Polygon, Scene } from "./scene.ts";
 import { dimOpacity, NODE_TIMING } from "./tweens.ts";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-type Attributes = Readonly<Record<string, string | number | undefined>>;
-
-const element = (tag: string, attributes: Attributes, parent?: Element): SVGElement => {
-  const el = document.createElementNS(SVG_NS, tag) as SVGElement;
-  for (const [name, value] of Object.entries(attributes))
-    if (value !== undefined) el.setAttribute(name, String(value));
-  parent?.appendChild(el);
-  return el;
-};
 
 const points = (polygon: Polygon): string =>
   polygon.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
@@ -123,10 +112,6 @@ const poseNode =
       pulse > 0 ? `drop-shadow(0 0 ${(pulse * PULSE.glow).toFixed(1)}px var(--cat))` : "";
     g.style.setProperty("--solid", `${((s.subject ?? 0) * 100).toFixed(1)}%`);
   };
-
-/** Lucide draws on a 24 by 24 grid with 2-unit strokes. */
-const LUCIDE_GRID = 24;
-const LUCIDE_STROKE = 2;
 
 /** Draws a Lucide icon of `size`, its top left at (x, y), lying flat on the top face of the node. */
 const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: number): void => {
