@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -183,7 +183,7 @@ describe("/mcp with a session (4.7b)", () => {
     expect(ended.status).toBe(404);
   });
 
-  it("asks the user in a form during a tool call, over HTTP, and the call waits for the answer", async () => {
+  it("never sends the user a form, even to a client that says it can show them", async () => {
     const asked: unknown[] = [];
     const { client } = await connect((params) => {
       asked.push(params);
@@ -192,46 +192,12 @@ describe("/mcp with a session (4.7b)", () => {
     const { slug } = text(
       await client.callTool({ name: "create_project", arguments: { graph: graphFile } }),
     );
-    await client.callTool({ name: "approve_gate", arguments: { slug, gate: "graph" } });
     await client.callTool({
       name: "set_storyboard",
       arguments: { slug, storyboard: storyboardFile },
     });
-    const approved = text(
-      await client.callTool({ name: "approve_gate", arguments: { slug, gate: "script" } }),
-    );
-    expect(asked).toHaveLength(1);
-    expect(approved.nextStep).toMatch(/^Ask the user about the look/);
-  });
-
-  it("saves the answers of a form filled in over HTTP, in the project's config.json", async () => {
-    const { client } = await connect(() => ({
-      action: "accept",
-      content: {
-        format: "vertical",
-        follow: "each scene whole",
-        palette: "ocean",
-        mode: "light",
-        font: "inter",
-        voice: "af_heart",
-        music: "upbeat",
-        titleCard: "no",
-        endCard: "no",
-      },
-    }));
-    const { slug } = text(
-      await client.callTool({ name: "create_project", arguments: { graph: graphFile } }),
-    );
-    await client.callTool({ name: "approve_gate", arguments: { slug, gate: "graph" } });
-    await client.callTool({
-      name: "set_storyboard",
-      arguments: { slug, storyboard: storyboardFile },
-    });
-    const approved = text(
-      await client.callTool({ name: "approve_gate", arguments: { slug, gate: "script" } }),
-    );
-    expect(approved.look).toBe("chosen");
-    const config = JSON.parse(readFileSync(join(projectsDir, slug, "config.json"), "utf8"));
-    expect(config).toMatchObject({ output: { format: "vertical" }, music: { mood: "upbeat" } });
+    const { questions } = text(await client.callTool({ name: "render", arguments: { slug } }));
+    expect(questions).toHaveLength(3);
+    expect(asked).toEqual([]);
   });
 });

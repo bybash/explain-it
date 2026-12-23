@@ -82,6 +82,13 @@ if (process.env.API_ONLY !== "1") {
     );
 }
 
+/**
+ * How long an idle connection is kept, in ms. Speaking a line holds the
+ * process for some seconds, longer than Node's own five, and an agent that
+ * follows a render would then ask on a connection being closed.
+ */
+const KEEP_ALIVE_MS = 75_000;
+
 const server = serve({ fetch: app.fetch, hostname, port }, () => {
   const opened = openUrl(hostname, port);
   console.log(
@@ -89,6 +96,7 @@ const server = serve({ fetch: app.fetch, hostname, port }, () => {
   );
   console.log(`Connect your coding agent: ${opened.replace(/\/?$/, "/")}#/connect`);
 });
+if ("keepAliveTimeout" in server) server.keepAliveTimeout = KEEP_ALIVE_MS;
 // A port in use is most often explAIn-it already running (in Docker, or another terminal).
 server.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code !== "EADDRINUSE") throw error;

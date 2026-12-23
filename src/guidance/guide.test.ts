@@ -36,8 +36,10 @@ describe("authoringGuide", () => {
   });
 
   it("names the tools by the names they are registered under", () => {
+    // approve_gate is only for a user who reviews (decision 112).
+    const reviewed = authoringGuide({ defaults: { open: [], review: true } });
     for (const name of Object.values(TOOL_NAMES))
-      expect(guide + graphSummary(), name).toContain(name);
+      expect(guide + reviewed + graphSummary(), name).toContain(name);
   });
 
   it("carries a worked example that validates and uses every action", () => {
@@ -53,9 +55,23 @@ describe("authoringGuide", () => {
     expect(guide).toContain(JSON.stringify(EXAMPLE_STORYBOARD, null, 2));
   });
 
-  it("tells the agent when to stop for the user's approval", () => {
-    expect(guide).toMatch(/show the user the Mermaid.*wait/is);
-    expect(guide).toMatch(/show the user the script.*wait/is);
+  it("stops for the user's approval only when they asked to review", () => {
+    const reviewed = authoringGuide({ defaults: { open: [], review: true } });
+    expect(reviewed).toMatch(/show the user the Mermaid.*wait/is);
+    expect(reviewed).toMatch(/show the user the script.*wait/is);
+    expect(guide).not.toMatch(/show the user the (Mermaid|script)/i);
+    expect(guide).toMatch(/do not stop to show the graph/i);
+  });
+
+  it("asks three questions at most, and none a user's defaults answer", () => {
+    for (const question of ["What should I make?", "With sound?", "Which voice?"])
+      expect(guide).toContain(question);
+    const settled = authoringGuide({
+      defaults: { making: "an interactive page, voice: British man", open: [], review: false },
+    });
+    expect(settled).toContain("**Ask nothing.**");
+    expect(settled).toContain("an interactive page, voice: British man");
+    expect(settled).not.toContain("What should I make?");
   });
 });
 
@@ -68,7 +84,7 @@ describe("shaping the story", () => {
     }
   });
 
-  it("asks for the audience, the one takeaway and a hook, agreed with the user before the beats", () => {
+  it("has the agent choose the audience, the one takeaway and a hook before the beats", () => {
     expect(guide).toMatch(/who the video is for/i);
     expect(guide).toMatch(/one thing.*remember/i);
     expect(guide).toMatch(/hook/i);
@@ -78,10 +94,9 @@ describe("shaping the story", () => {
     );
     expect(guide).toMatch(/\(2 s in a vertical video\)/);
     expect(guide).toMatch(/45 to 90 seconds; 15 to 60 in a vertical video/);
-    const agree = guide.search(/agree the story with the user/i);
-    const script = guide.search(/show the user the script/i);
-    expect(agree).toBeGreaterThan(-1);
-    expect(agree).toBeLessThan(script);
+    const choose = guide.search(/choose yourself, from what they asked, who the video is for/i);
+    expect(choose).toBeGreaterThan(-1);
+    expect(choose).toBeLessThan(guide.search(/write storyboard\.json/i));
   });
 
   it("says which shape the worked example follows, in a brief that validates", () => {
@@ -93,9 +108,9 @@ describe("shaping the story", () => {
 
   it("gives the brief's format, and saves it with set_brief before the beats", () => {
     expect(guide).toContain(schemaShape("Brief", BriefSchema));
-    const brief = guide.search(new RegExp(`call \`${TOOL_NAMES.setBrief}\``));
+    const brief = guide.search(new RegExp(`call \`${TOOL_NAMES.setBrief}\``, "i"));
     expect(brief).toBeGreaterThan(-1);
-    expect(brief).toBeLessThan(guide.search(/show the user the script/i));
+    expect(brief).toBeLessThan(guide.search(/write storyboard\.json/i));
   });
 });
 

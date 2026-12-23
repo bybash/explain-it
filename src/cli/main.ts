@@ -17,7 +17,7 @@ import { formatErrors } from "../schema/errors.ts";
 // The explain-it command line. Usage:
 //   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3975 (see src/server/main.ts)
 //   explain-it --help             this usage
-//   explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
+//   explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
 //   explain-it import <file> | export <project>   a project from or as an explain block (SPEC, The `explain` format)
 //   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
@@ -36,7 +36,7 @@ import { VOICE_USAGE, voiceCommand } from "./voice.ts";
 const USAGE = `usage:
   explain-it [start]
   explain-it --help
-  explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]
+  explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>
 ${EXPLAIN_USAGE}
 ${VOICE_USAGE}
@@ -103,6 +103,7 @@ const render = async (argv: readonly string[]): Promise<void> => {
         project: voiced.project,
         lines: voiced.lines,
         settings,
+        make: args.value.make,
         now: new Date(),
         onProgress: ({ theme, done, total }) => {
           // Progress comes every hundredth; a terminal needs only every tenth.
@@ -115,20 +116,23 @@ const render = async (argv: readonly string[]): Promise<void> => {
       });
       for (const r of rendered)
         console.log(
-          [
-            `${r.theme}: ${r.video}`,
-            r.clean,
-            r.captions,
-            r.poster,
-            r.contactSheet,
-            r.gif,
-            r.card,
-            r.diagramSvg,
-            r.diagramPng,
-            r.diagramMermaid,
-            r.explainer,
-            ...(r.audio ? [r.audio] : []),
-          ].join("\n       "),
+          ("video" in r
+            ? [
+                `${r.theme}: ${r.video}`,
+                r.clean,
+                r.captions,
+                r.poster,
+                r.contactSheet,
+                r.gif,
+                r.card,
+                r.diagramSvg,
+                r.diagramPng,
+                r.diagramMermaid,
+                r.explainer,
+                ...(r.audio ? [r.audio] : []),
+              ]
+            : [`${r.theme}: ${r.explainer}`]
+          ).join("\n       "),
         );
       // Its files have arrived: a project folder moves to the Render gate, as one rendered in the app does (decision 078).
       if (await reachRender(dirname(dir), basename(dir), new Date()))

@@ -100,7 +100,7 @@ describe("what the app says in its terminal (6.15)", () => {
         method: "tools/call",
         params: { name, arguments: args },
       });
-    await call("render", { slug: "oauth" });
+    await call("render", { slug: "oauth", make: "video", voice: "British man" });
     await settle();
     expect(lines).toContain("10:00:00 oauth: render started");
     await call("set_style", { slug: "oauth", config: { font: 7 } });

@@ -15,6 +15,7 @@ import {
   GIF_LIMITS,
   GIF_SIZES,
   RENDER_FILES,
+  type RenderedPage,
   type RenderedTheme,
   type RenderProgress,
   type RenderStep,
@@ -299,6 +300,36 @@ const renderTheme = async (
   } finally {
     await closeAll(pages, (page) => page.close());
   }
+};
+
+/**
+ * The interactive page alone, for each theme: the same page a whole render
+ * writes, without opening Chrome or capturing a frame, so it takes little more than its voice.
+ */
+export const renderPagesOnly = async ({
+  project,
+  settings,
+  outDir,
+  explainerPage,
+  voice,
+  onStep,
+  signal,
+}: Omit<RenderOptions, "pageUrl" | "pages" | "audio">): Promise<RenderedPage[]> => {
+  const app = appAddress(process.env);
+  onStep?.({ step: "finishing" });
+  const encoded = voice ? await encodedVoice(voice, outDir) : undefined;
+  const rendered: RenderedPage[] = [];
+  for (const theme of settings.themes) {
+    signal?.throwIfAborted();
+    const explainer = join(outDir, theme, RENDER_FILES.explainer);
+    await mkdir(join(outDir, theme), { recursive: true });
+    await writeFile(
+      explainer,
+      explainerHtml(explainerPage, await explainerData(project, theme, encoded, app)),
+    );
+    rendered.push({ theme, explainer });
+  }
+  return rendered;
 };
 
 /** Where the voice is encoded for the pages, removed once read. */

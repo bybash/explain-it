@@ -596,7 +596,25 @@ and watch npm and Docker publish from the tag.
 |---|---|---|
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
+## Feedback (2026-12-23)
+
+From using the MCP server every day: the look form was long and some clients
+drew it badly, and two approvals made a quick explainer slow.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 4.9 | **Ask less over MCP**: no approvals unless the user's defaults ask for them, three questions at most (a page or a video, the sound, the voice), the interactive page alone without a video render, and defaults kept from the chat or Settings (decision 112) | With defaults set, an agent makes a page from a flow with no question; without them it asks only what the request left open |
+
 ## Carried over
+
+### From 4.9
+
+- **The app's Render gate always makes the video.** The API could take `make`
+  as `render` does over MCP, and the form offer the page alone.
+- **A GIF without a whole video**, for a pull request: the clip is cut from
+  the video today. The animated SVG (14.3) may take its place.
+- **MCP sessions** (decision 080) no longer carry forms. They stay for clients
+  that open one; whether they earn their keep is open.
 
 ### From 16.6
 
@@ -897,9 +915,6 @@ and watch npm and Docker publish from the tag.
 
 ### Not placed yet, from 4.6
 
-- **MCP elicitation**: the server asks the user to approve, in a dialog
-  the agent cannot skip. Claude Code supports it, but `/mcp` is stateless
-  (decision 011), so it needs sessions first.
 - **Edits after approval**: changing the graph or the script after the user
   approved it keeps the approval. Asking again for a big change would need
   a measure of what counts as big.

@@ -9,6 +9,14 @@ describe("parseRenderArgs", () => {
     });
   });
 
+  it("takes what to make: the page alone, or the video", () => {
+    expect(parseRenderArgs(["p", "--make", "page"])).toEqual({
+      ok: true,
+      value: { project: "p", make: "page" },
+    });
+    expect(parseRenderArgs(["p", "--make", "gif"]).ok).toBe(false);
+  });
+
   it("takes the theme and resolution, as separate words or with =", () => {
     expect(parseRenderArgs(["p", "--theme", "dark", "--resolution=720p"])).toEqual({
       ok: true,

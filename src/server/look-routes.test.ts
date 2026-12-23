@@ -116,3 +116,40 @@ describe("the default look (4.7)", () => {
     expect((await send("PUT", "/api/default-look", { from: "oauth" })).status).toBe(400);
   });
 });
+
+describe("what an agent makes without asking (decision 112)", () => {
+  const defaults = async () => (await app.request("/api/defaults")).json();
+
+  it("is asked each time at first, then as Settings saved it", async () => {
+    const none = { make: null, sound: null, voice: null, review: false };
+    expect(await defaults()).toEqual(none);
+    const saved = await send("PUT", "/api/defaults", { make: "page", review: true });
+    expect(saved.status).toBe(200);
+    expect(await defaults()).toEqual({ ...none, make: "page", review: true });
+    // Back to being asked, and the rest stays.
+    await send("PUT", "/api/defaults", { make: null });
+    expect(await defaults()).toEqual({ ...none, review: true });
+  });
+
+  it("keeps the sound and the voice in the default look, and asks again when told to", async () => {
+    const saved = await send("PUT", "/api/defaults", { sound: "voice" });
+    expect(await saved.json()).toMatchObject({ sound: "voice", voice: null });
+    await send("PUT", "/api/defaults", { voice: "British man" });
+    expect(await defaults()).toMatchObject({ sound: "voice", voice: "British man" });
+    const { look } = await (await app.request("/api/default-look")).json();
+    expect(look.config).toMatchObject({ voice: { id: "bm_george" }, music: { enabled: false } });
+    await send("PUT", "/api/defaults", { voice: null });
+    expect(await defaults()).toMatchObject({ sound: "voice", voice: null });
+    await send("PUT", "/api/defaults", { sound: null });
+    expect(await defaults()).toMatchObject({ sound: null, voice: null });
+    expect((await (await app.request("/api/default-look")).json()).look).toBeNull();
+  });
+
+  it("refuses what it does not know, and names a file that does not read", async () => {
+    expect((await send("PUT", "/api/defaults", { make: "gif", review: false })).status).toBe(400);
+    writeFileSync(join(projectsDir, ".defaults.json"), "{");
+    const broken = await app.request("/api/defaults");
+    expect(broken.status).toBe(422);
+    expect((await broken.json()).errors[0].path).toBe(".defaults.json");
+  });
+});

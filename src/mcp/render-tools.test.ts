@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -11,7 +11,7 @@ import type { TtsProvider } from "../audio/tts.ts";
 import type { MissingTool } from "../render/environment.ts";
 import { RenderQueue } from "../render/queue.ts";
 import type { CheckReport } from "../schema/checks.ts";
-import type { RenderJob, RenderRequest } from "../schema/render.ts";
+import { RENDER_MANIFEST, type RenderJob, type RenderRequest } from "../schema/render.ts";
 import { createEvents } from "../server/events.ts";
 import { createMcpServer } from "./server.ts";
 
@@ -27,6 +27,8 @@ let requests: RenderRequest[];
 let missing: MissingTool[];
 /** The voice provider; a test that needs it to fail sets one that does. */
 let tts: TtsProvider;
+/** The folder every render here says it writes. */
+const STAMP = "2026-11-23T10-00-00.000Z";
 /** What the checks find, and the projects they were asked about. */
 let reportedWarnings: CheckReport["warnings"];
 let checked: { dir: string; narration: unknown }[];
@@ -47,8 +49,9 @@ beforeEach(async () => {
   const renders = new RenderQueue({
     now: () => new Date(NOW),
     newId: () => `job-${requests.length + 1}`,
-    run: async (request, { onProgress, onStep }) => {
+    run: async (request, { onProgress, onStep, onFolder }) => {
       requests.push(request);
+      onFolder(STAMP);
       onStep({ step: "voice", spoken: 4, total: 10 });
       await gate;
       onProgress({ theme: "light", done: 1, total: 1, themeIndex: 0, themes: 1 });
@@ -122,26 +125,40 @@ const fails = async (name: string, args: Record<string, unknown>) => {
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-/**
- * A project with a graph and a storyboard, both approved, ready to render; or
- * with a graph only, approved; or, unapproved, as an agent leaves it alone.
- */
-const project = async (withStoryboard = true, approved = true) => {
+/** A project with a graph and a storyboard, as an agent makes it without stopping; or with a graph only. */
+const project = async (withStoryboard = true) => {
   const { slug } = await succeeds("create_project", { graph: graphFile });
-  if (approved) await succeeds("approve_gate", { slug, gate: "graph" });
   if (withStoryboard) await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
-  if (approved && withStoryboard) {
-    await succeeds("approve_gate", { slug, gate: "script" });
-    // The user was asked about the look, and took the suggestions (4.7).
-    await succeeds("set_style", { slug, lookChosen: true });
-  }
   return slug as string;
 };
+
+/** What a user said who left nothing open. */
+const SAID = { make: "video", sound: "voice and music", voice: "British man" };
+/** A finished render of a project, as the renderer leaves it: only its manifest is read here. */
+const rendered = (slug: string, stamp: string, make: "page" | "video") => {
+  const dir = join(projectsDir, slug, "out", stamp);
+  mkdirSync(join(dir, "light"), { recursive: true });
+  writeFileSync(join(dir, "light", "explainer.html"), "<!doctype html>");
+  if (make === "video") writeFileSync(join(dir, "light", "video.mp4"), "video");
+  writeFileSync(
+    join(dir, RENDER_MANIFEST),
+    JSON.stringify({
+      version: 1,
+      createdAt: NOW,
+      resolution: "1080p",
+      themes: ["light"],
+      seconds: 65,
+      ...(make === "page" ? { make } : {}),
+    }),
+  );
+};
+const configOf = async (slug: string) => (await succeeds("get_project", { slug })).config;
+const asked = (body: { questions?: { ask: string }[] }) => body.questions?.map((q) => q.ask);
 
 describe("render", () => {
   it("queues a render of a ready project and returns the job and a preview link", async () => {
     const slug = await project();
-    const body = await succeeds("render", { slug });
+    const body = await succeeds("render", { slug, ...SAID });
     expect(body.preview).toBe(preview(slug));
     expect(body.job).toMatchObject({
       id: "job-1",
@@ -149,14 +166,14 @@ describe("render", () => {
       state: expect.stringMatching(/queued|running/),
     });
     await settle();
-    expect(requests).toEqual([{ slug }]);
+    expect(requests).toEqual([{ slug, make: "video" }]);
   });
 
   it("passes on the theme and resolution asked for; the config fills the rest when it starts", async () => {
     const slug = await project();
-    await succeeds("render", { slug, theme: "both", resolution: "720p" });
+    await succeeds("render", { slug, ...SAID, theme: "both", resolution: "720p" });
     await settle();
-    expect(requests[0]).toEqual({ slug, theme: "both", resolution: "720p" });
+    expect(requests[0]).toEqual({ slug, make: "video", theme: "both", resolution: "720p" });
   });
 
   it("names what stops a project from rendering, and queues nothing", async () => {
@@ -172,136 +189,294 @@ describe("render", () => {
   });
 });
 
-describe("render before the user approves", () => {
-  it("refuses a project whose graph the user has not approved, and says how to go on", async () => {
-    const slug = await project(false, false);
-    const lines = await fails("render", { slug });
-    expect(lines[0]).toMatch(/^gate: the user has not approved the graph yet: show them/);
-    expect(lines[0]).toContain('approve_gate with gate "graph"');
-    expect(lines[0]).toMatch(/web app/);
+describe("what render still asks (decision 112)", () => {
+  it("asks three questions when the user said nothing, with choices, and makes nothing yet", async () => {
+    const slug = await project();
+    const body = await succeeds("render", { slug });
+    expect(asked(body)).toEqual(["make", "sound", "voice"]);
+    expect(body.questions[2].choices.map((c: { value: string }) => c.value)).toEqual([
+      "American woman",
+      "American man",
+      "British woman",
+      "British man",
+    ]);
+    expect(body.nextStep).toMatch(/^Ask the user these, all at once/);
+    expect(body.job).toBeUndefined();
     await settle();
     expect(requests).toEqual([]);
   });
 
-  it("refuses one styled before either approval, as a style moves no gate", async () => {
-    const slug = await project(false, false);
-    await succeeds("set_style", { slug, config: { theme: { mode: "dark" } } });
-    expect((await fails("set_storyboard", { slug, storyboard: storyboardFile }))[0]).toMatch(
-      /^gate: the user has not approved the graph yet/,
-    );
-    expect((await fails("render", { slug }))[0]).toMatch(
-      /^gate: the user has not approved the graph/,
-    );
-    await settle();
-    expect(requests).toEqual([]);
+  it("asks only what the request left open", async () => {
+    const slug = await project();
+    expect(asked(await succeeds("render", { slug, make: "page" }))).toEqual(["sound", "voice"]);
+    expect(asked(await succeeds("render", { slug, sound: "voice" }))).toEqual(["make", "voice"]);
+    expect(asked(await succeeds("render", { slug, voice: "British man" }))).toEqual(["make"]);
+    expect(asked(await succeeds("render", { slug, sound: "silent" }))).toEqual(["make"]);
   });
 
-  it("refuses one whose script the user has not approved", async () => {
-    const slug = await project(false);
-    await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
-    const lines = await fails("render", { slug });
-    expect(lines[0]).toMatch(/^gate: the user has not approved the script yet: show them/);
-    expect(lines[0]).toContain('approve_gate with gate "script"');
+  it("makes the page with the voice asked for, without any approval", async () => {
+    const slug = await project();
+    const body = await succeeds("render", { slug, make: "page", voice: "British man" });
+    expect(body.making).toBe("an interactive page, voice: British man");
+    expect(await configOf(slug)).toMatchObject({ voice: { enabled: true, id: "bm_george" } });
+    await settle();
+    expect(requests).toEqual([{ slug, make: "page" }]);
+  });
+
+  it("turns the voice and the music off for a silent one, and leaves the music out when asked", async () => {
+    const silent = await project();
+    await succeeds("render", { slug: silent, make: "video", sound: "silent" });
+    expect(await configOf(silent)).toMatchObject({
+      voice: { enabled: false },
+      music: { enabled: false },
+    });
+    const spoken = await project();
+    await succeeds("render", { slug: spoken, make: "video", sound: "voice", voice: "bf_emma" });
+    expect(await configOf(spoken)).toMatchObject({
+      voice: { enabled: true, id: "bf_emma" },
+      music: { enabled: false },
+    });
+  });
+
+  it("asks for a voice again when the sound comes back on after a silent one", async () => {
+    const slug = await project();
+    await succeeds("render", { slug, make: "page", sound: "silent" });
+    const body = await succeeds("render", { slug, make: "page", sound: "voice" });
+    expect(asked(body)).toEqual(["voice"]);
+  });
+
+  it("does not ask what the project's own config answers", async () => {
+    const slug = await project();
+    await succeeds("set_style", { slug, config: { voice: { id: "am_puck" } } });
+    expect(asked(await succeeds("render", { slug }))).toEqual(["make"]);
+  });
+
+  it("repeats what was said beside the questions, so the answers do not lose it", async () => {
+    const slug = await project();
+    const body = await succeeds("render", { slug, make: "video", sound: "voice" });
+    expect(asked(body)).toEqual(["voice"]);
+    expect(body.nextStep).toContain('again with make "video", sound "voice" and their answers');
+  });
+
+  it("makes a project the way it was made before, without asking again", async () => {
+    const slug = await project();
+    await succeeds("render", { slug, make: "page", voice: "British man" });
+    rendered(slug, "2026-11-23T10-00-00.000Z", "page");
+    await succeeds("set_defaults", { make: "video" });
+    const again = await succeeds("render", { slug });
+    expect(again.job.request).toEqual({ slug, make: "page" });
+    expect(again.nextStep).not.toContain("from their defaults");
+  });
+
+  it("remembers a render that was cancelled, or is still going", async () => {
+    let open = () => {};
+    gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    const slug = await project();
+    const { job } = await succeeds("render", { slug, make: "page", voice: "British man" });
+    expect((await succeeds("render", { slug })).job.request).toEqual({ slug, make: "page" });
+    await succeeds("cancel_render", { job: job.id });
+    open();
+    expect((await succeeds("render", { slug })).job.request).toEqual({ slug, make: "page" });
+  });
+
+  it("keeps the music for a later video when a page was asked for with a voice alone", async () => {
+    const slug = await project();
+    await succeeds("render", { slug, make: "page", sound: "voice", voice: "British man" });
+    const video = await succeeds("render", { slug, make: "video" });
+    expect(video.making).toBe("a video, voice: British man, music");
+  });
+
+  it("leaves the project as it was when what is said is already so", async () => {
+    const slug = await project();
+    const file = join(projectsDir, slug, "project.json");
+    await succeeds("render", { slug, ...SAID });
+    const saved = {
+      ...JSON.parse(readFileSync(file, "utf8")),
+      updatedAt: "2026-11-19T10:00:00.000Z",
+    };
+    writeFileSync(file, JSON.stringify(saved));
+    await succeeds("render", { slug, ...SAID });
+    expect(JSON.parse(readFileSync(file, "utf8")).updatedAt).toBe(saved.updatedAt);
+  });
+
+  it("replaces an installed voice with the one asked for", async () => {
+    const slug = await project();
+    writeFileSync(
+      join(projectsDir, slug, "config.json"),
+      JSON.stringify({
+        voice: { model: { repo: "owner/name", revision: "a".repeat(40) }, speed: 1.1 },
+      }),
+    );
+    await succeeds("render", { slug, make: "page", voice: "British man" });
+    const { voice } = JSON.parse(readFileSync(join(projectsDir, slug, "config.json"), "utf8"));
+    expect(voice).toEqual({ enabled: true, id: "bm_george", speed: 1.1 });
+  });
+
+  it("names a choice it does not know", async () => {
+    const slug = await project();
+    const lines = await fails("render", { slug, make: "gif", voice: "Scottish man" });
+    expect(lines.join("\n")).toMatch(/make: .*"page", "video"/);
+    expect(lines.join("\n")).toMatch(/voice: /);
+  });
+});
+
+describe("set_defaults (decision 112)", () => {
+  it("makes the next one without a question, from the project the user liked", async () => {
+    const first = await project();
+    await succeeds("set_style", { slug: first, config: { theme: { palette: "ocean" } } });
+    await succeeds("render", { slug: first, make: "page", sound: "voice", voice: "British man" });
+    const kept = await succeeds("set_defaults", { slug: first, make: "page" });
+    expect(kept).toMatchObject({
+      make: "page",
+      review: false,
+      making: "an interactive page, voice: British man",
+      stillAsked: [],
+    });
+
+    const second = await project();
+    const body = await succeeds("render", { slug: second });
+    expect(body.job).toMatchObject({ slug: second, request: { make: "page" } });
+    expect(body.nextStep).toContain("from their defaults");
+    expect(await configOf(second)).toMatchObject({
+      theme: { palette: "ocean" },
+      voice: { id: "bm_george" },
+    });
+  });
+
+  it("sets the sound and the voice without a project, and keeps the rest of the look", async () => {
+    const first = await project();
+    await succeeds("set_style", {
+      slug: first,
+      config: { theme: { palette: "ocean" } },
+      saveAsDefault: true,
+    });
+    await succeeds("set_defaults", { make: "video", sound: "voice", voice: "American man" });
+    const slug = await project();
+    expect(await configOf(slug)).toMatchObject({
+      theme: { palette: "ocean" },
+      voice: { id: "am_michael" },
+      music: { enabled: false },
+    });
+    expect((await succeeds("render", { slug })).job).toBeDefined();
+  });
+
+  it("puts what the user says now before their defaults", async () => {
+    await succeeds("set_defaults", { make: "page", sound: "voice", voice: "American man" });
+    const slug = await project();
+    await succeeds("render", { slug, make: "video", voice: "British woman" });
+    expect(await configOf(slug)).toMatchObject({ voice: { id: "bf_emma" } });
+    await settle();
+    expect(requests).toEqual([{ slug, make: "video" }]);
+  });
+
+  it("reach a project made before they were set, but not one with a voice of its own", async () => {
+    const early = await project();
+    const own = await project();
+    await succeeds("set_style", { slug: own, config: { voice: { id: "am_puck" } } });
+    await succeeds("set_defaults", { make: "page", sound: "voice", voice: "British man" });
+    expect((await succeeds("render", { slug: early })).making).toBe(
+      "an interactive page, voice: British man",
+    );
+    expect(await configOf(early)).toMatchObject({ voice: { id: "bm_george" } });
+    expect((await succeeds("render", { slug: own })).making).toContain("am_puck");
+  });
+
+  it("ask who speaks when they only say that there is a voice", async () => {
+    const kept = await succeeds("set_defaults", { make: "page", sound: "voice" });
+    expect(kept.stillAsked).toEqual(["voice"]);
+    const slug = await project();
+    expect(asked(await succeeds("render", { slug }))).toEqual(["voice"]);
+  });
+
+  it("are said for the part that came from them", async () => {
+    await succeeds("set_defaults", { make: "page", sound: "voice", voice: "British man" });
+    const step = async (said: Record<string, unknown>) =>
+      (await succeeds("render", { slug: await project(), ...said })).nextStep;
+    expect(await step({})).toContain("British man, from their defaults)");
+    expect(await step({ make: "video" })).toContain(", the rest from their defaults)");
+    expect(await step(SAID)).not.toContain("defaults");
+  });
+
+  it("names no voice nobody chose while it is still asked about", async () => {
+    const shown = await succeeds("set_defaults", { make: "video" });
+    expect(shown.stillAsked).toEqual(["sound", "voice"]);
+    expect(shown.making).toBeUndefined();
+  });
+
+  it("changes nothing when it fails, and never stops the writing", async () => {
+    writeFileSync(join(projectsDir, ".defaults.json"), "{");
+    await fails("set_defaults", { make: "page", sound: "silent" });
+    expect(existsSync(join(projectsDir, ".default-look"))).toBe(false);
+    const slug = await project();
+    expect(slug).toBeTruthy();
+    // Nor does a look that does not read let the rest be saved halfway.
+    rmSync(join(projectsDir, ".defaults.json"));
+    mkdirSync(join(projectsDir, ".default-look"));
+    writeFileSync(join(projectsDir, ".default-look", "look.json"), "{");
+    await fails("set_defaults", { make: "page" });
+    expect(existsSync(join(projectsDir, ".defaults.json"))).toBe(false);
+    expect(await succeeds("set_defaults", { forget: true, make: "page" })).toMatchObject({
+      make: "page",
+    });
+  });
+
+  it("reads them with nothing given, and forgets them", async () => {
+    expect(await succeeds("set_defaults", {})).toMatchObject({
+      make: null,
+      stillAsked: ["make", "sound", "voice"],
+    });
+    await succeeds("set_defaults", { make: "page", sound: "silent" });
+    expect(await succeeds("set_defaults", {})).toMatchObject({ make: "page", stillAsked: [] });
+    expect(await succeeds("set_defaults", { forget: true })).toMatchObject({
+      make: null,
+      look: {},
+    });
+  });
+
+  it("tells the agent in the guide, so it knows before it starts", async () => {
+    const guide = async () => {
+      const result = await client.callTool({ name: "get_guide", arguments: {} });
+      return (result.content as { text: string }[])[0]?.text ?? "";
+    };
+    expect(await guide()).toContain("What should I make?");
+    await succeeds("set_defaults", { make: "page", sound: "voice", voice: "British man" });
+    expect(await guide()).toContain("**Ask nothing.**");
+    // Defaults that do not read never keep the guide from an agent: it asks again.
+    writeFileSync(join(projectsDir, ".default-look", "look.json"), "{");
+    expect(await guide()).toContain("What should I make?");
+  });
+
+  it("names a defaults file that does not read, and makes nothing", async () => {
+    const slug = await project();
+    writeFileSync(join(projectsDir, ".defaults.json"), '{ "version": 1, "make": "poster" }');
+    expect((await fails("render", { slug, ...SAID }))[0]).toMatch(/^\.defaults\.json: make/);
     await settle();
     expect(requests).toEqual([]);
   });
 });
 
-describe("the look, asked before the render (4.7)", () => {
-  /** A project whose graph and script the user approved, and nothing more. */
-  const scripted = async () => {
-    const { slug } = await succeeds("create_project", { graph: graphFile });
+describe("a user who asked to review", () => {
+  it("holds the script back until the graph is approved, and the render until the script is", async () => {
+    await succeeds("set_defaults", { review: true });
+    const slug = await project(false);
+    const early = await fails("set_storyboard", { slug, storyboard: storyboardFile });
+    expect(early[0]).toMatch(/^gate: the user has not approved the graph yet: show them/);
     await succeeds("approve_gate", { slug, gate: "graph" });
     await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    const lines = await fails("render", { slug, ...SAID });
+    expect(lines[0]).toMatch(/^gate: the user has not approved the script yet: show them/);
     const approved = await succeeds("approve_gate", { slug, gate: "script" });
-    return { slug: slug as string, nextStep: approved.nextStep as string };
-  };
-
-  it("tells the agent, once the script is approved, to ask about the look, with the choices", async () => {
-    const { nextStep } = await scripted();
-    expect(nextStep).toMatch(/^Ask the user about the look/);
-    for (const asked of ["vertical", "ocean", "barlow", "upbeat", "no music", "title card"])
-      expect(nextStep).toContain(asked);
-    expect(nextStep).toContain("lookChosen");
-    expect(nextStep).toContain("saveAsDefault");
-  });
-
-  it("holds the render back until the user has answered, then renders", async () => {
-    const { slug } = await scripted();
-    const lines = await fails("render", { slug });
-    expect(lines[0]).toMatch(/^look: the user has not chosen the look yet: ask them/);
-    expect(lines[0]).toContain("palette");
-
-    await succeeds("set_style", {
-      slug,
-      config: { theme: { palette: "ocean" }, music: { enabled: false } },
-      lookChosen: true,
-    });
-    await succeeds("render", { slug });
-    await settle();
-    expect(requests).toEqual([{ slug }]);
-  });
-
-  it("says so from check too, before it makes a voice, and stops asking once answered", async () => {
-    const { slug } = await scripted();
-    expect((await succeeds("check", { slug })).nextStep).toMatch(/^Ask the user about the look/);
-    await succeeds("set_style", { slug, lookChosen: true });
-    expect((await succeeds("check", { slug })).nextStep).toBeUndefined();
-  });
-
-  it("asks only what config.json leaves open, and nothing once it has it all", async () => {
-    const { slug } = await scripted();
-    await succeeds("set_style", {
-      slug,
-      config: {
-        output: { format: "landscape" },
-        theme: { palette: "ocean" },
-        font: "inter",
-        voice: { id: "af_heart" },
-        music: { mood: "calm" },
-        cards: { title: { title: "OAuth" }, end: { headline: "Try it" } },
-      },
-    });
-    const lines = await fails("render", { slug });
-    expect(lines[0]).toContain("logo");
-    expect(lines[0]).not.toContain("palette");
-  });
-
-  it("starts a new project from the look the user answered and kept, and asks nothing again", async () => {
-    const first = await scripted();
-    await succeeds("set_style", {
-      slug: first.slug,
-      config: { output: { format: "vertical" }, theme: { palette: "ocean" } },
-      lookChosen: true,
-      saveAsDefault: true,
-    });
-
-    // "No logo" and the suggestions taken have no setting, but count as decided too.
-    const second = await scripted();
-    const { config } = await succeeds("get_project", { slug: second.slug });
-    expect(config).toMatchObject({ output: { format: "vertical" }, theme: { palette: "ocean" } });
-    expect(second.nextStep).toBeUndefined();
-    await succeeds("render", { slug: second.slug });
-  });
-
-  it("asks a new project only what a look kept before it was answered leaves open", async () => {
-    const first = await scripted();
-    await succeeds("set_style", {
-      slug: first.slug,
-      config: { output: { format: "vertical" }, theme: { palette: "ocean" } },
-      saveAsDefault: true,
-    });
-    const second = await scripted();
-    expect(second.nextStep).not.toContain("Landscape (16:9)");
-    expect(second.nextStep).not.toContain("Which colour palette?");
-    expect(second.nextStep).toContain("Which font?");
+    expect(approved.nextStep).toMatch(/^Call render now/);
+    expect((await succeeds("render", { slug, ...SAID })).job).toBeDefined();
   });
 });
 
 describe("render_status and cancel_render", () => {
   it("reads a job's progress, then its files", async () => {
     const slug = await project();
-    const { job } = await succeeds("render", { slug });
+    const { job } = await succeeds("render", { slug, ...SAID });
     await settle();
     const status: RenderJob = await succeeds("render_status", { job: job.id });
     expect(status).toMatchObject({
@@ -311,13 +486,40 @@ describe("render_status and cancel_render", () => {
     });
   });
 
+  it("links the finished page, and offers to keep the choices after the first explainer only", async () => {
+    const slug = await project();
+    const first = await succeeds("render", { slug, make: "page", voice: "British man" });
+    await settle();
+    const done = await succeeds("render_status", { job: first.job.id });
+    expect(done.preview).toBe(preview(slug));
+    expect(done.open).toEqual([
+      `http://127.0.0.1:3000/api/projects/${slug}/renders/${STAMP}/light/explainer.html`,
+    ]);
+    expect(done.nextStep).toContain(`set_defaults with slug "${slug}" and make "page"`);
+
+    const second = await succeeds("render", { slug, make: "page" });
+    await settle();
+    const again = await succeeds("render_status", { job: second.job.id });
+    expect(again.nextStep).not.toContain("set_defaults");
+  });
+
+  it("offers nothing to a user whose defaults are set", async () => {
+    await succeeds("set_defaults", { make: "page", sound: "silent" });
+    const slug = await project();
+    const { job } = await succeeds("render", { slug });
+    await settle();
+    expect((await succeeds("render_status", { job: job.id })).nextStep).not.toContain(
+      "set_defaults",
+    );
+  });
+
   it("says what a running job is doing", async () => {
     const slug = await project();
     let release = () => {};
     gate = new Promise((resolve) => {
       release = resolve;
     });
-    const { job } = await succeeds("render", { slug });
+    const { job } = await succeeds("render", { slug, ...SAID });
     await settle();
     const running: RenderJob = await succeeds("render_status", { job: job.id });
     expect(running).toMatchObject({
@@ -331,7 +533,7 @@ describe("render_status and cancel_render", () => {
   it("names a job that does not exist, or one that cannot be cancelled", async () => {
     expect(await fails("render_status", { job: "nope" })).toEqual(['job: no render job "nope"']);
     const slug = await project();
-    const { job } = await succeeds("render", { slug });
+    const { job } = await succeeds("render", { slug, ...SAID });
     await settle();
     expect(await fails("cancel_render", { job: job.id })).toEqual([
       `job: job "${job.id}" is done; only a queued or running job can be cancelled`,
@@ -344,8 +546,8 @@ describe("render_status and cancel_render", () => {
     gate = new Promise((resolve) => {
       release = resolve;
     });
-    const first = await succeeds("render", { slug });
-    const second = await succeeds("render", { slug });
+    const first = await succeeds("render", { slug, ...SAID });
+    const second = await succeeds("render", { slug, ...SAID });
     const cancelled = await succeeds("cancel_render", { job: second.job.id });
     expect(cancelled.state).toBe("cancelled");
     release();

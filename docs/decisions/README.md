@@ -114,3 +114,4 @@ later record supersedes an earlier one and says so.
 | [105](105-upright-names.md) | Upright names for nodes and zones |
 | [106](106-framing-and-captions.md) | Follow the action and colour the names in captions |
 | [107](107-one-subject-a-beat.md) | One subject a beat |
+| [112](112-ask-less-over-mcp.md) | Ask less over MCP |

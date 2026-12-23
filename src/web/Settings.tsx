@@ -10,6 +10,7 @@ import {
   providerOf,
   type SettingsView,
 } from "../schema/settings.ts";
+import { AgentDefaults } from "./AgentDefaults.tsx";
 import { getSettings, saveSettings } from "./api.ts";
 import { DefaultLook } from "./DefaultLook.tsx";
 import { Errors } from "./Errors.tsx";
@@ -36,6 +37,9 @@ export const Settings = () => {
   const [errors, setErrors] = useState<readonly ValidationError[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // The sound and voice of the default look show in two sections: each reads them again when the other changes them.
+  const [looks, setLooks] = useState(0);
+  const [forgotten, setForgotten] = useState(0);
 
   const show = useCallback((next: SettingsView) => {
     setView(next);
@@ -194,7 +198,8 @@ export const Settings = () => {
         <Errors errors={errors} />
       </form>
       <HouseRules />
-      <DefaultLook />
+      <AgentDefaults key={`agent-${forgotten}`} onLook={() => setLooks((n) => n + 1)} />
+      <DefaultLook key={`look-${looks}`} onForget={() => setForgotten((n) => n + 1)} />
     </section>
   );
 };

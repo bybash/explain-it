@@ -147,6 +147,7 @@ describe("tools", () => {
       "render_status",
       "set_brief",
       "set_card",
+      "set_defaults",
       "set_notes",
       "set_storyboard",
       "set_style",
@@ -222,9 +223,8 @@ describe("create_project", () => {
     expect(body.preview).toBe(preview("signing-in-with-oauth"));
     expect(body.mermaid).toMatch(/^flowchart LR\n/);
     expect(body.mermaid).toContain('idp{{"Identity provider"}}');
-    // What to do next, in the result itself: show the graph and wait.
-    expect(body.nextStep).toMatch(/^Show the user the graph \(its Mermaid/);
-    expect(body.nextStep).toMatch(/approve_gate/);
+    // What to do next, in the result itself: straight on to the script (decision 112).
+    expect(body.nextStep).toMatch(/^Write the script next, with set_storyboard/);
 
     const project = orThrow(parseProject(readProjectFile(body.slug, "project.json")), "project");
     expect(project).toMatchObject({
@@ -272,9 +272,14 @@ describe("create_project", () => {
   });
 });
 
-describe("approve_gate", () => {
+describe("approve_gate, for a user who asked to review", () => {
+  beforeEach(async () => {
+    await succeeds("set_defaults", { review: true });
+  });
+
   it("approves the graph, then the script, when the user says so", async () => {
-    const { slug } = await succeeds("create_project", { graph: graphFile });
+    const { slug, nextStep } = await succeeds("create_project", { graph: graphFile });
+    expect(nextStep).toMatch(/^Show the user the graph \(its Mermaid/);
     expect(await succeeds("approve_gate", { slug, gate: "graph" })).toEqual({
       approved: "graph",
       gate: "script",
@@ -803,6 +808,7 @@ describe("explaining a change", () => {
       strip: null,
       diagram: null,
       // The graph as Mermaid needs no render: it is there to paste into the pull request.
+      page: null,
       mermaid: sharedMermaid(graph),
       outdated: false,
       preview: preview(created.slug),
@@ -864,6 +870,28 @@ describe("explaining a change", () => {
       diagram: join(newest, "light", "diagram.png"),
       outdated: false,
     });
+
+    // A page made alone since is the page to share; the video is still the newest video.
+    const stamp = "2026-11-20T12-00-00.000Z";
+    const alone = join(projectsDir, slug, "out", stamp);
+    mkdirSync(join(alone, "light"), { recursive: true });
+    writeFileSync(join(alone, "light", "explainer.html"), "x");
+    writeFileSync(
+      join(alone, "render.json"),
+      JSON.stringify({
+        version: 1,
+        createdAt: "2026-11-20T12:00:00.000Z",
+        resolution: "1080p",
+        themes: ["light"],
+        seconds: 60,
+        make: "page",
+      }),
+    );
+    expect(await succeeds("explain_change", { slug })).toMatchObject({
+      page: join(alone, "light", "explainer.html"),
+      gif: join(newest, "light", "scene.gif"),
+    });
+    rmSync(alone, { recursive: true });
     // The project was last changed at 10:00 (NOW); a render from before then shows an older script.
     rmSync(newest, { recursive: true });
     expect((await succeeds("explain_change", { slug })).outdated).toBe(true);

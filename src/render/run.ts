@@ -6,8 +6,10 @@ import { generateVoice, narrationLengths, VOICE_OFF_HINT, type VoiceLine } from 
 import { projectBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
 import {
+  type Make,
   RENDER_FILES,
   RENDER_MANIFEST,
+  type RenderedPage,
   type RenderedTheme,
   type RenderManifest,
   renderStamp,
@@ -19,6 +21,7 @@ import {
   type RenderControl,
   type RenderOptions,
   type RenderSettings,
+  renderPagesOnly,
   renderProject,
 } from "./render.ts";
 import { renderSettings } from "./settings.ts";
@@ -45,12 +48,22 @@ const onRenderPage: RenderPages = async (options) => {
   }
 };
 
+/** Writes the interactive page alone into each theme's folder. */
+export type WritePages = (
+  options: Omit<RenderOptions, "pageUrl" | "pages" | "audio" | "explainerPage">,
+) => Promise<RenderedPage[]>;
+
+const pagesOnly: WritePages = async (options) =>
+  renderPagesOnly({ ...options, explainerPage: await buildExplainerPage() });
+
 /** The tools a render works with: ffmpeg's mix and Chrome's pages in the app, stand-ins in tests. */
 export type RenderTools = {
   /** Mixes the soundtrack. */
   readonly mix?: typeof makeSoundtrack;
   /** Renders every theme's frames and files on the render page. */
   readonly renderPages?: RenderPages;
+  /** Writes the interactive page alone, for a render of only that. */
+  readonly writePages?: WritePages;
 };
 
 export type RenderFolderOptions = RenderControl &
@@ -60,6 +73,8 @@ export type RenderFolderOptions = RenderControl &
     readonly project: ProjectFiles;
     readonly settings: RenderSettings;
     readonly now: Date;
+    /** The interactive page alone, or the video with every file (the default). */
+    readonly make?: Make | undefined;
     /** The spoken lines (see `withNarration`), mixed into the soundtrack; none for a silent voice. */
     readonly lines?: readonly VoiceLine[];
     /** The same soundtrack mixed already (the Preview gate's), copied instead of mixing it again. */
@@ -81,7 +96,8 @@ const copied = (premixed: string, to: string): Promise<boolean> =>
  * Renders a loaded project into its `out/<time>/<theme>/` folders: the
  * soundtrack mixed (or the preview's copied), every theme rendered on the
  * render page, then `render.json` written, which makes it a finished render
- * the Render gate lists. A render that fails or is cancelled leaves nothing
+ * the Render gate lists. A render of the page alone mixes only the voice and
+ * opens no Chrome. A render that fails or is cancelled leaves nothing
  * behind: its whole `out/<time>/` folder is removed.
  */
 export const renderProjectFolder = async ({
@@ -91,10 +107,12 @@ export const renderProjectFolder = async ({
   now,
   lines = [],
   premixed,
+  make = "video",
   mix = makeSoundtrack,
   renderPages = onRenderPage,
+  writePages = pagesOnly,
   ...control
-}: RenderFolderOptions): Promise<RenderedTheme[]> => {
+}: RenderFolderOptions): Promise<(RenderedTheme | RenderedPage)[]> => {
   const stamp = renderStamp(now);
   const outDir = join(dir, "out", stamp);
   try {
@@ -103,7 +121,9 @@ export const renderProjectFolder = async ({
     // One soundtrack for every theme; each theme's folder gets a copy (`renderProject`).
     const soundtrack = join(outDir, RENDER_FILES.audio);
     let audio: string | undefined;
-    if (premixed && (await copied(premixed, soundtrack))) audio = soundtrack;
+    // The page carries the voice alone, so the music is not mixed for it.
+    if (make === "page") control.onStep?.({ step: "mix" });
+    else if (premixed && (await copied(premixed, soundtrack))) audio = soundtrack;
     else {
       control.onStep?.({ step: "mix" });
       audio = await mix({
@@ -127,14 +147,11 @@ export const renderProjectFolder = async ({
         : undefined;
     control.signal?.throwIfAborted();
     try {
-      const rendered = await renderPages({
-        project,
-        settings,
-        outDir,
-        ...control,
-        ...(audio ? { audio } : {}),
-        ...(voice ? { voice } : {}),
-      });
+      const options = { project, settings, outDir, ...control, ...(voice ? { voice } : {}) };
+      const rendered =
+        make === "page"
+          ? await writePages(options)
+          : await renderPages({ ...options, ...(audio ? { audio } : {}) });
       control.signal?.throwIfAborted();
       await writeManifest(outDir, {
         version: 1,
@@ -142,6 +159,7 @@ export const renderProjectFolder = async ({
         resolution: settings.resolution,
         themes: rendered.map((r) => r.theme),
         seconds: projectBeats(project).duration,
+        ...(make === "page" ? { make } : {}),
       });
       // A cancel while the manifest was written still wins: the queue records it as cancelled, so nothing is kept.
       control.signal?.throwIfAborted();
@@ -217,7 +235,7 @@ export const renderFromFolder =
     tts: TtsProvider,
     { soundtrackFor, ...tools }: FolderRenderOptions = {},
   ): RenderRun =>
-  async ({ slug, theme, resolution }, control) => {
+  async ({ slug, make, theme, resolution }, control) => {
     const dir = join(projectsDir, slug);
     const loaded = await loadProject(dir);
     // Checked when queued; reaching this means the files changed while the job waited.
@@ -232,13 +250,14 @@ export const renderFromFolder =
     const voiced = await withNarration(dir, loaded.value, tts, control.signal, (spoken, total) =>
       control.onStep({ step: "voice", spoken, total }),
     );
-    const premixed = await soundtrackFor?.(slug, voiced.project);
+    const premixed = make === "page" ? undefined : await soundtrackFor?.(slug, voiced.project);
     return renderProjectFolder({
       dir,
       project: voiced.project,
       lines: voiced.lines,
       settings,
       now: now(),
+      make,
       premixed,
       ...tools,
       ...control,

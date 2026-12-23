@@ -1,5 +1,4 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { RequestId } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { CHANGE_GUIDE } from "../guidance/change.ts";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
@@ -23,6 +22,7 @@ import {
   RenderJobArgsSchema,
   SetBriefArgsSchema,
   SetCardArgsSchema,
+  SetDefaultsArgsSchema,
   SetNotesArgsSchema,
   SetStoryboardArgsSchema,
   SetStyleArgsSchema,
@@ -39,13 +39,8 @@ import { explainChangeTool } from "./change-tools.ts";
 import { advertised, asContent, onHost, previewOf } from "./content.ts";
 import { registerExplainerApp } from "./explainer-tools.ts";
 import { registerLookPicker } from "./look-picker-tools.ts";
-import {
-  cancelRenderTool,
-  checkImages,
-  checkTool,
-  renderStatusTool,
-  renderTool,
-} from "./render-tools.ts";
+import { makeStatusTool, makeTool, setDefaultsTool } from "./make-tools.ts";
+import { cancelRenderTool, checkImages, checkTool } from "./render-tools.ts";
 import {
   approveGateTool,
   createProjectTool,
@@ -73,7 +68,7 @@ const TOOLS = [
     run: guideTool,
     text: true,
     description:
-      "Returns the guide to making an explAIn-it video: the user's house rules, the steps and when to wait for the user's approval, the exact formats of graph.json and storyboard.json with their limits, how to shape the story and tell it in beats, the style options, and a worked example. Read it before writing a graph or a storyboard.",
+      "Returns the guide to making an explAIn-it video: the user's house rules, the steps and what to ask, the exact formats of graph.json and storyboard.json with their limits, how to shape the story and tell it in beats, the style options, and a worked example. Read it before writing a graph or a storyboard.",
   },
   {
     name: TOOL_NAMES.listProjects,
@@ -94,20 +89,20 @@ const TOOLS = [
     schema: CreateProjectArgsSchema,
     run: createProjectTool,
     description:
-      `Creates a project from a graph.json (nodes, edges, zones), lays it out, and returns its slug, the graph as Mermaid, the next step and a preview link. Show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}) before writing the storyboard. Pass \`sources\` to record which files of the repository the video explains. ` +
+      `Creates a project from a graph.json (nodes, edges, zones), lays it out, and returns its slug, the graph as Mermaid, the next step and a preview link. Go on as \`nextStep\` says. Pass \`sources\` to record which files of the repository the video explains. ` +
       graphSummary(),
   },
   {
     name: TOOL_NAMES.importExplain,
     schema: ImportExplainArgsSchema,
     run: importExplainTool,
-    description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. The project starts at the graph gate: show the user the Mermaid and wait for their approval (then ${TOOL_NAMES.approveGate}).`,
+    description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. Go on as \`nextStep\` says: the quickest way from a flow to an explainer, in one call and then ${TOOL_NAMES.render}.`,
   },
   {
     name: TOOL_NAMES.importExcalidraw,
     schema: ImportExcalidrawArgsSchema,
     run: importExcalidrawTool,
-    description: `Creates a project from an Excalidraw drawing (the .excalidraw file's JSON): shapes become nodes named by their text (a kind in brackets, \`Stock (database)\`, sets the kind; else ${shapeKindsInWords()}), arrows joined to shapes at both ends become edges labelled by their text, and frames become zones. Returns the slug, the graph as Mermaid, the next step, a preview link and \`notes\` naming what was skipped or cut. The project starts at the graph gate with no script: show the user the Mermaid and the notes, and wait for their approval (then ${TOOL_NAMES.approveGate}).`,
+    description: `Creates a project from an Excalidraw drawing (the .excalidraw file's JSON): shapes become nodes named by their text (a kind in brackets, \`Stock (database)\`, sets the kind; else ${shapeKindsInWords()}), arrows joined to shapes at both ends become edges labelled by their text, and frames become zones. Returns the slug, the graph as Mermaid, the next step, a preview link and \`notes\` naming what was skipped or cut. The project has no script yet. Tell the user what the notes say was skipped, and go on as \`nextStep\` says.`,
   },
   {
     name: TOOL_NAMES.updateGraph,
@@ -122,7 +117,7 @@ const TOOLS = [
     schema: SetBriefArgsSchema,
     run: setBriefTool,
     description:
-      "Saves a project's story brief, brief.json, replacing the one before: who the video is for (`audience`), the one thing to remember (`takeaway`), its `shape`, its `hook`, and the user's `notes` for this story; every field but `version` is optional. Agree it with the user before writing the storyboard, and follow it when you do. Returns the brief and a preview link.",
+      "Saves a project's story brief, brief.json, replacing the one before: who the video is for (`audience`), the one thing to remember (`takeaway`), its `shape`, its `hook`, and the user's `notes` for this story; every field but `version` is optional. Choose it yourself from what the user asked, before writing the storyboard, and follow it when you do. Returns the brief and a preview link.",
   },
   {
     name: TOOL_NAMES.setCard,
@@ -141,14 +136,14 @@ const TOOLS = [
     schema: SetStoryboardArgsSchema,
     run: setStoryboardTool,
     description:
-      `Replaces a project's storyboard.json with \`storyboard\`, or applies an RFC 6902 JSON Patch with \`patch\`. The storyboard is checked against the graph. Returns the length of each scene and of the video (measured from the voice for lines already generated, else estimated; the result says how many of each), the beats still stale, the next step and a preview link. Show the user the script and wait for their approval (then ${TOOL_NAMES.approveGate}). ` +
+      `Replaces a project's storyboard.json with \`storyboard\`, or applies an RFC 6902 JSON Patch with \`patch\`. The storyboard is checked against the graph. Returns the length of each scene and of the video (measured from the voice for lines already generated, else estimated; the result says how many of each), the beats still stale, the next step and a preview link. Go on as \`nextStep\` says. ` +
       storyboardSummary(),
   },
   {
     name: TOOL_NAMES.approveGate,
     schema: ApproveGateArgsSchema,
     run: approveGateTool,
-    description: `Records that the user approved what the project's gate shows, the graph and then the script, and moves the project to the next gate; ${TOOL_NAMES.render} refuses a project until both are approved. Call it only after the user has said, in their own message, that they approve it (approving it in advance, in so many words, counts); never on your own. Asking for a video is not approving its graph or script: show them first. The user can also approve in the web app, at the preview link. Returns the gate approved, the gate the project is at now, and a preview link.`,
+    description: `Only for a user whose defaults ask to review (${TOOL_NAMES.setDefaults}'s \`review\`): records that they approved what the project's gate shows, the graph and then the script, and moves the project to the next gate; ${TOOL_NAMES.render} then waits for both. Call it only after the user has said, in their own message, that they approve it (approving it in advance, in so many words, counts); never on your own. Asking for a video is not approving its graph or script: show them first. The user can also approve in the web app, at the preview link. Returns the gate approved, the gate the project is at now, and a preview link.`,
   },
   {
     name: TOOL_NAMES.setStyle,
@@ -160,8 +155,7 @@ const TOOLS = [
   {
     name: TOOL_NAMES.check,
     schema: CheckArgsSchema,
-    run: (context: ToolContext, input: Readonly<Record<string, unknown>>) =>
-      checkTool(context, input, { askLook: true }),
+    run: checkTool,
     images: checkImages,
     description:
       "Checks whether a project can render: every file it needs, read the way the renderer reads it, and Chrome and ffmpeg on this machine. Generates the narration voice for lines not cached yet; the first time, the voice model downloads, so it can take a minute or two. Returns whether it is ready to render, what is missing or broken, the voice (off, ready with its lines, how many were generated or cached and their total seconds, or failed with the reason), the checks (overlaps and anything off the safe area, reading speed and narration fit, by beat, and the loudness of the mix; also written to checks.json in the project folder; they do not stop a render), the contact sheet (one still per beat, beats with warnings outlined; its path, and the small one as an image after the report), the stale beats, the timing measured from the voice, what cannot be checked yet, and a preview link.",
@@ -169,15 +163,21 @@ const TOOLS = [
   {
     name: TOOL_NAMES.render,
     schema: RenderArgsSchema,
-    run: (context: ToolContext, input: Readonly<Record<string, unknown>>) =>
-      renderTool(context, input, { askLook: true }),
-    description: `Queues a render of a project that is ready (see ${TOOL_NAMES.check}): per theme a video with the narration captions burned in (video.mp4), one without (video-clean.mp4), both with the voice and music, plus the captions (.srt), the soundtrack (audio.wav), a poster, and an interactive page (explainer.html: one HTML file that opens offline, where a reader steps through the video with its subtitles), into the project's out/<time>/ folder. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config when the render starts. Renders run one at a time; returns the job, to follow with ${TOOL_NAMES.renderStatus}. Refuses a project whose graph and script the user has not approved (${TOOL_NAMES.approveGate}), or whose look they have not chosen (${TOOL_NAMES.setStyle}'s \`lookChosen\`).`,
+    run: makeTool,
+    description: `Makes the explainer of a project with a graph and a script: \`make\` "page", the interactive page alone (explainer.html: one HTML file that opens offline, where a reader steps through with subtitles and the voice), the quickest; or "video", which adds a video with captions burned in (video.mp4), one without, the captions (.srt), the soundtrack, a poster, a GIF of one scene, a card and a diagram; into the project's out/<time>/ folder. Pass \`sound\` and \`voice\` when the user said them. What they did not say comes from their defaults (${TOOL_NAMES.setDefaults}); what neither answers comes back as \`questions\`, three at most, and nothing is made until you call again with the answers. \`theme\` (${oneOf(THEME_MODES)}) and \`resolution\` (${oneOf(RESOLUTIONS)}) default to the project's config. Returns the job, to follow with ${TOOL_NAMES.renderStatus}, and what is being made in words. Needs no approval of the graph or the script, unless the user's defaults ask for one.`,
+  },
+  {
+    name: TOOL_NAMES.setDefaults,
+    schema: SetDefaultsArgsSchema,
+    run: setDefaultsTool,
+    description:
+      "Keeps what the user wants every new explainer made with, so you make the next one without asking: `make`, `sound`, `voice`, `review` (show the graph and the script first), and with `slug` the whole look of a project they like. Call it when they say to keep their choices or to change them; with nothing given it only reads them. Returns the defaults, and `stillAsked`: what a new explainer would still ask. The defaults are shared by every editor connected to this app.",
   },
   {
     name: TOOL_NAMES.renderStatus,
     schema: RenderJobArgsSchema,
-    run: renderStatusTool,
-    description: `Reads a render job by the id ${TOOL_NAMES.render} returned: its state (${oneOf(RENDER_STATES)}), its progress over the whole job, then the paths of the files it wrote, or why it failed.`,
+    run: makeStatusTool,
+    description: `Reads a render job by the id ${TOOL_NAMES.render} returned: its state (${oneOf(RENDER_STATES)}), its progress over the whole job, then the paths of the files it wrote and \`open\`, the links that open its interactive page in a browser, or why it failed.`,
   },
   {
     name: TOOL_NAMES.cancelRender,
@@ -190,67 +190,26 @@ const TOOLS = [
     schema: ExplainChangeArgsSchema,
     run: explainChangeTool,
     description:
-      "Returns a project's summary as Markdown, to post where a code change is discussed (a pull request, a chat): its name, the one thing to remember, each scene's title and captions, the files it covers, and a link to the video when you pass `video_url`. Pass `gif_url` too and the summary shows the GIF of one scene, which plays inline in a pull request. Also returns the graph as a Mermaid block (`mermaid`), which GitHub draws, and the newest render's video, poster, GIF, TL;DR card, storyboard strip (stills with their captions, one image to post where people read without sound) and diagram paths on this machine (null before a render), for you to attach, and `outdated` when the project changed after that render. It is made from the script, so it says what the video says. Use it after render, as the explain_change prompt describes; post it only when the user says so.",
+      "Returns a project's summary as Markdown, to post where a code change is discussed (a pull request, a chat): its name, the one thing to remember, each scene's title and captions, the files it covers, and a link to the video when you pass `video_url`. Pass `gif_url` too and the summary shows the GIF of one scene, which plays inline in a pull request. Also returns the graph as a Mermaid block (`mermaid`), which GitHub draws, and the newest render's video, poster, GIF, TL;DR card, storyboard strip (stills with their captions, one image to post where people read without sound), diagram and interactive page (`page`) paths on this machine (null before a render), for you to attach, and `outdated` when the project changed after that video was made; a render with make \"video\" brings it up to date. It is made from the script, so it says what the video says. Use it after render, as the explain_change prompt describes; post it only when the user says so.",
   },
 ];
-
-/** How long a form waits for its user before the agent asks in words instead. */
-const FORM_TIMEOUT_MS = 30 * 60 * 1000;
-
-/**
- * The context of one tool call, able to ask its user in a form when the
- * client says it can show one (4.7b); the form goes out with the call, so
- * the client shows it while the call waits.
- */
-const withForms = (server: McpServer, context: ToolContext, requestId: RequestId): ToolContext => {
-  const elicitation = server.server.getClientCapabilities()?.elicitation;
-  // A client that says only `elicitation: {}` predates form and URL modes, and shows forms.
-  if (!elicitation || (Object.keys(elicitation).length > 0 && !("form" in elicitation)))
-    return context;
-  return {
-    ...context,
-    askUser: async (form) => {
-      const { message, requestedSchema } = form;
-      const answer = await server.server.elicitInput(
-        {
-          mode: "form",
-          message,
-          requestedSchema: {
-            type: "object",
-            properties: Object.fromEntries(
-              Object.entries(requestedSchema.properties).map(([key, field]) => [
-                key,
-                { ...field, ...(field.enum ? { enum: [...field.enum] } : {}) },
-              ]),
-            ),
-            required: [...requestedSchema.required],
-          },
-        },
-        // A form of a dozen fields, and a logo to find, takes longer than the SDK's minute.
-        { relatedRequestId: requestId, timeout: FORM_TIMEOUT_MS },
-      );
-      return answer.action === "accept"
-        ? { action: "accept", content: answer.content ?? {} }
-        : { action: answer.action };
-    },
-  };
-};
 
 /**
  * An MCP server with explAIn-it's project tools, working on `context`'s
  * projects folder, and the `explain_flow` and `explain_change` prompts.
  */
-export const createMcpServer = (context: ToolContext): McpServer => {
+export const createMcpServer = (given: ToolContext): McpServer => {
+  const context: ToolContext = { ...given, overMcp: true };
   const server = new McpServer({ name: MCP_SERVER_NAME, version: VERSION });
   for (const tool of TOOLS)
     server.registerTool(
       tool.name,
       { description: tool.description, inputSchema: advertised(tool.schema) },
-      async (args: Readonly<Record<string, unknown>>, extra) => {
+      async (args: Readonly<Record<string, unknown>>) => {
         const result = onHost(
           context,
           await tool
-            .run(withForms(server, context, extra.requestId), args)
+            .run(context, args)
             // A project whose explain file does not read takes no change until it does (15.3).
             .catch((error: unknown) => {
               if (error instanceof FileDoesNotRead) return fail(error.errors);
@@ -275,7 +234,7 @@ export const createMcpServer = (context: ToolContext): McpServer => {
     PROMPT_NAMES.explainFlow,
     {
       description:
-        "Make an explainer video of a flow with explAIn-it: your house rules, the steps, the file formats, how to shape and tell the story, and when to wait for your approval.",
+        "Make an explainer video of a flow with explAIn-it: your house rules, the steps, the file formats, and how to shape and tell the story.",
       argsSchema: {
         topic: z
           .string()

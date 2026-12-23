@@ -510,6 +510,31 @@ const flow = (
       .toContain("None: new projects start");
   }, 60_000);
 
+  it("sets what an agent makes without asking in Settings, the voice in the default look (4.9)", async () => {
+    await page.goto(`${server.url}/#/settings`);
+    const agent = page.getByRole("region", { name: "Explainers from your agent" });
+    const look = page.getByRole("region", { name: "Default look" });
+    const select = (name: string) => agent.getByRole("combobox", { name, exact: true });
+    const reads = (name: string, value: string) =>
+      expect.poll(() => select(name).inputValue(), SOON).toBe(value);
+
+    await select("What to make").selectOption("page");
+    await reads("What to make", "page");
+    await select("Sound").selectOption("voice");
+    // A yes to a voice names nobody yet, so the agent still asks who speaks.
+    await reads("Voice", "ask");
+    await select("Voice").selectOption("British man");
+    await reads("Voice", "British man");
+    await look.getByText("bm_george").waitFor();
+
+    await look.getByRole("button", { name: "Forget the default look" }).click();
+    await reads("Sound", "ask");
+    await reads("What to make", "page");
+    expect(await select("Voice").count()).toBe(0);
+    await select("What to make").selectOption("ask");
+    await reads("What to make", "ask");
+  }, 60_000);
+
   it("keeps the story: a brief at the Script gate and house rules in Settings, which an agent then reads", async () => {
     exampleAt(projectsDir, "oauth-story", "script");
     await page.goto(`${server.url}/#/projects/oauth-story/script`);
