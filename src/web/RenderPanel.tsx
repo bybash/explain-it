@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import { DEFAULT_CONFIG, THEME_MODES } from "../schema/config.ts";
-import type { RenderedFolder, RenderFile, RenderJob } from "../schema/render.ts";
+import {
+  PICTURE_DIR,
+  type PictureFile,
+  type RenderedFolder,
+  type RenderFile,
+  type RenderJob,
+} from "../schema/render.ts";
 import { RESOLUTIONS, type Resolution } from "../schema/stage.ts";
 import { renderFileUrl } from "./api.ts";
 import { capitalised, dateTimeLabel, THEME_MODE_LABELS } from "./labels.ts";
@@ -30,7 +36,56 @@ const FILE_LABELS: Readonly<Record<RenderFile, string>> = {
   explainer: "Interactive page (.html)",
 };
 
+/** How each of the pictures for GitHub is named for download. */
+const PICTURE_LABELS: Readonly<Record<PictureFile, string>> = {
+  light: "Animated, light (.svg)",
+  dark: "Animated, dark (.svg)",
+  lightStill: "Still, light (.svg)",
+  darkStill: "Still, dark (.svg)",
+  markdown: "Markdown to paste (.md)",
+};
+
 const CARD = "rounded-box border border-line bg-surface p-4";
+
+/** Files to download, each with its size. */
+const FileList = ({
+  label,
+  files,
+}: {
+  label: string;
+  files: readonly { readonly name: string; readonly href: string; readonly bytes: number }[];
+}) => (
+  <ul className="mt-1 divide-y divide-line" aria-label={label}>
+    {files.map(({ name, href, bytes }) => (
+      <li key={name} className="flex items-baseline justify-between gap-3 py-1.5">
+        <a className="underline" href={href} download>
+          {name}
+        </a>
+        <span className="text-muted text-sm tabular-nums">{sizeLabel(bytes)}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+/** The clip as pictures that play on GitHub (decision 112): one set, whatever themes the video has. */
+const GitHubPictures = ({ slug, render }: { slug: string; render: RenderedFolder }) =>
+  render.github.length > 0 && (
+    <section className="mt-4" aria-label="Pictures for GitHub">
+      <h5 className="font-semibold text-muted text-sm">For GitHub</h5>
+      <p className="mt-1 text-sm text-muted">
+        One scene as a picture that plays in a README, in the reader's light or dark theme. Put the
+        four pictures beside your README, then paste the Markdown into it.
+      </p>
+      <FileList
+        label="Pictures for GitHub"
+        files={render.github.map(({ file, name, bytes }) => ({
+          name: PICTURE_LABELS[file],
+          href: renderFileUrl(slug, { stamp: render.stamp, folder: PICTURE_DIR, name }, true),
+          bytes,
+        }))}
+      />
+    </section>
+  );
 
 /** A finished render: each theme's video to play, and every file to download with its size. */
 const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder }) => (
@@ -46,7 +101,7 @@ const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder
       const named = (file: RenderFile) => files.find((f) => f.file === file);
       const video = named("video");
       const poster = named("poster");
-      const where = (name: string) => ({ stamp: render.stamp, theme, name });
+      const where = (name: string) => ({ stamp: render.stamp, folder: theme, name });
       return (
         <div key={theme} className="mt-3 grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {video ? (
@@ -63,24 +118,19 @@ const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder
           )}
           <div>
             <h5 className="font-semibold text-muted text-sm">{capitalised(theme)}</h5>
-            <ul className="mt-1 divide-y divide-line" aria-label={`Files of the ${theme} video`}>
-              {files.map((file) => (
-                <li key={file.file} className="flex items-baseline justify-between gap-3 py-1.5">
-                  <a
-                    className="underline"
-                    href={renderFileUrl(slug, where(file.name), true)}
-                    download
-                  >
-                    {FILE_LABELS[file.file]}
-                  </a>
-                  <span className="text-muted text-sm tabular-nums">{sizeLabel(file.bytes)}</span>
-                </li>
-              ))}
-            </ul>
+            <FileList
+              label={`Files of the ${theme} video`}
+              files={files.map((file) => ({
+                name: FILE_LABELS[file.file],
+                href: renderFileUrl(slug, where(file.name), true),
+                bytes: file.bytes,
+              }))}
+            />
           </div>
         </div>
       );
     })}
+    <GitHubPictures slug={slug} render={render} />
   </article>
 );
 

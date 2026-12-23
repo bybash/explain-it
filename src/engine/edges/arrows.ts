@@ -2,11 +2,13 @@ import { element } from "../iso/element.ts";
 import type { EdgeGeometry } from "./geometry.ts";
 
 /** The small arrows inside a line, in pixels: how far apart, how long, and half as wide as this. */
-const ARROW = { every: 28, length: 4, half: 2.9 } as const;
+export const ARROW = { every: 28, length: 4, half: 2.9 } as const;
+/** Where a line's first arrow is when nothing flows, in pixels along it. */
+export const FIRST_ARROW = ARROW.every / 2;
 /** How far an arrow stays from the end of a line that is still being drawn: inside its round tip. */
-const TIP = 6;
-/** A line shorter than this, in pixels, could be between two arrows, or lose its only one at a corner. */
-const SHORT = 2 * ARROW.every;
+export const TIP = 6;
+/** Whether a line is so short that it could be between two arrows, or lose its only one at a corner. */
+export const isShort = ({ length }: EdgeGeometry): boolean => length < 2 * ARROW.every;
 
 /** Poses a line's arrows: on the share of it `draw`n, moved on by `flow` pixels. */
 export type PoseArrows = (state: { readonly draw: number; readonly flow: number }) => void;
@@ -21,10 +23,10 @@ export const drawArrows = (parent: Element, geometry: EdgeGeometry): PoseArrows 
   return ({ draw, flow }) => {
     const until = Math.min(draw * geometry.length - TIP, geometry.length - ARROW.length / 2);
     const drawn: string[] = [];
-    if (geometry.length < SHORT) {
+    if (isShort(geometry)) {
       if (draw === 1) drawn.push(stillArrow(geometry));
     } else
-      for (let at = (flow + ARROW.every / 2) % ARROW.every; at <= until; at += ARROW.every)
+      for (let at = (flow + FIRST_ARROW) % ARROW.every; at <= until; at += ARROW.every)
         drawn.push(arrowAt(geometry, at));
     arrows.setAttribute("d", drawn.join(""));
   };
@@ -45,6 +47,12 @@ const arrowAt = ({ pointAt }: EdgeGeometry, at: number): string => {
   ].join("");
 };
 
+/** An arrow that points right with its middle at `x`, as steps from its back corner: the shape `arrowAt` gives in place. */
+export const flatArrow = (x: number): string => {
+  const { length, half } = ARROW;
+  return `M${Number((x - length / 2).toFixed(1))} ${-half}l${length} ${half}l${-length} ${half}`;
+};
+
 /** The one arrow of a short line, which keeps its place: in its middle, or off the corner there. */
-const stillArrow = (geometry: EdgeGeometry): string =>
+export const stillArrow = (geometry: EdgeGeometry): string =>
   [1 / 2, 3 / 4].map((share) => arrowAt(geometry, share * geometry.length)).find((d) => d) ?? "";

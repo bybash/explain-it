@@ -215,6 +215,20 @@ describe("a render's files", () => {
     );
   });
 
+  it("serves a picture for GitHub under the name its Markdown has for it", async () => {
+    finishedRender("oauth");
+    const folder = join(projectsDir, "oauth", "out", STAMP, "github");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "scene-dark.svg"), "<svg/>");
+    const picture = await app.request(
+      `/api/projects/oauth/renders/${STAMP}/github/scene-dark.svg?download=1`,
+    );
+    expect(picture.headers.get("content-type")).toBe("image/svg+xml");
+    expect(picture.headers.get("content-disposition")).toBe(
+      'attachment; filename="scene-dark.svg"',
+    );
+  });
+
   it("serves the interactive page sandboxed, so its script never runs as the app", async () => {
     finishedRender("oauth");
     const folder = join(projectsDir, "oauth", "out", STAMP, "light");

@@ -293,10 +293,10 @@ export const cancelRender = (slug: string, job: string) =>
 /** Where a finished render's file is served; as a download when asked. */
 export const renderFileUrl = (
   slug: string,
-  { stamp, theme, name }: { stamp: string; theme: string; name: string },
+  { stamp, folder, name }: { stamp: string; folder: string; name: string },
   download = false,
 ) =>
-  `/api/projects/${[slug, "renders", stamp, theme, name].map(encodeURIComponent).join("/")}${download ? "?download=1" : ""}`;
+  `/api/projects/${[slug, "renders", stamp, folder, name].map(encodeURIComponent).join("/")}${download ? "?download=1" : ""}`;
 
 export const approveGate = (slug: string, gate: Gate) =>
   postJson(ApprovedSchema, `/api/projects/${encodeURIComponent(slug)}/approve`, { gate });

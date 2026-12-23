@@ -8,15 +8,26 @@ import type { RenderQueue } from "../render/queue.ts";
 import { renderFilePath, rendersIn } from "../render/renders.ts";
 import { RenderAskSchema, type RendersView } from "../schema/api.ts";
 import { parseWith } from "../schema/errors.ts";
-import { RENDER_FILE_TYPES, RENDER_FILES, type RenderFile } from "../schema/render.ts";
+import {
+  PICTURE_DIR,
+  PICTURE_FILE_TYPES,
+  PICTURE_FILES,
+  RENDER_FILE_TYPES,
+  RENDER_FILES,
+} from "../schema/render.ts";
 import { projectDir, projectExists } from "./projects.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
-/** How a render's file is served, by its name. */
-const typeOf = (name: string): string => {
-  const file = (Object.keys(RENDER_FILES) as RenderFile[]).find((f) => RENDER_FILES[f] === name);
-  return file ? RENDER_FILE_TYPES[file] : "application/octet-stream";
-};
+/** How each of a render's files is served, by its name. */
+const TYPES = new Map<string, string>([
+  ...Object.entries(RENDER_FILES).map(
+    ([file, name]) => [name, RENDER_FILE_TYPES[file as keyof typeof RENDER_FILES]] as const,
+  ),
+  ...Object.entries(PICTURE_FILES).map(
+    ([file, name]) => [name, PICTURE_FILE_TYPES[file as keyof typeof PICTURE_FILES]] as const,
+  ),
+]);
+const typeOf = (name: string): string => TYPES.get(name) ?? "application/octet-stream";
 
 /**
  * A `Range: bytes=a-b` header as the first and last byte asked for, or why
@@ -127,17 +138,18 @@ export const renderRoutes = (
     return cancelled.ok ? c.json(cancelled.value) : errorResponse(c, 409, cancelled.errors);
   });
 
-  app.get("/api/projects/:slug/renders/:stamp/:theme/:file", async (c) => {
+  app.get("/api/projects/:slug/renders/:stamp/:folder/:file", async (c) => {
     const slug = c.req.param("slug");
-    const { stamp, theme, file } = c.req.param();
+    const { stamp, folder, file } = c.req.param();
     const path = (await projectExists(projectsDir, slug))
-      ? await renderFilePath(projectDir(projectsDir, slug), stamp, theme, file)
+      ? await renderFilePath(projectDir(projectsDir, slug), stamp, folder, file)
       : undefined;
     if (!path)
       return errorResponse(c, 404, [{ path: "url", message: "no such file in a finished render" }]);
-    // The render's time in the name, so two renders' files never download over each other.
-    const download =
-      c.req.query("download") === "1" ? `${slug}-${stamp}-${theme}-${file}` : undefined;
+    // The render's time in the name, so two renders' files never download over each other;
+    // but a picture for GitHub keeps its own, which the Markdown to paste finds it by.
+    const named = folder === PICTURE_DIR ? file : `${slug}-${stamp}-${folder}-${file}`;
+    const download = c.req.query("download") === "1" ? named : undefined;
     return fileResponse(c, path, download);
   });
 };

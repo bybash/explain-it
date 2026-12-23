@@ -2,6 +2,9 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { parseWith } from "../schema/errors.ts";
 import {
+  PICTURE_DIR,
+  PICTURE_FILES,
+  type PictureFile,
   RENDER_FILES,
   RENDER_MANIFEST,
   type RenderedFolder,
@@ -32,7 +35,8 @@ const manifestIn = async (outDir: string, stamp: string) => {
 
 /**
  * The project's finished renders, newest first (SPEC, Rendering): every
- * `out/<time>/` with its manifest, and each theme's files with their sizes.
+ * `out/<time>/` with its manifest, each theme's files with their sizes, and
+ * the pictures for GitHub.
  * A render still running, or one stopped part way, has no manifest yet and
  * is left out, as are folders that are not renders at all.
  */
@@ -49,29 +53,38 @@ export const rendersIn = async (projectDir: string): Promise<RenderedFolder[]> =
         const bytes = await sizeOf(join(outDir, stamp, theme, name));
         if (bytes !== undefined) files.push({ theme, file, name, bytes });
       }
+    const github: RenderedFolder["github"] = [];
+    for (const [file, name] of Object.entries(PICTURE_FILES) as [PictureFile, string][]) {
+      const bytes = await sizeOf(join(outDir, stamp, PICTURE_DIR, name));
+      if (bytes !== undefined) github.push({ file, name, bytes });
+    }
     const { version: _version, ...rest } = manifest;
-    renders.push({ ...rest, stamp, files });
+    renders.push({ ...rest, stamp, files, github });
   }
   return renders;
 };
 
 /**
- * Where a finished render's file is, when the folder, the theme and the
- * name are one of its files; undefined for anything else, so no path
- * outside the project's renders is ever served.
+ * Where a finished render's file is, when the render, the folder (a theme,
+ * or the pictures') and the name are one of its files; undefined for
+ * anything else, so no path outside the project's renders is ever served.
  */
 export const renderFilePath = async (
   projectDir: string,
   stamp: string,
-  theme: string,
+  folder: string,
   name: string,
 ): Promise<string | undefined> => {
   const outDir = join(projectDir, "out");
   const manifest = await manifestIn(outDir, stamp);
-  const known =
-    manifest?.themes.some((t) => t === theme) &&
-    (Object.values(RENDER_FILES) as string[]).includes(name);
-  if (!known) return undefined;
-  const path = join(outDir, stamp, theme, name);
+  if (!manifest) return undefined;
+  const files: Readonly<Record<string, string>> | undefined =
+    folder === PICTURE_DIR
+      ? PICTURE_FILES
+      : manifest.themes.some((theme) => theme === folder)
+        ? RENDER_FILES
+        : undefined;
+  if (!files || !Object.values(files).includes(name)) return undefined;
+  const path = join(outDir, stamp, folder, name);
   return (await sizeOf(path)) === undefined ? undefined : path;
 };

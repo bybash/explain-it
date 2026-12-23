@@ -57,6 +57,7 @@ describe("jobsToShow", () => {
     themes: ["light"],
     seconds: 65,
     files: [],
+    github: [],
   });
 
   it("leaves out a finished job, as its render is listed from disk, and keeps the others", () => {
@@ -87,6 +88,7 @@ describe("themesOf", () => {
         { theme: "light", file: "poster", name: "poster.png", bytes: 56_000 },
         { theme: "dark", file: "video", name: "video.mp4", bytes: 8_000_000 },
       ],
+      github: [],
     });
     expect(grouped.map((t) => [t.theme, t.files.map((f) => f.file)])).toEqual([
       ["light", ["video", "poster"]],

@@ -33,6 +33,7 @@ import { headlessShell } from "./headless-shell.ts";
 import type { ProjectFiles } from "./load.ts";
 import type { ExplainerPage } from "./page.ts";
 import { captureInOrder } from "./parallel.ts";
+import { writePictures } from "./pictures.ts";
 import { drawSheet } from "./sheet.ts";
 import { type SrtCue, toSrt } from "./srt.ts";
 import { drawStrip } from "./strip.ts";
@@ -127,12 +128,17 @@ export const renderProject = async (options: RenderOptions): Promise<RenderedThe
     const voice = options.voice ? await encodedVoice(options.voice, options.outDir) : undefined;
     const rendered: RenderedTheme[] = [];
     const { themes } = options.settings;
+    options.signal?.throwIfAborted();
+    // Before the frames: they take a second, and one that cannot be drawn is told now, not after minutes.
+    const github = await writePictures(options.project, options.outDir, (mode) =>
+      openPage(browsers[0] as Browser, options.pageUrl, { ...options.project, mode }),
+    );
     for (const [themeIndex, theme] of themes.entries()) {
       options.signal?.throwIfAborted();
       rendered.push(
         await renderTheme(
           browsers,
-          { theme, themeIndex, themes: themes.length, voice, app },
+          { theme, themeIndex, themes: themes.length, voice, app, github },
           options,
         ),
       );
@@ -174,12 +180,14 @@ const renderTheme = async (
     themes,
     voice,
     app,
+    github,
   }: {
     theme: ThemeMode;
     themeIndex: number;
     themes: number;
     voice: Buffer | undefined;
     app: string | undefined;
+    github: string;
   },
   {
     project,
@@ -209,6 +217,7 @@ const renderTheme = async (
     diagramPng: join(dir, RENDER_FILES.diagramPng),
     diagramMermaid: join(dir, RENDER_FILES.diagramMermaid),
     explainer: join(dir, RENDER_FILES.explainer),
+    github,
     ...(audio ? { audio: join(dir, RENDER_FILES.audio) } : {}),
   };
   const narrationShown = project.config.captions.narration;

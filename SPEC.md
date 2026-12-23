@@ -510,7 +510,8 @@ for frame capture, so what the user approves is what gets rendered.
   bottom-right logo. A video that ends on its last scene has no card to
   carry it. The logo is drawn as shapes, so it needs no font; its letters
   take the palette's text colour, and the face and the "ai" keep their own
-  (`src/engine/brand/`).
+  (`src/engine/brand/`). `mark` covers this card and the interactive page;
+  the pictures for GitHub are always signed (decision 112).
 - **Logo.** Drawn as an `<img>` (an SVG runs no script that way), fitted
   inside 200×64 px at 1080p in the chosen corner of the safe area, keeping
   its aspect ratio. `align: "corner"` (the default) puts that box on the
@@ -809,6 +810,27 @@ Decision 018 says why.
   one is a render still running, or one stopped part way. The gate serves
   a finished render's files, in byte ranges so its player can seek, and as
   downloads (decision 028).
+- **The pictures for GitHub** (decision 112): `out/<timestamp>/github/`,
+  one folder a render, whichever themes its video has. GitHub's Markdown
+  runs no script and shows no iframe, but plays an animated SVG as an image.
+  - `scene-light.svg` and `scene-dark.svg`: the GIF's clip, held for 1.5 s
+    at its end before it starts again. `scene-light-still.svg` and
+    `scene-dark-still.svg`: the middle of the clip's last beat, for a reader
+    who turned motion off.
+  - `scene.md`: a `<picture>` to paste, which shows the file of the
+    reader's theme and motion setting. It names the files alone, so they go
+    in the folder of the page it is pasted into. A vertical clip is shown
+    400 px wide.
+  - Each file is whole in itself: CSS keyframes and the part of the video's
+    font that it uses, with no script, no link and no address outside. Every
+    text of the project is escaped. A clip aims under 100 KB.
+  - The motion is the engine's own (`src/engine/picture/`): the page is put
+    at each frame of the clip, how each element looks is noted, and as few
+    keyframes as follow that within a small tolerance are written. Something
+    the picture has no way to draw or to move stops the render with an error
+    that names it, before the frames are captured.
+  - A strip under the clip says "Made with" and shows explAIn-it's logo,
+    also when `mark` is off.
 - Outputs per theme (light, dark or both):
   - `video.mp4`: with captions and audio
   - `video-clean.mp4`: no burned-in narration captions (the step captions
@@ -1830,7 +1852,8 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   kokoro-js (Apache-2.0), transformers.js (Apache-2.0), onnxruntime-node
   (MIT), AI SDK (Apache-2.0), MCP TypeScript SDK (MIT),
   fast-json-patch (MIT),
-  Lucide (ISC), elkjs (EPL-2.0), qrcode-generator (MIT, the end card's QR
+  subset-font (BSD-3-Clause) with harfbuzzjs (MIT), which cut a picture's
+  font to its letters, Lucide (ISC), elkjs (EPL-2.0), qrcode-generator (MIT, the end card's QR
   code; jsQR, Apache-2.0, checks it in tests),
   fonts (OFL), ffmpeg (LGPL/GPL, called as a separate program).
 - Two parts the voice brings in are not permissive and run in the app's

@@ -130,6 +130,8 @@ const render = async (argv: readonly string[]): Promise<void> => {
             ...(r.audio ? [r.audio] : []),
           ].join("\n       "),
         );
+      const [first] = rendered;
+      if (first) console.log(`for GitHub: ${first.github}`);
       // Its files have arrived: a project folder moves to the Render gate, as one rendered in the app does (decision 078).
       if (await reachRender(dirname(dir), basename(dir), new Date()))
         console.log("The project is now at its Render gate.");

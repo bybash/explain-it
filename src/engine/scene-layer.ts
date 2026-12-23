@@ -8,7 +8,7 @@ import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import { type BeatPlan, type ScenePlan, sceneTarget, scoped } from "./beats/build.ts";
 import type { edgeRoutes } from "./edges/fallback.ts";
-import { edgeGeometry } from "./edges/geometry.ts";
+import { type EdgeGeometry, edgeGeometry } from "./edges/geometry.ts";
 import { renderEdges } from "./edges/svg.ts";
 import { followTweens, nameOpacity, shotTarget } from "./iso/follow.ts";
 import { fitView, withCamera } from "./iso/frame.ts";
@@ -89,6 +89,8 @@ export const drawScene = (
 ): {
   readonly id: string;
   readonly caption: CaptionWriter;
+  /** The way each line goes, by its `data-id`. */
+  readonly edges: ReadonlyMap<string, EdgeGeometry>;
   readonly pose: (state: State) => void;
   readonly tweens: readonly TweenSpec[];
 } => {
@@ -143,20 +145,16 @@ export const drawScene = (
       : content,
     place === "bottom" && !shot ? [rectangle(title), ...(step ? [rectangle(step)] : [])] : [],
   );
-  const applyEdges = renderEdges(
-    { lines, labels },
-    cut.edges.map((edge) => {
-      const label = scene.edgeLabels[edge.id] ?? edge.label;
-      return {
-        id: scoped(scene.id, edge.id),
-        geometry: edgeGeometry(drawing.routes[edge.id] ?? [], view, occluders),
-        ...(label === undefined ? {} : { label }),
-        category: edge.category ?? DEFAULT_CATEGORY,
-      };
-    }),
-    obstacles,
-    drawing.regions.content,
-  );
+  const edges = cut.edges.map((edge) => {
+    const label = scene.edgeLabels[edge.id] ?? edge.label;
+    return {
+      id: scoped(scene.id, edge.id),
+      geometry: edgeGeometry(drawing.routes[edge.id] ?? [], view, occluders),
+      ...(label === undefined ? {} : { label }),
+      category: edge.category ?? DEFAULT_CATEGORY,
+    };
+  });
+  const applyEdges = renderEdges({ lines, labels }, edges, obstacles, drawing.regions.content);
 
   const shapes = new Map(shape.nodes.map((n) => [n.id, n]));
   const shapeOf = (id: string) => {
@@ -267,6 +265,7 @@ export const drawScene = (
     tweens,
     id: scene.id,
     caption,
+    edges: new Map(edges.map(({ id, geometry }) => [id, geometry])),
     pose: (state) => {
       const opacity = state[sceneTarget(scene.id)]?.opacity ?? 1;
       layer.style.visibility = opacity > 0 ? "visible" : "hidden";

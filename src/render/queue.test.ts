@@ -43,6 +43,7 @@ const steppedRenderer = () => {
               diagramPng: `/out/${request.slug}/diagram.png`,
               diagramMermaid: `/out/${request.slug}/diagram.md`,
               explainer: `/out/${request.slug}/explainer.html`,
+              github: `/out/${request.slug}/github`,
             },
           ]),
         fail: (message) => reject(new Error(message)),

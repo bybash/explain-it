@@ -350,14 +350,13 @@ the player.
 | 14.1 | **Docusaurus, VitePress and Astro Starlight**: a plugin each that renders an `explain` fenced block with the player | A sample site of each plays the example from a fenced block |
 | 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the animated SVG of 14.3b, and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
 | 14.3a ✅ | **Our logo in the made-with mark**: Dash and the name "explain it", as one logo, after "Made with" on the closing card and the interactive page; Dash as the app's and the plugin's icon (decision 111) | The mark reads in both modes and both formats, on the card and under the controls; the setting still hides it |
-| 14.3b | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
+| 14.3b ✅ | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped (decision 112) | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
 | 14.3c | **The image opens the player**: the author gives the address of the interactive page; the image links to it, and its strip has a button: "Play with sound" when that page has the voice, else "Play at your own pace" | The Markdown to paste links the image to the address; the button says what the page offers; without an address there is no button |
 | 14.4 | **`explain` blocks in a Markdown file**: `explain-it md README.md` draws each `explain` block with 14.3b and keeps the image above it up to date, with the block folded under it. A block written by hand counts as approved, so no gate stops it | A README with two blocks gets two images; running it again changes nothing; an edited block changes its own image alone; a block that does not parse is named by line, and its image is left |
 | 14.5 | **A GitHub Action for it**: runs 14.4 on a push and commits the images that changed. It needs no LLM key, as the block holds the whole story | A sample repository's image follows an edit to its block |
 
 GitHub draws only the diagram kinds it has built in, so an `explain` block
-shows there as an image. A prototype of 14.3b and what it taught are in
-[#234](https://github.com/bybash/explain-it/pull/234).
+shows there as an image.
 
 ## Direction (2026-12-19): richer styles and explainers
 
@@ -607,6 +606,13 @@ and watch npm and Docker publish from the tag.
 | ✅ 6.18 | **Release on merge**: a GitHub Actions workflow keeps a release PR open (release-please, or the same done in our own script): each merge of a pull request that needs a release, by its Conventional Commit title (`feat`, `fix`, `perf`, or a breaking `!`), updates it; `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone. Before 1.0 a `feat` bumps the minor and anything else the patch, as the skill does. The PR bumps what the skill bumps (`package.json`, the lock file's two root versions by hand, `src/version.ts`, the three `plugin.json`) and drafts the CHANGELOG section from the merged titles, to be rewritten for people who use the app before merging. Merging it tags `vX.Y.Z` and makes the GitHub release; the tag starts `npm.yml` and `docker.yml` as now, which needs a GitHub App token or a fine-grained PAT, as a tag pushed with the workflow's own `GITHUB_TOKEN` starts no other workflow. Free: GitHub Actions' standard runners cost nothing on a public repository. The decision record says whether to keep the release PR as the human step or release on every such merge | Merging a `feat` PR opens or updates the release PR with the next version; a docs-only merge changes nothing; merging the release PR publishes to npm and Docker and makes the GitHub release with no hand step; the `explain-it-release` skill shrinks to reviewing the release PR |
 
 ## Carried over
+
+### From 14.3b
+
+- An uploaded SVG logo with neither a size nor a `viewBox` is drawn beside
+  its corner in the pictures for GitHub.
+- A caption that is one unbroken word, wider than its box, runs past the box
+  in the pictures; the video cuts it.
 
 ### From 16.6
 

@@ -13,7 +13,7 @@
       "!schemas",
       "!examples/**/layout.json",
       "!src/llm/fixtures",
-      "!docs/screenshots/**/*.html"
+      "!docs/screenshots"
     ]
   },
   "formatter": {
