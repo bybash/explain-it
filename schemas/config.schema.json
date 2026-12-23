@@ -482,7 +482,7 @@
       }
     },
     "follow": {
-      "description": "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
+      "description": "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does, and a landscape one does unless this is false (decision 106).",
       "type": "boolean"
     },
     "mark": {

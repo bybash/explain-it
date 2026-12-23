@@ -77,14 +77,25 @@ const covers = ({ x, y, w, d }: Footprint, p: FloorPoint): boolean =>
  * falls short. Layouts saved before the platforms ran to other boxes. A route
  * that never leaves the platform is left as it is.
  */
-const fromEdge = (route: readonly FloorPoint[], platform: Footprint): readonly FloorPoint[] => {
+const fromEdge = (
+  route: readonly FloorPoint[],
+  platform: Footprint,
+): readonly FloorPoint[] | null => {
   const out = route.findIndex((p, i) => i > 0 && !covers(platform, p));
   const [a, b] = [route[out - 1], route[out]];
   if (!a || !b) return route;
   const { x, y, w, d } = platform;
   const start =
     a.y === b.y ? { x: b.x > a.x ? x + w : x, y: a.y } : { x: a.x, y: b.y > a.y ? y + d : y };
-  return [start, ...route.slice(out)];
+  if (covers(platform, start)) return [start, ...route.slice(out)];
+
+  // The old side was wider. Move the whole run to the middle of the new
+  // side, keeping its bend orthogonal. A straight line needs both ends rerouted.
+  const next = route[out + 1];
+  const axis = a.y === b.y ? "y" : "x";
+  if (!next || next[axis] === b[axis]) return null;
+  const mid = axis === "y" ? centre(spanY(platform)) : centre(spanX(platform));
+  return [{ ...start, [axis]: mid }, { ...b, [axis]: mid }, ...route.slice(out + 1)];
 };
 
 /**
@@ -116,7 +127,8 @@ export const edgeRoutes = (
       const laidOut = layout.routes[edge.id];
       if (!laidOut) return [edge.id, fallbackRoute(from, to)];
       const left = fromEdge(inSight(laidOut, standing, GRID), from);
-      return [edge.id, [...fromEdge(left.toReversed(), to)].reverse()];
+      const right = left && fromEdge(left.toReversed(), to);
+      return [edge.id, right?.toReversed() ?? fallbackRoute(from, to)];
     }),
   );
 };

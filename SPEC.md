@@ -699,9 +699,8 @@ than hiding it. Decision 027 says why.
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's
-`draft_script` repairs its own script against them, all but "names what
-it shows", which waits for the next recording of the assistant's
-conversations. Judgement calls (jargon, tone) stay with the LLM.
+`draft_script` repairs its own script against them. Judgement calls
+(jargon, tone) stay with the LLM.
 
 Layout problems go back to the layout engine first and to the LLM second.
 

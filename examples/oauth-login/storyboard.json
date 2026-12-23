@@ -52,7 +52,7 @@
         {
           "id": "consent",
           "caption": "The user signs in with the provider.",
-          "say": "The user signs in there, and agrees to share their photos with the app.",
+          "say": "The provider checks their password, then asks to share their photos with the app.",
           "actions": [
             {
               "type": "callout",

@@ -125,7 +125,15 @@ describe("beatHints", () => {
   });
 
   it("hints at the beat whose narration names nothing it shows (16.3)", () => {
-    const hints = beatHints(example, graph, DEFAULT_CONFIG);
+    const say = "The user signs in there, and agrees to share their photos.";
+    const vague: Storyboard = {
+      ...example,
+      scenes: example.scenes.map((scene) => ({
+        ...scene,
+        beats: scene.beats.map((b) => (b.id === "consent" ? { ...b, say } : b)),
+      })),
+    };
+    const hints = beatHints(vague, graph, DEFAULT_CONFIG);
     expect(hints?.get("consent")?.hints.join(" ")).toMatch(/^The narration does not name/);
     expect(hints?.get("swap")?.hints).toEqual([]);
   });

@@ -23,8 +23,8 @@ of the names of the nodes it is about. A name counts in full or by its last
 word, so "the app" names the Web app and "the provider" the Identity
 provider; case, plurals and "'s" are ignored. The first beat is a hook and
 is not checked. Like the other story checks it is advice and never fails a
-run. The assistant does not repair its drafts against it until its
-conversations are recorded again.
+run. The assistant repairs its drafts against it, as against the others,
+since 16.4B.2.
 
 ## Alternatives
 

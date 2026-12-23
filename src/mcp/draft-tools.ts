@@ -106,7 +106,7 @@ export const draftTools = (context: ToolContext, slug: string, client: LlmClient
   },
   {
     name: T.draftScript,
-    description: `Drafts the project's storyboard.json for its graph, following its brief (save the brief with ${T.setBrief} first), from the context files you name, in one call that checks its own answer (the graph, the hook, the outcome, the length, one thing per beat, words read and said in time) and repairs it; then saves it as ${T.setStoryboard} does. Returns what it assumed, a title card to suggest, an end card and a palette when the user asked for them (a link only when the user typed it, to save once they say yes to it), and any problem it could not repair. Change a script with ${T.editScript}.`,
+    description: `Drafts the project's storyboard.json for its graph, following its brief (save the brief with ${T.setBrief} first), from the context files you name, in one call that checks its own answer (the graph, the hook, the outcome, the length, one thing per beat, narration that names what it shows, words read and said in time) and repairs it; then saves it as ${T.setStoryboard} does. Returns what it assumed, a title card to suggest, an end card and a palette when the user asked for them (a link only when the user typed it, to save once they say yes to it), and any problem it could not repair. Change a script with ${T.editScript}.`,
     inputSchema: inputOf(DraftArgsSchema),
     run: async (input) => {
       const asked = parseWith(DraftArgsSchema, input);

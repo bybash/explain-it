@@ -21,14 +21,14 @@ export const BADGE_TONES = ["info", "ok", "warn", "error"] as const;
 export const ActionSchema = z.discriminatedUnion("type", [
   z
     .strictObject({ type: z.literal("appear"), node: IdSchema })
-    .describe("The node rises into the scene."),
+    .describe("The node's platform fades in and its object grows on it."),
   z
     .strictObject({
       type: z.literal("flow"),
       edge: IdSchema,
       label: z.string().min(1).max(MAX_CAPTION).optional(),
     })
-    .describe("The edge draws in and carries a moving dot."),
+    .describe("The edge draws in and sends a pulse of light to the node it points to."),
   z
     .strictObject({ type: z.literal("highlight"), node: IdSchema })
     .describe("The node pulses to draw attention."),

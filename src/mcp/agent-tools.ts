@@ -113,7 +113,7 @@ export const agentTools = (context: ToolContext, slug: string, client: LlmClient
   {
     name: T.setStyle,
     description:
-      "Merges settings into config.json (theme, font, captions, voice, cards, output): objects merge, null removes a setting, anything else replaces it.",
+      "Merges settings into config.json (theme, font, captions, voice, cards, output): objects merge, null removes a setting, anything else replaces it. The camera zooms in on each beat unless `follow` is false (a vertical video always zooms).",
     // A logo is a file the user gives, and the user picks the look in the Style gate: the in-app agent sets the rest.
     inputSchema: inputOf(
       SetStyleArgsSchema.omit({ slug: true, logo: true, lookChosen: true, saveAsDefault: true }),
