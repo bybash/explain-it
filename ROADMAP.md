@@ -615,6 +615,14 @@ drew it badly, and two approvals made a quick explainer slow.
 
 ## Carried over
 
+### From the player's new look (decision 114)
+
+- **The local web app in the same look.** Only its header changed, to our
+  logo; its pages keep the look they had.
+- The speaker notes window stays empty if it is reloaded where the page
+  writes in it directly (a page opened as a file, or on a host of its own).
+  Closing it and opening it again fills it.
+
 ### From 14.3c
 
 - **The pictures again without the video.** The address of the interactive

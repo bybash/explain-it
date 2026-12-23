@@ -192,8 +192,12 @@ button.icon:active:not(:disabled) {
 }
 
 button.icon:disabled {
-  opacity: 0.35;
   cursor: default;
+}
+
+/* The drawing alone, so the tip over a control that is off still reads. */
+button.icon:disabled svg {
+  opacity: 0.35;
 }
 
 /* Play is the one filled button, in the accent, as the app's buttons are. */

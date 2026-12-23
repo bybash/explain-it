@@ -305,19 +305,20 @@ const calloutEdge = (card: HTMLElement, { width, height }: { width: number; heig
     },
     card,
   );
-  // On the middle of the card's own line, 2 px wide.
-  const [right, bottom] = [width - 1, height - 1];
+  // Along the middle of the card's own line.
+  const half = card.clientLeft / 2;
+  const [right, bottom] = [width - half, height - half];
   const face = (name: string, points: readonly (readonly [number, number])[]) =>
     element("polygon", { class: name, points: points.map((p) => p.join(",")).join(" ") }, svg);
   face("side", [
-    [right, 1],
-    [right + d, 1 + d],
+    [right, half],
+    [right + d, half + d],
     [right + d, bottom + d],
     [right, bottom],
   ]);
   face("under", [
-    [1, bottom],
-    [1 + d, bottom + d],
+    [half, bottom],
+    [half + d, bottom + d],
     [right + d, bottom + d],
     [right, bottom],
   ]);

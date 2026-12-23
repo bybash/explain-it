@@ -256,23 +256,24 @@ body {
 
 /* A callout is a block, as the objects are: one even line in its node's colour, a side and an underside in their shades (`calloutEdge`), its words in the text's own colour. */
 .callout {
+  --edge-line: 2px;
   width: max-content;
   max-width: var(--callout-width);
   padding: 13px 19px 15px;
   border-radius: 2px;
   background: var(--surface);
-  border: 2px solid var(--cat);
+  border: var(--edge-line) solid var(--cat);
 }
 
 .callout-edge {
   position: absolute;
-  top: -2px;
-  left: -2px;
+  top: calc(-1 * var(--edge-line));
+  left: calc(-1 * var(--edge-line));
 }
 
 .callout-edge polygon {
   stroke: var(--cat);
-  stroke-width: 2;
+  stroke-width: var(--edge-line);
   stroke-linejoin: round;
 }
 

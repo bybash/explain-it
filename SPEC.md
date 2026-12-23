@@ -944,9 +944,9 @@ Decision 018 says why.
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
     shown, and a Read more link, each only when there is one; a part with
-    none shows its name and kind alone. A node also lists what it gets and
-    sends, from the graph's own edges: each one's label and the part at its
-    other end (decision 114). A host can offer a question button
+    none shows its name and kind, and a node what it gets and sends, which
+    it always lists from the graph's own edges: each one's label and the
+    part at its other end (decision 114). A host can offer a question button
     (the page's data `ask: { label }`, at most 24 characters): it shows in
     the controls and on the drawer, and a press posts
     `{ type: "explain-it:ask", part? }` to the frame's parent and

@@ -608,10 +608,10 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       const page = await open("", "reduce", { width, height: 700 });
       const tip = (control: Locator) =>
         control.evaluate((el) => getComputedStyle(el, "::after").content.replaceAll('"', ""));
-      const controls = await page.locator(".controls button.icon:visible:enabled").all();
+      const controls = await page.locator(".controls button.icon:visible").all();
       expect(controls.length).toBeGreaterThanOrEqual(5);
       for (const control of controls) {
-        await control.hover();
+        await control.hover({ force: true });
         expect((await tip(control)).trim()).not.toMatch(/^(none|normal|)$/);
         // No tip makes the page scroll sideways.
         expect(
@@ -619,8 +619,27 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
           `${await control.getAttribute("class")} at ${width}`,
         ).toBeLessThanOrEqual(0);
       }
+      // The words, with the key where there is one.
+      if (width === 1280)
+        for (const [name, words] of [
+          ["prev", "Previous step (←)"],
+          ["play", "Play (Space)"],
+          ["speaker-notes", "Speaker notes (N)"],
+          ["full", "Full screen (F)"],
+        ] as const) {
+          const control = page.locator(`.controls .${name}`);
+          await control.hover({ force: true });
+          expect((await tip(control)).replaceAll(/\s+/g, " ")).toBe(words);
+          expect(await control.evaluate((el) => getComputedStyle(el).opacity), name).toBe("1");
+        }
+      // By keyboard too.
+      await page.mouse.move(0, 0);
+      await page.keyboard.press("Tab");
+      await page.locator(".controls .open-transcript").focus();
+      expect(await tip(page.locator(".controls .open-transcript"))).toContain("Transcript");
       // A pressed control says what the next press does.
       const mode = page.locator(".controls .mode");
+      await mode.hover();
       expect(await tip(mode)).toContain("Dark theme");
       await mode.click();
       expect(await tip(mode)).toContain("Light theme");
