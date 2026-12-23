@@ -589,14 +589,16 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
         at.locator(".speaker-notes").click(),
       ]);
       const heading = () => notes.locator("h1").textContent();
-      await expect.poll(heading, { message: path }).toBe(lines[0]?.caption);
+      // The notes change as the video reaches the step, 0.8 s after Next: a second is too short on a slow runner.
+      const soon = { message: path, timeout: 10_000 };
+      await expect.poll(heading, soon).toBe(lines[0]?.caption);
       expect(await notes.title()).toMatch(/^Notes: /);
       await notes.getByRole("button", { name: "Next" }).click();
-      await expect.poll(heading, { message: path }).toBe(lines[1]?.caption);
+      await expect.poll(heading, soon).toBe(lines[1]?.caption);
       await notes.keyboard.press("PageUp");
-      await expect.poll(heading, { message: path }).toBe(lines[0]?.caption);
+      await expect.poll(heading, soon).toBe(lines[0]?.caption);
       await at.locator(".controls .next").click();
-      await expect.poll(heading, { message: path }).toBe(lines[1]?.caption);
+      await expect.poll(heading, soon).toBe(lines[1]?.caption);
       await notes.close();
       await page.close();
     }

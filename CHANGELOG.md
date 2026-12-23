@@ -3,6 +3,60 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.9.0](https://github.com/bybash/explain-it/compare/v0.8.0...v0.9.0) (2026-12-23)
+
+- **Ask once, get an explainer.** Your coding agent asks three short
+  questions at most: a page or a video, the sound, and the voice. Say them
+  in your request ("as a page, British man") and it asks nothing. It no
+  longer stops for you to approve the graph and the script; tell it you want
+  to review them first, or turn that on in Settings.
+  - **Keep your choices as defaults.** After your first explainer the agent
+    offers to keep them, and makes the next one without questions. Every
+    editor connected to the app shares them. Change them in Settings, or say
+    "always make a video" or "forget my defaults".
+  - **Just the interactive page.** Ask for a page and no video is rendered,
+    so it is ready much sooner and needs no Chrome.
+- **A picture that plays on GitHub.** Every video render also writes one
+  scene as an animated SVG, which moves in a README, a pull request or an
+  issue, at a small part of the GIF's size. It follows the reader's light or
+  dark theme, and stays still for readers who turn motion off. Look in the
+  render's `github/` folder and paste `scene.md`.
+  - **A click opens your interactive page.** Put the page online, give its
+    address once ("Link from GitHub" in the Look tab), and the picture links
+    to it, with a play button.
+- **A new look for every diagram.**
+  - Each kind of part has its own shape, so a database, a queue and a person
+    are easy to tell apart without reading their names.
+  - Names stand upright, in the part's colour, and the same colour marks the
+    name in the captions.
+  - The part being talked about stays in full colour and lifts, while the
+    rest steps back. The camera follows it; you can turn that off.
+  - Small arrows inside the lines show the direction, and a glowing pulse
+    shows what is sent. The part that receives it is pressed down as it lands.
+  - Callout cards are solid blocks, drawn like the parts they point at.
+  - Your existing projects keep every part where it was, and take the new
+    look the next time you render them.
+- **An interactive page that explains itself.** Every control says what it
+  does, and its key, when you point at it. Click a part to see what it gets
+  and what it sends. The speaker notes window, which could open empty from
+  the local app, now shows your notes.
+- **One text file is the project.** Each project has a `project.explain`
+  with the diagram, the script, the look and the sound. Edit it in your
+  editor and the app follows; change something in the app and the file
+  follows. Older projects get theirs when you first open them. Comments you
+  type in the diagram or the script are lost when the app rewrites that part.
+  - Lines at the top set the palette, font, voice, music, format, logo and
+    cards, so a file you send looks and sounds the same for whoever opens it.
+  - Write `[at 4 2]` after a part to place it by hand.
+- **Better first drafts from the app's assistant.** Say who the video is for,
+  where to send viewers and which colours you like, and the draft uses them,
+  with a closing card and a palette when you ask. It only uses links you typed.
+- **A check for words that don't match the picture.** `check` warns when the
+  narration of a step names none of the parts it shows.
+- **Our logo in the "Made with" mark**, on the closing card and the
+  interactive page. It is still free to turn off there; the animated SVG
+  always carries it.
+
 ## 0.8.0
 
 - **Write a whole explainer as one block of text.** The new `explain`

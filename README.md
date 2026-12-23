@@ -31,8 +31,8 @@ Every render writes, in a light theme, a dark one or both:
   runs to the end, and the arrow keys and Space do the same. The narration
   shows as text under the diagram. A transcript beside it jumps to any
   step, and a link can open on one (`explainer.html#step=4`). Clicking a
-  node or an edge (new in 0.7.0) opens a panel on what it is and what it
-  does in that step, with any notes your agent added. The voice
+  node or an edge (new in 0.7.0) opens a panel on what it is, what it
+  gets and sends (new in 0.9.0) and what it does in that step, with any notes your agent added. The voice
   is in the file too, off until the reader turns it on. To present it in
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes
@@ -40,7 +40,7 @@ Every render writes, in a light theme, a dark one or both:
   own explAIn-it app, ready to change (set `EXPLAIN_IT_APP_URL` to point
   readers at another app). Put the file on
   any static host and embed it in a page with an `<iframe>`.
-- **A picture that plays on GitHub** (new in the next release): one scene as
+- **A picture that plays on GitHub** (new in 0.9.0): one scene as
   an animated SVG, in the `github/` folder of the render. It follows the
   reader's light or dark theme, and is a still for one who turned motion
   off. Put the four pictures beside your README and paste `scene.md` into
@@ -98,7 +98,7 @@ Every render writes, in a light theme, a dark one or both:
 
 ![The interactive page of the OAuth example, on its sixth step: the browser hands the code to the app](docs/screenshots/readme-explainer.png)
 
-**It asks little.** Your agent asks at most three things, and only what you
+**It asks little** (new in 0.9.0). Your agent asks at most three things, and only what you
 have not said: a page or a video, with sound or without, and which voice.
 Then it makes it, and you ask for changes on the result. Set your defaults,
 in the chat or in Settings, and it asks nothing. To see the graph and the
@@ -157,7 +157,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.8.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
+Released: v0.9.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, asking you three short questions at most, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -355,7 +355,7 @@ projects/paying --out paying.explain` writes every line and copies the logo
 there, so someone else who imports it gets the same video. The SPEC has
 every line (The look and sound).
 
-Every project keeps its own block as `projects/<name>/project.explain`, and
+Every project keeps its own block (new in 0.9.0) as `projects/<name>/project.explain`, and
 it is the project's source: what you change in the app shows there, and
 what you change there shows in the app the next time you open the project.
 A box you want somewhere else says where on its line, as in
