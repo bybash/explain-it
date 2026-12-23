@@ -5,7 +5,7 @@ import { inFile, readJson } from "../render/load.ts";
 import { LOGO_MODES, parseConfig } from "../schema/config.ts";
 import { parseWith, type Validated, type ValidationError } from "../schema/errors.ts";
 import { type DefaultLook, DefaultLookSchema, LOOK_KEYS } from "../schema/look.ts";
-import { asObject } from "../schema/merge-patch.ts";
+import { asObject, merged } from "../schema/merge-patch.ts";
 import { fail, ok } from "../schema/result.ts";
 import { projectDir, writeProjectFile } from "./projects.ts";
 import { openProject, withProjectLock } from "./projects-sync.ts";
@@ -62,6 +62,54 @@ const readLook = async (projectsDir: string): Promise<Validated<DefaultLook | nu
 export const readDefaultLook = (projectsDir: string): Promise<Validated<DefaultLook | null>> =>
   withLookLock(projectsDir, () => readLook(projectsDir));
 
+/** Writes the look and the logo files it names, taken from `assets`, beside the old one and then over it. */
+const writeLook = async (
+  projectsDir: string,
+  look: DefaultLook,
+  assets: string,
+  logos: readonly string[],
+): Promise<void> => {
+  const next = `${lookDir(projectsDir)}.${process.pid}.tmp`;
+  await rm(next, { recursive: true, force: true });
+  await mkdir(join(next, "assets"), { recursive: true });
+  for (const name of logos) await cp(join(assets, name), join(next, "assets", name));
+  await writeFile(join(next, LOOK_FILE), `${JSON.stringify(look, null, 2)}\n`);
+  await rm(lookDir(projectsDir), { recursive: true, force: true });
+  await rename(next, lookDir(projectsDir));
+};
+
+/**
+ * Lays settings over the default look, starting one when there is none, and
+ * keeps the rest of it: how the user's defaults set the sound and the voice
+ * without a project to take them from. A null takes a setting out, and its
+ * part is asked about again.
+ */
+export const changeDefaultLook = (
+  projectsDir: string,
+  change: Readonly<Record<string, unknown>>,
+): Promise<Validated<DefaultLook>> =>
+  withLookLock(projectsDir, async (): Promise<Validated<DefaultLook>> => {
+    const before = await readLook(projectsDir);
+    if (!before.ok) return before;
+    const config = asObject(merged(before.value?.config ?? {}, change)) ?? {};
+    const names = logoNames(config);
+    if (!names.ok) return names;
+    const answered = lookAnswered(config);
+    const look: DefaultLook = {
+      version: 1,
+      config,
+      decided: LOOK_KEYS.filter(
+        (key) =>
+          answered.includes(key) ||
+          (change[key] !== null && before.value?.decided.includes(key) === true),
+      ),
+    };
+    if (Object.keys(config).length === 0 && look.decided.length === 0)
+      await rm(lookDir(projectsDir), { recursive: true, force: true });
+    else await writeLook(projectsDir, look, join(lookDir(projectsDir), "assets"), names.value);
+    return ok(look);
+  });
+
 /**
  * Keeps a project's look as the default: its config.json but for what names
  * that one video (`lookToKeep`), the logo files it names, and the parts the
@@ -94,14 +142,7 @@ export const saveDefaultLook = (
               (key) => lookAnswered(config).includes(key) || project.lookDecided?.includes(key),
             ),
       };
-      const next = `${lookDir(projectsDir)}.${process.pid}.tmp`;
-      await rm(next, { recursive: true, force: true });
-      await mkdir(join(next, "assets"), { recursive: true });
-      for (const name of names.value)
-        await cp(join(from, "assets", name), join(next, "assets", name));
-      await writeFile(join(next, LOOK_FILE), `${JSON.stringify(look, null, 2)}\n`);
-      await rm(lookDir(projectsDir), { recursive: true, force: true });
-      await rename(next, lookDir(projectsDir));
+      await writeLook(projectsDir, look, join(from, "assets"), names.value);
       return ok(look);
     }),
   );

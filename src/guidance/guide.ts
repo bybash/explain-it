@@ -21,6 +21,7 @@ import { TOOL_NAMES } from "../schema/mcp.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
+import { type Choice, choicesInWords, openChoices } from "./choices.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
 import { schemaShape } from "./shape.ts";
 
@@ -74,21 +75,51 @@ const RENDER_NOTE = "Rendering takes about half a minute per minute of video, pe
 const FIELDS_RULE =
   "Every object below takes exactly the fields shown: any other field, such as a `description` on a node, is an error.";
 
+/** What the user has settled for every explainer, for the guide's first step. */
+export type GuideDefaults = {
+  /** What is made without asking, in words; none while a question is open. */
+  readonly making?: string | undefined;
+  /** The questions still open for a new explainer. */
+  readonly open: readonly Choice[];
+  /** Whether they want to see the graph and the script before a render. */
+  readonly review: boolean;
+};
+
+/** A user who has said nothing yet. */
+const NO_DEFAULTS: GuideDefaults = { open: openChoices({}), review: false };
+
+const settleStep = ({ making, open }: GuideDefaults): string =>
+  open.length === 0
+    ? `**Ask nothing.** This user's defaults settle what to make: ${making}. Say so in one line ("Using your defaults: …") and start. What they say in this request comes before their defaults: pass it to \`${T.render}\`.`
+    : `**Settle what to make, once, before you start.** Leave out each question the request already answers ("a video with a British man" answers all three). Ask the rest together, with your question tool if you have one, else as one short list; if nothing is left, ask nothing:
+${choicesInWords(open).replace(/^/gm, "   ")}
+   Ask nothing else: not the audience, the palette, the font, the logo, the music's mood or the cards. Each has a good default, and the user can change it once they see the result.`;
+
+const REVIEW_GRAPH = `Show the user the Mermaid from the result and the preview link, then wait for them to approve or ask for changes. When they say it is right, call \`${T.approveGate}\` with gate "graph".`;
+const REVIEW_SCRIPT = `Show the user the script: each scene's title, then each beat's caption and narration, with the timing from the result (estimated until the voice is generated). Wait for their approval. When they say it is right, call \`${T.approveGate}\` with gate "script".`;
+
 /** The steps for an agent in an IDE, whose user reads everything in its chat. */
-const IDE_STEPS = `## Steps
+const ideSteps = (defaults: GuideDefaults): string => `## Steps
 
-The user makes the decisions: stop at each step that says wait, even when they asked for the finished video. Asking for a video is not approving its graph or its script, and \`${T.render}\` refuses a project until the user has approved both.
+${
+  defaults.review
+    ? `This user wants to see the graph and the script before anything is made: stop at the two steps that say wait. Asking for a video is not approving either, and \`${T.render}\` waits for both.`
+    : "Be quick and ask little: the user wants the explainer, not the steps to it. Do not stop to show the graph, the story or the script. Make it, show it, and change what they ask for."
+}
 
-1. Read the code or the description the user gave you, and find the flow: who and what takes part, and what passes between them. If the user has not said who the video is for and the one thing they should remember, ask them now, in one short message, with your suggestion for each.
-2. Write graph.json and call \`${T.createProject}\`. Pass \`sources\`, the files you read: a list with one \`{ path, commit }\` per file, such as \`${SOURCES_EXAMPLE}\`. Show the user the Mermaid from the result and the preview link, then wait for them to approve or ask for changes. Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch). When they say it is right, call \`${T.approveGate}\` with gate "graph".
-3. Agree the story with the user before writing any beat: who the video is for, the one thing they should remember, the shape it takes and its hook (see Shaping the story). Wait for their approval, then call \`${T.setBrief}\` with it as brief.json, so the story is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
-4. Write storyboard.json and call \`${T.setStoryboard}\`. Show the user the script: each scene's title, then each beat's caption and narration, with the timing from the result (estimated until the voice is generated). Wait for their approval; change it with \`${T.setStoryboard}\` again. When they say it is right, call \`${T.approveGate}\` with gate "script".
-5. Ask the user about the look. Where your client shows forms, \`${T.approveGate}\` asks them in one form when the script is approved, and its result says \`look: "chosen"\` (the form also asked whether to keep the look): then go on. Otherwise, where your chat draws MCP Apps, call \`${T.showLookPicker}\`: a picker in the chat (swatches, voices and music to hear, a logo to drop) that saves with \`${T.setStyle}\` and tells you; and elsewhere, its result lists what config.json leaves open (the format, whether to zoom to each step, the palette, font, logo, voice, music, title card and end card), each with its choices. Ask with your question tool if you have one (multiple choice, the suggestion first), else as a numbered list, and save their answers with \`${T.setStyle}\` and \`lookChosen: true\`; \`${T.render}\` waits until then. Ask whether to keep the look for new projects (\`saveAsDefault: true\`). Optionally \`${T.setCard}\` for the TL;DR card every render draws, a headline and up to three points (made from the script otherwise). Optionally \`${T.setNotes}\` for the interactive page: a short note on what each node and edge is, and on what it does in a beat where its role changes; a reader clicking a part sees them.
-6. Point the user at the preview link to watch it. Where your chat can draw it, \`${T.showExplainer}\` shows the interactive page right in the chat, for the user to step through: before the script is approved, or after a render.
-7. When the user wants the video, call \`${T.check}\` to see that the project is ready (${CHECK_NOTE}), then \`${T.render}\`. Follow the job with \`${T.renderStatus}\` until it is done, and give the user the paths of the files it wrote; \`${T.cancelRender}\` stops it. ${RENDER_NOTE}
-8. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
+1. ${settleStep(defaults)}
+2. Read the code or the description the user gave you, and find the flow: who and what takes part, and what passes between them. Choose yourself, from what they asked, who the video is for, the one thing they should remember, the shape it takes and its hook (see Shaping the story). Ask only when you cannot tell which flow they mean.
+3. Write graph.json and call \`${T.createProject}\`. Pass \`sources\`, the files you read: a list with one \`{ path, commit }\` per file, such as \`${SOURCES_EXAMPLE}\`.${defaults.review ? ` ${REVIEW_GRAPH}` : ""} Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch).
+4. Call \`${T.setBrief}\` with the story you chose as brief.json, so it is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
+5. Write storyboard.json and call \`${T.setStoryboard}\`.${defaults.review ? ` ${REVIEW_SCRIPT}` : ""} Change it with \`${T.setStoryboard}\` again.
+6. Call \`${T.render}\` with what the user said (\`make\`, \`sound\`, \`voice\`). When something is still open, its result has \`questions\` and nothing is made: ask them and call it again. Follow the job with \`${T.renderStatus}\` until it is done; \`${T.cancelRender}\` stops it. A page takes little more than its voice, which can take a minute or two to make the first time; lines already spoken are kept. ${RENDER_NOTE} Before a video, \`${T.check}\` looks for problems (${CHECK_NOTE}): fix what it lists yourself.
+7. Give the user the \`open\` link, which shows the interactive page in their browser, and the preview link to the project in the app, in a line or two. Where your chat draws MCP Apps, \`${T.showExplainer}\` shows the page in the chat, when they ask to see it there. When the result says to offer keeping their choices, ask that one question; \`${T.setDefaults}\` keeps them, and changes them whenever the user says so.
+8. Change what they ask for and render again. For the look, \`${T.setStyle}\` takes what they say in words ("darker", "our logo"); only when they ask to choose by eye, and your chat draws MCP Apps, \`${T.showLookPicker}\` shows the palettes, voices and music to pick from.
+9. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
 
-Every tool result carries a preview link to the project in the web app, and the results of \`${T.createProject}\`, \`${T.updateGraph}\`, \`${T.setStoryboard}\`, \`${T.approveGate}\` and \`${T.check}\` say what to do next while the user has a step to take (\`nextStep\`). The user can also approve a gate in the web app. When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before. When the user gives you an \`explain\` block, plain text that holds the graph and the script at once (\`- Caption\` steps, quoted spoken lines, \`A -> B: label\` arrows), \`${T.importExplain}\` makes the project from it in one call, at the graph gate; its errors name the block's line and column. For an Excalidraw drawing, \`${T.importExcalidraw}\` makes the graph from its shapes and arrows; show the user its notes on what it skipped.
+Optionally \`${T.setCard}\` for the TL;DR card every video render draws, a headline and up to three points (made from the script otherwise). Optionally \`${T.setNotes}\` for the interactive page: a short note on what each node and edge is, and on what it does in a beat where its role changes; a reader clicking a part sees them.
+
+Every tool result carries a preview link to the project in the web app, and says what to do next (\`nextStep\`). When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before. When the user gives you an \`explain\` block, plain text that holds the graph and the script at once (\`- Caption\` steps, quoted spoken lines, \`A -> B: label\` arrows), \`${T.importExplain}\` makes the project from it in one call; its errors name the block's line and column. For an Excalidraw drawing, \`${T.importExcalidraw}\` makes the graph from its shapes and arrows; tell the user what its notes say it skipped.
 
 ${FIELDS_RULE}`;
 
@@ -216,16 +247,19 @@ ${rules.trim()}`,
 export const authoringGuide = ({
   houseRules = null,
   where = "ide",
+  defaults = NO_DEFAULTS,
 }: {
   readonly houseRules?: string | null;
   /** Who reads it: an IDE's agent over MCP, or the app's own, whose user sees the files beside the chat. */
   readonly where?: "ide" | "app";
+  /** What an IDE's user has settled for every explainer (decision 112). */
+  readonly defaults?: GuideDefaults;
 } = {}): string =>
   [
     "# Making an explAIn-it video",
     "explAIn-it turns a flow into a short isometric explainer video. You describe the flow as a graph, then tell its story in scenes and beats; explAIn-it lays it out, animates it and renders it.",
     ...houseRulesSection(houseRules),
-    where === "app" ? APP_STEPS : IDE_STEPS,
+    where === "app" ? APP_STEPS : ideSteps(defaults),
     GRAPH,
     STORYBOARD,
     SHAPE,

@@ -97,7 +97,13 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
       });
       expect((await tool("check", { slug })).ready).toBe(true);
 
-      const { job } = await tool("render", { slug, theme: "light" });
+      const { job } = await tool("render", {
+        slug,
+        make: "video",
+        sound: "voice and music",
+        voice: "American woman",
+        theme: "light",
+      });
       const done = await follow(job.id);
       // The whole job on failure, so its error shows.
       expect(done).toMatchObject({ state: "done" });
@@ -121,7 +127,14 @@ describe.skipIf(!hasFfmpeg || !hasChrome)(
       await tool("approve_gate", { slug, gate: "script" });
       // Both themes, cancelled in the second: the first theme's finished files must go too.
       await tool("set_style", { slug, lookChosen: true });
-      const { job } = await tool("render", { slug, theme: "both", resolution: "720p" });
+      const { job } = await tool("render", {
+        slug,
+        make: "video",
+        sound: "voice and music",
+        voice: "American woman",
+        theme: "both",
+        resolution: "720p",
+      });
       await follow(
         job.id,
         (status) =>

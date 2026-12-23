@@ -2,8 +2,9 @@ import { z } from "zod";
 import { ApproveSchema } from "./api.ts";
 import { SlugSchema } from "./common.ts";
 import { LOGO_ALIGNS, LOGO_CORNERS, LOGO_SHOWS } from "./config.ts";
+import { SOUNDS, SoundSchema, SPEAKER_NAMES, SpeakerSchema } from "./defaults.ts";
 import { ProjectSchema, SOURCES_EXAMPLE } from "./project.ts";
-import { JobIdSchema, RenderedThemeModeSchema, RenderRequestSchema } from "./render.ts";
+import { JobIdSchema, MakeSchema, RenderedThemeModeSchema, RenderRequestSchema } from "./render.ts";
 import { isThisMachine } from "./settings.ts";
 
 /**
@@ -40,6 +41,7 @@ export const TOOL_NAMES = {
   setStyle: "set_style",
   check: "check",
   render: "render",
+  setDefaults: "set_defaults",
   renderStatus: "render_status",
   cancelRender: "cancel_render",
   explainChange: "explain_change",
@@ -182,7 +184,7 @@ export const SetStyleArgsSchema = z.strictObject({
     .literal(true)
     .optional()
     .describe(
-      "The user has answered the questions about the look (4.7); render waits until then. Send it with their answers, or alone when they took every suggestion.",
+      "The user has settled the whole look, so no part of it is asked again; the look picker sends it.",
     ),
   saveAsDefault: z
     .literal(true)
@@ -202,8 +204,41 @@ export const ShowExplainerArgsSchema = z.strictObject({
   ),
 });
 
-/** \`render\`: what to render (see \`render.ts\`). */
-export const RenderArgsSchema = RenderRequestSchema;
+/** Values as a description lists them: "a", "b". */
+const quoted = (values: readonly string[]) => values.map((v) => `"${v}"`).join(", ");
+
+/** \`render\`: what to make, and what the user said of its sound; what they left open comes back as questions. */
+export const RenderArgsSchema = RenderRequestSchema.extend({
+  make: MakeSchema.optional().describe(
+    '"page": the interactive page alone, the quickest; "video": a video with every other file, the page and a GIF among them. Pass what the user asked for.',
+  ),
+  sound: SoundSchema.optional().describe(
+    `What the user said of the sound: ${quoted(SOUNDS)}. The page never has music.`,
+  ),
+  voice: SpeakerSchema.optional().describe(
+    `The voice the user asked for: ${quoted(SPEAKER_NAMES)}, or a Kokoro voice id.`,
+  ),
+});
+
+/** \`set_defaults\`: what to make without asking, each part optional; none of them only reads. */
+export const SetDefaultsArgsSchema = z.strictObject({
+  slug: SlugSchema.optional().describe(
+    "Keep this project's look, sound and voice (its palette, font, logo and so on) for new projects.",
+  ),
+  make: MakeSchema.optional().describe('"page" or "video", as in `render`.'),
+  sound: SoundSchema.optional().describe(quoted(SOUNDS)),
+  voice: SpeakerSchema.optional().describe(`${quoted(SPEAKER_NAMES)}, or a Kokoro voice id.`),
+  review: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: show the user the graph and the script and wait for a yes before a render; false: go straight on, as without it.",
+    ),
+  forget: z
+    .literal(true)
+    .optional()
+    .describe("Forget every default, the look among them, before setting the others given."),
+});
 
 /** \`render_status\` and \`cancel_render\`: the job id \`render\` returned. */
 export const RenderJobArgsSchema = z.strictObject({ job: JobIdSchema });

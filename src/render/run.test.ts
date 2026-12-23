@@ -151,6 +151,39 @@ describe("renderProjectFolder", () => {
     expect(existsSync(seen?.voice ?? "")).toBe(false);
   });
 
+  it("makes the interactive page alone: only the voice mixed, no video page opened, and listed as a page", async () => {
+    const { mix, mixes } = fakeMix();
+    const pages = fakePages();
+    const [scene] = (await example()).storyboard.scenes;
+    const [beat] = scene?.beats ?? [];
+    if (!scene || !beat) throw new Error("the example has a beat");
+    const line = join(dir, "line.wav");
+    writeFileSync(line, encodeWav({ samples: new Float32Array(4800), sampleRate: 48_000 }));
+    const rendered = await renderProjectFolder({
+      dir,
+      project: await example(),
+      lines: [{ scene: scene.id, beat: beat.id, file: line, seconds: 0.1, cached: true }],
+      settings: { themes: ["light"], resolution: "720p" },
+      now: NOW,
+      make: "page",
+      mix,
+      renderPages: pages.renderPages,
+      writePages: async ({ outDir, voice }) => {
+        expect(existsSync(voice ?? "")).toBe(true);
+        const explainer = join(outDir, "light", "explainer.html");
+        mkdirSync(join(outDir, "light"), { recursive: true });
+        writeFileSync(explainer, "<html></html>");
+        return [{ theme: "light", explainer }];
+      },
+    });
+    expect(rendered).toHaveLength(1);
+    expect(mixes).toHaveLength(1);
+    expect(pages.seen).toEqual([]);
+    const [listed] = await rendersIn(dir);
+    expect(listed).toMatchObject({ make: "page", themes: ["light"] });
+    expect(listed?.files.map((f) => f.file)).toEqual(["explainer"]);
+  });
+
   it("mixes no voice for a video without one", async () => {
     const { mix, mixes } = fakeMix();
     const pages = fakePages();

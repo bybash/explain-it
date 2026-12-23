@@ -847,7 +847,8 @@ Decision 018 says why.
   - `diagram.md`: the graph as a fenced Mermaid block, titled, with its
     edges unnamed (`a -->|"label"| b`), which GitHub draws when it is
     pasted; Notion takes it as a Mermaid code block.
-  - `explainer.html`: the interactive page, one HTML file that opens from
+  - `explainer.html` (the only file when the page alone is made, which mixes
+    the voice and opens no Chrome): the interactive page, one HTML file that opens from
     a file, offline, and fetches nothing: the video's own player, script
     and stylesheet inlined, the project in it as JSON, and its font as data
     URLs, about 0.7 MB. The reader steps through it: Next plays the next
@@ -938,8 +939,8 @@ Decision 018 says why.
 - **The assistant is an agent.** The in-app LLM calls the same tools as an
   MCP agent, in-process, on the chat's own project, reads the same guide with
   the house rules, and stops for the user's approval at each gate. Like an
-  MCP agent (decision 059), it has `approve_gate`, and the same tools hold
-  it to the gates: no script before the graph is approved, no render before
+  MCP agent whose user reviews (decisions 059 and 112), it has
+  `approve_gate`, and the same tools hold it to the gates: no script before the graph is approved, no render before
   the script is. Its instructions allow `approve_gate` only when the user approved that gate in their last message (the
   model is trusted to follow them; the server checks only that the gate is
   the one reached and its file is valid). It reads the
@@ -1067,25 +1068,26 @@ server validates, lays out, checks, previews and renders.
 | `create_project` | Creates a project from a graph, with optional `sources` (a list of `{ path, commit }`) | Validation errors or the Mermaid, the next step, and a preview link |
 | `import_excalidraw` | Creates a project from an Excalidraw drawing's graph, at the graph gate | Errors, or the Mermaid, the notes on what was skipped, the next step, and a preview link |
 | `import_explain` | Creates a project from an `explain` block: its graph and storyboard, at the graph gate | Errors by line and column, or the Mermaid, the next step, and a preview link |
-| `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step while the graph waits for approval |
+| `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
 | `set_notes` | Replaces the notes on the parts, `notes.json` | Errors or the notes, and a preview link |
-| `set_storyboard` | Replaces the storyboard or applies a JSON Patch, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step while the script waits for approval |
-| `approve_gate` | Records that the user approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; for the script, the questions about the look still open (`nextStep`); or why not |
-| `set_style` | Updates `config.json`; `lookChosen` records that the user answered the questions about the look, `saveAsDefault` keeps the look for new projects | The config, a preview link |
+| `set_storyboard` | Replaces the storyboard or applies a JSON Patch; for a user who reviews, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step |
+| `approve_gate` | For a user who reviews: records that they approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; or why not |
+| `set_style` | Updates `config.json`; `lookChosen` records that the user settled the whole look, `saveAsDefault` keeps the look for new projects | The config, a preview link |
+| `set_defaults` | Keeps what new explainers are made with: `make`, `sound`, `voice`, `review`, and a project's look by its `slug`; `forget` clears them | The defaults, and what a new explainer would still ask |
 | `check` | Generates the voice if needed and runs the checks | The report (readiness, the voice, every check by beat, the timing) and the contact sheet as an image |
-| `render` | Queues a render of a project whose graph and script the user approved, and whose look they chose | A job id, or why not |
-| `render_status` | Reads a render job | Progress, then the output paths |
+| `render` | Makes the interactive page alone or the video (`make`), with the `sound` and `voice` the user said | A job and what is being made, or `questions`, three at most, or why not |
+| `render_status` | Reads a render job | Progress, then the output paths and the links that open the interactive page; after the first explainer, a step to offer keeping the choices |
 | `cancel_render` | Cancels a queued or running render | The job; no partial files are left |
-| `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip and diagram paths |
+| `explain_change` | Sums up a change's video, to post where the change is discussed | Markdown from the script (name, takeaway, each scene's captions, the files covered, the GIF when given as `gif_url`, the video's link when given as `video_url`), the graph as a Mermaid block to paste, and the newest render's video, poster, GIF, card, storyboard strip, diagram and interactive page paths |
 | `show_explainer` | Shows the interactive page in the chat, where the host draws MCP Apps | The slug, theme, title, what is shown and the file's path for the agent; the page's data in `_meta`, for the page alone |
 | `show_look_picker` | Shows a picker for the look in the chat, where the host draws MCP Apps (4.8) | The open questions and each palette's colours, in its text and `_meta`, for the picker |
 | `look_sample` | Only for the picker: a few seconds of a voice reading the script, or of a music mood | WAV audio |
 
 A client that initializes gets a session (`Mcp-Session-Id`, decision 080):
 its own MCP server on the shared projects, answering on a stream of
-events, so a tool can ask the user in a form mid-call; GET opens its
+events (no tool asks the user on it since decision 112); GET opens its
 stream and DELETE ends it, and a session unused for an hour is let go. A
 request without a session gets a fresh server and answers with JSON, and
 GET or DELETE without one answer 405. It sits behind the same host and
@@ -1102,22 +1104,29 @@ storyboard lines the new graph breaks. A broken `layout.json` or
 `config.json` that a tool replaces is reported as a warning. Changes to one
 project are made one at a time.
 
-Gates only move forward, and over MCP only when the user approves the
-graph, then the script (decision 059): a script needs the graph approved,
-and a style moves no gate. Then, over MCP, the user chooses the look (4.7,
-decision 079): every part of it `config.json` leaves open (the format,
-palette, light or dark, font, logo, voice, music, title card and end card),
-each with its choices and a suggestion. Where the client shows forms
-(elicitation), approving the script asks them in one form, with whether to
-keep the look for new projects, waits up to half an hour, saves the answers
-and says `look: "chosen"` (decision 080). Otherwise, or when the form is
-declined, closed, answered out of turn or its answers cannot be saved, its
-result lists them for the agent to ask as multiple-choice questions. `render`
-waits until `set_style` says `lookChosen`, unless the user approved the
-Style gate in the app, and `check` says the look is still open. A part
-`config.json` has, or the default look the project started from decided,
-is not asked. A render that finishes also moves the project to the Render
-gate, from Style or Preview, so the app shows its files: its files have
+Gates only move forward. **Over MCP nothing waits for an approval** (decision
+112): the agent writes the graph, the story and the script and renders,
+and its user sees the result. At most three questions are asked, all at
+once: a page or a video, the sound, and the voice. A question is left out
+when the request answers it, the project's `config.json` does as written, or
+the user's defaults do. `render` returns the ones still open as `questions`
+and makes nothing until it is called with the answers. The server never
+sends a form, and the rest of the look is never asked: it comes from the
+default look, else explAIn-it's own. A project made once is made the same
+way again, a page or a video, unless the user says otherwise.
+
+**The defaults** say what is made without asking: `make` and `review` in
+`.defaults.json` in the projects folder, and the sound and the voice in the
+default look, so each is kept once. A project made before they were set
+takes the sound and the voice from them at its next render, unless its own
+`config.json` names a voice. `set_defaults` changes them in the chat,
+Settings in the app, and `get_guide` tells the agent what they settle, so it
+knows before it starts. After a user's first explainer, `render_status`
+tells the agent to offer keeping the choices, once. With `review`, the user
+approves the graph and then the script as in the app (decision 059).
+
+A render that finishes also moves the project to the Render
+gate, from any gate before it, so the app shows its files: its files have
 arrived, and the checks ran before it (decision 078). Every change is
 announced over SSE, so an open preview page follows along. Decision 011
 says why.
@@ -1145,8 +1154,8 @@ render's video, poster, GIF and card paths for the agent to put there. The agent
 what the agent needs to write good files: the schemas, the limits, the node
 kinds and actions, how to shape the whole story (who it is for, the one
 thing to remember, the hook, the length, and one of a few story shapes in
-`src/schema/story.ts`), how to tell it in beats, and when to stop for the
-user's approval. The in-app LLM prompts are built from the same guidance.
+`src/schema/story.ts`), how to tell it in beats, and what to ask the
+user. The in-app LLM prompts are built from the same guidance.
 The guide is one text in `src/guidance/` (`authoringGuide()`): the file
 formats are generated from the zod schemas as TypeScript-like types, with
 every field, limit, default and description, and the other lists come
@@ -1161,22 +1170,16 @@ format that points at it.
 pastes the graph or the script; it says what it made and asks. Its tools leave
 out the Mermaid too. Everything after the steps is the same text.
 
-**Approval** over MCP (decision 059). The prompt tells the agent to ask who
-the video is for and what to remember when the user has not said, to show
-the user the Mermaid, then agree the story with them and save it with
-`set_brief`, then show the script, in the IDE chat, and to wait for
-approval before moving on: asking for a video is not approving it. The
-results of `create_project`, `update_graph` and `set_storyboard` repeat the
-step (`nextStep`) while a gate waits. The server holds the agent to it:
-`set_storyboard` refuses a project whose graph is not approved, and
-`render` one whose script is not. The agent records the user's approval
-with `approve_gate`, whose description allows it only on the user's word
-(given in advance, in so many words, counts); it takes any gate, like the
-app's Approve button, though only the graph and the script hold anything
-back;
-the user can also approve in the web app, at the preview link. Every tool
-result includes that link. MCP elicitation, the server asking the user
-itself, needs sessions on `/mcp` (decision 011) and comes later.
+**Approval** over MCP (decisions 059 and 112) is only for a user whose
+defaults say `review`. Then the guide has the agent show the Mermaid, and
+later the script, and wait for a yes; `create_project`, `update_graph` and
+`set_storyboard` repeat the step (`nextStep`), `set_storyboard` refuses a
+project whose graph is not approved, and `render` one whose script is not.
+The agent records the yes with `approve_gate`, only on the user's word (given
+in advance, in so many words, counts), or the user approves in the web app.
+For everyone else `nextStep` says to go straight on. The in-app assistant
+always waits: its user has each file beside the chat. Every tool result
+includes the preview link.
 
 **In the chat** (decision 062). `show_explainer` names the interactive
 page as an MCP App (`ui://explain-it/explainer.html`, the
@@ -1204,8 +1207,8 @@ words, and whether to keep the look for new projects. Its data is in the
 tool's text as well as its `_meta`, since some hosts drop `_meta`. Save
 calls `set_style` with `lookChosen` (and `saveAsDefault`), the same tool an
 agent calls, since some hosts keep app-only tools from a page, and the
-answers go through the form's own `lookAnswers`. It is offered when the
-form of decision 080 did not choose the look, so the look is asked once.
+answers are checked by `lookAnswers`. It is shown only when the user asks
+to choose the look by eye (decision 112), never as a step.
 The page then adds a
 message to the chat (`ui/message`) for the agent to go on, or asks the user
 to say so where the host cannot. Save is a button, not a form's submit,
@@ -1223,7 +1226,7 @@ comes later.
 
 **The plugin** (decision 076). `plugin/` is one plugin for Cursor and
 Claude Code. It carries the MCP server's address and a skill: when to make a
-video, the approvals, when to show the page with `show_explainer`, and in
+video, what to ask, when to show the page with `show_explainer`, and in
 Claude Code, publishing `explainer.html` as a claude.ai artifact when the
 user asks. It has three manifests side by side: the open Agent Plugins
 format (`plugin.json`, `mcp.json`); Claude Code's (`.claude-plugin/plugin.json`);
@@ -1398,8 +1401,8 @@ Our shop: zone [id shop, colour c3]
   graph alone; "Make your own from this" (12.4) carries the places too.
 - **Importing** (CLI `import`, MCP `import_explain`) makes a project with
   the graph laid out, its boxes placed by hand where the block says, and the
-  storyboard when the block has one, at the graph gate: the user still
-  approves the graph and the script. Its look is the default look with the
+  storyboard when the block has one, at the graph gate: in the
+  app the user still approves the graph and the script. Its look is the default look with the
   block's header over it. Exporting a project and importing the block gives
   the same layout.
 
@@ -1588,7 +1591,7 @@ it starts at its graph gate, and the script is written as for any graph.
 ```text
 explain-it [start]
 explain-it --help
-explain-it render <project> [--theme light|dark|both] [--resolution 720p]
+explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 720p]
 explain-it check  <project>
 explain-it import <file> [--name <name>]   a project from an explain block or a .excalidraw drawing, at its graph gate
 explain-it export <project> [--out <file>] a project as an explain block; what it cannot say goes to stderr

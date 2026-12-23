@@ -13,6 +13,7 @@ import {
   MusicSchema,
   VoiceSchema,
 } from "./config.ts";
+import { SoundSchema, SpeakerSchema } from "./defaults.ts";
 import { ValidationErrorSchema } from "./errors.ts";
 import { GraphSchema } from "./graph.ts";
 import { LayoutSchema } from "./layout.ts";
@@ -20,6 +21,7 @@ import { DefaultLookSchema } from "./look.ts";
 import { NarrationSchema } from "./narration.ts";
 import { GATES, ProjectSchema } from "./project.ts";
 import {
+  MakeSchema,
   RenderEventSchema,
   RenderedFolderSchema,
   RenderJobSchema,
@@ -212,7 +214,7 @@ export const PreviewChecksSchema = z.object({
 export type PreviewChecks = z.output<typeof PreviewChecksSchema>;
 
 /** `POST /api/projects/:slug/renders`: what to render; the project's style for what is left out. */
-export const RenderAskSchema = RenderRequestSchema.omit({ slug: true });
+export const RenderAskSchema = RenderRequestSchema.omit({ slug: true, make: true });
 export type RenderAsk = z.output<typeof RenderAskSchema>;
 
 /**
@@ -273,6 +275,22 @@ export type HouseRulesBody = z.output<typeof HouseRulesBodySchema>;
  */
 export const DefaultLookBodySchema = z.strictObject({ look: DefaultLookSchema.nullable() });
 export type DefaultLookBody = z.output<typeof DefaultLookBodySchema>;
+
+/** What an agent makes without asking (decision 112), as Settings reads it; null where it asks. */
+export const DefaultsBodySchema = z.strictObject({
+  make: MakeSchema.nullable(),
+  sound: SoundSchema.nullable(),
+  /** Null too for a silent one; "installed" for a voice model the user added. */
+  voice: z.union([SpeakerSchema, z.literal("installed")]).nullable(),
+  review: z.boolean(),
+});
+export type DefaultsBody = z.output<typeof DefaultsBodySchema>;
+
+/** `PUT /api/defaults`: only the parts to change. A null has the agent ask again; a sound of null asks about the voice too. */
+export const ChangeDefaultsSchema = DefaultsBodySchema.extend({
+  voice: SpeakerSchema.nullable(),
+}).partial();
+export type ChangeDefaults = z.output<typeof ChangeDefaultsSchema>;
 
 /** `PUT /api/default-look`: keep this project's look as the default. */
 export const SaveDefaultLookSchema = z.strictObject({ slug: SlugSchema });

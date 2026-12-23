@@ -111,7 +111,7 @@ export const registerLookPicker = (server: McpServer, context: ToolContext): voi
   server.registerTool(
     TOOL_NAMES.showLookPicker,
     {
-      description: `Shows a picker for the project's look in the chat, where the host draws MCP Apps (Cursor, VS Code, Claude Desktop): the format, the palettes as swatches, light or dark, the font, a logo to drop, the voices and the music to listen to, and the title and end cards. The user picks and saves there; the picker saves with ${TOOL_NAMES.setStyle} and \`lookChosen\`, and tells you in the chat. Use it after the script is approved, in place of asking about the look in words, where the chat can draw it. Returns the questions it shows; hosts that cannot draw it show only that, so ask in words there.`,
+      description: `Shows a picker for the project's look in the chat, where the host draws MCP Apps (Cursor, VS Code, Claude Desktop): the format, the palettes as swatches, light or dark, the font, a logo to drop, the voices and the music to listen to, and the title and end cards. The user picks and saves there; the picker saves with ${TOOL_NAMES.setStyle} and \`lookChosen\`, and tells you in the chat. Use it only when the user asks to choose or change the look by eye; never as a step of making an explainer. Returns the questions it shows; hosts that cannot draw it show only that, so ask in words there.`,
       inputSchema: advertised(ShowLookPickerArgsSchema),
       _meta: { ui: { resourceUri: LOOK_PICKER_APP.uri } },
     },

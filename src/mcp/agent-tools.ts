@@ -2,13 +2,12 @@ import { z } from "zod";
 import { graphSummary, storyboardSummary } from "../guidance/guide.ts";
 import type { AgentTool } from "../llm/agent.ts";
 import type { LlmClient } from "../llm/client.ts";
-import { ApproveSchema } from "../schema/api.ts";
+import { ApproveSchema, RenderAskSchema } from "../schema/api.ts";
 import { ReadContextArgsSchema } from "../schema/context.ts";
 import { DRAFT_TOOL_NAMES } from "../schema/drafts.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import { GraphSchema } from "../schema/graph.ts";
 import {
-  RenderArgsSchema,
   RenderJobArgsSchema,
   SetBriefArgsSchema,
   SetStoryboardArgsSchema,
@@ -150,7 +149,7 @@ export const agentTools = (context: ToolContext, slug: string, client: LlmClient
     name: T.render,
     description:
       "Queues a render of the project; `theme` and `resolution` default to its style. Returns the job to follow with render_status.",
-    inputSchema: inputOf(RenderArgsSchema.omit({ slug: true })),
+    inputSchema: inputOf(RenderAskSchema),
     run: async (input) => output(await renderTool(context, withSlug(slug, input))),
   },
   {

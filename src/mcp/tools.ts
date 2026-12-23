@@ -2,23 +2,17 @@ import type { z } from "zod";
 import type { TtsProvider } from "../audio/tts.ts";
 import { narrationLengths, readCachedVoice } from "../audio/voice.ts";
 import { coloursOf } from "../engine/theme/categories.ts";
+import { makingWords, openChoices, voiceSettled } from "../guidance/choices.ts";
 import { authoringGuide } from "../guidance/guide.ts";
-import type { LookQuestion } from "../guidance/look.ts";
-import { type FormRequest, lookAnswers, lookForm } from "../guidance/look-form.ts";
 import { graphToMermaid } from "../mermaid/generate.ts";
 import type { RunChecks } from "../render/check.ts";
 import type { MissingTool } from "../render/environment.ts";
 import type { ExplainerPage } from "../render/page.ts";
 import type { RenderQueue } from "../render/queue.ts";
 import type { OpenedProject } from "../schema/api.ts";
-import { type Config, DEFAULT_CONFIG } from "../schema/config.ts";
-import {
-  formatErrors,
-  parseWith,
-  under,
-  type Validated,
-  type ValidationError,
-} from "../schema/errors.ts";
+import { type Config, DEFAULT_CONFIG, parseConfig } from "../schema/config.ts";
+import { wantsReview } from "../schema/defaults.ts";
+import { parseWith, under, type Validated, type ValidationError } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import {
@@ -36,11 +30,12 @@ import {
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
 import type { Narration } from "../schema/narration.ts";
-import { SOURCES_EXAMPLE } from "../schema/project.ts";
+import { type Gate, SOURCES_EXAMPLE } from "../schema/project.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { gateLine, type Log } from "../server/activity.ts";
-import { applyDefaultLook, saveDefaultLook } from "../server/default-look.ts";
+import { applyDefaultLook, readDefaultLook, saveDefaultLook } from "../server/default-look.ts";
+import { readDefaults } from "../server/defaults.ts";
 import type { Events } from "../server/events.ts";
 import { approveGate } from "../server/gates.ts";
 import { laidOut, saveGraph } from "../server/graphs.ts";
@@ -50,14 +45,8 @@ import { openProject, withProjectLock } from "../server/projects-sync.ts";
 import { readHouseRules, saveBrief, saveCard, saveNotes } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";
-import { lookStep, nextStep, notApproved } from "./approval.ts";
+import { goOn, nextStep, notApproved } from "./approval.ts";
 import { allOf, timingOf } from "./edits.ts";
-import { openLookQuestions } from "./look.ts";
-
-/** What the user did with a form: filled it in, or declined or closed it. */
-export type FormAnswer =
-  | { readonly action: "accept"; readonly content: Readonly<Record<string, unknown>> }
-  | { readonly action: "decline" | "cancel" };
 
 /** What the tools work with: the projects folder, the clock, the event hub and preview links. */
 export type ToolContext = {
@@ -75,11 +64,11 @@ export type ToolContext = {
   /** Speaks the narration; Kokoro in the app, a fake in tests. */
   readonly tts: TtsProvider;
   /**
-   * Asks the user in a form their client shows (MCP elicitation, 4.7b),
-   * during the tool call that asks; missing where the client cannot, and for
-   * the in-app agent, whose user picks the look in the Style gate.
+   * Set for an agent over MCP, whose user reviews the graph and the script
+   * only when their defaults say so (decision 112). The in-app assistant's
+   * user always approves them, in the panel beside the chat.
    */
-  readonly askUser?: (form: FormRequest) => Promise<FormAnswer>;
+  readonly overMcp?: true;
   /** Says what happens in the app's terminal (6.15); quiet when left out, as in tests. */
   readonly log?: Log;
   /**
@@ -131,10 +120,40 @@ export const getProjectTool = async (context: ToolContext, input: Args) => {
   });
 };
 
-/** The guide with the user's house rules, for `get_guide` and the `explain_flow` prompt. */
+/** What the user settled for every new explainer: what to make, the look it starts from, and what is still asked. */
+export const settledDefaults = async (context: ToolContext) => {
+  const defaults = await readDefaults(context.projectsDir);
+  if (!defaults.ok) return defaults;
+  const kept = await readDefaultLook(context.projectsDir);
+  if (!kept.ok) return kept;
+  const look = kept.value?.config ?? {};
+  const config = parseConfig(look);
+  if (!config.ok) return config;
+  const { make } = defaults.value;
+  const decided = voiceSettled(kept.value?.decided, look);
+  const open = openChoices({ make }, { raw: look, decided });
+  return ok({
+    make,
+    review: wantsReview(defaults.value),
+    look,
+    // Said only once nothing is open: before that it would name a voice nobody chose.
+    making: make && open.length === 0 ? makingWords(make, config.value) : undefined,
+    open,
+  });
+};
+
+/** The guide with the user's house rules and defaults, for `get_guide` and the `explain_flow` prompt. */
 export const guideTool = async (context: ToolContext): Promise<Validated<string>> => {
   const houseRules = await readHouseRules(context.projectsDir);
-  return houseRules.ok ? ok(authoringGuide({ houseRules: houseRules.value })) : houseRules;
+  if (!houseRules.ok) return houseRules;
+  // Defaults that do not read are asked about again: the guide is given either way, and Settings names them.
+  const defaults = await settledDefaults(context);
+  return ok(
+    authoringGuide({
+      houseRules: houseRules.value,
+      ...(defaults.ok ? { defaults: defaults.value } : {}),
+    }),
+  );
 };
 
 /**
@@ -201,7 +220,7 @@ export const createProjectTool = async (context: ToolContext, input: Args) => {
     { "graph.json": graph.value, "layout.json": layout.value },
   );
   await applyDefaultLook(context.projectsDir, slug);
-  return ok(projectMade(context, { slug, graph: graph.value }, "made by the agent"));
+  return ok(await projectMade(context, { slug, graph: graph.value }, "made by the agent"));
 };
 
 /** A project from an `explain` block: its graph and its script at once, at the graph gate. */
@@ -216,7 +235,7 @@ export const importExplainTool = async (context: ToolContext, input: Args) => {
   if (!imported.ok) return imported;
   const { notes } = imported.value;
   return ok({
-    ...projectMade(context, imported.value, "imported by the agent"),
+    ...(await projectMade(context, imported.value, "imported by the agent", { hasScript: true })),
     ...(notes.length > 0 ? { notes } : {}),
   });
 };
@@ -238,23 +257,42 @@ export const importExcalidrawTool = async (context: ToolContext, input: Args) =>
   );
   if (!imported.ok) return imported;
   return ok({
-    ...projectMade(context, imported.value, "drawn in Excalidraw"),
+    ...(await projectMade(context, imported.value, "drawn in Excalidraw")),
     notes: imported.value.notes,
   });
 };
 
-/** Tells the app a project was made, and what the agent shows the user next. */
-const projectMade = (
+/** Whether the user approves the graph and the script before a render: always in the app, over MCP when they asked to. */
+const reviews = async (context: ToolContext): Promise<Validated<boolean>> => {
+  if (!context.overMcp) return ok(true);
+  const defaults = await readDefaults(context.projectsDir);
+  return defaults.ok ? ok(wantsReview(defaults.value)) : defaults;
+};
+
+/** What the agent does next: shows its user what the gate shows, or goes straight on. */
+const stepAfter = async (
+  context: ToolContext,
+  gate: Gate,
+  hasScript: boolean,
+): Promise<string | undefined> => {
+  const review = await reviews(context);
+  // A broken defaults file is named by the render; until then, the careful way.
+  return !review.ok || review.value ? nextStep(gate) : goOn(hasScript);
+};
+
+/** Tells the app a project was made, and what the agent does next. */
+const projectMade = async (
   context: ToolContext,
   { slug, graph }: { readonly slug: string; readonly graph: Graph },
   how: string,
+  { hasScript = false }: { readonly hasScript?: boolean } = {},
 ) => {
   context.log?.(`${slug}: project ${how}`);
   context.events.publish({ type: "project-created", slug });
   return {
     slug,
     mermaid: graphToMermaid(graph),
-    nextStep: nextStep("graph"),
+    nextStep: await stepAfter(context, "graph", hasScript),
     preview: context.previewUrl(slug),
   };
 };
@@ -280,7 +318,7 @@ export const updateGraphTool = async (context: ToolContext, input: Args) => {
       staleBeats: staleNow,
       storyboardProblems,
       warnings,
-      nextStep: nextStep(before.project.gate),
+      nextStep: await stepAfter(context, before.project.gate, before.storyboard !== null),
       preview: context.previewUrl(slug),
     });
   });
@@ -299,7 +337,12 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
         { path: "graph.json", message: "missing; call create_project or update_graph first" },
       ]);
     // A script would move the project past the graph's gate, so the user approves the graph first.
-    const waiting = before.project.gate === "graph" ? notApproved("graph") : undefined;
+    const review = await reviews(context);
+    // A broken defaults file does not stop the writing; the render names it.
+    const waiting =
+      review.ok && review.value && before.project.gate === "graph"
+        ? notApproved("graph")
+        : undefined;
     if (waiting) return fail([{ path: "gate", message: waiting }]);
     const next = edited("storyboard", before.storyboard, args.value.storyboard, args.value.patch);
     if (!next.ok) return next;
@@ -315,7 +358,7 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
         await cachedNarration(context, slug, storyboard, before.config ?? DEFAULT_CONFIG),
       ),
       staleBeats,
-      nextStep: nextStep(before.project.gate),
+      nextStep: await stepAfter(context, before.project.gate, true),
       preview: context.previewUrl(slug),
     });
   });
@@ -377,38 +420,6 @@ export const setStyleTool = async (context: ToolContext, input: Args) => {
 };
 
 /**
- * Asks the look in a form, where the client shows one (4.7b, decision 080),
- * and saves the answers as `set_style` with `lookChosen` would. Otherwise,
- * or when the user declines or the answers cannot be saved, the agent asks
- * in words (`nextStep`), told why.
- */
-const askLookInForm = async (
-  context: ToolContext,
-  slug: string,
-  questions: readonly LookQuestion[],
-  title: string,
-): Promise<{ readonly chosen: true } | { readonly chosen: false; readonly nextStep: string }> => {
-  const inWords = (why?: readonly string[]) => ({
-    chosen: false as const,
-    nextStep: why
-      ? `${lookStep(questions)}\nThe answers from the form could not be saved: ${why.join("; ")}.`
-      : lookStep(questions),
-  });
-  if (!context.askUser) return inWords();
-  // A client that answers out of turn, or not at all, leaves the agent to ask.
-  const answer = await context.askUser(lookForm(questions, { title })).catch((error: unknown) => ({
-    action: "failed" as const,
-    why: error instanceof Error ? error.message : String(error),
-  }));
-  if (answer.action === "failed") return inWords([`the form failed: ${answer.why}`]);
-  if (answer.action !== "accept") return inWords();
-  const style = lookAnswers(questions, answer.content);
-  if (!style.ok) return inWords(formatErrors(style.errors));
-  const saved = await setStyleTool(context, { slug, ...style.value, lookChosen: true });
-  return saved.ok ? { chosen: true } : inWords(formatErrors(saved.errors));
-};
-
-/**
  * Records that the user approved the gate the project is at, moving it to
  * the next (decision 059); the agent calls it only on the user's word.
  */
@@ -422,10 +433,6 @@ export const approveGateTool = async (context: ToolContext, input: Args) => {
   context.log?.(gateLine(slug, gate, approval.project.gate));
   context.events.publish({ type: "project-updated", slug });
   const done = { approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) };
-  // Once the script is approved, the look comes next (4.7); the in-app agent never sees this.
-  const look =
-    gate === "script" ? await openLookQuestions(context.projectsDir, slug, approval.project) : [];
-  if (look.length === 0) return ok(done);
-  const asked = await askLookInForm(context, slug, look, approval.project.name);
-  return ok(asked.chosen ? { ...done, look: "chosen" } : { ...done, nextStep: asked.nextStep });
+  // The in-app agent never sees this: its results leave `nextStep` out.
+  return ok(gate === "script" && context.overMcp ? { ...done, nextStep: goOn(true) } : done);
 };

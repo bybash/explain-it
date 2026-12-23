@@ -1,19 +1,22 @@
 import { type Config, THEME_MODES } from "../schema/config.ts";
 import type { Validated, ValidationError } from "../schema/errors.ts";
+import { MAKES, type Make } from "../schema/render.ts";
 import { fail, ok } from "../schema/result.ts";
 import { RESOLUTIONS, type Resolution } from "../schema/stage.ts";
 
 /** A theme the command can be asked for: one mode, or both. */
 type ThemeChoice = Config["theme"]["mode"];
 
-/** `explain-it render <project> [--theme light|dark|both] [--resolution 1080p|720p]` */
+/** `explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]` */
 export type RenderArgs = {
   readonly project: string;
+  /** The interactive page alone, or the video with every file (the default). */
+  readonly make?: Make;
   readonly theme?: ThemeChoice;
   readonly resolution?: Resolution;
 };
 
-const OPTIONS = { "--theme": THEME_MODES, "--resolution": RESOLUTIONS } as const;
+const OPTIONS = { "--make": MAKES, "--theme": THEME_MODES, "--resolution": RESOLUTIONS } as const;
 type Option = keyof typeof OPTIONS;
 const isOption = (flag: string): flag is Option => flag in OPTIONS;
 
@@ -52,6 +55,7 @@ export const parseRenderArgs = (argv: readonly string[]): Validated<RenderArgs> 
   if (errors.length > 0 || project === undefined) return fail(errors);
   return ok({
     project,
+    ...(values["--make"] ? { make: values["--make"] as Make } : {}),
     ...(values["--theme"] ? { theme: values["--theme"] as ThemeChoice } : {}),
     ...(values["--resolution"] ? { resolution: values["--resolution"] as Resolution } : {}),
   });
