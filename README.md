@@ -517,4 +517,4 @@ npm test            # the tests; the Chrome and ffmpeg ones skip themselves with
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE), except the name and the logo ([`NOTICE.md`](NOTICE.md)).

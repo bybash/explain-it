@@ -3,6 +3,17 @@
 explAIn-it is MIT licensed (see `LICENSE`). The videos people make are
 theirs.
 
+## The name and the logo
+
+The MIT licence covers the code, not the name explAIn-it or its logo: Dash,
+the face, and the lettering "explain it" (`src/engine/brand/`,
+`src/web/favicon.svg`, `plugin/assets/logo.svg`). They may stay in what
+explAIn-it makes, and be used to say that something was made with it or
+works with it. Please don't use them as the name or logo of another product,
+or to suggest that we made or endorse it.
+
+## Other software
+
 The Docker image carries other software under its own licences. Most is
 permissive (MIT, Apache-2.0, ISC, BSD, OFL); its licence file is in the
 image next to it, under `/app/node_modules/<package>/` for npm packages and

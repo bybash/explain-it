@@ -51,6 +51,7 @@ its address as above.
 - Copy `explain-player.js` and its `fonts/` folder beside your page to
   play it offline, from a file too.
 
-MIT licence. The script bundles other packages under their own licences,
+MIT licence, except the name and the logo
+([`NOTICE.md`](https://github.com/bybash/explain-it/blob/main/NOTICE.md)). The script bundles other packages under their own licences,
 listed in `LICENSES.md`, and the fonts under the SIL Open Font License,
 each with its own in `fonts/<font>/OFL.txt`.

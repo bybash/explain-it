@@ -407,7 +407,7 @@ button.icon:focus-visible,
 
 /* The made-with mark (12.2): quiet, under the controls, so it never competes with them; the stage leaves room for it. */
 .with-mark {
-  --mark-room: 22px;
+  --mark-room: 28px;
 }
 
 .presenting .with-mark {

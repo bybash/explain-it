@@ -82,7 +82,15 @@ export const exampleStills = async (
   if (!project.ok) throw new Error(`${name}:\n${formatErrors(project.errors).join("\n")}`);
   const tools = await browser.newPage();
   try {
-    const light = await stillsIn(browser, tools, pageUrl, { ...project.value, mode: "light" });
+    // Its closing card has everything one can: an end card, a logo and the made-with mark (decision 111).
+    const closing = name === VARIANTS_EXAMPLE;
+    const light = await stillsIn(
+      browser,
+      tools,
+      pageUrl,
+      { ...project.value, mode: "light" },
+      { closing },
+    );
     // Dark at each scene's last beat, when the most is drawn: a regression only dark shows is caught.
     const dark = await stillsIn(
       browser,
@@ -92,6 +100,7 @@ export const exampleStills = async (
       {
         lastOfScene: true,
         prefix: "dark-",
+        closing,
       },
     );
     const variants: Still[] = [];
@@ -119,7 +128,10 @@ export const exampleStills = async (
   }
 };
 
-/** The stills of one mode: every beat's, or, with `lastOfScene`, each scene's last beat's, named by mode. */
+/**
+ * The stills of one mode: every beat's, or, with `lastOfScene`, each scene's
+ * last beat's, named by mode; and, with `closing`, the video's end.
+ */
 const stillsIn = async (
   browser: Browser,
   tools: Page,
@@ -128,7 +140,8 @@ const stillsIn = async (
   {
     lastOfScene = false,
     prefix = "",
-  }: { readonly lastOfScene?: boolean; readonly prefix?: string } = {},
+    closing = false,
+  }: { readonly lastOfScene?: boolean; readonly prefix?: string; readonly closing?: boolean } = {},
 ): Promise<Still[]> => {
   const page = await openPage(browser, pageUrl, project);
   try {
@@ -141,6 +154,12 @@ const stillsIn = async (
         name: `${prefix}${String(i + 1).padStart(2, "0")}-${beat.id}`,
         png: await shrink(tools, full),
       });
+    }
+    if (closing) {
+      const end = await page.evaluate(
+        () => (window as unknown as { __duration: number }).__duration,
+      );
+      stills.push({ name: `${prefix}closing`, png: await shrink(tools, await stillOf(page, end)) });
     }
     return stills;
   } finally {

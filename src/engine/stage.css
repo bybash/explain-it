@@ -477,6 +477,14 @@ body {
   color: var(--muted);
 }
 
+/* The explAIn-it logo in a line of text (decision 111): its letters stand on the line, a little larger than the words. */
+.brand-logo {
+  height: 1.75em;
+  width: auto;
+  vertical-align: -0.43em;
+  color: var(--text);
+}
+
 .logo-middle {
   object-fit: contain;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROJECT_ADDRESS, PROJECT_URL } from "./address.ts";
+import { PROJECT_URL } from "./address.ts";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
 import { FORMATS, type Format, RESOLUTIONS } from "./stage.ts";
@@ -288,11 +288,13 @@ const PaletteNameSchema = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, { error: "must be a palette name like default or ocean" });
 
-/** The made-with mark (12.2, decision 090): what it says, where it links, and that address as the video writes it. */
+/**
+ * The made-with mark (12.2, decisions 090 and 111): its words, which the logo
+ * follows, and where it links.
+ */
 export const MADE_WITH = {
-  text: "Made with explAIn-it",
+  words: "Made with",
   url: PROJECT_URL,
-  address: PROJECT_ADDRESS,
 } as const;
 
 export const ConfigSchema = z
@@ -368,7 +370,7 @@ export const ConfigSchema = z
       .boolean()
       .default(true)
       .describe(
-        `Shows "${MADE_WITH.text}" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).`,
+        `Shows "${MADE_WITH.words} explAIn-it" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).`,
       ),
   })
   .describe("Style and output settings. Every field has a default.");
