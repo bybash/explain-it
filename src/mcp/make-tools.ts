@@ -145,6 +145,9 @@ const pagesOf = (context: ToolContext, job: RenderJob): readonly string[] => {
 const offerStep = (job: RenderJob): string =>
   `Then ask once, in one line, whether to keep these choices for next time, so you make the next one without questions. If they say yes, call ${TOOL_NAMES.setDefaults} with slug "${job.slug}" and make "${job.request.make ?? "video"}".`;
 
+/** How the page gets into a site, said by the agent only when its user wants that: nothing is put online by itself. */
+const EMBED_STEP = `If they want it inside a website, docs or a wiki: ${RENDER_FILES.explainer} is one file with everything in it, so they can put it on any static host of theirs and show it in an <iframe>. Never upload it yourself unless they ask, and say first that anyone with the address can see it.`;
+
 /**
  * `render_status` over MCP: the job, and once it is done the links to open.
  * After a user's first explainer it offers to keep their choices, once.
@@ -158,7 +161,7 @@ export const makeStatusTool = async (context: ToolContext, input: Args) => {
     ...job,
     ...(job.stamp ? { open: pagesOf(context, job) } : {}),
     preview: context.previewUrl(job.slug),
-    nextStep: `Give the user the \`open\` link, and the preview link to change it in the app. Post it nowhere unless they asked.${offer ? ` ${offerStep(job)}` : ""}`,
+    nextStep: `Give the user the \`open\` link, and the preview link to change it in the app. Post it nowhere unless they asked. ${EMBED_STEP}${offer ? ` ${offerStep(job)}` : ""}`,
   });
 };
 
