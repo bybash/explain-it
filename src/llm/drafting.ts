@@ -166,6 +166,7 @@ export const draftScript = async (
         scriptProblems(
           projectBeats({ storyboard: draft.storyboard, graph, config }),
           draft.storyboard,
+          graph,
         ),
       ),
       ...linkProblems(draft, typed),

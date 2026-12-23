@@ -120,7 +120,7 @@ ${ts(schemaShape("Graph", GraphSchema, GRAPH_SHAPE_NAMES))}
 - An edge's \`from\` and \`to\` and a node's \`zone\` name ids in the graph. Edges carry the flow, so their direction matters.
 - An icon is a Lucide name as lucide.dev shows it (kebab-case, such as "shield-check"); an unknown one is an error.
 - A category is one of ${commaList(CATEGORIES)}. The palette decides what each looks like; to colour something by name ("make it green"), pick the category whose colour is nearest (\`${T.getProject}\` lists them, as \`colours\`). A change of colour alone marks no beat stale.
-- Each kind has a size, colour and icon of its own; give an icon or category only to change them:
+- Each kind has a drawing, colour and icon of its own (a person, a server, a drum for a database); give an icon or category only to change them:
 ${NODE_KINDS.map((kind) => `  - "${kind}": icon "${KIND_STYLES[kind].icon}", category "${KIND_STYLES[kind].category}"`).join("\n")}
 
 - A node is something that takes part in the flow. A link to read, a site to visit or a call to action is not one: it goes on the end card.
@@ -159,6 +159,7 @@ const STORY = `## Telling the story
 
 - One idea per beat: one step of the flow, said once.
 - The caption names the step; the narration adds what it does not say: why it matters, what it is like, what would go wrong without it. Never the caption again in other words. Write narration as you would say it, in short sentences. It is read at about ${WORDS_PER_SECOND} words a second, and that sets the beat's length; a beat without narration lasts at least its caption's length at ${CAPTION_CHARS_PER_SECOND} characters a second.
+- Name what the beat shows: its narration names at least one node its actions are about, in full or by the last word of its label ("the app" for Web app), not "it" or "there". The first beat, a hook, may ask a question instead.
 - Show before you tell: \`appear\` a node or \`flow\` an edge in the beat that first talks about it.
 - Use \`callout\` for the one detail a viewer must remember (keep it short: a card stays until it is read, at about ${CALLOUT_READING.wordsPerMinute} words a minute plus ${CALLOUT_READING.extra} s, and holds its beat that long), \`badge\` for a result, \`highlight\` to point, and \`dim\` to focus a beat on a few nodes (the focus lasts that beat; dim again in the next beat to keep it).
 - Use scenes for the parts of a longer story, each with the nodes it needs. One scene is often enough.
@@ -169,7 +170,7 @@ const STYLE = `## config.json: style (optional, \`${T.setStyle}\`)
 ${ts(schemaShape("Config", ConfigSchema))}
 
 - Settings merge into config.json: objects merge, \`null\` removes a setting, anything else replaces it.
-- A scene's \`camera\` (by scene id) zooms in and moves it from where it fits, so a scene with room around it can fill the frame; the layout checks (overlap, off-frame) say whether it still fits. Leave it out to fit the scene. \`follow: true\` zooms a landscape video in on each beat, as a vertical one always does: set it when the user asks to zoom to each step. A title card holds ${TITLE_CARD_AUTO_TEXT} by its text (${TITLE_CARD_HOLD.vertical} s in a vertical video), or \`seconds\` when set.
+- A scene's \`camera\` (by scene id) zooms in and moves it from where it fits, so a scene with room around it can fill the frame; the layout checks (overlap, off-frame) say whether it still fits. Leave it out to fit the scene. \`follow\` zooms the video in on each beat, and is on unless you set it: \`false\` shows each scene of a landscape video whole, for when the user asks for that. A vertical video always zooms, and a landscape scene with its own \`camera\` keeps that framing. A title card holds ${TITLE_CARD_AUTO_TEXT} by its text (${TITLE_CARD_HOLD.vertical} s in a vertical video), or \`seconds\` when set.
 - A palette is one of ${union(Object.keys(PALETTES))}, or your own colours. A font is one of ${union(FONTS.map((f) => f.id))}.
 - Send a logo in \`${T.setStyle}\`'s \`logo\` argument, \`{ light?, dark?, corner?, show?, align? }\`, each image as \`{ path }\` (an absolute path) or \`{ dataUrl }\`. \`align\` is \`corner\` (the default) or \`progress\`, which centres a vertical top-right logo on the progress bar. It is checked and copied into the project; config.json then names its file.`;
 

@@ -401,7 +401,7 @@ is to make the subject of each beat stand out from its neighbours.
 | 16.4B.2 ✅ | **A shape for each kind**, switched on: the scenes draw the objects on thin platforms, with connectors that meet their shapes | A still of every kind, told apart without its name; layout still never overlaps boxes |
 | 16.5 ✅ | **Boxes that react**: they rise as they appear, lift as the subject, and press down as a flow arrives | Golden stills mid-move; seeking in any order gives the same frame; still under reduced motion |
 | 16.6 ✅ | **Packets and the floor**: a glowing pulse runs along a flow, its label staying beside the line; a wave on the floor where it lands; small arrows inside the line, which meets both platforms, in place of the arrowhead; finished paths stay lit | As 16.5 |
-| 16.7 | **Light and shadow**: one light direction, soft gradients on the faces, a contact shadow under each box, in SVG | Stills in light and dark; the interactive page is at most a few KB larger |
+| 16.7 | **Light and shadow**, not built: one light, soft gradients on the faces and shadows were tried in light and dark, and the owner preferred the flat look of 16.4B.2 to 16.6 | Nothing to do |
 
 ## Milestone 17: views and directions
 
@@ -600,38 +600,13 @@ and watch npm and Docker publish from the tag.
 
 ### From 16.6
 
-- With the next recording of the assistant conversation, reword what `flow`
-  says to authors, "carries a moving dot" (`schema/storyboard.ts`): it sends
-  a pulse, and arrows move inside the line.
 - A zone's name does not keep clear of the lines: in the checkout example's
   exported diagram one runs over "Our shop", as it did before.
 
-### From 16.5
-
-- With the next recording of the assistant conversation, reword what `appear`
-  says to authors, "The node rises into the scene" (`schema/storyboard.ts`):
-  its platform fades in and its object grows.
-
 ### From 16.4B.2
 
-- With the next recording of the assistant conversation, reword the guidance
-  "Each kind has a size, colour and icon of its own": kinds now differ by
-  their drawing, not their size. Rewording it now would break the recorded
-  conversations.
 - Lines a moved node left without a saved route (`fallbackRoute`) do not
   look for a way round the objects between their ends, as before.
-
-### From 16.3
-
-- With the next recording of the assistant conversation, have
-  `draft_script` repair its drafts against "names what it shows", and
-  reword the oauth example's consent beat ("signs in there") so it names
-  the provider. Rewording it now would break two recorded conversations.
-
-### From 16.2
-
-- Clarify the new landscape default in the assistant’s camera guidance and
-  tool description with the next recording of the assistant conversation.
 
 ### From 16.1
 

@@ -362,7 +362,7 @@ export const ConfigSchema = z
       .boolean()
       .optional()
       .describe(
-        "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does; this turns it on for landscape (decision 087).",
+        "Zooms in on each beat: the camera follows what it is about, then moves on. A vertical video always does, and a landscape one does unless this is false (decision 106).",
       ),
     mark: z
       .boolean()

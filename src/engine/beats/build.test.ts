@@ -289,7 +289,7 @@ describe("buildBeats: actions", () => {
 
   it("keeps a callout up until the narration ends", () => {
     const consent = beat("consent");
-    const say = "The user signs in there, and agrees to share their photos with the app.";
+    const say = "The provider checks their password, then asks to share their photos with the app.";
     const narrationEnd = consent.start + LEAD_IN + estimateNarration(say);
     const callout = plan.overlays.find((o) => o.kind === "callout" && o.scene === "sign_in");
     expect(callout).toMatchObject({
