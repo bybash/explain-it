@@ -63,8 +63,9 @@ Every render writes, in a light theme, a dark one or both:
   `defer` lets the page show while the script (about 0.8 MB) downloads.
   Code can call `ExplainIt.mount(element, block)` instead, once the page
   has loaded (`DOMContentLoaded`). The package is
-  published from the next release; until then, `npm run build:engine`
-  writes the script to `dist/player/explain-player.js`.
+  not on npm yet, so the address above does not work today: in a checkout,
+  `npm run build:engine` writes the script to `dist/player/explain-player.js`,
+  to put beside your page.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step
