@@ -21,13 +21,15 @@ export const jobLine = (job: RenderJob): string => {
     case "voice":
       return `Speaking line ${Math.min(job.step.spoken + 1, job.step.total)} of ${job.step.total}…`;
     case "mix":
-      return "Mixing the voice and the music…";
+      return job.request.make === "page" ? "Mixing the voice…" : "Mixing the voice and the music…";
     case "frames":
       return job.progress
         ? `Capturing the ${job.progress.theme} video: frame ${job.progress.done} of ${job.progress.total}`
         : "Opening the video in Chrome…";
     case "finishing":
-      return "Writing the poster, the captions and the contact sheet…";
+      return job.request.make === "page"
+        ? "Writing the interactive page…"
+        : "Writing the poster, the captions and the contact sheet…";
   }
 };
 

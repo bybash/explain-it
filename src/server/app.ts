@@ -253,7 +253,7 @@ export const createApp = ({
   app.use(MCP_PATH, guard, limit(MAX_MCP_BYTES));
 
   // MCP over Streamable HTTP. A client that initializes gets a session (4.7b, decision 080):
-  // its own server, with a stream for asking its user mid-call (elicitation). A request
+  // its own server and a stream of events. Nothing is asked on it since decision 112. A request
   // without one is answered by a fresh server with JSON, as before. Preview links use the
   // address the client reached the app on, which is the one its user's browser can open.
   const mcpServer = (c: Context) => {

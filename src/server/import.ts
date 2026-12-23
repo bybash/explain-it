@@ -40,7 +40,7 @@ const checkedName = (name: string | undefined): Validated<string | undefined> =>
 
 /**
  * A new project from an imported graph, laid out, with the storyboard when
- * there is one, at the graph gate (the user still approves it), from the
+ * there is one, at the graph gate (which the user approves in the app), from the
  * default look, as a new project is.
  */
 const saveImported = async (

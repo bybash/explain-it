@@ -2,10 +2,12 @@ import type { z } from "zod";
 import {
   ApprovedSchema,
   BriefSavedSchema,
+  type ChangeDefaults,
   ChecksRunSchema,
   ColoursSavedSchema,
   CreatedProjectSchema,
   DefaultLookBodySchema,
+  DefaultsBodySchema,
   ErrorsResponseSchema,
   GraphReadSchema,
   GraphSavedSchema,
@@ -238,6 +240,15 @@ export const saveDefaultLook = (slug: string) =>
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ slug }),
+  });
+
+/** What an agent makes without asking (decision 112). */
+export const getDefaults = () => fetchChecked(DefaultsBodySchema, "/api/defaults");
+export const saveDefaults = (change: ChangeDefaults) =>
+  fetchChecked(DefaultsBodySchema, "/api/defaults", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(change),
   });
 
 /** Forgets the default look. */

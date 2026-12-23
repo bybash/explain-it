@@ -59,8 +59,8 @@ export const approveGate = (
 
 /**
  * Moves a project to the render gate once one of its renders is done (3.24).
- * Over MCP a render needs only the graph and the script approved (decision
- * 059), so a project can have renders while it is still at Style or Preview;
+ * Over MCP a render needs no approval, unless the user asked to review
+ * (decision 112), so a project can have renders while it is at any gate;
  * its files have arrived, and files arriving move a project forward, never
  * back. True when it moved.
  */

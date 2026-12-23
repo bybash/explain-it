@@ -1,4 +1,4 @@
-# 112. The explainer as an animated picture for GitHub
+# 113. The explainer as an animated picture for GitHub
 
 ## Context
 
@@ -11,10 +11,11 @@ with CSS animation plays there as an image.
 
 ## Decision
 
-- **Every render makes the pictures**: the GIF's clip as an SVG, light and
-  dark whichever themes the video has, as a reader may use either, and a
-  still of each. They are in a folder of their own, `github/`, with the
-  Markdown to paste.
+- **Every render of the video makes the pictures**: the GIF's clip as an
+  SVG, light and dark whichever themes the video has, as a reader may use
+  either, and a still of each. They are in a folder of their own, `github/`,
+  with the Markdown to paste. The page alone (decision 112) comes without
+  them, as it opens no Chrome.
 - **The page picks the file, not the picture.** A `<picture>` chooses by the
   reader's theme and motion setting. An SVG shown as an image does not
   reliably learn either.

@@ -9,7 +9,7 @@ const DARK = "(prefers-color-scheme: dark)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
 /**
- * The Markdown to paste on GitHub (decision 112), with the pictures beside
+ * The Markdown to paste on GitHub (decision 113), with the pictures beside
  * the file it goes in: the clip in the reader's theme, or a still when they
  * turned motion off. A rule for that inside the SVG does not reach it as an
  * image, so the page picks the file.

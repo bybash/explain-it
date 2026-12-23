@@ -56,7 +56,7 @@ const start = async (): Promise<void> => {
   Object.assign(window, {
     // The whole graph as one still, drawn over the video once its frames are taken (decision 057).
     __diagram: () => drawDiagram(frame, { graph, layout, config }),
-    // A part of the video as an SVG that plays by itself (decision 112).
+    // A part of the video as an SVG that plays by itself (decision 113).
     __picture: (clip: PictureClip) => drawPicture(frame, player, clip),
   });
   player.seek(0);

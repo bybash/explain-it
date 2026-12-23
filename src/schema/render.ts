@@ -12,9 +12,16 @@ export const RenderedThemeModeSchema = z.enum(THEME_MODES).exclude(["both"]);
 
 export const JobIdSchema = z.string().min(1).describe("The id of a job that render returned.");
 
+/** What a render makes: the interactive page alone, without Chrome or a frame drawn, or the video with every file. */
+export const MAKES = ["page", "video"] as const;
+export const MakeSchema = z.enum(MAKES);
+
 /** What to render. The theme and resolution default to the project's config when the job starts. */
 export const RenderRequestSchema = z.strictObject({
   slug: SlugSchema,
+  make: MakeSchema.optional().describe(
+    '"page": the interactive page alone, quick to make; "video": the video and every other file, the page among them (the default).',
+  ),
   theme: z
     .enum(THEME_MODES)
     .optional()
@@ -112,7 +119,7 @@ export const RENDER_FILE_TYPES: Readonly<Record<RenderFile, string>> = {
   explainer: "text/html; charset=utf-8",
 };
 
-/** The folder of a render's pictures for GitHub, `out/<time>/github/`: one for all its themes (decision 112). */
+/** The folder of a render's pictures for GitHub, `out/<time>/github/`: one for all its themes (decision 113). */
 export const PICTURE_DIR = "github";
 
 /**
@@ -172,11 +179,14 @@ export const RenderedThemeSchema = z.object({
   diagramMermaid: z.string(),
   /** The interactive page: the video stepped by the reader, as one HTML file (decision 060). */
   explainer: z.string(),
-  /** The folder of the pictures for GitHub and the Markdown to paste, the same for every theme (decision 112). */
+  /** The folder of the pictures for GitHub and the Markdown to paste, the same for every theme (decision 113). */
   github: z.string(),
   /** The soundtrack, when the video has voice or music. */
   audio: z.string().optional(),
 });
+
+/** The one file a render of the page alone writes for a theme. */
+export const RenderedPageSchema = RenderedThemeSchema.pick({ theme: true, explainer: true });
 
 /** A render job as `render`, `render_status` and the event stream show it. */
 export const RenderJobSchema = z.object({
@@ -193,7 +203,7 @@ export const RenderJobSchema = z.object({
   step: RenderStepSchema.optional(),
   /** Over the whole job: every theme counts the same. */
   progress: RenderProgressSchema.extend({ percent: z.number().min(0).max(100) }).optional(),
-  outputs: z.array(RenderedThemeSchema).optional(),
+  outputs: z.array(z.union([RenderedThemeSchema, RenderedPageSchema])).optional(),
   error: z.string().optional(),
 });
 
@@ -228,6 +238,8 @@ export const RenderManifestSchema = z.strictObject({
   themes: z.array(RenderedThemeModeSchema).min(1),
   /** The video's length. */
   seconds: z.number().nonnegative(),
+  /** Said when the interactive page alone was made; a render without it has every file. */
+  make: z.literal("page").optional(),
 });
 
 /** A finished render as the Render gate lists it: its folder, what it is, and each theme's files with their sizes. */
@@ -257,5 +269,7 @@ export type RenderManifest = z.output<typeof RenderManifestSchema>;
 export type RenderedFolder = z.output<typeof RenderedFolderSchema>;
 export type RenderRequest = z.output<typeof RenderRequestSchema>;
 export type RenderProgress = z.output<typeof RenderProgressSchema>;
+export type Make = z.output<typeof MakeSchema>;
+export type RenderedPage = z.output<typeof RenderedPageSchema>;
 export type RenderedTheme = z.output<typeof RenderedThemeSchema>;
 export type RenderJob = z.output<typeof RenderJobSchema>;

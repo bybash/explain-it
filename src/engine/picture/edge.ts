@@ -41,7 +41,7 @@ const ARROW_ROOM = 12;
 const CAP = 1;
 
 /**
- * An edge without a script (decision 112). The engine draws its line, arrows
+ * An edge without a script (decision 113). The engine draws its line, arrows
  * and pulse anew at every moment; here each is drawn once, whole, and moved
  * with what every browser animates inside an image. The line and each stroke
  * of the pulse are one long dash that slides along the route, and the arrows

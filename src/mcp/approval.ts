@@ -1,10 +1,9 @@
-import type { LookQuestion } from "../guidance/look.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
 import type { Gate } from "../schema/project.ts";
 
 /**
- * Over MCP, the user approves the graph and the script before a render
- * (decision 059): what to show them at each gate, the step a tool's result
+ * In the app, and over MCP for a user who asked to review (decision 112), the
+ * user approves the graph and the script before a render (decision 059): what to show them at each gate, the step a tool's result
  * names, and why `render` refuses a project before them.
  */
 const GATE_REVIEW: Partial<Record<Gate, { readonly what: string; readonly show: string }>> = {
@@ -33,20 +32,10 @@ export const notApproved = (gate: Gate): string | undefined => {
 };
 
 /**
- * What the agent asks once the script is approved (4.7): every part of the
- * look config.json leaves open, each with its choices and the suggestion
- * first, as the multiple-choice questions of the agent's own client.
+ * What the agent does next when its user asked for no review (decision 112):
+ * straight on to the script, then the render, with nothing to wait for.
  */
-export const lookStep = (questions: readonly LookQuestion[]): string =>
-  [
-    `Ask the user about the look before the render, and before ${TOOL_NAMES.check}, which makes the voice chosen. Where your chat draws MCP Apps, call ${TOOL_NAMES.showLookPicker} for a picker in the chat instead, and wait for it. Otherwise use your question tool if you have one (multiple choice, the suggestion first, with room for another answer); otherwise ask in one message as a numbered list. Do not answer for them, and leave out only what they have already told you.`,
-    ...questions.map(
-      (q, i) =>
-        `${i + 1}. ${q.question} Choices: ${q.choices.map((c) => (c === q.suggestion ? `${c} (suggested)` : c)).join(", ")}.`,
-    ),
-    `Save their answers with ${TOOL_NAMES.setStyle} and \`lookChosen: true\` (a logo as \`logo\` with the image's path; "no" as \`enabled: false\` or by leaving it out); when they take every suggestion, send \`lookChosen: true\` alone. Ask too whether to keep this look for their new projects: if so, add \`saveAsDefault: true\`. ${TOOL_NAMES.render} waits until \`lookChosen\`.`,
-  ].join("\n");
-
-/** Why a render waits for the look, naming what is still open; on one line, as errors are. */
-export const lookNotChosen = (questions: readonly LookQuestion[]): string =>
-  `the user has not chosen the look yet: ask them, with the choices, ${questions.map((q) => `${q.question} (${q.choices.slice(0, 6).join(", ")}${q.choices.length > 6 ? ", …" : ""}; suggested: ${q.suggestion})`).join(" ")} Then call ${TOOL_NAMES.setStyle} with their answers and \`lookChosen: true\`.`;
+export const goOn = (hasScript: boolean): string =>
+  hasScript
+    ? `Call ${TOOL_NAMES.render} now, with what the user already said (make, sound, voice). Do not stop to show the graph or the script: the user sees the result, and asks for changes there.`
+    : `Write the script next, with ${TOOL_NAMES.setStoryboard}. Do not stop to show the graph: the user sees the result, and asks for changes there.`;

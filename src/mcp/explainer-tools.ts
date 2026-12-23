@@ -106,7 +106,7 @@ export const registerExplainerApp = (server: McpServer, context: ToolContext): v
   server.registerTool(
     TOOL_NAMES.showExplainer,
     {
-      description: `Shows a project's interactive page in the chat, where the host can draw it (an MCP App, as Cursor, VS Code and Claude Desktop do): the reader steps through the video with Next, Back and Play, the narration as subtitles. It is the newest render's page (${RENDER_FILES.explainer}) in that theme, with its voice; before a render, the project as it stands, with the voice when the preview has made every line, else silent. Use it to show the user the script before they approve it, or the result after ${TOOL_NAMES.render}. Returns the slug, theme, title, what is shown, the file's path (null before a render) and a preview link; hosts that cannot draw the page show only that.`,
+      description: `Shows a project's interactive page in the chat, where the host can draw it (an MCP App, as Cursor, VS Code and Claude Desktop do): the reader steps through the video with Next, Back and Play, the narration as subtitles. It is the newest render's page (${RENDER_FILES.explainer}) in that theme, with its voice; before a render, the project as it stands, with the voice when the preview has made every line, else silent. Use it to show the user the script when they want to see it first, or the result after ${TOOL_NAMES.render}. Returns the slug, theme, title, what is shown, the file's path (null before a render) and a preview link; hosts that cannot draw the page show only that.`,
       inputSchema: advertised(ShowExplainerArgsSchema),
       _meta: { ui: { resourceUri: EXPLAINER_APP.uri } },
     },

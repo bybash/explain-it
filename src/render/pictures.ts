@@ -46,7 +46,7 @@ export const pictureOn = async (
 const MODES = ["light", "dark"] as const satisfies readonly ThemeMode[];
 
 /**
- * Writes a render's pictures for GitHub (decision 112) into its folder of
+ * Writes a render's pictures for GitHub (decision 113) into its folder of
  * their own in `outDir`, and returns that folder. `open` gives a render page
  * with the project on it in the mode asked for, which is closed afterwards.
  */

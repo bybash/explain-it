@@ -7,9 +7,10 @@ import { SectionTitle } from "./ui.tsx";
 
 /**
  * The default look (4.7, decision 079) in Settings: what every new project
- * starts from, kept from a project's Style gate, and a way to forget it.
+ * starts from, kept from a project's Style gate, and a way to forget it,
+ * which `onForget` tells the section above: its sound and voice go too.
  */
-export const DefaultLook = () => {
+export const DefaultLook = ({ onForget }: { readonly onForget: () => void }) => {
   const [look, setLook] = useState<Readonly<Record<string, unknown>> | null | undefined>();
   const [errors, setErrors] = useState<readonly ValidationError[]>([]);
 
@@ -30,6 +31,7 @@ export const DefaultLook = () => {
     if (!result.ok) return setErrors(result.errors);
     setErrors([]);
     setLook(result.value.look?.config ?? null);
+    onForget();
   };
 
   const lines = look ? lookSummary(look) : [];
@@ -44,7 +46,8 @@ export const DefaultLook = () => {
       ) : (
         <>
           <p className="text-muted">
-            New projects start from this look, and your agent asks only about the rest.
+            New projects start from this look, its sound and voice among it, so your agent does not
+            ask about them.
           </p>
           <ul className="mt-2 list-disc pl-5" aria-label="The default look">
             {(lines.length > 0 ? lines : ["The defaults, with your sound settings"]).map((line) => (

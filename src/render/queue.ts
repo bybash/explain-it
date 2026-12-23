@@ -1,5 +1,6 @@
 import type { Validated } from "../schema/errors.ts";
 import type {
+  RenderedPage,
   RenderedTheme,
   RenderJob,
   RenderProgress,
@@ -13,7 +14,7 @@ import type { RenderControl } from "./render.ts";
 export type RenderRun = (
   request: RenderRequest,
   control: Required<RenderControl>,
-) => Promise<readonly RenderedTheme[]>;
+) => Promise<readonly (RenderedTheme | RenderedPage)[]>;
 
 /** How much of the whole job is done: each theme counts the same, in whole percent. */
 const percentOf = ({ done, total, themeIndex, themes }: RenderProgress): number =>

@@ -67,7 +67,7 @@ const FileList = ({
   </ul>
 );
 
-/** The clip as pictures that play on GitHub (decision 112): one set, whatever themes the video has. */
+/** The clip as pictures that play on GitHub (decision 113): one set, whatever themes the video has. */
 const GitHubPictures = ({ slug, render }: { slug: string; render: RenderedFolder }) =>
   render.github.length > 0 && (
     <section className="mt-4" aria-label="Pictures for GitHub">
@@ -94,13 +94,15 @@ const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder
       {dateTimeLabel(render.createdAt)}
       <span className="font-normal text-muted text-sm">
         {" "}
-        · {render.resolution} · {clockTime(render.seconds)}
+        · {render.make === "page" ? "interactive page" : render.resolution} ·{" "}
+        {clockTime(render.seconds)}
       </span>
     </h4>
     {themesOf(render).map(({ theme, files }) => {
       const named = (file: RenderFile) => files.find((f) => f.file === file);
       const video = named("video");
       const poster = named("poster");
+      const page = named("explainer");
       const where = (name: string) => ({ stamp: render.stamp, folder: theme, name });
       return (
         <div key={theme} className="mt-3 grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -113,10 +115,27 @@ const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder
               {...(poster ? { poster: renderFileUrl(slug, where(poster.name)) } : {})}
               className="aspect-video w-full rounded-box border border-line bg-page"
             />
+          ) : render.make === "page" && page ? (
+            <iframe
+              title={`The ${theme} interactive page`}
+              src={renderFileUrl(slug, where(page.name))}
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              className="aspect-video w-full rounded-box border border-line bg-page"
+            />
           ) : (
             <p className="text-muted text-sm">The video is missing from this render's folder.</p>
           )}
           <div>
+            {page && (
+              <a
+                className="btn mb-3 inline-block"
+                href={renderFileUrl(slug, where(page.name))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open the interactive page
+              </a>
+            )}
             <h5 className="font-semibold text-muted text-sm">{capitalised(theme)}</h5>
             <FileList
               label={`Files of the ${theme} video`}

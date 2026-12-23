@@ -23,7 +23,7 @@ const JUMP = 0.005;
 type Frame = { readonly at: number; readonly value: readonly number[] };
 
 /**
- * Collects a picture's animation as CSS (decision 112). Every track loops
+ * Collects a picture's animation as CSS (decision 113). Every track loops
  * over the whole picture's `seconds`, so all of them stay together, and holds
  * its last value until the picture starts again. Things that move alike share
  * a track.

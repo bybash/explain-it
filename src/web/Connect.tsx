@@ -57,8 +57,7 @@ export const Connect = () => {
       <p className="text-muted">
         explAIn-it serves its tools at <code>{mcpUrl}</code>. Add it to your agent once, then ask
         it, for example: “Use explain-it to make a short video explaining how login works in this
-        repository.” It shows you the graph and the script, and waits for your yes before it
-        renders.
+        repository.” It asks three short questions at most, then makes it and gives you the link.
       </p>
       {agentConnections(mcpUrl).map((connection) => (
         <Agent key={connection.agent} connection={connection} />

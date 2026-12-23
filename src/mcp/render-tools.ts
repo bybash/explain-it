@@ -7,14 +7,14 @@ import type { MissingTool } from "../render/environment.ts";
 import { loadProject, type ProjectFiles } from "../render/load.ts";
 import type { VoiceConfig } from "../schema/config.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
-import { CheckArgsSchema, RenderArgsSchema, RenderJobArgsSchema } from "../schema/mcp.ts";
+import { CheckArgsSchema, RenderJobArgsSchema } from "../schema/mcp.ts";
+import { RenderRequestSchema } from "../schema/render.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { projectDir } from "../server/projects.ts";
 import { openProject } from "../server/projects-sync.ts";
-import { lookNotChosen, lookStep, notApproved } from "./approval.ts";
+import { notApproved } from "./approval.ts";
 import { timingOf } from "./edits.ts";
-import { openLookQuestions } from "./look.ts";
 import type { ToolContext } from "./tools.ts";
 
 type Args = Readonly<Record<string, unknown>>;
@@ -118,22 +118,13 @@ const noProject = (slug: string) => fail([{ path: "slug", message: `no project "
  * generates the narration voice, and reports its stale beats and the
  * timing it measures.
  */
-export const checkTool = async (
-  context: ToolContext,
-  input: Args,
-  { askLook = false }: { readonly askLook?: boolean } = {},
-) => {
+export const checkTool = async (context: ToolContext, input: Args) => {
   const args = parseWith(CheckArgsSchema, input);
   if (!args.ok) return args;
   const { slug } = args.value;
   const opened = await openProject(context.projectsDir, slug);
   if (!opened) return noProject(slug);
   if (!opened.ok) return opened;
-  // Over MCP the look comes before the render (4.7): say so, as the voice made here may not be the one chosen.
-  const look =
-    askLook && !notApproved(opened.value.project.gate)
-      ? await openLookQuestions(context.projectsDir, slug, opened.value.project)
-      : [];
   const [loaded, missing] = await Promise.all([
     loadProject(projectDir(context.projectsDir, slug)),
     context.missingRenderTools(),
@@ -171,33 +162,22 @@ export const checkTool = async (
       : null,
     notChecked: NOT_CHECKED_YET,
     preview: context.previewUrl(slug),
-    ...(look.length > 0 ? { nextStep: lookStep(look) } : {}),
   });
 };
 
-/** Queues a render of a project that is ready, with the theme and resolution asked for or configured. */
-export const renderTool = async (
-  context: ToolContext,
-  input: Args,
-  { askLook = false }: { readonly askLook?: boolean } = {},
-) => {
-  const args = parseWith(RenderArgsSchema, input);
+/** The in-app assistant's render: queues a project the user approved, with the theme and resolution asked for or configured. */
+export const renderTool = async (context: ToolContext, input: Args) => {
+  const args = parseWith(RenderRequestSchema, input);
   if (!args.ok) return args;
   const { slug } = args.value;
   const opened = await openProject(context.projectsDir, slug);
   if (!opened) return noProject(slug);
   // The user approves the graph and the script first (decision 059); the files' problems come after.
   const waiting = opened.ok ? notApproved(opened.value.project.gate) : undefined;
-  // Then, over MCP, they choose the look (4.7); the app's user chooses it in the Style gate.
-  const look =
-    askLook && opened.ok && !waiting
-      ? await openLookQuestions(context.projectsDir, slug, opened.value.project)
-      : [];
   const loaded = await loadProject(projectDir(context.projectsDir, slug));
-  if (waiting || look.length > 0 || !loaded.ok)
+  if (waiting || !loaded.ok)
     return fail([
       ...(waiting ? [{ path: "gate", message: waiting }] : []),
-      ...(look.length > 0 ? [{ path: "look", message: lookNotChosen(look) }] : []),
       ...(loaded.ok ? [] : loaded.errors),
     ]);
   const job = context.renders.add(args.value);

@@ -21,7 +21,7 @@ export const drawnBy = ({ unicodeRange }: FontFile, characters: string): string 
 };
 
 /**
- * The `@font-face` rules of a picture (decision 112): an image loads nothing
+ * The `@font-face` rules of a picture (decision 113): an image loads nothing
  * from outside, so it carries its font, cut down to the characters it writes.
  * A character no bundled file has is left to the reader's own fonts.
  */

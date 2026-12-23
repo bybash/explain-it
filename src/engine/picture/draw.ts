@@ -41,7 +41,7 @@ export const PICTURE_FONT = "F";
 
 /**
  * Draws a clip as an SVG that plays by itself, with no script and nothing
- * from outside (decision 112): the engine is posed at every frame, and what
+ * from outside (decision 113): the engine is posed at every frame, and what
  * moved becomes keyframes. Anything it cannot draw or animate stops it with
  * an error, so an effect new to the engine is never left out in silence.
  */

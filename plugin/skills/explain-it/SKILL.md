@@ -1,6 +1,6 @@
 ---
 name: explain-it
-description: Make a short isometric explainer video of how something in the user's code works, or of a code change, with explAIn-it, and show its interactive page. Use when the user asks to explain a flow, a feature, a request path or a pull request as a video, a GIF, a diagram or a storyboard, or to show or share an explainer.
+description: Make a short isometric explainer, an interactive page or a video, of how something in the user's code works, or of a code change, with explAIn-it, and show its interactive page. Use when the user asks to explain a flow, a feature, a request path or a pull request as a video, a GIF, a diagram or a storyboard, or to show or share an explainer.
 ---
 
 # explAIn-it
@@ -36,36 +36,36 @@ user's machine; this plugin connects you to its MCP server at
 
 ## How it goes
 
-1. Read the code the flow runs through, then draft the graph with
-   `create_project` (or `update_graph` on an existing project; find it
-   with `list_projects` and `get_project`).
-2. **Show the graph as Mermaid and the preview link, and ask.** Record the
-   user's yes with `approve_gate` only after they say it. Asking for a video
-   is not a yes. The server renders nothing until the graph and the script
-   are approved.
-3. Agree the story (`set_brief`), then write the script with
-   `set_storyboard`. Show it with its timing, and ask again. Where the chat
-   draws MCP Apps, `show_explainer` lets the user step through the script
-   before they approve it.
-4. **Ask about the look,** once, in the first of these ways that works.
-   Once the script is approved, where your client shows forms, `approve_gate` asks the user in one form itself (the
-   look, and whether to keep it for new projects), and says
-   `look: "chosen"` when they filled it in: go on. Otherwise, where the
-   chat draws MCP Apps (Cursor, VS Code, Claude Desktop), call
-   `show_look_picker`: the user picks in the chat, and it saves the look
-   and tells you. Otherwise its result
-   lists what is still open (the format, palette, font, logo, voice,
-   music, title card and end card), each with its choices. Ask them with
-   your question tool if you have one (in Claude Code, multiple choice with
-   the suggestion first), otherwise as one numbered list. Never answer for
-   the user. Save their answers with `set_style` and `lookChosen: true`;
-   the render waits until then. Ask whether to keep this look for new
-   projects; if they say yes, add `saveAsDefault: true`, and later projects
-   ask only what that look leaves open.
-5. `check`, then `render`, then follow it with `render_status` until the
-   files are written. `cancel_render` stops it.
+Ask little and make it quickly. The user sees the result and asks for changes
+there, so never stop to show the graph or the script, unless the guide says
+this user wants to review them.
 
-A render writes, in each theme's folder: the video with and without
+1. **Settle what to make, once.** The guide's first step says what the user's
+   defaults already answer, and which of three questions are left: a page or
+   a video, the sound, and the voice. Skip what the request answers. Ask the
+   rest together, with your question tool if you have one. With defaults set,
+   ask nothing: say "Using your defaults" and start.
+2. Read the code the flow runs through. Choose the audience, the takeaway and
+   the shape of the story yourself.
+3. `create_project` (or `update_graph` on an existing project; find it with
+   `list_projects` and `get_project`), `set_brief`, then `set_storyboard`.
+4. `render` with `make`, `sound` and `voice` as the user said them. If it
+   returns `questions`, ask those and call it again. Follow it with
+   `render_status`; `cancel_render` stops it. Before a video, run `check` and
+   fix what it lists yourself.
+5. Give the user the `open` link and the preview link, in a line or two.
+6. After their first explainer the result says to offer keeping the choices:
+   ask once, and `set_defaults` keeps them. Call it again whenever they want
+   to change them ("always make a video", "use a British man", "show me the
+   script first", "forget my defaults").
+
+Change the look only when asked: `set_style` takes it in words, and
+`show_look_picker` shows a picker, only where the chat draws MCP Apps and
+only when they ask to choose by eye.
+
+A page alone is one file, `explainer.html`, and takes little more than
+its voice. A video
+render writes, in each theme's folder: the video with and without
 captions, the captions, a GIF of one scene, a TL;DR card, a storyboard
 strip (the video in a few captioned stills, one image), the diagram, and
 `explainer.html`, the interactive page. Beside the themes, `github/` holds
@@ -91,4 +91,5 @@ Markdown to paste; the four pictures go in the README's folder.
 
 Never post a video, a summary or a link anywhere (a pull request, a chat, a
 ticket) unless the user asks. For a pull request, `explain_change` returns
-the summary and the paths of the GIF, the card and the strip to attach.
+the summary and the paths of the GIF, the card, the strip and the interactive
+page to attach.

@@ -17,7 +17,7 @@ export type StripColours = {
 };
 
 /**
- * The strip under the clip with the made-with mark (decision 112). It is
+ * The strip under the clip with the made-with mark (decision 113). It is
  * always there: the `mark` setting is about the video and the interactive
  * page. Under the clip and not over it, it never covers a caption.
  */

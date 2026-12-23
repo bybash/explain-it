@@ -68,8 +68,7 @@ Every render writes, in a light theme, a dark one or both:
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step
-  through before you approve the script or after a render, with the voice
-  once it is made. Other chats show a line of text instead.
+  through before or after a render, with the voice once it is made. Other chats show a line of text instead.
 - **A vertical video** (new in 0.4.0) for YouTube Shorts and phone feeds:
   pick Vertical in the Look tab, and the same project renders at 9:16,
   with its words at the top, clear of what Shorts lays over a video, and a
@@ -95,12 +94,12 @@ Every render writes, in a light theme, a dark one or both:
 
 ![The interactive page of the OAuth example, on its sixth step: the browser hands the code to the app](docs/screenshots/readme-explainer.png)
 
-**You approve what it explains** (new in 0.2.0). The chat in the app, or
-the agent in your IDE, shows you the graph and then the script, and waits
-for your yes before anything is rendered. Asking for a video is not a yes:
-the server holds a render back until you have approved both, so an IDE
-agent cannot skip them. You approve in the chat, or with the Approve
-button in the app's preview.
+**It asks little.** Your agent asks at most three things, and only what you
+have not said: a page or a video, with sound or without, and which voice.
+Then it makes it, and you ask for changes on the result. Set your defaults,
+in the chat or in Settings, and it asks nothing. To see the graph and the
+script before anything is made, say "show me the script first" or tick it in
+Settings. In the app's own chat you approve both as you go.
 
 ## Try it
 
@@ -124,7 +123,7 @@ agent:
 > Use explain-it to make a short video explaining how login works in this
 > repository.
 
-It shows you the graph and the script, and renders once you approve them.
+It asks what you left open, makes it, and gives you a link to open.
 Your projects and videos are in `~/explain-it`. The first voice downloads
 the voice model (about 100 MB), which takes a minute or two. The app's own
 chat, at <http://127.0.0.1:3975>, needs an LLM key (Settings); your agent
@@ -156,7 +155,7 @@ project folder or `checks.json` helps.
 
 Released: v0.8.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
-the same over MCP, waiting for your approval at each step, and explain a
+the same over MCP, asking you three short questions at most, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
 and a summary to post on the pull request.
 Either way the result is an MP4 with voice, music and captions, in a light
@@ -411,7 +410,7 @@ place of `mcpServers`.
 ### The plugin for Claude Code and Cursor (new in 0.5.0)
 
 The plugin connects explAIn-it and adds a skill that tells the agent when
-to make a video, to wait for your approval, and how to show the page. In
+to make a video, what to ask you, and how to show the page. In
 Claude Code it can also publish the page as a claude.ai artifact when you
 ask. Start the app first; the plugin doesn't start it. The plugin connects
 explAIn-it itself, so if you added it before (`claude mcp add`, or this
@@ -461,36 +460,26 @@ this plugin.
    code change, such as a pull request, use `/mcp__explain-it__explain_change`
    instead: the video shows before, after and what to review, and the agent
    gets a summary to post with it.
-3. The agent reads the guide (`get_guide`), then your code, and drafts the
-   flow as a graph with `create_project`. It shows you the graph as Mermaid
-   and a link to the preview. Ask for changes, or approve it: the agent
-   records your approval with `approve_gate`, or you click Approve in the
-   preview. Asking for a video does not approve it, and the server renders
-   nothing until you have approved the graph and the script.
-4. It agrees the story with you, then writes the script, beat by beat, with
-   `set_storyboard` and shows it to you with the estimated timing. Approve
-   it, or ask for changes.
-5. It asks you about the look (new in 0.6.0), each question with its choices and a
-   suggestion: landscape or vertical, the palette, light or dark, the font,
-   your logo, the voice, the music, the title and end cards. It saves your
-   answers with `set_style`, and renders nothing until you have answered.
-   In a client that shows forms (MCP elicitation), the server asks you
-   itself, in one form, when you approve the script.
-   Keep the look for your next projects ("Use this look for new projects"
-   at the Style gate, or tell the agent), and they ask only about the rest;
-   Settings shows it and forgets it.
-   Where your chat draws MCP Apps (Cursor, VS Code), it can show you the
-   interactive page in the chat with `show_explainer`.
-6. It checks the project with `check`, renders it with `render`, and
-   follows the job with `render_status` until the files are written. It
-   can stop a render with `cancel_render`.
+3. The agent reads the guide (`get_guide`) and asks what you left open, all
+   at once: an interactive page or a video, the sound, and the voice.
+4. It reads your code, then writes the graph (`create_project`), the story
+   (`set_brief`) and the script (`set_storyboard`) without stopping.
+5. It makes the page or the video with `render`, follows it with
+   `render_status`, and gives you a link to the interactive page and one to
+   the project in the app. A page alone takes little more than making its voice.
+   `cancel_render` stops it.
+6. Ask for changes in the chat ("shorter", "darker", "a British woman"), or
+   make them in the app. The agent looks for problems with `check`, and changes
+   the look with `set_style`.
+7. After your first explainer it offers to keep your choices. Say yes, and the
+   next one is made without questions (`set_defaults`). Change them whenever you like ("always
+   make a video", "show me the script first"), or in Settings.
 
 [This video](docs/clips/4.4-render-job-walkthrough.mp4), on how a render
 job runs in explAIn-it, was made from Claude Code, run headless
 (`claude -p`) with only the explAIn-it tools and read access to this
-repository. No one could reply, so the prompt approved the graph and the
-script in advance (since 4.6, the agent records that with `approve_gate`,
-as the server renders nothing until both are approved):
+repository. It was made when the agent still waited for approvals, so the
+prompt gave them in advance:
 
 > Use explain-it to make a short video explaining how a render job runs in
 > this repository: from an agent calling the render MCP tool, through the
