@@ -298,6 +298,28 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
     }
   }, 60_000);
 
+  it.each([
+    ["the voice", true, "Play with sound"],
+    ["no voice", false, "Play at your own pace"],
+  ])(
+    "says on its button what a page with %s offers",
+    async (_, voice, words) => {
+      const project = await example("checkout");
+      const explainerUrl = "https://example.com/checkout.html";
+      const linked = { ...project, config: { ...project.config, explainerUrl } };
+      const dir = await writePictures(linked, out, (mode) => open(linked, mode), { voice });
+      const read = (file: keyof typeof PICTURE_FILES) =>
+        readFileSync(join(dir, PICTURE_FILES[file]), "utf8");
+      for (const file of ["light", "dark", "lightStill", "darkStill"] as const) {
+        expect(read(file)).toContain(`>${words}</text>`);
+        // The link is around the image: an address inside one opens nothing.
+        expect(read(file)).not.toContain(explainerUrl);
+      }
+      expect(read("markdown")).toContain(`<a href="${explainerUrl}">`);
+    },
+    60_000,
+  );
+
   it("is the same file every time", async () => {
     const project = await example("checkout");
     expect(await drawn(project)).toEqual(await drawn(project));
@@ -316,7 +338,7 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
 
   it("writes both modes, a still of each and the Markdown that names them", async () => {
     const project = await example("checkout");
-    const dir = await writePictures(project, out, (mode) => open(project, mode));
+    const dir = await writePictures(project, out, (mode) => open(project, mode), { voice: true });
     expect(readdirSync(dir).sort()).toEqual(Object.values(PICTURE_FILES).sort());
     const read = (file: keyof typeof PICTURE_FILES) =>
       readFileSync(join(dir, PICTURE_FILES[file]), "utf8");
@@ -324,6 +346,10 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
       expect(read("markdown")).toContain(PICTURE_FILES[file]);
     expect(read("light")).toContain("@keyframes");
     expect(read("lightStill")).not.toContain("@keyframes");
+    // Nothing opens without an address, so nothing asks for a click.
+    for (const file of ["light", "lightStill"] as const)
+      expect(read(file)).not.toMatch(/Play (with|at)/);
+    expect(read("markdown")).not.toContain("<a ");
     expect(read("light")).not.toBe(read("dark"));
   }, 60_000);
 });

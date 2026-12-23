@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROJECT_URL } from "./address.ts";
+import { isThisMachine, PROJECT_URL } from "./address.ts";
 import { SchemaKeySchema } from "./common.ts";
 import { parseWith, type Validated } from "./errors.ts";
 import { FORMATS, type Format, RESOLUTIONS } from "./stage.ts";
@@ -297,6 +297,17 @@ export const MADE_WITH = {
   url: PROJECT_URL,
 } as const;
 
+/** The longest address of an interactive page, in characters. */
+const EXPLAINER_URL_LENGTH = 500;
+
+/** Whether readers elsewhere can open an address: https, and not on this machine. */
+const isPublicPage = (address: string): boolean => {
+  // Read as it is written, as the Markdown links it: a URL drops line breaks, which would end the
+  // Markdown's block, and adds the slashes `https:example.com` lacks, which is a place in the repository there.
+  if (!/^https:\/\/[^\s\p{Cc}]+$/iu.test(address) || !URL.canParse(address)) return false;
+  return !isThisMachine(new URL(address).hostname);
+};
+
 export const ConfigSchema = z
   .strictObject({
     $schema: SchemaKeySchema,
@@ -370,7 +381,17 @@ export const ConfigSchema = z
       .boolean()
       .default(true)
       .describe(
-        `Shows "${MADE_WITH.words} explAIn-it" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).`,
+        `Shows "${MADE_WITH.words} explAIn-it" and a link to it on the video's closing card and on the interactive page; false hides it there, but not on the pictures for GitHub, which always have it (decisions 090 and 113).`,
+      ),
+    explainerUrl: z
+      .string()
+      .max(EXPLAINER_URL_LENGTH)
+      .refine(isPublicPage, {
+        error: "must be the https address where readers can open the page",
+      })
+      .optional()
+      .describe(
+        "The https address where the author put this explainer's interactive page. The pictures for GitHub then link to it and show a button (decision 113). Set it before the render.",
       ),
   })
   .describe("Style and output settings. Every field has a default.");

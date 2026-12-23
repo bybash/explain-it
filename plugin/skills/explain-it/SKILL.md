@@ -70,7 +70,9 @@ captions, the captions, a GIF of one scene, a TL;DR card, a storyboard
 strip (the video in a few captioned stills, one image), the diagram, and
 `explainer.html`, the interactive page. Beside the themes, `github/` holds
 one scene as animated pictures that play in a README, and `scene.md`, the
-Markdown to paste; the four pictures go in the README's folder.
+Markdown to paste; the four pictures go in the README's folder. When the
+user says where `explainer.html` will be on the web, `set_style` with
+`explainerUrl` before the render makes a click on the picture open it.
 
 ## Showing the interactive page
 

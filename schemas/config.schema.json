@@ -487,8 +487,13 @@
     },
     "mark": {
       "default": true,
-      "description": "Shows \"Made with explAIn-it\" and a link to it on the video's closing card and on the interactive page; false hides it (decision 090).",
+      "description": "Shows \"Made with explAIn-it\" and a link to it on the video's closing card and on the interactive page; false hides it there, but not on the pictures for GitHub, which always have it (decisions 090 and 113).",
       "type": "boolean"
+    },
+    "explainerUrl": {
+      "description": "The https address where the author put this explainer's interactive page. The pictures for GitHub then link to it and show a button (decision 113). Set it before the render.",
+      "type": "string",
+      "maxLength": 500
     }
   },
   "additionalProperties": false,

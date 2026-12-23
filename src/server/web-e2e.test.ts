@@ -408,6 +408,18 @@ const flow = (
       )
       .toBeGreaterThan(0);
 
+    // A page readers cannot open is refused in the form, before it is saved.
+    const address = page.getByLabel("Address of the interactive page");
+    const refusal = page.getByText(/must be the https address/);
+    await address.fill("http://localhost/checkout.html");
+    await refusal.waitFor(SOON);
+    await address.fill("https://example.com/checkout.html");
+    await refusal.waitFor({ ...SOON, state: "detached" });
+    // One too long is refused as well: cut to fit, it would open another page.
+    await address.fill(`https://example.com/${"p".repeat(500)}`);
+    await page.getByText(/520 characters, max 500/).waitFor(SOON);
+    await address.fill("https://example.com/checkout.html");
+
     // The sound: a brisker pace shortens the video in the preview straight away, and the music plays.
     await page.getByRole("tab", { name: /Sound/ }).click();
     const length = () => page.getByText(/^\d+:\d\d \/ \d+:\d\d$/).textContent();
@@ -427,6 +439,7 @@ const flow = (
     );
     expect(config.theme.palette).toBe("ocean");
     expect(config.pacing).toBe("brisk");
+    expect(config.explainerUrl).toBe("https://example.com/checkout.html");
     expect(config.logo).toMatchObject({ light: "logo-light.png", show: "all" });
     expect(readFileSync(join(projectsDir, "oauth-style", "assets", "logo-light.png"))).toEqual(
       TINY_PNG,

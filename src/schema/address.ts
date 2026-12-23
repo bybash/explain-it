@@ -10,6 +10,15 @@ export const DEFAULT_HOST = "127.0.0.1";
  * taken, or an agent reached another app there.
  */
 export const DEFAULT_PORT = 3975;
+/** Names of this machine, as a URL's hostname gives them; a request addressed to any other did not come from its user. */
+export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"] as const;
+/** Docker's name for the machine it runs on, where Ollama or LM Studio listen. */
+const DOCKER_HOST = "host.docker.internal";
+
+/** Whether a hostname is this machine, as Ollama and LM Studio are: their calls never cross the network. */
+export const isThisMachine = (hostname: string): boolean =>
+  (LOCAL_HOSTS as readonly string[]).includes(hostname) || hostname === DOCKER_HOST;
+
 /** The local app's address, where "Make your own from this" opens unless a page names another (12.4). */
 export const LOCAL_APP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 

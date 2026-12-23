@@ -90,12 +90,13 @@ describe("lookAnswered", () => {
 });
 
 describe("lookToKeep", () => {
-  it("keeps all of a look but what names one video: its title card and its scenes' cameras", () => {
+  it("keeps all of a look but what names one video: its title card, its scenes' cameras and its page's address", () => {
     expect(
       lookToKeep({
         $schema: "../../schemas/config.schema.json",
         theme: { palette: "ocean" },
         camera: { s1: { zoom: 1.2 } },
+        explainerUrl: "https://example.com/oauth.html",
         cards: { title: { title: "OAuth" }, end: { headline: "Try it" } },
       }),
     ).toEqual({ theme: { palette: "ocean" }, cards: { end: { headline: "Try it" } } });

@@ -2,8 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { pictureMarkdown } from "./picture-markdown.ts";
 
-const drawn = (title: string, format: "landscape" | "vertical" = "landscape") => {
-  const text = pictureMarkdown({ title, format });
+const drawn = (
+  title: string,
+  format: "landscape" | "vertical" = "landscape",
+  explainerUrl?: string,
+) => {
+  const text = pictureMarkdown({ title, format, explainerUrl });
   const root = document.createElement("div");
   root.innerHTML = text;
   return { text, root };
@@ -32,6 +36,17 @@ describe("pictureMarkdown", () => {
     expect(drawn("Checkout", "vertical").root.querySelector("img")?.getAttribute("width")).toBe(
       "400",
     );
+  });
+
+  it("links the picture to the interactive page, when it has an address", () => {
+    const explainerUrl = `https://example.com/a?b=1&copy=2"onclick="x`;
+    const { text, root } = drawn("Checkout", "landscape", explainerUrl);
+    const link = root.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(explainerUrl);
+    expect(link?.hasAttribute("onclick")).toBe(false);
+    expect(link?.querySelector("picture > img")).not.toBeNull();
+    expect(text.trimEnd()).not.toMatch(/\n\s*\n/);
+    expect(drawn("Checkout").root.querySelector("a")).toBeNull();
   });
 
   it("keeps a title with markup and blank lines as words, in one block of Markdown", () => {

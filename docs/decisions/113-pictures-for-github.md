@@ -35,6 +35,13 @@ with CSS animation plays there as an image.
   logo, also when `mark` is off. The setting is for the video and the page
   people hand on as their own; the picture is free, and the strip is how a
   reader learns where it came from.
+- **A click opens the interactive page, once its author says where it is**
+  (14.3c). We host nothing, so the address is a setting, `explainerUrl`: https,
+  as GitHub's readers get it, and not on this machine. The Markdown makes
+  the link, as an image is one link as a whole; the strip's button only says
+  what is there, sound or not. The address is that one explainer's, so a
+  default look never keeps it. It is read when the pictures are drawn:
+  setting it later needs another render.
 
 ## Alternatives
 

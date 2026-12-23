@@ -8,14 +8,14 @@ import { encodeWav } from "../audio/wav.ts";
 import { sheetLayout } from "../checks/sheet.ts";
 import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { formatErrors } from "../schema/errors.ts";
-import { GIF_LIMITS, GIF_SIZES, STRIP_LIMITS } from "../schema/render.ts";
+import { GIF_LIMITS, GIF_SIZES, PICTURE_FILES, STRIP_LIMITS } from "../schema/render.ts";
 import { stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import { CARD_SIZE } from "../share/card.ts";
 import { sharedMermaid } from "../share/mermaid.ts";
 import { hasChrome } from "./chrome.testing.ts";
 import { FPS, frameTimes } from "./frames.ts";
-import { loadProject } from "./load.ts";
+import { loadProject, type ProjectFiles } from "./load.ts";
 import {
   buildExplainerPage,
   buildRenderPage,
@@ -29,6 +29,14 @@ const hasFfmpeg = ["ffmpeg", "ffprobe"].every((tool) => spawnSync(tool, ["-versi
 
 /** A real render's time limit: GitHub's Intel Mac runner takes over two minutes. */
 const RENDER_TIMEOUT_MS = 300_000;
+
+/** The project with its interactive page on the web, so that its pictures have a button. */
+const linked = (project: ProjectFiles): ProjectFiles => ({
+  ...project,
+  config: { ...project.config, explainerUrl: "https://example.com/page.html" },
+});
+const buttonOn = (github: string): string | undefined =>
+  />(Play [a-z ]+)<\/text>/.exec(readFileSync(join(github, PICTURE_FILES.light), "utf8"))?.[1];
 
 /** The example's graph and layout with a short storyboard: about four seconds. */
 const shortProject = async () => {
@@ -199,7 +207,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       // "Go." measured at 2.5 s, far longer than its estimate: the beat, the video and the cue stretch.
       const project = { ...short, narration: { one: 2.5 } };
       const [light] = await renderProject({
-        project,
+        project: linked(project),
         settings: { themes: ["light"], resolution: "720p" },
         outDir: join(out, "measured"),
         pageUrl: server.url,
@@ -207,6 +215,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       });
       if (!light) throw new Error("no result");
       expect(readFileSync(light.captions, "utf8")).toBe("1\n00:00:06,100 --> 00:00:08,600\nGo.\n");
+      expect(buttonOn(light.github)).toBe("Play at your own pace");
       const frames = execFileSync("ffprobe", [
         ...["-v", "error", "-select_streams", "v:0", "-count_frames"],
         ...["-show_entries", "stream=nb_frames", "-of", "csv=p=0", light.video],
@@ -294,7 +303,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
         }),
       );
       const [light] = await renderProject({
-        project,
+        project: linked(project),
         settings: { themes: ["light"], resolution: "720p" },
         outDir: join(out, "with-audio"),
         pageUrl: server.url,
@@ -307,6 +316,7 @@ describe.skipIf(!hasFfmpeg || !hasChrome)("renderProject (Chrome and ffmpeg)", (
       expect(existsSync(light.audio)).toBe(true);
       expect(readFileSync(light.explainer, "utf8")).toContain('"voice":"data:audio/mp4;base64,');
       expect(existsSync(join(out, "with-audio", "voice.mp4"))).toBe(false);
+      expect(buttonOn(light.github)).toBe("Play with sound");
       const streams = (file: string) =>
         execFileSync("ffprobe", [
           ...["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file],
