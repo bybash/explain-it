@@ -743,9 +743,11 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const page = await open();
     const link = page.locator(".made-with");
     expect(await link.isVisible()).toBe(true);
-    expect(await link.textContent()).toBe(MADE_WITH.text);
+    expect(await page.getByRole("link", { name: "Made with explain it" }).count()).toBe(1);
     expect(await link.getAttribute("href")).toBe(MADE_WITH.url);
     expect(await page.locator(".card-mark").count()).toBe(1);
+    expect(await page.locator(".card-mark .brand-logo").count()).toBe(1);
+    expect((await page.locator(".card-mark").textContent())?.trim()).toBe(MADE_WITH.words);
     // Over the closing card, not covering it.
     expect(
       await page.locator(".card-layer-mark").evaluate((l) => getComputedStyle(l).backgroundColor),

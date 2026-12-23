@@ -276,7 +276,8 @@ where people already read and write (docs, Notion, agent chats), and the
 core is published as packages others can build on. The agent plugin in
 the marketplaces (7.8, 7.8b) is part of it.
 
-Order: **11**, **12**, **13**, **7.8** and **7.8b**, then **14**.
+Order: **11**, **12**, **13**, **7.8** and **7.8b**, then **14**; but
+**14.3a** to **14.3c** come before what is left of them (agreed 2026-12-23).
 
 ## Milestone 11: the `explain` format
 
@@ -347,7 +348,16 @@ the player.
 | ID | Slice | Done when |
 |---|---|---|
 | 14.1 | **Docusaurus, VitePress and Astro Starlight**: a plugin each that renders an `explain` fenced block with the player | A sample site of each plays the example from a fenced block |
-| 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the GIF and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
+| 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the animated SVG of 14.3b, and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
+| 14.3a ✅ | **Our logo in the made-with mark**: Dash and the name "explain it", as one logo, after "Made with" on the closing card and the interactive page; Dash as the app's and the plugin's icon (decision 111) | The mark reads in both modes and both formats, on the card and under the controls; the setting still hides it |
+| 14.3b | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
+| 14.3c | **The image opens the player**: the author gives the address of the interactive page; the image links to it, and its strip has a button: "Play with sound" when that page has the voice, else "Play at your own pace" | The Markdown to paste links the image to the address; the button says what the page offers; without an address there is no button |
+| 14.4 | **`explain` blocks in a Markdown file**: `explain-it md README.md` draws each `explain` block with 14.3b and keeps the image above it up to date, with the block folded under it. A block written by hand counts as approved, so no gate stops it | A README with two blocks gets two images; running it again changes nothing; an edited block changes its own image alone; a block that does not parse is named by line, and its image is left |
+| 14.5 | **A GitHub Action for it**: runs 14.4 on a push and commits the images that changed. It needs no LLM key, as the block holds the whole story | A sample repository's image follows an edit to its block |
+
+GitHub draws only the diagram kinds it has built in, so an `explain` block
+shows there as an image. A prototype of 14.3b and what it taught are in
+[#234](https://github.com/bybash/explain-it/pull/234).
 
 ## Direction (2026-12-19): richer styles and explainers
 
@@ -1175,7 +1185,8 @@ publish workflow for the first time), and making the GHCR package public.
 - **explAIn-it in CI**: a GitHub Action that, on a pull request, drafts the
   change explainer and posts the GIF, the card and the summary. It needs the
   LLM key in CI and changes Milestone 7's open question on sharing beyond
-  the machine (2026-11-27).
+  the machine (2026-11-27). 14.5 is not this: it draws blocks people wrote,
+  so it needs no key.
 - A desktop app was considered and left: the app already runs in the browser
   on this machine, and a desktop shell would still need Chrome and ffmpeg,
   and add packaging, signing and updates for each OS (2026-11-27).

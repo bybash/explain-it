@@ -1,6 +1,7 @@
-import { type EndCard, type Logo, MADE_WITH, type TitleCard } from "../../schema/config.ts";
+import type { EndCard, Logo, TitleCard } from "../../schema/config.ts";
 import { END_CARD_QR, type Format } from "../../schema/stage.ts";
 import { type CardPlan, cardTarget } from "../beats/build.ts";
+import { madeWith } from "../brand/mark.ts";
 import { logoBox, logoLift, MIDDLE_LOGO_SIZE } from "../overlays/regions.ts";
 import type { State } from "../timeline.ts";
 import { QR_QUIET, qrModules, qrPath, qrPixels } from "./qr.ts";
@@ -163,8 +164,7 @@ export const renderEndCard = (
 
 /**
  * The made-with mark on the card that closes the video (12.2, decision 090):
- * its words and where to find it, small along the bottom, fading with the
- * card. A video has no link to click, so the address is written out.
+ * its words and the logo, small along the bottom, fading with the card.
  */
 export const renderMarkLayer = (
   frame: HTMLElement,
@@ -175,7 +175,9 @@ export const renderMarkLayer = (
   // Above a bottom-right logo, which a narrow frame's centred line would reach.
   if (logo && logoBottomRightOn(logo, card))
     layer.style.paddingBottom = `calc(var(--safe-bottom) + ${logoBox(logo.format, logo.corner, logo.align).height + MARK_GAP}px)`;
-  layer.append(element("p", "card-mark", `${MADE_WITH.text} · ${MADE_WITH.address}`));
+  const mark = element("p", "card-mark");
+  mark.append(...madeWith());
+  layer.append(mark);
   frame.append(layer);
   return fadeLayer(layer, cardTarget(card));
 };

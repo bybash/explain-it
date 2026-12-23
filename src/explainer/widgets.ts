@@ -1,6 +1,7 @@
 // The pieces of the player's page that need nothing of its state: the
 // subtitle's place and size, the transcript's list, the made-with mark, the
 // keys, and what an ask button sends (decision 060).
+import { madeWith } from "../engine/brand/mark.ts";
 import { LINE_HEIGHT } from "../engine/overlays/regions.ts";
 import type { Player } from "../engine/player.ts";
 import { MADE_WITH } from "../schema/config.ts";
@@ -12,7 +13,7 @@ import type { AskHook } from "./parts.ts";
 export const markLink = (): HTMLAnchorElement => {
   const link = document.createElement("a");
   link.className = "made-with";
-  link.textContent = MADE_WITH.text;
+  link.append(...madeWith());
   link.href = MADE_WITH.url;
   link.target = "_blank";
   link.rel = "noopener";

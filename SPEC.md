@@ -308,7 +308,7 @@ type Config = {
   camera?: Record<string, { zoom: number; x: number; y: number }>;
                                         // by scene id: zoom 1–2, x and y −0.5–0.5 (right and down positive)
   follow?: boolean;                     // follow by default, false holds a landscape scene still
-  mark: boolean;                        // "Made with explAIn-it" on the closing card and the interactive page; true by default (decision 090)
+  mark: boolean;                        // "Made with" and explAIn-it's logo on the closing card and the interactive page; true by default (decisions 090, 111)
 };
 
 type CustomPalette = {
@@ -501,12 +501,16 @@ for frame capture, so what the user approves is what gets rendered.
   required; every other line, and the logo, can be left out. Text wraps, to
   at most three lines for a title, headline or description. Cards have no
   step or narration caption.
-- **The made-with mark** (decision 090). Unless `mark` is false, the card
-  that closes the video (the end card, the title card again, or the logo
-  alone) says "Made with explAIn-it" and the project's address, small and
-  muted, centred on the safe area's bottom edge (clear of what Shorts lays
-  over a vertical video), above a bottom-right logo, and fading with the
-  card. A video that ends on its last scene has no card to carry it.
+- **The made-with mark** (decisions 090 and 111). Unless `mark` is false,
+  the card that closes the video (the end card, the title card again, or
+  the logo alone) says "Made with", then shows explAIn-it's logo (Dash and
+  the name "explain it"), without an address. The line is small, its words
+  muted, and it fades with the card. It is centred, on the safe area's
+  bottom edge, clear of what Shorts lays over a vertical video, and above a
+  bottom-right logo. A video that ends on its last scene has no card to
+  carry it. The logo is drawn as shapes, so it needs no font; its letters
+  take the palette's text colour, and the face and the "ai" keep their own
+  (`src/engine/brand/`).
 - **Logo.** Drawn as an `<img>` (an SVG runs no script that way), fitted
   inside 200×64 px at 1080p in the chosen corner of the safe area, keeping
   its aspect ratio. `align: "corner"` (the default) puts that box on the
@@ -880,8 +884,8 @@ Decision 018 says why.
     presenting: some browsers (Chrome on Linux) leave full screen when a
     window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone. Unless the project's
-    `mark` is false, a quiet "Made with explAIn-it" link to the project sits
-    under the controls (hidden while presenting).
+    `mark` is false, a quiet link to the project, "Made with" and
+    explAIn-it's logo, sits under the controls (hidden while presenting).
     **Make your own from this** (decision 094): a button opens an app's
     `#/make?explain=<payload>` page in a new tab, the payload being the
     page's graph and script written as an `explain` block, deflated and
@@ -1571,8 +1575,9 @@ it starts at its graph gate, and the script is written as for any graph.
 - Tests: Vitest. LLM calls are recorded as fixtures and replayed in CI, so CI
   needs no API key. Each example's beats are drawn as stills (light, and
   each scene's last beat dark, plus oauth-login's scenes at the wide and high
-  angles, with the beat list and with the titles at the bottom; timed by the
-  estimated voice, 960 px wide) and compared with the golden stills
+  angles, with the beat list and with the titles at the bottom, and its
+  closing card, light and dark; timed by the estimated voice, 960 px wide)
+  and compared with the golden stills
   in `golden/` within a small tolerance; CI runs them, the render test and
   the layout repair inside the Docker image's test stage, where the golden
   stills are made, so the browser and fonts match (decision 046).

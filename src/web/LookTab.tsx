@@ -135,7 +135,7 @@ export const LookTab = ({
       }}
     />
 
-    <Section title={MADE_WITH.text}>
+    <Section title={`${MADE_WITH.words} explAIn-it`}>
       <label className="mt-3 flex items-center gap-2">
         <input
           type="checkbox"
@@ -145,7 +145,8 @@ export const LookTab = ({
         Show the mark
       </label>
       <p className="mt-1 text-sm text-muted">
-        A small line on the video's closing card, and a link under the interactive page's controls.
+        The explAIn-it logo, in a small line on the video's closing card and in a link under the
+        interactive page's controls.
       </p>
     </Section>
 

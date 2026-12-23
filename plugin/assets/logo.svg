@@ -1,8 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <title>explAIn-it</title>
-  <!-- An isometric block, as the videos draw a node, in the app's accent. -->
-  <rect width="32" height="32" rx="7" fill="#6d28d9"/>
-  <path d="M16 6 26 11.5 16 17 6 11.5Z" fill="#ede9fe"/>
-  <path d="M6 11.5 16 17v10L6 21.5Z" fill="#c4b5fd"/>
-  <path d="M26 11.5 16 17v10l10-5.5Z" fill="#a78bfa"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>explain it</title>
+  <!-- Dash, the logo's face: src/engine/brand/logo.ts draws the same one beside the name. -->
+  <defs>
+    <path id="face" d="M110 62C95 72 71 73 55 62C51 59 48 63 51 67C63 82 90 84 108 73C114 69 117 73 114 81C107 99 90 111 68 111C48 111 31 101 23 87C20 81 16 84 10 83C2 82 2 73 10 69L21 64C25 62 24 58 19 58H12C1 58 0 47 11 43L35 34C40 32 41 29 34 29C25 29 24 21 33 17C47 10 58 8 69 8C97 8 116 30 116 52Q116 58 110 62Z"/>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="54" y1="6" x2="70" y2="112"><stop stop-color="#d9ea62"/><stop offset=".5" stop-color="#a9dfc9"/><stop offset="1" stop-color="#c9b9f2"/></linearGradient>
+    <radialGradient id="glow0" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(108 27) scale(90 76)"><stop stop-color="#f7a07e"/><stop offset=".5" stop-color="#f7a07e" stop-opacity=".98"/><stop offset="1" stop-color="#f7a07e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow1" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(9 78) scale(75 72)"><stop stop-color="#a9dfc9"/><stop offset=".5" stop-color="#a9dfc9" stop-opacity=".97"/><stop offset="1" stop-color="#a9dfc9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow2" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(32 7) scale(65 52)"><stop stop-color="#d9ea62"/><stop offset=".5" stop-color="#d9ea62" stop-opacity=".9"/><stop offset="1" stop-color="#d9ea62" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow3" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(85 109) scale(72 50)"><stop stop-color="#c9b9f2"/><stop offset=".5" stop-color="#c9b9f2" stop-opacity=".9"/><stop offset="1" stop-color="#c9b9f2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g transform="rotate(-7 60 60)">
+    <use href="#face" fill="url(#base)"/>
+    <use href="#face" fill="url(#glow0)"/>
+    <use href="#face" fill="url(#glow1)"/>
+    <use href="#face" fill="url(#glow2)"/>
+    <use href="#face" fill="url(#glow3)"/>
+    <use href="#face" fill="none" stroke="#141414" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <ellipse cx="66" cy="41" rx="6.5" ry="10" fill="#141414"/>
+    <ellipse cx="88" cy="41" rx="6.5" ry="10" fill="#141414"/>
+  </g>
 </svg>
