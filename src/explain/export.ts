@@ -132,6 +132,7 @@ const LOOK_WORDS: Partial<Readonly<Record<keyof Config, string>>> = {
   angle: "view",
   output: "format",
   pacing: "pace",
+  explainerUrl: "page link",
 };
 
 /** What of the look reads back as something else, setting by setting. */

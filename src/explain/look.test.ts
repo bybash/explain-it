@@ -43,6 +43,7 @@ describe("the look and sound in a block's header", () => {
         "music: upbeat, take 7, -18 dB",
         "logo: light.svg, dark.png, bottom-right, show all, align progress",
         "mark: off",
+        "page link: https://example.com/checkout.html",
         "start card: Checkout in our shop",
         "start text: Stock is held first: a paid order -> never runs out.",
         "start time: 4 s",
@@ -70,6 +71,7 @@ describe("the look and sound in a block's header", () => {
         align: "progress",
       },
       mark: false,
+      explainerUrl: "https://example.com/checkout.html",
       cards: {
         title: {
           title: "Checkout in our shop",
@@ -244,7 +246,7 @@ describe("mistakes in a block's header", () => {
     expect(
       errorsOf(
         block(
-          `voice: af_heart 3\nmusic: 5 dB\nstart card: ${"x".repeat(101)}\nend card: See\nend link: example.com`,
+          `voice: af_heart 3\nmusic: 5 dB\nstart card: ${"x".repeat(101)}\nend card: See\nend link: example.com\npage link: http://example.com`,
         ),
       ),
     ).toEqual([
@@ -252,6 +254,7 @@ describe("mistakes in a block's header", () => {
       expect.stringMatching(/^line 3, column 1: music: volumeDb: .*0/),
       expect.stringMatching(/^line 4, column 1: start card: .*101 characters, max 100/),
       expect.stringMatching(/^line 6, column 1: end link: .*http or https URL/),
+      expect.stringMatching(/^line 7, column 1: page link: .*https address/),
     ]);
   });
 
@@ -365,7 +368,8 @@ describe("writing the look and sound", () => {
         expect(notes).toEqual([]);
         const back = parseExplain(text);
         if (!back.ok) throw new Error(JSON.stringify(back.errors));
-        const { camera: _, ...before } = other;
+        // A look a project starts from has no page address either (`lookToKeep`).
+        const { camera: _, explainerUrl: _page, ...before } = other;
         const over = parseConfig(merged(before, back.value.look));
         // No cards at all and neither card are the same thing.
         const cards = (c: Config) => ({ ...c, cards: c.cards ?? {} });

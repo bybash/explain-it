@@ -6,15 +6,23 @@ import { FOLLOWS, FORMATS, type Format, follows, RESOLUTIONS } from "../schema/s
 import type { Storyboard } from "../schema/storyboard.ts";
 import { CameraCard } from "./CameraCard.tsx";
 import { ANGLE_LABELS, capitalised, FORMAT_LABELS, THEME_MODE_LABELS } from "./labels.ts";
-import { CardFields, INPUT_CLASS, LABEL_CLASS, LogoFields, Section } from "./style-fields.tsx";
+import {
+  CardFields,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  LogoFields,
+  Section,
+  Text,
+  withField,
+} from "./style-fields.tsx";
 
 /** The cards in a tab: two to a row when the panel is wide enough. */
 export const CARDS_CLASS = "grid grid-cols-[1fr] items-start gap-4 @2xl:grid-cols-2";
 
 /**
  * The style gate's Look tab (SPEC, User flow): palette and mode, font, the
- * title and end cards, the logo, and the output, with the camera that
- * follows the beats (decision 087).
+ * title and end cards, the logo, the interactive page's address, and the
+ * output, with the camera that follows the beats (decision 087).
  */
 export const LookTab = ({
   draft,
@@ -148,6 +156,20 @@ export const LookTab = ({
         The explAIn-it logo, in a small line on the video's closing card and in a link under the
         interactive page's controls. The animated pictures for GitHub always have it, in a strip
         under the clip.
+      </p>
+    </Section>
+
+    <Section title="Link from GitHub">
+      <Text
+        id="style-page-url"
+        label="Address of the interactive page"
+        value={draft.explainerUrl}
+        onChange={(explainerUrl) => change(withField(draft, "explainerUrl", explainerUrl))}
+      />
+      <p className="mt-1 text-sm text-muted">
+        Where you put explainer.html on the web, starting with https://. The animated pictures for
+        GitHub then open it when clicked, and get a button that says so. They take the address when
+        the video is rendered.
       </p>
     </Section>
 

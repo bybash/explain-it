@@ -49,6 +49,35 @@ describe("parseConfig: the made-with mark (12.2, decision 090)", () => {
   });
 });
 
+describe("parseConfig: the interactive page's address (14.3c)", () => {
+  const PLACE = "explainerUrl: must be the https address where readers can open the page";
+
+  it("takes an https address, and has none unless set", () => {
+    const explainerUrl = "https://docs.example.com/checkout.html?lang=en#step=2";
+    const set = parseConfig({ explainerUrl });
+    expect(set.ok && set.value.explainerUrl).toBe(explainerUrl);
+    expect(DEFAULT_CONFIG).not.toHaveProperty("explainerUrl");
+  });
+
+  it.each([
+    ["an http address", "http://example.com/page.html"],
+    ["no address", "example.com/page.html"],
+    ["an address without its slashes", "https:example.com/page.html"],
+    ["a script", "javascript:alert(1)"],
+    ["an address with a space", "https://example.com/my page.html"],
+    ["an address with a blank line", "https://example.com/a\n\n# b"],
+    ["this machine", "https://localhost:3975/page.html"],
+  ])("refuses %s", (_, explainerUrl) => {
+    expect(errorsFor({ explainerUrl })).toEqual([PLACE]);
+  });
+
+  it("limits its length", () => {
+    expect(errorsFor({ explainerUrl: `https://example.com/${"p".repeat(490)}` })).toEqual([
+      "explainerUrl: 510 characters, max 500",
+    ]);
+  });
+});
+
 describe("parseConfig", () => {
   it("fills every default from an empty object", () => {
     expect(parseConfig({})).toEqual({ ok: true, value: DEFAULT_CONFIG });

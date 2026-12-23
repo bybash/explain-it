@@ -20,12 +20,12 @@ import {
 } from "../render/environment.ts";
 import { RenderQueue, type RenderRun } from "../render/queue.ts";
 import { renderFromFolder } from "../render/run.ts";
+import { LOCAL_HOSTS } from "../schema/address.ts";
 import { ApproveSchema, MAX_STYLE_BYTES } from "../schema/api.ts";
 import { NewChatMessageSchema } from "../schema/chat.ts";
 import { parseWith } from "../schema/errors.ts";
 import { ImportExplainArgsSchema, MCP_PATH } from "../schema/mcp.ts";
 import type { RenderJob } from "../schema/render.ts";
-import { LOCAL_HOSTS } from "../schema/settings.ts";
 import { gateLine, type Log, oneLine, renderLines, stamped } from "./activity.ts";
 import { runAssistant } from "./assistant.ts";
 import { addChat, appendChat, readChat } from "./chat.ts";

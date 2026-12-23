@@ -45,6 +45,9 @@ Every render writes, in a light theme, a dark one or both:
   reader's light or dark theme, and is a still for one who turned motion
   off. Put the four pictures beside your README and paste `scene.md` into
   it. They always say "Made with" explAIn-it, in a strip under the clip.
+  If you host the interactive page, give its address in the Look tab before
+  you render: a click on the picture then opens it, and a button says "Play
+  with sound", or "Play at your own pace" for a page without the voice.
 - **The player on any page**: one script plays an `explain` block written
   right in your post, docs or site, in the reader's browser, with no
   render and no server. Several can sit on one page, each with its own
@@ -63,8 +66,9 @@ Every render writes, in a light theme, a dark one or both:
   `defer` lets the page show while the script (about 0.8 MB) downloads.
   Code can call `ExplainIt.mount(element, block)` instead, once the page
   has loaded (`DOMContentLoaded`). The package is
-  published from the next release; until then, `npm run build:engine`
-  writes the script to `dist/player/explain-player.js`.
+  not on npm yet, so the address above does not work today: in a checkout,
+  `npm run build:engine` writes the script to `dist/player/explain-player.js`,
+  to put beside your page.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step

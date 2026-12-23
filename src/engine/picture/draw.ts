@@ -21,6 +21,8 @@ export type PictureClip = {
   readonly hold: number;
   /** What the picture is called, for screen readers. */
   readonly title: string;
+  /** What the button in the strip says, when a click on the picture opens something. */
+  readonly button?: string;
 };
 
 /**
@@ -83,6 +85,7 @@ export const drawPicture = (frame: HTMLElement, player: Player, clip: PictureCli
       { surface: token("--surface"), text, muted: token("--muted") },
       writer,
       (words, size, weight) => ruler(`${weight} ${size}px ${family}`).measureText(words).width,
+      clip.button,
     );
     const whole = height + STRIP.height;
     return {

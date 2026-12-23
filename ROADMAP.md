@@ -351,12 +351,11 @@ the player.
 | 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the animated SVG of 14.3b, and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
 | 14.3a ✅ | **Our logo in the made-with mark**: Dash and the name "explain it", as one logo, after "Made with" on the closing card and the interactive page; Dash as the app's and the plugin's icon (decision 111) | The mark reads in both modes and both formats, on the card and under the controls; the setting still hides it |
 | 14.3b ✅ | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render of the video gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped (decision 113) | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
-| 14.3c | **The image opens the player**: the author gives the address of the interactive page; the image links to it, and its strip has a button: "Play with sound" when that page has the voice, else "Play at your own pace" | The Markdown to paste links the image to the address; the button says what the page offers; without an address there is no button |
-| 14.4 | **`explain` blocks in a Markdown file**: `explain-it md README.md` draws each `explain` block with 14.3b and keeps the image above it up to date, with the block folded under it. A block written by hand counts as approved, so no gate stops it | A README with two blocks gets two images; running it again changes nothing; an edited block changes its own image alone; a block that does not parse is named by line, and its image is left |
-| 14.5 | **A GitHub Action for it**: runs 14.4 on a push and commits the images that changed. It needs no LLM key, as the block holds the whole story | A sample repository's image follows an edit to its block |
+| 14.3c ✅ | **The image opens the player**: the author gives the address of the interactive page; the image links to it, and its strip has a button: "Play with sound" when that page has the voice, else "Play at your own pace" | The Markdown to paste links the image to the address; the button says what the page offers; without an address there is no button |
 
 GitHub draws only the diagram kinds it has built in, so an `explain` block
-shows there as an image.
+in a README stays text there; drawing it as an image is under Later (14.4
+and 14.5).
 
 ## Direction (2026-12-19): richer styles and explainers
 
@@ -615,6 +614,12 @@ drew it badly, and two approvals made a quick explainer slow.
 | ✅ 4.9 | **Ask less over MCP**: no approvals unless the user's defaults ask for them, three questions at most (a page or a video, the sound, the voice), the interactive page alone without a video render, and defaults kept from the chat or Settings (decision 112) | With defaults set, an agent makes a page from a flow with no question; without them it asks only what the request left open |
 
 ## Carried over
+
+### From 14.3c
+
+- **The pictures again without the video.** The address of the interactive
+  page is often known only once a first render has made the page, and setting
+  it then takes another whole render. The pictures alone need a second or two.
 
 ### From 14.3b
 
@@ -1181,6 +1186,17 @@ publish workflow for the first time), and making the GHCR package public.
 
 ## Later
 
+- **`explain` blocks in a README, drawn (14.4 and 14.5, deferred
+  2026-12-23).** `explain-it md README.md` draws each `explain` block with
+  14.3b and keeps the image above it up to date, with the block folded under
+  it: a block written by hand counts as approved, an edited one changes its
+  own image alone, and one that does not parse is named by line and its image
+  left. Then a GitHub Action that runs it on a push and commits the images
+  that changed, with no LLM key, as the block holds the whole story. It
+  could do the same for a pull request's description, which is no file. To
+  settle first: where the images are kept, as each redraw adds about 260 KB
+  to the history; protected branches; and pull requests from forks, whose
+  token can only read.
 - **A long video from several projects, and Shorts from one (2026-12-10).**
   A series: a list of projects joined into one long video, a chapter card
   between them, the captions shifted, the music blended, and the YouTube
@@ -1207,8 +1223,8 @@ publish workflow for the first time), and making the GHCR package public.
 - **explAIn-it in CI**: a GitHub Action that, on a pull request, drafts the
   change explainer and posts the GIF, the card and the summary. It needs the
   LLM key in CI and changes Milestone 7's open question on sharing beyond
-  the machine (2026-11-27). 14.5 is not this: it draws blocks people wrote,
-  so it needs no key.
+  the machine (2026-11-27). The Action of 14.5, above, is not this: it draws
+  blocks people wrote, so it needs no key.
 - A desktop app was considered and left: the app already runs in the browser
   on this machine, and a desktop shell would still need Chrome and ffmpeg,
   and add packaging, signing and updates for each OS (2026-11-27).

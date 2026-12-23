@@ -167,11 +167,12 @@ export const lookAnswered = (raw: Raw): readonly LookKey[] =>
 
 /**
  * What of a project's config.json a default look keeps (decision 079): all
- * of it but what names that one video, its title card and its scenes'
- * cameras, and the schema key a file in the projects folder would misread.
+ * of it but what is that one video's own, its title card, its scenes'
+ * cameras and its page's address, and the schema key a file in the projects
+ * folder would misread.
  */
 export const lookToKeep = (raw: Raw): Record<string, unknown> => {
-  const { $schema: _schema, camera: _camera, cards, ...kept } = raw;
+  const { $schema: _schema, camera: _camera, explainerUrl: _page, cards, ...kept } = raw;
   const { title: _title, ...otherCards } = (cards ?? {}) as Raw;
   return Object.keys(otherCards).length > 0 ? { ...kept, cards: otherCards } : kept;
 };

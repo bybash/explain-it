@@ -39,6 +39,7 @@ export const HEADER_KEYS = [
   "music",
   "logo",
   "mark",
+  "page link",
   "start card",
   "start text",
   "start time",

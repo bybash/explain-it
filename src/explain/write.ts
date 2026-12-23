@@ -173,7 +173,8 @@ export const options = (parts: readonly (string | false | undefined)[]): string 
 
 /**
  * A config as a look that says every part of it, also what it does not
- * have (`logo: none`), so it reads the same over any default look.
+ * have (`logo: none`), so it reads the same over any default look. Only the
+ * page's address goes unsaid when there is none, as no default look has one.
  */
 export const wholeLook = ({ $schema: _, ...config }: Config): Look => ({
   ...config,
@@ -226,6 +227,7 @@ const writeHeader = (look: Look): string[] => {
     ]),
     ...logoLine(look.logo),
     line("mark", [look.mark != null && (look.mark ? "on" : "off")]),
+    line("page link", [look.explainerUrl]),
     ...(title === null ? ["start card: none"] : [card("start card", title?.title)]),
     card("start text", title?.description),
     line("start time", [title?.seconds != null && `${title.seconds} s`]),

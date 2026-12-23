@@ -124,6 +124,7 @@ export const configs = fc
     ),
     follow: fc.boolean(),
     mark: fc.boolean(),
+    explainerUrl: optional(fc.constantFrom("https://example.com/a?b=c#d", "https://x.io/[y]")),
   })
   // As JSON holds it: without the keys that are undefined.
   .map((config) => ConfigSchema.parse(JSON.parse(JSON.stringify(config))));
