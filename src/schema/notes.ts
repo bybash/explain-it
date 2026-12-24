@@ -6,13 +6,13 @@ import { fail, ok } from "./result.ts";
 import type { Storyboard } from "./storyboard.ts";
 
 /**
- * How long a note may be, so it reads in the interactive page's drawer at a
+ * How long a note may be, so it reads in the interactive page's details at a
  * glance: `note` when an agent writes one (decision 118), and `read` in a
  * file, where notes were longer once (decision 088) and must still open.
  */
 export const NOTE_LIMITS = { note: 140, read: 280 } as const;
 
-/** A link to read more about a part: the drawer opens it in a new tab (decision 095). */
+/** A link to read more about a part: the page opens it in a new tab (decision 095). */
 const LinkSchema = z.url({ protocol: /^https?$/ });
 
 /** Notes by node and by edge id, each at most `max` characters. */
@@ -29,7 +29,7 @@ const NewPartNotesSchema = partNotes(NOTE_LIMITS.note);
 /**
  * A project's notes on its parts (`notes.json`, decision 088): what each node
  * and edge is, and what it does in a beat, where its role changes from beat
- * to beat. The interactive page shows them in the drawer a click on a part
+ * to beat. The interactive page shows them in the details a click on a part
  * opens, beside what the project itself says of it.
  */
 export const NotesSchema = z
@@ -50,7 +50,7 @@ export const NotesSchema = z
       .optional()
       .describe("By node and edge id: an http or https address to read more about it."),
   })
-  .describe("Notes on the graph's parts, for the interactive page's drawer.");
+  .describe("Notes on the graph's parts, for the interactive page's details.");
 
 /** Notes as an agent may write them now: shorter than a file's may be. */
 export const NewNotesSchema = NotesSchema.extend({

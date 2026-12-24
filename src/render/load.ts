@@ -33,7 +33,7 @@ export type ProjectFiles = {
   readonly narration?: Narration;
   /** The TL;DR card (`card.json`), when the project has one; else it is made from the script. */
   readonly card?: Card;
-  /** Notes on the graph's parts (`notes.json`, decision 088), for the interactive page's drawer. */
+  /** Notes on the graph's parts (`notes.json`, decision 088), for the interactive page's details. */
   readonly notes?: Notes;
 };
 

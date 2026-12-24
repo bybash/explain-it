@@ -26,6 +26,10 @@ body {
     (100dvh - var(--around-stage) - var(--mark-room, 0px) - var(--tip-room, 0px)) *
     (var(--stage-aspect))
   );
+  /* What opens at the player (decision 119): the gap to it, and the transcript as a list with its own gap. transcript.ts reads them. */
+  --panel-gap: 10px;
+  --list-width: 300px;
+  --list-gap: 16px;
   /* The narrowest the player is beside a stage narrower than it, so its controls fit. */
   --controls-min: 560px;
   display: grid;
@@ -46,14 +50,11 @@ body {
   width: min(100%, var(--stage-fit));
 }
 
-/* The transcript, or a part's drawer, opens beside the player, which narrows to make room. */
-.explainer.with-transcript,
-.explainer.with-part {
-  grid-template-columns: minmax(0, 1fr) 300px;
-}
-
+/* What opens at the player, a part's details or the transcript, never takes from its size (decision 119). */
 .player {
+  position: relative;
   min-width: 0;
+  margin-right: var(--make-room, 0px);
 }
 
 /* The stage, scaled to the page's width; the page sets --scale and the stage's shape (decision 067). */
@@ -61,6 +62,8 @@ body {
   position: relative;
   aspect-ratio: var(--stage-aspect);
   overflow: hidden;
+  /* The browser holds the page still by something in view: never by a box in here, which moves as a scene pans. */
+  overflow-anchor: none;
   border: 1px solid var(--line);
   border-radius: 14px;
 }
@@ -352,15 +355,13 @@ button.icon:focus-visible,
   outline-offset: 2px;
 }
 
-.transcript,
-.part-drawer {
-  position: sticky;
-  top: 12px;
-  align-self: start;
+/*
+ * The transcript, where the page finds room for it (transcript.ts sets
+ * data-place): under the player as one row, left to right as the progress
+ * bar above it runs; beside it; or over the stage's edge.
+ */
+.transcript {
   box-sizing: border-box;
-  max-height: calc(100vh - 24px);
-  overflow-y: auto;
-  padding: 10px 8px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface, #fff);
@@ -368,8 +369,28 @@ button.icon:focus-visible,
 }
 
 .transcript[hidden],
-.part-drawer[hidden] {
+.part-details[hidden] {
   display: none;
+}
+
+.transcript:is([data-place="beside"], [data-place="over"]) {
+  position: absolute;
+  width: var(--list-width);
+  padding: 10px 8px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.transcript[data-place="beside"] {
+  top: 0;
+  left: calc(100% + var(--list-gap));
+}
+
+.transcript[data-place="over"] {
+  top: var(--panel-gap);
+  right: var(--panel-gap);
+  z-index: 2;
+  box-shadow: 0 8px 28px rgb(20 20 40 / 0.14);
 }
 
 .transcript header {
@@ -379,8 +400,7 @@ button.icon:focus-visible,
   padding-left: 10px;
 }
 
-.transcript h2,
-.part-drawer h2 {
+.transcript h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 650;
@@ -414,7 +434,7 @@ button.icon:focus-visible,
   font-weight: 600;
 }
 
-.transcript ol > :first-child h3 {
+.transcript ol > :where(:first-child) h3 {
   margin-top: 4px;
   padding-top: 0;
   border-top: 0;
@@ -451,30 +471,68 @@ button.icon:focus-visible,
   font-weight: 400;
 }
 
+.transcript:where([data-place="under"]) {
+  margin-top: var(--panel-gap);
+  padding: 8px 0 6px;
+}
+
+.transcript:where([data-place="under"]) header {
+  padding: 0 8px 0 16px;
+}
+
+.transcript:where([data-place="under"]) h2 {
+  font-size: 15px;
+}
+
+.transcript:where([data-place="under"]) ol {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0 10px 8px;
+  scrollbar-width: thin;
+}
+
+.transcript:where([data-place="under"]) li {
+  position: relative;
+  flex: 0 0 232px;
+  box-sizing: border-box;
+  /* The scene's name is over its first step only; every step keeps that line free, so they line up. */
+  padding-top: 24px;
+}
+
+.transcript:where([data-place="under"]) li button {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* In a row the line between scenes stands up, beside the scene's first step. */
+.transcript:where([data-place="under"]) ol li h3 {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+.transcript:where([data-place="under"]) li:has(h3) {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.transcript:where([data-place="under"]) li:first-child {
+  margin-left: 0;
+  border-left: 0;
+}
+
 .open-transcript[aria-expanded="true"] {
   background: var(--tint);
   color: var(--accent, #2563eb);
-}
-
-/* Too narrow to share: the transcript slides over the page from the right. */
-@media (max-width: 760px) {
-  .explainer.with-transcript,
-  .explainer.with-part {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .transcript,
-  .part-drawer {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1;
-    width: min(86vw, 340px);
-    max-height: none;
-    border-radius: 14px 0 0 14px;
-    box-shadow: -8px 0 24px color-mix(in srgb, #000 25%, transparent);
-  }
 }
 
 .error {
@@ -709,69 +767,158 @@ button.icon:focus-visible,
   --tip-room: 0px;
 }
 
-/* The drawer is boxed as the transcript is (`.transcript, .part-drawer` above), with more room for prose. */
-.part-drawer {
-  padding: 10px 8px 18px 18px;
+/*
+ * A part's details (decision 119), at its box: a block in the box's colour,
+ * as the callouts on the stage are (decision 114), its side and underside in
+ * the same shades. details.ts places it, and reads --depth.
+ */
+.part-details {
+  --depth: 7px;
+  --details-line: 2px;
+  z-index: 3;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  background: var(--surface, #fff);
+  font-size: 14px;
   line-height: 1.45;
 }
 
-.part-drawer header {
+.part-details[data-place="box"] {
+  position: absolute;
+  width: 348px;
+  border: var(--details-line) solid var(--cat, var(--accent, #2563eb));
+  border-radius: 2px;
+}
+
+.part-details[data-place="box"]:not(.away) {
+  animation: tip 0.16s both;
+}
+
+.part-details[data-place="box"].compact {
+  width: 300px;
+  padding: 11px 13px;
+  font-size: 13px;
+}
+
+.part-details[data-place="box"]::before,
+.part-details[data-place="box"]::after {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--details-line) solid var(--cat, var(--accent, #2563eb));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.part-details[data-place="box"]::after {
+  top: calc(-1 * var(--details-line));
+  left: 100%;
+  width: calc(var(--depth) + var(--details-line));
+  height: calc(100% + 2 * var(--details-line));
+  background: color-mix(in srgb, var(--cat, var(--accent, #2563eb)) 58%, var(--surface, #fff));
+  transform: skewY(45deg);
+}
+
+.part-details[data-place="box"]::before {
+  top: 100%;
+  left: calc(-1 * var(--details-line));
+  width: calc(100% + 2 * var(--details-line));
+  height: calc(var(--depth) + var(--details-line));
+  background: color-mix(in srgb, var(--cat, var(--accent, #2563eb)) 24%, var(--surface, #fff));
+  transform: skewX(45deg);
+}
+
+/* Where the stage has no room, as on a phone: a panel under the player, as the transcript is. */
+.part-details[data-place="under"] {
+  margin-top: var(--panel-gap);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+/* Its box is not on screen in this step, or pans: it comes back with it. */
+.part-details.away {
+  visibility: hidden;
+}
+
+.part-details header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
-.part-drawer header button.icon {
-  flex: none;
-  width: 32px;
-  height: 32px;
+.part-details h2 {
+  min-width: 0;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--cat, var(--accent, #2563eb));
+  color: var(--surface, #fff);
+  font-size: 1.07em;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.part-drawer header button.icon svg {
+.part-details header button.icon {
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+}
+
+.part-details header button.icon svg {
   width: 16px;
   height: 16px;
 }
 
-.part-drawer p {
-  margin: 2px 10px 0 0;
+.part-details p {
+  margin: 0;
 }
 
-.part-drawer .part-what {
+.part-details .part-what {
+  flex: 1;
+  min-width: 0;
   color: var(--muted, #555);
-  font-size: 13px;
+  font-size: 0.93em;
+  line-height: 1.3;
 }
 
-.part-drawer .part-note {
-  margin-top: 12px;
+.part-details .part-note {
+  margin-top: 10px;
+  font-size: 1.07em;
 }
 
-/* What it does in the step shown, under a line of its own. */
-.part-drawer .part-now {
-  margin-top: 12px;
-  padding-top: 12px;
+/* What it does in the step shown. */
+.part-details .part-now {
+  margin-top: 8px;
+  color: var(--muted, #555);
+}
+
+/* What a node gets and sends: three columns, the way, what goes and the part at its other end. */
+.part-details .part-flows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 7px 12px;
+  margin: 12px 0 0;
+  padding-top: 11px;
   border-top: 1px solid var(--line);
+  font-size: 0.93em;
 }
 
-/* What a node gets and sends: a row for each way, its edges one under the other. */
-.part-drawer .part-flows {
-  margin: 12px 10px 0 0;
-}
-
-.part-drawer .part-flows[hidden] {
+.part-details .part-flows[hidden] {
   display: none;
 }
 
-.part-flows div {
+.part-flows div,
+.part-flows dd {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 8px 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 4px;
 }
 
-.part-flows div:last-child {
-  padding-bottom: 0;
+.part-flows dd {
+  grid-column: 2 / -1;
+  margin: 0;
 }
 
 .part-flows dt,
@@ -779,19 +926,19 @@ button.icon:focus-visible,
   color: var(--muted, #555);
 }
 
-.part-flows dd {
+.part-flows span {
   grid-column: 2;
-  margin: 0;
+  max-width: 11em;
   overflow-wrap: anywhere;
 }
 
 .part-flows b {
-  display: block;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* Read more, and the host's question button (decision 095): each only when there is one. */
-.part-drawer .part-more {
+.part-details .part-more {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -799,17 +946,17 @@ button.icon:focus-visible,
   margin-top: 12px;
 }
 
-.part-drawer .part-more[hidden],
-.part-drawer .part-more [hidden] {
+.part-details .part-more[hidden],
+.part-details .part-more [hidden] {
   display: none;
 }
 
-.part-drawer .part-link {
+.part-details .part-link {
   color: var(--accent, #2563eb);
   font-weight: 600;
 }
 
-.part-drawer .ask-part {
+.part-details .ask-part {
   min-height: 32px;
   padding: 0 14px;
   border: 1px solid color-mix(in srgb, var(--text, #111) 18%, transparent);
@@ -821,29 +968,30 @@ button.icon:focus-visible,
   cursor: pointer;
 }
 
-.part-drawer .ask-part:hover {
+.part-details .ask-part:hover {
   background: var(--tint);
 }
 
-.part-drawer .ask-part:focus-visible,
-.part-drawer .part-link:focus-visible {
+.part-details .ask-part:focus-visible,
+.part-details .part-link:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
 }
 
 /* Presenting (12.3): the stage alone, as big as the screen allows; the keys, a clicker or the notes window step it. */
-.presenting .explainer,
-.presenting .explainer.with-transcript,
-.presenting .explainer.with-part {
+.presenting .explainer {
   --around-stage: 24px;
-  grid-template-columns: minmax(0, 1fr);
+}
+
+.presenting .player {
+  margin-right: 0;
 }
 
 .presenting .progress,
 .presenting .subtitle,
 .presenting .controls,
 .presenting .transcript,
-.presenting .part-drawer,
+.presenting .part-details,
 .presenting .part-tip,
 .presenting .made-with {
   display: none;

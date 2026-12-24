@@ -118,5 +118,5 @@
     "version"
   ],
   "additionalProperties": false,
-  "description": "Notes on the graph's parts, for the interactive page's drawer."
+  "description": "Notes on the graph's parts, for the interactive page's details."
 }

@@ -1,5 +1,5 @@
-// The stage's parts as buttons, and the drawer that says what one is
-// (decision 088). What the drawer says is worked out in share/parts.ts;
+// The stage's parts as buttons, and the details that say what one is
+// (decision 088). What they say is worked out in share/parts.ts;
 // this file only draws it and listens.
 
 import type { Graph } from "../schema/graph.ts";
@@ -65,6 +65,11 @@ export const partsOn = (
   wire();
   const is = (drawn: Drawn, ref: PartRef | undefined) =>
     ref !== undefined && keyOf(drawn) === keyOf(ref);
+  /** The part's element on screen: it may be in several scenes, and not drawn yet in this one. */
+  const shown = (ref: PartRef): Element | undefined =>
+    all().find(
+      ([el, drawn]) => is(drawn, ref) && el.checkVisibility({ opacityProperty: true }),
+    )?.[0];
   return {
     wire,
     /** Keeps each edge's unseen line on its drawn one, as the line draws in. */
@@ -75,33 +80,29 @@ export const partsOn = (
         else hit.removeAttribute("points");
       }
     },
-    /** Marks the part whose drawer is open, in every scene it is in. */
+    /** Marks the part whose details are open, in every scene it is in. */
     choose: (ref: PartRef | undefined) => {
       for (const [el, drawn] of all()) el.classList.toggle("chosen", is(drawn, ref));
     },
+    shown,
     /** Gives the focus back to the part, in the scene shown. */
-    focus: (ref: PartRef) => {
-      const shown = all().find(
-        ([el, drawn]) => is(drawn, ref) && (el as SVGElement).checkVisibility?.() !== false,
-      );
-      (shown?.[0] as SVGElement | undefined)?.focus();
-    },
+    focus: (ref: PartRef) => (shown(ref) as SVGElement | undefined)?.focus({ preventScroll: true }),
   };
 };
 
 /**
- * Writes what the drawer says of a part (decision 095): its name and kind,
+ * Writes a part's details (decision 095): its name and kind,
  * what a node gets and sends, and the author's description, link and note for the step shown, each only
  * when there is one. `ask`, when the host offers it, is a button that asks
  * the host about the part.
  */
-export const fillDrawer = (
-  drawer: HTMLElement,
+export const fillDetails = (
+  panel: HTMLElement,
   about: PartAbout,
   ask: AskHook | undefined,
 ): void => {
   const find = <T extends HTMLElement>(selector: string): T => {
-    const found = drawer.querySelector<T>(selector);
+    const found = panel.querySelector<T>(selector);
     if (!found) throw new Error(`missing ${selector}`);
     return found;
   };
@@ -116,7 +117,7 @@ export const fillDrawer = (
   shown(".part-now", about.now);
   fillFlows(find(".part-flows"), about.flows ?? []);
   // The link is made here, with its address: the page's markup has none to give it.
-  drawer.querySelector(".part-link")?.remove();
+  panel.querySelector(".part-link")?.remove();
   const button = find<HTMLButtonElement>(".ask-part");
   if (about.link) {
     const link = document.createElement("a");
