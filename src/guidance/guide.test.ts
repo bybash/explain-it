@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { beatTiming } from "../engine/beats/timing.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { CATEGORIES } from "../schema/colours.ts";
 import { ConfigSchema } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
 import { GraphSchema, MERMAID_KEYWORDS, NODE_KINDS, parseGraph } from "../schema/graph.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
-import { BriefSchema, STORY_SHAPES } from "../schema/story.ts";
+import { BriefSchema, HOOK_SECONDS, STORY_SHAPES } from "../schema/story.ts";
 import { ACTION_TYPES, parseStoryboard, StoryboardSchema } from "../schema/storyboard.ts";
 import { CHANGE_GUIDE } from "./change.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
@@ -96,13 +97,27 @@ describe("shaping the story", () => {
     }
   });
 
+  it("asks for the longest hook that the story check takes, and no longer", () => {
+    const [, landscape, vertical] =
+      /\((\d+) words at most\).*\((\d+) words at most\)/.exec(guide) ?? [];
+    const seconds = (words: number) =>
+      beatTiming({ id: "b", caption: "Go.", say: "word ".repeat(words), actions: [] }).duration;
+    for (const [words, limit] of [
+      [Number(landscape), HOOK_SECONDS.landscape],
+      [Number(vertical), HOOK_SECONDS.vertical],
+    ] as const) {
+      expect(seconds(words)).toBeLessThanOrEqual(limit);
+      expect(seconds(words + 1)).toBeGreaterThan(limit);
+    }
+  });
+
   it("has the agent choose the audience, the one takeaway and a hook before the beats", () => {
     expect(guide).toMatch(/who the video is for/i);
     expect(guide).toMatch(/one thing.*remember/i);
     expect(guide).toMatch(/hook/i);
     // Both formats' targets, as the guide is read before the format is known (decision 068).
     expect(guide).toMatch(
-      /in under 5 seconds \(about \d+ words\), or under 4 \(about \d+ words\) in a vertical video/,
+      /in under 5 seconds \(\d+ words at most\), or under 4 \(\d+ words at most\) in a vertical video/,
     );
     expect(guide).toMatch(/\(2 s in a vertical video\)/);
     expect(guide).toMatch(/45 to 90 seconds; 15 to 60 in a vertical video/);

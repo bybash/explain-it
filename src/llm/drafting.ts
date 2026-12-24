@@ -5,6 +5,8 @@ import type { Config } from "../schema/config.ts";
 import {
   type GraphDraft,
   GraphDraftSchema,
+  MAX_ASSUMPTIONS,
+  MAX_NOTE,
   type ScriptDraft,
   ScriptDraftSchema,
 } from "../schema/drafts.ts";
@@ -145,7 +147,11 @@ export const draftScript = async (
   const typed = typedBy(input);
   const drafted = await structuredDraft(client, {
     name: "draft-script",
-    system: prompt("draft-script", { guide: storyboardGuide(input.houseRules ?? null) }),
+    system: prompt("draft-script", {
+      guide: storyboardGuide(input.houseRules ?? null),
+      assumptions: `${MAX_ASSUMPTIONS}`,
+      note: `${MAX_NOTE}`,
+    }),
     prompt: promptParts([
       ...input.context.map((c) => `Context file "${c.name}":\n\n${c.text}`),
       `The approved graph.json:\n\n${JSON.stringify(graph)}`,

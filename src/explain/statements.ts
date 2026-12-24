@@ -44,7 +44,7 @@ export type Statement = { readonly at: Line } & (
   /** Where to read more about that part. */
   | { readonly type: "link"; readonly url: string }
   | { readonly type: "show"; readonly names: readonly string[] }
-  | { readonly type: "highlight"; readonly name: string }
+  | { readonly type: "highlight"; readonly name: string; readonly together: boolean }
   | {
       readonly type: "callout";
       readonly name: string;
@@ -73,6 +73,8 @@ export const OPTIONS = {
   node: ["id", "icon", "in", "colour", "at"],
   zone: ["id", "colour"],
   arrow: ["id", "colour"],
+  /** An arrow in a step, which can start with the line above it (decision 121). */
+  flow: ["id", "colour", "together"],
   scene: ["id", "zoom", "move"],
   beat: ["id"],
   badge: ["tone"],
@@ -84,6 +86,8 @@ const HEADER = new RegExp(
   "i",
 );
 const ARROW = /^(.+?)\s*->\s*(.+?)(?:\s*:\s*(.*))?$/;
+/** The mark at the end of a highlight, whose name may end in brackets of its own. */
+const TOGETHER = /\s*\[\s*together\s*\]$/i;
 const DECLARATION = /^(.+):\s*([a-z]+)$/i;
 
 /**
@@ -236,7 +240,12 @@ const readAction = (line: Line): Read | undefined => {
     case "dim all but":
       return { at: line, type: "dim", names: names(rest) };
     case "highlight":
-      return { at: line, type: "highlight", name: rest };
+      return {
+        at: line,
+        type: "highlight",
+        name: rest.replace(TOGETHER, ""),
+        together: TOGETHER.test(rest),
+      };
     case "callout": {
       const colon = rest.indexOf(":");
       if (colon < 0) return { error: "a callout needs a colon: `callout Node: text`" };
@@ -281,10 +290,21 @@ const optionErrors = (statement: Statement): ValidationError[] => {
       ? statement.what === "zone"
         ? OPTIONS.zone
         : OPTIONS.node
-      : OPTIONS[statement.type];
+      : statement.type === "arrow" && statement.inStep
+        ? OPTIONS.flow
+        : OPTIONS[statement.type];
   return statement.options.flatMap((option) => {
     const key = option.key === "color" ? "colour" : option.key;
     const where = at(statement.at.line, option.column);
+    if (key === "together" && statement.type === "arrow") {
+      if (!statement.inStep)
+        return [
+          { path: where, message: "together belongs to a step: put the arrow under a `- ` line" },
+        ];
+      return option.value === ""
+        ? []
+        : [{ path: where, message: "together takes no value: write [together]" }];
+    }
     if (!allowed.includes(key))
       return [
         { path: where, message: `unknown option "${option.key}": use ${allowed.join(", ")}` },
@@ -309,6 +329,6 @@ const optionErrors = (statement: Statement): ValidationError[] => {
   });
 };
 
-/** An option's value, by key; `colour` also answers to `color`. */
+/** An option's value, by key, empty for one that takes none; `colour` also answers to `color`. */
 export const option = (options: readonly Option[], key: string): string | undefined =>
   options.find((o) => o.key === key || (key === "colour" && o.key === "color"))?.value;

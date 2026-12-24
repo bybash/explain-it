@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { CAPTION_CHARS_PER_SECOND, WORDS_PER_SECOND } from "../engine/beats/timing.ts";
+import { CAPTION_CHARS_PER_SECOND, LEAD_IN, WORDS_PER_SECOND } from "../engine/beats/timing.ts";
 import { FONTS } from "../engine/theme/fonts.ts";
 import { KIND_STYLES } from "../engine/theme/kinds.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
 import { CALLOUT_READING } from "../schema/checks.ts";
 import { CATEGORIES } from "../schema/colours.ts";
-import { ConfigSchema, TITLE_CARD_AUTO_TEXT, TITLE_CARD_HOLD } from "../schema/config.ts";
+import {
+  ConfigSchema,
+  DEFAULT_CONFIG,
+  PACE_TIMINGS,
+  TITLE_CARD_AUTO_TEXT,
+  TITLE_CARD_HOLD,
+} from "../schema/config.ts";
 import { DRAFT_TOOL_NAMES } from "../schema/drafts.ts";
 import {
   GraphEdgeSchema,
@@ -20,6 +26,7 @@ import {
 import { TOOL_NAMES } from "../schema/mcp.ts";
 import { NOTE_LIMITS } from "../schema/notes.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
+import type { Format } from "../schema/stage.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
 import { type Choice, choicesInWords, openChoices } from "./choices.ts";
@@ -173,6 +180,13 @@ ${ts(schemaShape("Storyboard", StoryboardSchema, STORYBOARD_SHAPE_NAMES))}
 - A scene's \`nodes\` are graph node ids. Its beats' actions may only name those nodes, and a flow's edge must join two of them.
 - A node without an \`appear\` is there from the scene's start.`;
 
+/** The most words a hook can have: its beat also has a lead-in and the default pace's pause. */
+const hookWords = (format: Format): number =>
+  Math.floor(
+    (HOOK_SECONDS[format] - LEAD_IN - PACE_TIMINGS[DEFAULT_CONFIG.pacing].pauseAfter) *
+      WORDS_PER_SECOND,
+  );
+
 const SHAPE = `## Shaping the story
 
 A video is watched once, often without sound at first, by someone who did not ask for it. Settle the story before the beats:
@@ -182,7 +196,7 @@ A video is watched once, often without sound at first, by someone who did not as
 - **The shape.** One of:
 ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits}.`).join("\n")}
 - **The example.** An idea (how attention works, why prices rise) stays vague until it happens to something: pick one concrete, familiar example, such as a real sentence or one person's shopping, and follow it from the first beat to the last.
-- **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (about ${Math.floor(HOOK_SECONDS.landscape * WORDS_PER_SECOND)} words), or under ${HOOK_SECONDS.vertical} (about ${Math.floor(HOOK_SECONDS.vertical * WORDS_PER_SECOND)} words) in a vertical video (\`output.format\`).
+- **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (${hookWords("landscape")} words at most), or under ${HOOK_SECONDS.vertical} (${hookWords("vertical")} words at most) in a vertical video (\`output.format\`).
 - **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Longer is fine for a longer landscape flow, split into scenes.`;
 
 const BRIEF = `## brief.json: the story brief (\`${T.setBrief}\`)
@@ -199,6 +213,7 @@ const STORY = `## Telling the story
 - Name what the beat shows: its narration names at least one node its actions are about, in full or by the last word of its label ("the app" for Web app), not "it" or "there". The first beat, a hook, may ask a question instead.
 - Show before you tell: \`appear\` a node or \`flow\` an edge in the beat that first talks about it.
 - Use \`callout\` for the one detail a viewer must remember (keep it short: a card stays until it is read, at about ${CALLOUT_READING.wordsPerMinute} words a minute plus ${CALLOUT_READING.extra} s, and holds its beat that long), \`badge\` for a result, \`highlight\` to point, and \`dim\` to focus a beat on a few nodes (the focus lasts that beat; dim again in the next beat to keep it).
+- Actions play one after another. When the flow does two things at the same moment (a service calls two others at once), put \`together: true\` on each \`flow\` or \`highlight\` after the first, and they start with it. Only for what really happens at once: a request and its answer are two steps.
 - Use scenes for the parts of a longer story, each with the nodes it needs. One scene is often enough.
 - End on the outcome: show what the user has at the end of the flow. Where to go next, such as a link, goes on the end card (\`cards.end\` in config.json), which draws it with a QR code: never in a caption or a line.`;
 

@@ -4,12 +4,19 @@ import storyboardJson from "../../examples/oauth-login/storyboard.json" with { t
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
-import { MAX_BEATS, MIN_BEATS, parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
+import {
+  type Beat,
+  MAX_BEATS,
+  MIN_BEATS,
+  parseStoryboard,
+  type Storyboard,
+} from "../schema/storyboard.ts";
 import {
   addAction,
   addBeat,
   addScene,
   beatHints,
+  editBeat,
   moveBeat,
   removeAction,
   removeBeat,
@@ -100,6 +107,25 @@ describe("editing beats", () => {
     const withFlow = addAction(example, graph, 0, 0, "flow");
     expect(valid(withFlow)).toBe(true);
     expect(removeAction(withBadge, 0, 0, actions.length - 1)).toEqual(example);
+  });
+
+  it("leaves what started with a removed action to start in its place (decision 121)", () => {
+    const [node = "", other = ""] = example.scenes[0]?.nodes ?? [];
+    const lit = (id: string) => ({ type: "highlight", node: id }) as const;
+    const withActions = (actions: Beat["actions"]) =>
+      editBeat(example, 0, 0, (b) => ({ ...b, actions }));
+    const three = withActions([
+      { type: "appear", node },
+      lit(node),
+      { ...lit(other), together: true },
+      { ...lit(node), together: true },
+    ]);
+    expect(removeAction(three, 0, 0, 1)).toEqual(
+      withActions([{ type: "appear", node }, lit(other), { ...lit(node), together: true }]),
+    );
+    expect(removeAction(three, 0, 0, 2)).toEqual(
+      withActions([{ type: "appear", node }, lit(node), { ...lit(node), together: true }]),
+    );
   });
 });
 

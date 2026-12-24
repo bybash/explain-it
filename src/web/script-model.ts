@@ -227,16 +227,31 @@ export const addAction = (
     : storyboard;
 };
 
+/**
+ * A beat without one of its actions. One that started with it (decision 121)
+ * takes its place, rather than starting with whatever came before.
+ */
 export const removeAction = (
   storyboard: Storyboard,
   scene: number,
   beat: number,
   action: number,
 ): Storyboard =>
-  editBeat(storyboard, scene, beat, (b) => ({
-    ...b,
-    actions: b.actions.filter((_, i) => i !== action),
-  }));
+  editBeat(storyboard, scene, beat, (b) => {
+    const removed = b.actions[action];
+    const opened = removed !== undefined && !("together" in removed);
+    const alone = (a: Action): Action => {
+      if (!("together" in a)) return a;
+      const { together: _, ...rest } = a;
+      return rest;
+    };
+    return {
+      ...b,
+      actions: b.actions
+        .map((a, i) => (opened && i === action + 1 ? alone(a) : a))
+        .filter((_, i) => i !== action),
+    };
+  });
 
 /** What the editor says beside a beat: how long it lasts, and what to change. */
 export type BeatHint = { readonly seconds: number; readonly hints: readonly string[] };

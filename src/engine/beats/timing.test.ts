@@ -10,6 +10,7 @@ import {
   LEAD_IN,
   narrationMode,
   readingTime,
+  startingTogether,
 } from "./timing.ts";
 
 const beat = (fields: Partial<Beat>): Beat => ({
@@ -197,5 +198,59 @@ describe("narrationMode", () => {
         captions: { ...DEFAULT_CONFIG.captions, narration: false },
       }),
     ).toBe("unseen");
+  });
+});
+
+describe("beatTiming: actions that start together (decision 121)", () => {
+  const flow = (edge: string, together?: true): Beat["actions"][number] => ({
+    type: "flow",
+    edge,
+    ...(together ? { together } : {}),
+  });
+
+  it.each([2, 3, 4])("plays %i flows together in the time of one", (count) => {
+    const actions = Array.from({ length: count }, (_, i) => flow(`e${i}`, true));
+    const { duration, actions: slots } = beatTiming(beat({ actions }), { pace: "relaxed" });
+    // Lead-in 0.3 s, one flow 2 s, and the relaxed pace's pause of 1 s.
+    expect(duration).toBeCloseTo(3.3);
+    expect(slots).toEqual(Array.from({ length: count }, () => ({ at: 0.3, duration: 2 })));
+  });
+
+  it("takes as long as the longest of them, and starts the next action after it", () => {
+    const actions: Beat["actions"] = [
+      { type: "highlight", node: "a" },
+      flow("e", true),
+      { type: "highlight", node: "b" },
+    ];
+    const { actions: slots } = beatTiming(beat({ actions }), { pace: "relaxed" });
+    expect(slots.map((s) => s.at)).toEqual([0.3, 0.3, 2.3]);
+    expect(slots.map((s) => s.duration)).toEqual([1.2, 2, 1.2]);
+  });
+
+  it("shares the spare time out between the groups, not the actions", () => {
+    const actions = [flow("a"), flow("b", true), flow("c")];
+    const { duration, actions: slots } = beatTiming(beat({ say: TEN_WORDS, actions }), {
+      pace: "relaxed",
+      narration: 10,
+    });
+    expect(duration).toBeCloseTo(11.3);
+    // 10 s to fill with two groups of 2 s: 3 s spare after each.
+    expect(slots.map((s) => s.at)).toEqual([0.3, 0.3, expect.closeTo(5.3)]);
+  });
+
+  it("does nothing on a beat's first action", () => {
+    const rest = [flow("b"), { type: "highlight", node: "n" }] satisfies Beat["actions"];
+    expect(beatTiming(beat({ actions: [flow("a", true), ...rest] }))).toEqual(
+      beatTiming(beat({ actions: [flow("a"), ...rest] })),
+    );
+  });
+
+  it("groups each marked action with the one before it", () => {
+    const [a, b, c, d] = [flow("a"), flow("b", true), flow("c"), flow("d", true)] as const;
+    expect(startingTogether([a, b, c, d])).toEqual([
+      [a, b],
+      [c, d],
+    ]);
+    expect(startingTogether([])).toEqual([]);
   });
 });
