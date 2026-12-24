@@ -119,7 +119,7 @@ describe("runAssistant", () => {
     );
     await runAssistant({ context, client, slug: "sign-in", gate: "graph" });
     expect((await chat()).at(-1)?.text).toBe(
-      "I can't answer yet: no API key for openrouter.ai; add one in Settings. Check the LLM in Settings; until then, you can make the video in the panel on the right.",
+      "I can't answer yet: no API key for openrouter.ai; add one in Settings. Check the LLM in Settings; until then, you can make the video by hand, starting in the Edit tab.",
     );
   });
 

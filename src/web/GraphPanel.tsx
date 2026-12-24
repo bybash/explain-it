@@ -4,13 +4,15 @@ import type { GraphSaveOutcome, OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { readGraph, saveGraph } from "./api.ts";
 import { DiagramDialog } from "./DiagramDialog.tsx";
+import { EditBody, InEditTab } from "./EditPlace.tsx";
 import { Errors } from "./Errors.tsx";
 import { editorState, errorLine, onDisk, STARTER_MERMAID } from "./graph-editor.ts";
-import { CodeIcon, DiagramIcon, ExpandIcon } from "./icons.tsx";
+import { ExpandIcon } from "./icons.tsx";
 import { counted } from "./labels.ts";
 import { MermaidDiagram } from "./MermaidDiagram.tsx";
 import { MermaidEditor } from "./MermaidEditor.tsx";
-import { IconButton } from "./ui.tsx";
+import { IconButton, Saved } from "./ui.tsx";
+import { useUnsaved } from "./unsaved.ts";
 
 /** What the graph leaves out or warns of, as a list under the code. */
 const NOTES_CLASS = "mt-2 list-disc pl-5 text-muted text-sm";
@@ -23,10 +25,10 @@ type Read =
   | { readonly ok: false; readonly errors: readonly ValidationError[] };
 
 /**
- * The graph gate's panel (SPEC, User flow): the graph as a diagram or as its
- * Mermaid code, switched by an icon button, the diagram full screen, and
- * Save. The code is read as the user types, so its notes and errors show in
- * either view before saving; an error is marked on its line.
+ * The graph gate (SPEC, User flow): the graph as a diagram in the middle,
+ * or full screen, and its Mermaid code in the Edit tab, with Save. The code
+ * is read as the user types, so its notes and errors show before saving; an
+ * error is marked on its line.
  * `blocked` says why the gate cannot be approved yet: there are unsaved edits.
  */
 export const GraphPanel = ({
@@ -48,8 +50,6 @@ export const GraphPanel = ({
   const [saving, setSaving] = useState(false);
   /** The graph was saved elsewhere (the assistant, MCP, another tab) while this editor had edits. */
   const [elsewhere, setElsewhere] = useState(false);
-  /** A project with a graph opens on its drawing; one without, on the code to write. */
-  const [view, setView] = useState<"diagram" | "text">(saved === undefined ? "text" : "diagram");
   const [expanded, setExpanded] = useState(false);
   const reads = useRef(0);
   /** The graph on disk this editor last took or wrote, as generated Mermaid. */
@@ -65,8 +65,6 @@ export const GraphPanel = ({
     setOutcome(undefined);
     setSaveErrors([]);
     setElsewhere(false);
-    // What the assistant, or an agent over MCP, made is there to be seen.
-    setView("diagram");
   }, []);
 
   useEffect(() => {
@@ -94,8 +92,9 @@ export const GraphPanel = ({
   }, [slug, text]);
 
   useEffect(() => {
-    blocked(state.unsaved ? "Save the graph before approving it." : undefined);
+    blocked(state.unsaved ? "Save the graph first." : undefined);
   }, [blocked, state.unsaved]);
+  useUnsaved(state.edited, opened, "graph");
 
   const save = async () => {
     const sent = text;
@@ -114,81 +113,90 @@ export const GraphPanel = ({
   };
 
   return (
-    <div className="mt-3 mb-2">
-      <div>
-        <div className="mb-2 flex justify-end gap-1.5">
-          <IconButton
-            label={view === "diagram" ? "Show the Mermaid code" : "Show the diagram"}
-            onClick={() => setView(view === "diagram" ? "text" : "diagram")}
-          >
-            {view === "diagram" ? <CodeIcon /> : <DiagramIcon />}
-          </IconButton>
+    <>
+      <div className="relative flex min-h-0 flex-1 flex-col max-[861px]:h-[56vw] max-[861px]:min-h-64 max-[861px]:flex-none">
+        <MermaidDiagram
+          text={shown}
+          label="The graph as a diagram"
+          className="min-h-0 w-full flex-1"
+        />
+        <div className="absolute top-3 right-3">
           <IconButton label="Show the diagram full screen" onClick={() => setExpanded(true)}>
             <ExpandIcon />
           </IconButton>
         </div>
-        {/* Both stay in the page: the diagram is drawn as the code is typed, and the code keeps its undo. */}
-        <div hidden={view !== "diagram"}>
-          <MermaidDiagram
-            text={shown}
-            label="The graph as a diagram"
-            className="h-[min(60vh,560px)]"
-          />
-        </div>
-        <div hidden={view !== "text"}>
-          <MermaidEditor
-            value={text}
-            onChange={(next) => {
-              setText(next);
-              setOutcome(undefined);
-            }}
-            errorLine={read && !read.ok ? errorLine(read.errors) : undefined}
-            label="The graph as Mermaid code"
-          />
-        </div>
       </div>
+      {base === undefined && !state.edited && (
+        <p className="mt-2 text-muted text-sm">
+          An example to start from. Describe your own flow in the chat, or change the code.
+        </p>
+      )}
       {expanded && <DiagramDialog text={shown} close={() => setExpanded(false)} />}
-      {read && !read.ok && <Errors errors={read.errors} />}
-      {read?.ok && read.notes.length > 0 && (
-        <ul className={NOTES_CLASS} aria-label="Left out of the graph">
-          {read.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button className="btn" type="button" onClick={save} disabled={!state.canSave || saving}>
-          Save the graph
-        </button>
-        {state.unsaved && <span className="font-semibold text-accent">Unsaved changes</span>}
-        {elsewhere && state.unsaved && (
-          <span className="text-muted">
-            The graph was changed elsewhere; saving replaces it.{" "}
-            <button
-              type="button"
-              className="underline hover:text-ink"
-              onClick={() => saved !== undefined && take(saved)}
-            >
-              Show the saved graph instead
-            </button>
-          </span>
-        )}
-        {outcome && !state.unsaved && (
-          <span className="text-muted" role="status">
-            Saved.
-            {outcome.staleBeats.length > 0 &&
-              ` ${counted(outcome.staleBeats.length, "beat")} to rewrite at the script gate.`}
-          </span>
-        )}
-      </div>
-      <Errors errors={saveErrors} />
-      {outcome && [...outcome.storyboardProblems, ...outcome.warnings].length > 0 && (
-        <ul className={NOTES_CLASS}>
-          {[...outcome.storyboardProblems, ...outcome.warnings].map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+
+      <InEditTab>
+        <EditBody
+          footer={
+            <>
+              <button
+                className="btn"
+                type="button"
+                onClick={save}
+                disabled={!state.canSave || saving}
+              >
+                Save the graph
+              </button>
+              {outcome && !state.unsaved && (
+                <Saved>
+                  {outcome.staleBeats.length > 0 &&
+                    ` ${counted(outcome.staleBeats.length, "beat")} to rewrite at the script gate.`}
+                </Saved>
+              )}
+              {elsewhere && state.unsaved && (
+                <span className="w-full text-muted text-sm">
+                  The graph was changed elsewhere; saving replaces it.{" "}
+                  <button
+                    type="button"
+                    className="cursor-pointer underline hover:text-ink"
+                    onClick={() => saved !== undefined && take(saved)}
+                  >
+                    Show the saved graph instead
+                  </button>
+                </span>
+              )}
+              <Errors className="w-full" errors={saveErrors} />
+            </>
+          }
+        >
+          <div className="flex min-h-full flex-col">
+            <h3 className="font-semibold text-lg">Mermaid code</h3>
+            <p className="mt-1 mb-3 text-muted text-sm">The diagram is drawn again as you type.</p>
+            <MermaidEditor
+              value={text}
+              onChange={(next) => {
+                setText(next);
+                setOutcome(undefined);
+              }}
+              errorLine={read && !read.ok ? errorLine(read.errors) : undefined}
+              label="The graph as Mermaid code"
+            />
+            {read && !read.ok && <Errors errors={read.errors} />}
+            {read?.ok && read.notes.length > 0 && (
+              <ul className={NOTES_CLASS} aria-label="Left out of the graph">
+                {read.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
+            {outcome && [...outcome.storyboardProblems, ...outcome.warnings].length > 0 && (
+              <ul className={NOTES_CLASS}>
+                {[...outcome.storyboardProblems, ...outcome.warnings].map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </EditBody>
+      </InEditTab>
+    </>
   );
 };

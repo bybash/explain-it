@@ -1,17 +1,20 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { type Gate, nextGate, type Project } from "../schema/project.ts";
 import { approveGate, onServerEvents, openProject } from "./api.ts";
 import { Chat } from "./Chat.tsx";
+import { EditPlace } from "./EditPlace.tsx";
 import { Errors } from "./Errors.tsx";
+import { GateSteps } from "./GateSteps.tsx";
+import { BackIcon } from "./icons.tsx";
 import { GATE_LABELS, GATE_PANELS, updatedLabel } from "./labels.ts";
-import { LAYOUT_LABELS } from "./layout.ts";
 import { ProjectFiles } from "./ProjectFiles.tsx";
-import { gateSteps, projectHref } from "./route.ts";
+import { gateSteps, projectHref, route } from "./route.ts";
 import { ScriptGate } from "./ScriptGate.tsx";
+import { Side } from "./Side.tsx";
 import { Muted, PageTitle } from "./ui.tsx";
-import { useLayout } from "./useLayout.ts";
+import { useSide } from "./useSide.ts";
 
 /** The graph editor, loaded with the graph gate: CodeMirror and Mermaid are large, and only it needs them. */
 const GraphPanel = lazy(() => import("./GraphPanel.tsx").then((m) => ({ default: m.GraphPanel })));
@@ -28,8 +31,8 @@ const StylePanel = lazy(() => import("./StylePanel.tsx").then((m) => ({ default:
 
 /**
  * An opened project (SPEC, User flow): its gates and Approve across the top,
- * then the chat and the panel of the gate viewed, side by side or either
- * one alone, as the user chooses.
+ * what the gate viewed shows in the middle, and beside it one panel with the
+ * chat and the gate's editing.
  */
 export const ProjectView = ({
   slug,
@@ -101,9 +104,8 @@ export const ProjectView = ({
   );
 };
 
-/** A gate in the stepper: done, the one reached, or not reached yet. */
-const GATE_PILL_CLASS =
-  "rounded-full border border-line px-3 py-1.5 text-muted text-sm data-[state=current]:border-accent data-[state=current]:bg-accent-soft data-[state=current]:font-semibold data-[state=current]:text-accent data-[state=done]:text-ink";
+/** The gates with an Edit tab of their own; the others' forms are in the middle of the page. */
+const EDITED_BESIDE: ReadonlySet<Gate> = new Set(["graph", "script"]);
 
 const Opened = ({
   opened,
@@ -124,11 +126,14 @@ const Opened = ({
     if (requested !== undefined && requested !== viewed)
       location.replace(projectHref(slug, viewed));
   }, [requested, viewed, slug]);
-  const { layout, choices, choose, showPanel } = useLayout(project.origin);
-  // A link to a beat, as the chat's are, shows the panel it opens in.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new beat asks for the panel.
+  const side = useSide(project.origin);
+  const hasEdit = EDITED_BESIDE.has(viewed);
+  const shown = hasEdit ? side.tab : "chat";
+  const [editPlace, setEditPlace] = useState<HTMLElement | null>(null);
+  // An address with a beat, as the strip's and the checks' are, shows the tab it opens in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new beat asks for the tab.
   useEffect(() => {
-    if (beat !== undefined) showPanel();
+    if (beat !== undefined) side.showEdit();
   }, [beat]);
   /** Why a gate cannot be approved yet, as its panel says, and what approving it came to; said only at that gate. */
   const [blocked, setBlocked] = useState<{ gate: Gate; reason: string | undefined }>();
@@ -155,63 +160,33 @@ const Opened = ({
     location.hash = projectHref(slug, result.value.project.gate);
   };
 
+  // The page fills the window, and its parts scroll in themselves; on a narrow screen they stack.
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <a className="text-muted hover:text-ink" href="#/" aria-label="All projects">
-          ←
-        </a>
-        <h1 className="font-bold text-lg">{project.name}</h1>
-        <span className="text-muted text-sm">
-          {slug} · {project.origin === "mcp" ? "made over MCP" : "made in the app"} ·{" "}
-          {updatedLabel(project.updatedAt)}
-        </span>
-        <fieldset className="ml-auto flex rounded-box border border-line bg-surface p-0.5">
-          <legend className="sr-only">Layout</legend>
-          {choices.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              aria-pressed={choice === layout}
-              className="rounded-[8px] px-3 py-1 text-muted text-sm hover:text-ink aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent"
-              onClick={() => choose(choice)}
-            >
-              {LAYOUT_LABELS[choice]}
-            </button>
-          ))}
-        </fieldset>
-      </div>
-      {/* Stays at the top as a long panel scrolls, so a gate can be approved from anywhere in it. */}
-      <div className="sticky top-0 z-10 -mx-2 mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 bg-page px-2 py-3">
-        <ol className="flex flex-wrap gap-2" aria-label="Gates">
-          {steps.map((step, i) => (
-            <li key={step.gate}>
-              {step.open ? (
-                <a
-                  className={`${GATE_PILL_CLASS} inline-block hover:border-accent data-[viewed=true]:outline-2 data-[viewed=true]:outline-accent data-[viewed=true]:outline-offset-1`}
-                  href={projectHref(slug, step.gate)}
-                  data-state={step.state}
-                  data-viewed={step.viewed}
-                  aria-current={step.viewed ? "step" : undefined}
-                  // A gate asked for is there to be seen, beside the chat where there is room.
-                  onClick={showPanel}
-                >
-                  <span className="tabular-nums">{i + 1}</span> {GATE_LABELS[step.gate]}
-                </a>
-              ) : (
-                <span
-                  className={`${GATE_PILL_CLASS} inline-block opacity-60`}
-                  data-state={step.state}
-                  aria-disabled="true"
-                >
-                  <span className="tabular-nums">{i + 1}</span> {GATE_LABELS[step.gate]}
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+    <div className="flex h-[calc(100dvh-32px)] min-h-[600px] flex-col gap-3 max-[861px]:h-auto">
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <a
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-sunk hover:text-ink"
+            href="#/"
+            aria-label="All projects"
+            data-tip="All projects"
+            data-tip-side="right"
+          >
+            <BackIcon />
+          </a>
+          <div className="min-w-0">
+            <h1 className="max-w-72 truncate font-display font-semibold text-lg leading-tight">
+              {project.name}
+            </h1>
+            <p className="truncate text-muted text-xs">
+              {project.origin === "mcp" ? "Made over MCP" : "Made in the app"} ·{" "}
+              {updatedLabel(project.updatedAt)}
+            </p>
+          </div>
+        </div>
+        <GateSteps slug={slug} steps={steps} />
         {viewed === project.gate && next && (
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
             {reason && <span className="text-muted text-sm">{reason}</span>}
             <button
               className="btn"
@@ -224,53 +199,82 @@ const Opened = ({
           </div>
         )}
         <Errors className="w-full" errors={failed?.gate === viewed ? failed.errors : []} />
-      </div>
-      {/* Both stay in the page whatever the layout, so nothing typed in either is lost. */}
+      </header>
       <div
-        className={`grid items-start gap-6 ${layout === "split" ? "grid-cols-[minmax(300px,420px)_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]"}`}
+        className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 max-[861px]:grid-cols-[minmax(0,1fr)] max-[861px]:grid-rows-none ${side.wide ? "grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]" : "grid-cols-[minmax(0,1fr)_clamp(320px,34vw,420px)]"}`}
       >
-        <Chat
-          key={slug}
-          slug={slug}
-          gate={viewed}
-          hidden={layout === "panel"}
-          full={layout === "chat"}
-        />
-        <div hidden={layout === "chat"}>
+        <EditPlace value={editPlace}>
           <GatePanel
             key={viewed}
             opened={opened}
             gate={viewed}
             beat={beat}
-            hidden={layout === "chat"}
             blocked={block}
+            showEdit={side.showEdit}
+            showFiles={!hasEdit || opened.problems.length > 0}
           />
-        </div>
+        </EditPlace>
+        <Side
+          side={side}
+          shown={shown}
+          marked={reason !== undefined}
+          chat={
+            <OpensBeats open={side.showEdit}>
+              <Chat key={slug} slug={slug} gate={viewed} hidden={shown !== "chat"} />
+            </OpensBeats>
+          }
+          edit={hasEdit && <div ref={setEditPlace} className="flex min-h-0 flex-1 flex-col" />}
+        />
       </div>
     </div>
   );
 };
 
-/** A gate's panel: what it shows, and the files so far. `blocked` is told why it cannot be approved yet. */
+/**
+ * Around the chat: a link in it to a beat shows the Edit tab, also when the
+ * address already names that beat and following the link changes nothing.
+ */
+const OpensBeats = ({ open, children }: { open: () => void; children: ReactNode }) => (
+  // biome-ignore lint/a11y/noStaticElementInteractions: it hears the links inside it, which the keyboard follows too.
+  // biome-ignore lint/a11y/useKeyWithClickEvents: see above.
+  <div
+    className="flex min-h-0 flex-1 flex-col"
+    onClick={(event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href^='#']");
+      const to = link && route(link.hash);
+      if (to?.page === "project" && to.beat !== undefined) open();
+    }}
+  >
+    {children}
+  </div>
+);
+
+/** A gate's part of the page: what it shows, and the files so far. `blocked` is told why it cannot be approved yet. */
 const GatePanel = ({
   opened,
   gate,
   beat,
-  hidden,
   blocked,
+  showEdit,
+  showFiles,
 }: {
   opened: OpenedProject;
   gate: Gate;
   beat: string | undefined;
-  /** Out of sight, as when only the chat is shown: a playing preview stops. */
-  hidden: boolean;
   blocked: (reason: string | undefined) => void;
+  /** Shows the Edit tab, where something was picked to edit. */
+  showEdit: () => void;
+  /** The files are listed: not where the picture needs the room, unless one is broken. */
+  showFiles: boolean;
 }) => {
   const { slug, project } = opened;
   return (
-    <section aria-label={`${GATE_LABELS[gate]} gate`}>
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 className="font-bold text-lg">{GATE_LABELS[gate]}</h2>
+    <section
+      aria-label={`${GATE_LABELS[gate]} gate`}
+      className="relative -m-1 flex min-h-0 flex-col overflow-y-auto p-1 max-[861px]:overflow-visible"
+    >
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="font-semibold text-lg">{GATE_LABELS[gate]}</h2>
         {gate !== project.gate && (
           <p className="text-muted text-sm">
             Approved. The project is at the{" "}
@@ -280,7 +284,7 @@ const GatePanel = ({
             gate.
           </p>
         )}
-        <p className="w-full text-muted">{GATE_PANELS[gate]}</p>
+        <p className="text-muted text-sm">{GATE_PANELS[gate]}</p>
       </div>
       {gate === "graph" ? (
         <Suspense fallback={<Muted>Opening the graph editor…</Muted>}>
@@ -288,7 +292,7 @@ const GatePanel = ({
         </Suspense>
       ) : gate === "preview" ? (
         <Suspense fallback={<Muted>Opening the preview…</Muted>}>
-          <PreviewPanel opened={opened} hidden={hidden} />
+          <PreviewPanel opened={opened} />
         </Suspense>
       ) : gate === "render" ? (
         <Suspense fallback={<Muted>Opening the renders…</Muted>}>
@@ -299,9 +303,9 @@ const GatePanel = ({
           <StylePanel opened={opened} blocked={blocked} />
         </Suspense>
       ) : (
-        <ScriptGate opened={opened} beat={beat} blocked={blocked} />
+        <ScriptGate opened={opened} beat={beat} blocked={blocked} showEdit={showEdit} />
       )}
-      <ProjectFiles opened={opened} />
+      {showFiles && <ProjectFiles opened={opened} />}
     </section>
   );
 };

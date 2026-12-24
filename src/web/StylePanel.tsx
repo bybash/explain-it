@@ -19,6 +19,7 @@ import { StylePreview } from "./StylePreview.tsx";
 import { CaptionsCard, MusicCard, PacingCard, VoiceCard } from "./sound-fields.tsx";
 import { type PendingLogos, previewLogo, styleEdit, withLogoFile } from "./style-form.ts";
 import { Tabs } from "./ui.tsx";
+import { useUnsaved } from "./unsaved.ts";
 import { useColours } from "./useColours.ts";
 import { useSamplePlayer } from "./useSamplePlayer.ts";
 
@@ -116,6 +117,7 @@ export const StylePanel = ({
           : undefined,
     );
   }, [blocked, broken, changed]);
+  useUnsaved(changed, opened, "style");
 
   const change = (next: Config) => {
     setDraft(next);

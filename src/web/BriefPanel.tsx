@@ -11,8 +11,10 @@ import {
   type StoryShape,
 } from "../schema/story.ts";
 import { saveBrief } from "./api.ts";
+import { EditBody } from "./EditPlace.tsx";
 import { Errors } from "./Errors.tsx";
 import { capitalised } from "./labels.ts";
+import { Saved } from "./ui.tsx";
 
 /** The brief as the form holds it: every field as text, "" when blank. */
 type BriefForm = Readonly<Record<"audience" | "takeaway" | "shape" | "hook" | "notes", string>>;
@@ -77,9 +79,15 @@ const Field = ({
 export const BriefPanel = ({
   opened,
   blocked,
+  hidden,
+  children,
 }: {
   opened: OpenedProject;
   blocked: (reason: string | undefined) => void;
+  /** Out of sight, but kept, with what is typed in it. */
+  hidden: boolean;
+  /** Under its Save: what else the gate has to save. */
+  children?: ReactNode;
 }) => {
   const [saved, setSaved] = useState(() => briefOf(formOf(opened.brief)));
   const [form, setForm] = useState(() => formOf(opened.brief));
@@ -121,98 +129,102 @@ export const BriefPanel = ({
   };
 
   return (
-    <section
-      className="rounded-box border border-line bg-surface p-4"
+    <form
+      className="flex min-h-0 flex-1 flex-col"
       aria-labelledby="brief-heading"
+      hidden={hidden}
+      onSubmit={submit}
     >
-      <h3 id="brief-heading" className="font-bold text-base">
-        The story
-      </h3>
-      <p className="mt-1 mb-4 text-muted text-sm">
-        Agree the story before the beats. Every field is optional; the beats are written to follow
-        what is here.
-      </p>
-      <form className="grid max-w-[640px] gap-4" onSubmit={submit}>
-        <Field label="Who it is for" hint="It sets what they already know.">
-          {(control) => (
-            <input
-              {...control}
-              className="field"
-              value={form.audience}
-              maxLength={MAX_AUDIENCE}
-              placeholder="New backend developers"
-              onChange={(e) => change({ audience: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field label="The one thing to remember" hint="One sentence. Every beat serves it.">
-          {(control) => (
-            <input
-              {...control}
-              className="field"
-              value={form.takeaway}
-              maxLength={MAX_TAKEAWAY}
-              onChange={(e) => change({ takeaway: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field
-          label="Shape"
-          hint={shape ? `${capitalised(shape.beats)}. For ${shape.suits}.` : "Not chosen."}
-        >
-          {(control) => (
-            <select
-              {...control}
-              className="field"
-              value={form.shape}
-              onChange={(e) => change({ shape: e.target.value })}
-            >
-              <option value="">Not chosen</option>
-              {STORY_SHAPES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Hook" hint="What the first beat says, so the viewer wants the rest.">
-          {(control) => (
-            <input
-              {...control}
-              className="field"
-              value={form.hook}
-              maxLength={MAX_HOOK}
-              onChange={(e) => change({ hook: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field
-          label="Notes and rules"
-          hint="This story's own: what to stress, what to leave out. House rules for every project are in Settings."
-        >
-          {(control) => (
-            <textarea
-              {...control}
-              className="field min-h-24"
-              value={form.notes}
-              maxLength={MAX_NOTES}
-              onChange={(e) => change({ notes: e.target.value })}
-            />
-          )}
-        </Field>
-        <div className="flex items-center gap-3">
-          <button className="btn" type="submit" disabled={saving || !unsaved}>
-            Save the brief
-          </button>
-          {justSaved && !unsaved && (
-            <span className="text-muted" role="status">
-              Saved.
-            </span>
-          )}
+      <EditBody
+        footer={
+          <>
+            <button className="btn" type="submit" disabled={saving || !unsaved}>
+              Save the brief
+            </button>
+            {justSaved && !unsaved && <Saved />}
+            <Errors className="w-full" errors={errors} />
+            {children}
+          </>
+        }
+      >
+        <h3 id="brief-heading" className="font-semibold text-lg">
+          The story
+        </h3>
+        <p className="mt-1 mb-4 text-muted text-sm">
+          Agree the story before the beats. Every field is optional; the beats are written to follow
+          what is here.
+        </p>
+        <div className="grid gap-4">
+          <Field label="Who it is for" hint="It sets what they already know.">
+            {(control) => (
+              <input
+                {...control}
+                className="field"
+                value={form.audience}
+                maxLength={MAX_AUDIENCE}
+                placeholder="New backend developers"
+                onChange={(e) => change({ audience: e.target.value })}
+              />
+            )}
+          </Field>
+          <Field label="The one thing to remember" hint="One sentence. Every beat serves it.">
+            {(control) => (
+              <input
+                {...control}
+                className="field"
+                value={form.takeaway}
+                maxLength={MAX_TAKEAWAY}
+                onChange={(e) => change({ takeaway: e.target.value })}
+              />
+            )}
+          </Field>
+          <Field
+            label="Shape"
+            hint={shape ? `${capitalised(shape.beats)}. For ${shape.suits}.` : "Not chosen."}
+          >
+            {(control) => (
+              <select
+                {...control}
+                className="field"
+                value={form.shape}
+                onChange={(e) => change({ shape: e.target.value })}
+              >
+                <option value="">Not chosen</option>
+                {STORY_SHAPES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Hook" hint="What the first beat says, so the viewer wants the rest.">
+            {(control) => (
+              <input
+                {...control}
+                className="field"
+                value={form.hook}
+                maxLength={MAX_HOOK}
+                onChange={(e) => change({ hook: e.target.value })}
+              />
+            )}
+          </Field>
+          <Field
+            label="Notes and rules"
+            hint="This story's own: what to stress, what to leave out. House rules for every project are in Settings."
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                className="field min-h-24"
+                value={form.notes}
+                maxLength={MAX_NOTES}
+                onChange={(e) => change({ notes: e.target.value })}
+              />
+            )}
+          </Field>
         </div>
-        <Errors errors={errors} />
-      </form>
-    </section>
+      </EditBody>
+    </form>
   );
 };
