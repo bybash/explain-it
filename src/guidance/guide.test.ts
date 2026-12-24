@@ -5,6 +5,7 @@ import { ConfigSchema } from "../schema/config.ts";
 import { orThrow, parseWith } from "../schema/errors.ts";
 import { GraphSchema, MERMAID_KEYWORDS, NODE_KINDS, parseGraph } from "../schema/graph.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
+import { NewNotesSchema } from "../schema/notes.ts";
 import { BriefSchema, STORY_SHAPES } from "../schema/story.ts";
 import { ACTION_TYPES, parseStoryboard, StoryboardSchema } from "../schema/storyboard.ts";
 import { CHANGE_GUIDE } from "./change.ts";
@@ -52,6 +53,16 @@ describe("authoringGuide", () => {
     expect(steps).toMatch(/every node/);
     expect(steps).toContain("140 characters");
     expect(CHANGE_GUIDE).toContain("set_notes");
+  });
+
+  it("asks for the code behind a node, found and not made up, in its own field and not in the note", () => {
+    const steps = guide.slice(guide.indexOf("## Steps"), guide.indexOf("## graph.json"));
+    expect(steps).toContain("`code`");
+    expect(steps).toMatch(/no file (names|paths)/);
+    expect(steps).toMatch(/"proposed"/);
+    expect(CHANGE_GUIDE).toContain("`status`");
+    const example = /`(\{ "version": 1, "nodes".*?\})`/.exec(steps)?.[1] ?? "";
+    expect(NewNotesSchema.safeParse(JSON.parse(example)).error).toBeUndefined();
   });
 
   it("carries a worked example that validates and uses every action", () => {

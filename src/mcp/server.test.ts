@@ -747,6 +747,27 @@ describe("set_notes", () => {
     expect((await succeeds("set_notes", { slug, notes: fits })).notes).toEqual(fits);
   });
 
+  it("carry the code behind a node and its status, and are given back whole (decision 121)", async () => {
+    const slug = await exampleProject();
+    const signature = "authorize(client: string, scope: string[]): Promise<Code>";
+    const notes = {
+      ...NOTES,
+      code: { idp: [{ class: "IdentityProvider", signature }] },
+      status: { idp: "proposed" },
+    };
+    expect((await succeeds("set_notes", { slug, notes })).notes).toEqual(notes);
+    expect((await succeeds("get_project", { slug })).notes).toEqual(notes);
+    const long = await fails("set_notes", {
+      slug,
+      notes: { version: 1, code: { idp: [{ signature: "x".repeat(301) }] } },
+    });
+    expect(long[0]).toBe("notes.code.idp[0].signature: 301 characters, max 300");
+    const four = Array(4).fill({ signature });
+    expect(await fails("set_notes", { slug, notes: { version: 1, code: { idp: four } } })).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^notes\.code\.idp: .*3/)]),
+    );
+  });
+
   it("are given back by get_project, so the next agent keeps them; a project with none has no such field", async () => {
     const slug = await exampleProject();
     expect(await succeeds("get_project", { slug })).not.toHaveProperty("notes");

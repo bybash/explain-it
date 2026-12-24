@@ -36,7 +36,7 @@ import {
 import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { detailsPanel } from "./details.ts";
-import { fillDetails, partsOn } from "./parts.ts";
+import { fillDetails, partsOn, signaturesIn } from "./parts.ts";
 import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
 import { partTip } from "./tip.ts";
 import { transcriptPanel } from "./transcript.ts";
@@ -224,7 +224,15 @@ export const mountExplainer = async (
   const details = detailsPanel(partDetails, { ...around, transcript, subtitle });
   let chosen: PartRef | undefined;
   let drawnFor = -1;
-  const placeDetails = () => details.place(chosen && parts.shown(chosen), state.playing);
+  const placeDetails = () => {
+    details.place(chosen && parts.shown(chosen), state.playing);
+    if (!partDetails.hidden) signatures.trim();
+  };
+  const signatures = signaturesIn(partDetails, (opened) => {
+    if (opened) details.resized();
+    placeDetails();
+    if (opened) partDetails.scrollIntoView({ block: "nearest" });
+  });
   // The progress row, for the pointer only: the transcript is the way to a step by keyboard.
   const segments = steps.map((_, i) => {
     const segment = document.createElement("span");

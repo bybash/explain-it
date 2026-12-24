@@ -112,9 +112,9 @@ export const askHook = (offer: { readonly label: string } | undefined): AskHook 
     },
   };
 
-/** The notes a block can carry: what the parts are and their links, not a step's notes on them. */
+/** The notes a block can carry: all of them but a step's notes on the parts. */
 export const blockNotes = (notes: Notes | undefined): { notes?: Notes } => {
   if (!notes) return {};
   const { beats: _, ...parts } = notes;
-  return parts.nodes || parts.edges || parts.links ? { notes: parts } : {};
+  return Object.keys(parts).some((key) => key !== "version") ? { notes: parts } : {};
 };

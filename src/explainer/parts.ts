@@ -3,6 +3,7 @@
 // this file only draws it and listens.
 
 import type { Graph } from "../schema/graph.ts";
+import type { PartStatus } from "../schema/notes.ts";
 import type { PartAbout, PartFlow, PartRef } from "../share/parts.ts";
 
 /** What a drawn element is. A flow's label is not a target: it stays in place, unseen, once its edge has gone. */
@@ -91,8 +92,9 @@ export const partsOn = (
 };
 
 /**
- * Writes a part's details (decision 095): its name and kind,
- * what a node gets and sends, and the author's description, link and note for the step shown, each only
+ * Writes a part's details (decision 095): its name and kind, whether it
+ * exists yet and the code it is (decision 121), what a node gets and sends,
+ * and the author's description, link and note for the step shown, each only
  * when there is one. `ask`, when the host offers it, is a button that asks
  * the host about the part.
  */
@@ -113,8 +115,11 @@ export const fillDetails = (
     el.hidden = text === undefined;
     el.textContent = text ?? "";
   };
+  shown(".part-status", about.status && STATUS_NAMES[about.status]);
+  if (about.status) find(".part-status").dataset.status = about.status;
   shown(".part-note", about.note);
   shown(".part-now", about.now);
+  fillCode(find(".part-code"), about);
   fillFlows(find(".part-flows"), about.flows ?? []);
   // The link is made here, with its address: the page's markup has none to give it.
   panel.querySelector(".part-link")?.remove();
@@ -134,6 +139,87 @@ export const fillDetails = (
     ? () => ask.ask({ kind: about.kind, id: about.id, label: about.label })
     : null;
   find(".part-more").hidden = !about.link && button.hidden;
+};
+
+const STATUS_NAMES: Readonly<Record<PartStatus, string>> = {
+  new: "New",
+  changed: "Changed",
+  removed: "Removed",
+  proposed: "Proposed",
+};
+
+/**
+ * The functions a node is in the code: each a line, trimmed, with a button
+ * for the whole of it. The first one's class is in the heading, and
+ * another's above it where the class changes. What is only proposed is said to be suggested. A step to the
+ * same part writes nothing again, so what a reader opened stays open.
+ */
+const fillCode = (section: HTMLElement, { id, code = [], status }: PartAbout): void => {
+  const says = JSON.stringify([id, code, status]);
+  if (section.dataset.says === says) return;
+  section.dataset.says = says;
+  section.hidden = code.length === 0;
+  const title = section.querySelector(".code-title");
+  const first = section.querySelector(".code-class");
+  const list = section.querySelector("ul");
+  if (!title || !first || !list) throw new Error("missing the code's list");
+  title.textContent = status === "proposed" ? "Suggested code" : "Code";
+  first.textContent = code[0]?.class ?? "";
+  list.replaceChildren(
+    ...code.map((one, i) => {
+      const item = document.createElement("li");
+      if (i > 0 && one.class !== code[i - 1]?.class) {
+        const name = document.createElement("span");
+        name.className = "code-class";
+        name.textContent = one.class ?? "In no class";
+        name.classList.toggle("none", !one.class);
+        item.append(name);
+      }
+      const signature = document.createElement("code");
+      signature.id = `part-code-${i}`;
+      signature.textContent = one.signature;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", "Show the whole signature");
+      button.setAttribute("aria-controls", signature.id);
+      button.setAttribute("aria-expanded", "false");
+      item.append(signature, button);
+      return item;
+    }),
+  );
+};
+
+/**
+ * Lets a reader open a trimmed signature, by its button or by a click on it,
+ * and close it again. `changed` is told each time, as the details are then
+ * another size.
+ */
+export const signaturesIn = (panel: HTMLElement, changed: (opened: boolean) => void) => {
+  const list = panel.querySelector(".part-code ul");
+  if (!list) throw new Error("missing the code's list");
+  list.addEventListener("click", (event) => {
+    const item = (event.target as Element).closest("li");
+    const button = item?.querySelector("button");
+    if (!item || !button || item.classList.contains("fits")) return;
+    // Words being selected, to copy them, are not a click to open.
+    const root = panel.getRootNode() as Document & { getSelection?: () => Selection | null };
+    const selected = (root.getSelection?.() ?? document.getSelection())?.toString();
+    if (selected && !(event.target as Element).closest("button")) return;
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    changed(open);
+  });
+  return {
+    /** Offers the button only where a signature is trimmed, which its width decides. */
+    trim: () => {
+      for (const item of list.children) {
+        const signature = item.querySelector("code");
+        const open = item.querySelector("button")?.getAttribute("aria-expanded") === "true";
+        if (!signature || open) continue;
+        item.classList.toggle("fits", signature.scrollWidth <= signature.clientWidth);
+      }
+    },
+  };
 };
 
 /** What a node gets and sends, a row for each way with every edge that goes it. */

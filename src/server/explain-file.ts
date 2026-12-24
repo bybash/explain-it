@@ -179,7 +179,7 @@ const saveFileNotes = async (
 ): Promise<void> => {
   const beats = before?.beats;
   const { $schema: _, ...next } = { version: 1 as const, ...said, ...(beats ? { beats } : {}) };
-  const empty = !next.nodes && !next.edges && !next.links && !next.beats;
+  const empty = Object.keys(next).length === 1;
   if (empty) await rm(join(projectsDir, slug, "notes.json"), { force: true });
   else await writeProjectFile(projectsDir, slug, "notes.json", next);
 };

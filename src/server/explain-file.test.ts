@@ -86,6 +86,23 @@ describe("a project made before its explain file", () => {
     await open();
     expect(text()).toBe(moved);
   });
+
+  it("keeps a node's code and status in the file, and after an edit there (decision 121)", async () => {
+    const notes = {
+      version: 1,
+      code: { user: [{ class: "Person", signature: "signIn(password: string): void" }] },
+      status: { user: "changed" },
+    };
+    writeFileSync(file("notes.json"), JSON.stringify(notes));
+    await open();
+    expect(text()).toContain("  code Person: signIn(password: string): void\n  status: changed\n");
+    writeFileSync(file("project.explain"), text().replace("status: changed", "status: removed"));
+    await open();
+    expect(JSON.parse(readFileSync(file("notes.json"), "utf8"))).toEqual({
+      ...notes,
+      status: { user: "removed" },
+    });
+  });
 });
 
 describe("the explain file as the source", () => {

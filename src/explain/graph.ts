@@ -1,10 +1,11 @@
+import { byId } from "../schema/common.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { edgeIdBase, type Graph, type NodeKind } from "../schema/graph.ts";
 import type { FloorPoint } from "../schema/layout.ts";
-import type { Notes } from "../schema/notes.ts";
+import type { Notes, PartCode } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Places } from "./places.ts";
-import { option, type Statement } from "./statements.ts";
+import { type Describing, isDescribing, option, type Statement } from "./statements.ts";
 import {
   ambiguousName,
   at,
@@ -38,22 +39,20 @@ export type Built = {
   readonly graph: Omit<Graph, "$schema">;
   readonly nodeNamed: (name: string) => Found<NodeDraft>;
   readonly flows: ReadonlyMap<Statement, EdgeDraft>;
-  /** What `about:` and `link:` lines say of the parts, as notes.json holds it (decision 095). */
+  /** What `about:`, `link:`, `code:` and `status:` lines say of the parts, as notes.json holds it (decisions 095 and 121). */
   readonly notes?: Described;
   /** Where nodes were placed by hand (`at x y`), by id: layout.json's overrides. */
   readonly placed?: Readonly<Record<string, FloorPoint>>;
 };
 
-/** Notes and links on nodes and edges, by id: notes.json without its version or its notes by beat. */
+/** What is said of nodes and edges, by id: notes.json without its version or its notes by beat. */
 export type Described = Omit<Notes, "$schema" | "version" | "beats">;
 
-/** One `about:` or `link:` line, and the part it describes. */
+/** A line that describes a part, and the part: the node or edge above it. */
 type Description = {
   readonly kind: "node" | "edge";
   readonly part: Thing;
-  readonly field: "about" | "link";
-  readonly value: string;
-  readonly at: Line;
+  readonly said: Describing;
 };
 
 export const buildGraph = (statements: readonly Statement[], places: Places) => {
@@ -63,7 +62,7 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
   const edges: EdgeDraft[] = [];
   const flows = new Map<Statement, EdgeDraft>();
   let title: { text: string; at: Line } | undefined;
-  // The part the last declaration or arrow outside a step made, which `about:` and `link:` describe.
+  // The part the last declaration or arrow outside a step made, which the lines under it describe.
   let described:
     | { readonly kind: "node"; readonly part: NodeDraft }
     | { readonly kind: "edge"; readonly part: EdgeDraft }
@@ -115,21 +114,24 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
   };
 
   for (const s of statements) {
-    if (s.type === "about" || s.type === "link") {
-      const field = s.type;
-      const value = s.type === "about" ? s.text : s.url;
-      const twice = descriptions.some((d) => d.part === described?.part && d.field === field);
-      if (!described)
+    if (isDescribing(s)) {
+      const ofNode = s.type === "code" || s.type === "status";
+      const twice =
+        s.type !== "code" &&
+        descriptions.some((d) => d.part === described?.part && d.said.type === s.type);
+      if (!described || (ofNode && described.kind === "edge"))
         errors.push({
           path: at(s.at.line, s.at.column),
-          message: `${field}: describes a part: put it under a node's declaration or an arrow`,
+          message: ofNode
+            ? `${s.type}: describes a node: put it under a node's declaration`
+            : `${s.type}: describes a part: put it under a node's declaration or an arrow`,
         });
       else if (twice)
         errors.push({
           path: at(s.at.line, s.at.column),
-          message: `"${described.part.label}" has one ${field}: line`,
+          message: `"${described.part.label}" has one ${s.type}: line`,
         });
-      else descriptions.push({ ...described, field, value, at: s.at });
+      else descriptions.push({ ...described, said: s });
       continue;
     }
     described = undefined;
@@ -292,7 +294,10 @@ const matchEdge = (
   return between[0];
 };
 
-/** The `about:` and `link:` lines as notes, each placed at its line for the schema's errors. */
+/**
+ * The lines that describe parts as notes, each placed at its line for the
+ * schema's errors, which also say when a status or a signature is not one.
+ */
 const describedNotes = (
   descriptions: readonly Description[],
   places: Places,
@@ -300,11 +305,37 @@ const describedNotes = (
   if (descriptions.length === 0) return undefined;
   const notes: Record<string, Record<string, string>> = {};
   const links: Record<string, Record<string, string>> = {};
-  for (const d of descriptions) {
-    const group = d.kind === "node" ? "nodes" : "edges";
-    const into = d.field === "about" ? notes : links;
-    into[group] = { ...into[group], [d.part.id]: d.value };
-    places.set(`notes.${d.field === "link" ? "links." : ""}${group}.${d.part.id}`, d.at);
+  const code: Record<string, PartCode[]> = {};
+  const status: Record<string, string> = {};
+  const place = (key: string, line: Line) => {
+    if (!places.has(key)) places.set(key, line);
+  };
+  for (const { kind, part, said } of descriptions) {
+    const group = kind === "node" ? "nodes" : "edges";
+    const { id } = part;
+    if (said.type === "about") {
+      notes[group] = { ...notes[group], [id]: said.text };
+      place(`notes.${group}.${id}`, said.at);
+    } else if (said.type === "link") {
+      links[group] = { ...links[group], [id]: said.url };
+      place(`notes.links.${group}.${id}`, said.at);
+    } else if (said.type === "status") {
+      status[id] = said.status;
+      place(`notes.status.${id}`, said.at);
+    } else {
+      const before = byId(code, id) ?? [];
+      place(`notes.code.${id}`, said.at);
+      place(`notes.code.${id}[${before.length}]`, said.at);
+      const { signature } = said;
+      code[id] = [...before, said.class ? { class: said.class, signature } : { signature }];
+    }
   }
-  return { ...notes, ...(Object.keys(links).length > 0 ? { links } : {}) };
+  const some = (record: object) => Object.keys(record).length > 0;
+  return {
+    ...notes,
+    ...(some(links) ? { links } : {}),
+    ...(some(code) ? { code } : {}),
+    // Any word is let through here: the schema names the ones there are.
+    ...(some(status) ? { status: status as Described["status"] } : {}),
+  };
 };

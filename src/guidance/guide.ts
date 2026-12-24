@@ -18,7 +18,7 @@ import {
   ZoneSchema,
 } from "../schema/graph.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
-import { NOTE_LIMITS } from "../schema/notes.ts";
+import { CODE_LIMITS, NOTE_LIMITS } from "../schema/notes.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
@@ -101,7 +101,10 @@ const REVIEW_SCRIPT = `Show the user the script: each scene's title, then each b
 
 /** How notes.json looks, on one of the worked example's nodes. */
 const NOTES_EXAMPLE =
-  '{ "version": 1, "nodes": { "mailer": "Delivers the reset link. If the email is slow, the link may have expired." } }';
+  '{ "version": 1, "nodes": { "mailer": "Delivers the reset link. If the email is slow, the link may have expired." }, "code": { "mailer": [{ "class": "Mailer", "signature": "sendReset(to: Email, link: URL): Promise<void>" }] } }';
+
+/** What `code` holds, and what it never does (decision 121). */
+const CODE_RULE = `Where a node is a function or a class, say which in \`code\`: usually one, at most ${CODE_LIMITS.functions}, the ones a reader would look for first, each a \`signature\` on one line, its name first, then what it takes and returns, and its \`class\` if it has one. Copy them from the code you read, never from memory; only for a "proposed" node, write the one you suggest. Leave out modifiers and default values.`;
 
 /** The steps for an agent in an IDE, whose user reads everything in its chat. */
 const ideSteps = (defaults: GuideDefaults): string => `## Steps
@@ -117,7 +120,7 @@ ${
 3. Write graph.json and call \`${T.createProject}\`. Pass \`sources\`, the files you read: a list with one \`{ path, commit }\` per file, such as \`${SOURCES_EXAMPLE}\`.${defaults.review ? ` ${REVIEW_GRAPH}` : ""} Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch).
 4. Call \`${T.setBrief}\` with the story you chose as brief.json, so it is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
 5. Write storyboard.json and call \`${T.setStoryboard}\`.${defaults.review ? ` ${REVIEW_SCRIPT}` : ""} Change it with \`${T.setStoryboard}\` again.
-6. Call \`${T.setNotes}\` with a short note on every node, for the reader who clicks it in the interactive page: what it does, and a rule or a catch worth knowing if there is one. One sentence, two at most, ${NOTE_LIMITS.note} characters: \`${NOTES_EXAMPLE}\`. Say what you found in the code, not what the label already says, and leave out a node you know nothing more of. Add \`edges\` only where a label does not say enough, and \`beats\`, by beat id, only where a part's role changes.
+6. Call \`${T.setNotes}\` with a short note on every node, for the reader who clicks it in the interactive page: what it does, and a rule or a catch worth knowing if there is one. One sentence, two at most, ${NOTE_LIMITS.note} characters: \`${NOTES_EXAMPLE}\`. Say what you found in the code, not what the label already says, and leave out a node you know nothing more of. Put no file names or paths in a note. ${CODE_RULE} Leave \`status\` out for what exists as it is; for a plan, give "proposed" to each node that is not built yet. The page says it beside the node's kind, so the note need not. Add \`edges\` only where a label does not say enough, and \`beats\`, by beat id, only where a part's role changes.
 7. Call \`${T.render}\` with what the user said (\`make\`, \`sound\`, \`voice\`). When something is still open, its result has \`questions\` and nothing is made: ask them and call it again. Follow the job with \`${T.renderStatus}\` until it is done; \`${T.cancelRender}\` stops it. A page takes little more than its voice, which can take a minute or two to make the first time; lines already spoken are kept. ${RENDER_NOTE} Before a video, \`${T.check}\` looks for problems (${CHECK_NOTE}): fix what it lists yourself.
 8. Give the user the \`open\` link, which shows the interactive page in their browser, and the preview link to the project in the app, in a line or two. Where your chat draws MCP Apps, \`${T.showExplainer}\` shows the page in the chat, when they ask to see it there. When the result says to offer keeping their choices, ask that one question; \`${T.setDefaults}\` keeps them, and changes them whenever the user says so.
 9. Change what they ask for and render again. For the look, \`${T.setStyle}\` takes what they say in words ("darker", "our logo"); only when they ask to choose by eye, and your chat draws MCP Apps, \`${T.showLookPicker}\` shows the palettes, voices and music to pick from.

@@ -43,6 +43,10 @@ export type Statement = { readonly at: Line } & (
   | { readonly type: "about"; readonly text: string }
   /** Where to read more about that part. */
   | { readonly type: "link"; readonly url: string }
+  /** A function the node above is in the code, and its class (decision 121). */
+  | { readonly type: "code"; readonly class?: string; readonly signature: string }
+  /** Whether the node above is new, changed, removed or only proposed. */
+  | { readonly type: "status"; readonly status: string }
   | { readonly type: "show"; readonly names: readonly string[] }
   | { readonly type: "highlight"; readonly name: string }
   | {
@@ -98,7 +102,7 @@ export const readStatements = (
   const errors: ValidationError[] = [];
   let inStory = false;
   let inBeat = false;
-  // Indented under a part, `about:` and `link:` describe it, even when what they say ends like a kind.
+  // Indented under a part, the lines in DESCRIBING describe it, even when what they say ends like a kind.
   let underPart = false;
   for (const line of lines) {
     const read = readLine(line, { inStory, inBeat, underPart });
@@ -112,12 +116,18 @@ export const readStatements = (
     underPart =
       read.type === "declare" ||
       (read.type === "arrow" && !read.inStep) ||
-      ((read.type === "about" || read.type === "link") && underPart);
+      (isDescribing(read) && underPart);
     errors.push(...optionErrors(read));
     statements.push(read);
   }
   return { statements, errors };
 };
+
+/** The lines that describe the part above them. */
+const DESCRIBING = ["about", "link", "code", "status"] as const;
+export type Describing = Extract<Statement, { readonly type: (typeof DESCRIBING)[number] }>;
+export const isDescribing = (statement: Statement): statement is Describing =>
+  (DESCRIBING as readonly string[]).includes(statement.type);
 
 type Read = Statement | { readonly error: string; readonly column?: number };
 
@@ -163,6 +173,8 @@ const readLine = (line: Line, { inStory, inBeat, underPart }: Place): Read => {
     if (!inBeat) return { error: "notes belong to a step: put them under a `- ` line" };
     return { at: line, type: "notes", text: value };
   }
+  const ofNode = readOfNode(line, { inBeat, underPart });
+  if (ofNode) return ofNode;
   const header = HEADER.exec(text);
   if (header && !isDeclaration(splitOptions(line).body)) {
     const key = HEADER_KEYS.find(
@@ -216,6 +228,31 @@ const readLine = (line: Line, { inStory, inBeat, underPart }: Place): Read => {
       ? "not a step line: use a spoken line in quotes, an arrow (A -> B), show, highlight, callout, badge, dim all but, or notes:"
       : "not a line the format knows: use title:, a look line (such as palette:), a declaration (Name: kind), an arrow (A -> B), a scene (# Title) or a step (- Caption)",
   };
+};
+
+/**
+ * `code: fill(gaps)`, `code GapFiller: fill(gaps)` or `status: new`, in
+ * lower case, so `Code: document` and `Status -> App` are the parts they
+ * always were. The first colon with a space after it ends a class's name,
+ * as `std::vector` has colons of its own.
+ */
+const readOfNode = (
+  line: Line,
+  { inBeat, underPart }: Pick<Place, "inBeat" | "underPart">,
+): Read | undefined => {
+  const match = /^(?:(status)|code(?:\s+(\S+)(?=:\s))?)\s*:\s*(.*)$/.exec(line.text);
+  if (!match) return undefined;
+  const [, status, name, value = ""] = match;
+  const { body } = splitOptions(line);
+  const describes = underPart && line.column > 1;
+  if (!describes && (isDeclaration(body) || ARROW.test(body))) return undefined;
+  const key = status ?? "code";
+  if (inBeat)
+    return {
+      error: `${key}: describes a node: put it under the node's declaration, before the steps`,
+    };
+  if (status) return { at: line, type: "status", status: value.trim() };
+  return { at: line, type: "code", ...(name ? { class: name } : {}), signature: value.trim() };
 };
 
 /** `Name: kind`, so `Notes: document` declares a node rather than writing notes. */

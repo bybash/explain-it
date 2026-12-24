@@ -1,5 +1,6 @@
+import { byId } from "../schema/common.ts";
 import type { Graph, NodeKind } from "../schema/graph.ts";
-import type { Notes, PartNotes } from "../schema/notes.ts";
+import type { Notes, PartCode, PartNotes, PartStatus } from "../schema/notes.ts";
 
 /** A part of the graph a reader can click in the interactive page: a node or an edge (decision 088). */
 export type PartRef = { readonly kind: "node" | "edge"; readonly id: string };
@@ -19,6 +20,10 @@ export type PartAbout = PartRef & {
   readonly note?: string;
   /** Where to read more about it. */
   readonly link?: string;
+  /** The functions a node is in the code (decision 121). */
+  readonly code?: readonly PartCode[];
+  /** Whether a node is new, changed, removed or only proposed; without one it exists as it is. */
+  readonly status?: PartStatus;
   /** The author's note on it for the beat on screen, where its role there differs. */
   readonly now?: string;
 };
@@ -80,10 +85,12 @@ export const aboutPart = (
       }));
   const flows = node ? [...flowsOf("gets"), ...flowsOf("sends")] : [];
   const noteOn = (part: PartNotes | undefined) =>
-    (ref.kind === "node" ? part?.nodes : part?.edges)?.[ref.id];
+    byId(ref.kind === "node" ? part?.nodes : part?.edges, ref.id);
   const note = noteOn(notes);
   const link = noteOn(notes?.links);
-  const now = beat === undefined ? undefined : noteOn(notes?.beats?.[beat]);
+  const code = node && byId(notes?.code, node.id);
+  const status = node && byId(notes?.status, node.id);
+  const now = beat === undefined ? undefined : noteOn(byId(notes?.beats, beat));
   return {
     ...ref,
     label,
@@ -91,6 +98,8 @@ export const aboutPart = (
     ...(flows.length === 0 ? {} : { flows }),
     ...(note === undefined ? {} : { note }),
     ...(link === undefined ? {} : { link }),
+    ...(code === undefined ? {} : { code }),
+    ...(status === undefined ? {} : { status }),
     ...(now === undefined ? {} : { now }),
   };
 };

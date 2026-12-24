@@ -13,6 +13,15 @@ export const IdSchema = z
   });
 
 /**
+ * What a file says by id, or undefined. A plain `record[id]` would find
+ * what every object has for a node named Constructor.
+ */
+export const byId = <T>(
+  record: Readonly<Record<string, T>> | undefined,
+  id: string,
+): T | undefined => (record && Object.hasOwn(record, id) ? record[id] : undefined);
+
+/**
  * Collects reference errors in order. Used after the shape is valid, so
  * callers can index freely.
  */

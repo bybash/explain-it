@@ -17,11 +17,23 @@ end link: https://example.com/docs/checkout
 end where: Help centre › Orders
 
 Shopper: actor
+  about: Pays once. A second click on pay while an order is open does nothing.
 Web app: service [in Our shop]
+  about: Shows the basket and sends the order. It never talks to the payment provider itself.
 Order service: service [in Our shop, colour c3]
+  about: Runs the checkout in order: stock first, then payment. If the payment fails, the stock is let go.
+  code Checkout: placeOrder(basket: Basket, shopper: ShopperId): Promise<Result<Order, OutOfStock | PaymentFailed>>
 Stock: database [in Our shop]
+  about: Counts what is on the shelf and what is held. A hold with no payment runs out after 15 minutes.
+  code StockStore: hold(items: Item[], order: OrderId): Promise<Hold>
+  code StockStore: release(hold: HoldId): Promise<void>
+  status: changed
 Payment provider: external
+  about: Takes the money. The order's id goes with each request, so a repeat never charges twice.
 Email service: external [icon mail]
+  about: Sends the receipt. The order stands even if the email is late.
+  code: sendReceipt(order: Order, to: EmailAddress): Promise<void>
+  status: proposed
 Our shop: zone [id shop, colour c3]
 
 Shopper -> Web app: Pay

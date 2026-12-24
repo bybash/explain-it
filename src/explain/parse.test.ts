@@ -239,6 +239,64 @@ describe("parseExplain, a small block", () => {
     expect(result.value.notes?.nodes).toEqual({ shop: "Its store: queue" });
   });
 
+  it("reads code: and status: under a declaration, a class before the colon", () => {
+    const result = parseExplain(
+      [
+        "Filler: service",
+        "  about: Fills gaps.",
+        "  code GapFiller: fill(gaps: Gap[], by?: A | B): Promise<void>",
+        "  code: gaps_in(day: Day) -> list[Gap]",
+        "  code std::vector: push_back(value: T)",
+        "  status: proposed",
+        "Code: document",
+        "Status: queue",
+        "Code -> Status: sent",
+      ].join("\n"),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.graph.nodes.map((n) => n.label)).toEqual(["Filler", "Code", "Status"]);
+    expect(result.value.notes).toEqual({
+      version: 1,
+      nodes: { filler: "Fills gaps." },
+      code: {
+        filler: [
+          { class: "GapFiller", signature: "fill(gaps: Gap[], by?: A | B): Promise<void>" },
+          { signature: "gaps_in(day: Day) -> list[Gap]" },
+          { class: "std::vector", signature: "push_back(value: T)" },
+        ],
+      },
+      status: { filler: "proposed" },
+    });
+  });
+
+  it("names a code: or status: that is misplaced, a second status, a fourth function and an unknown status", () => {
+    expect(errorsOf("title: T\n  code: f()\nA: actor\nB: actor\nA -> B\n  status: new")).toEqual([
+      {
+        path: "line 2, column 3",
+        message: "code: describes a node: put it under a node's declaration",
+      },
+      {
+        path: "line 6, column 3",
+        message: "status: describes a node: put it under a node's declaration",
+      },
+    ]);
+    expect(errorsOf("A: actor\n  status: new\n  status: changed\nA -> B")).toEqual([
+      { path: "line 3, column 3", message: '"A" has one status: line' },
+    ]);
+    expect(errorsOf(`A: actor\n${"  code: f()\n".repeat(4)}A -> B`)).toEqual([
+      { path: "line 2, column 3", message: expect.stringContaining("3") },
+    ]);
+    expect(errorsOf("A: actor\n  code: f()\n  status: gone\nA -> B")).toEqual([
+      { path: "line 3, column 3", message: expect.stringContaining("proposed") },
+    ]);
+    expect(errorsOf("A: actor\n# S\n- One.\n  show A\n  code: f()\n- Two.\n- Three.")).toEqual([
+      {
+        path: "line 5, column 3",
+        message: "code: describes a node: put it under the node's declaration, before the steps",
+      },
+    ]);
+  });
+
   it("reads `About: document` as a node, as it does `Notes: document`, even after another part", () => {
     const after = parseExplain(
       "A: actor\nAbout: document\n# S\n- One.\n  show About\n- Two.\n- Three.",

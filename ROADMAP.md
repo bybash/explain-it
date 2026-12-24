@@ -595,7 +595,7 @@ work embedded in a Notion page).
 | ✅ 7.6e | **Click a node or an edge to learn more**, in the interactive page: on hover a node lifts with a shadow and an edge's flow runs, so they read as clickable; a click opens a drawer about the part: what it is, what it does in the beat shown (its role changes from beat to beat), and the beats it appears in, each a link to step there; reachable by keyboard and screen reader. The words come first from what the project has (labels, the captions and narration that name the part, its source files), then, optionally, from an LLM: a short note per node and edge, and per beat, written by the in-app assistant or the agent over MCP into the project (`notes.json`, checked as any file, edited at the Script gate); the page carries them, still one file that opens offline | In the example's page every node and edge opens its drawer with what it does in the beat shown; with notes written, the drawer shows them; the page still opens offline from a file |
 | ✅ 7.6g | **A short note on every box** (decision 118): an agent over MCP writes one for each node by default, at most 140 characters, and `get_project` gives them back; a tip in the interactive page says the boxes can be clicked | A project made over MCP is told to write its notes before its render, and a note too long is refused; the tip shows once the page rests on a step, covers nothing drawn, and goes when a box is opened |
 | ✅ 7.6i | **Details at the box, the transcript under the player** (decision 119): neither takes from the player's size; the details are a block in the box's colour that covers no callout or words; the transcript is a row, left to right; each opens and closes on its own | In the browser, every box of every step of the example opens its details at the box, on the stage and over no words, and the player is the same size before and after; on a phone both are under it |
-| 7.6h | **The code behind a box, and whether it exists yet**: up to three class names and signatures a node, trimmed to two lines and opened by a click, and a status, new, changed, removed or proposed; in `notes.json` and the `explain` block | A page of a proposal shows its new functions as suggested code; a long signature opens in full by pointer and by keyboard |
+| ✅ 7.6h | **The code behind a box, and whether it exists yet** (decision 121): up to three functions a node, each its class and signature, trimmed to a line and opened by a click, and a status, new, changed, removed or proposed; in `notes.json` and the `explain` block | A page of a proposal shows its new functions as suggested code; a long signature opens in full by pointer and by keyboard |
 
 ## Feedback (2026-12-10)
 
@@ -853,6 +853,16 @@ gate of the OAuth example was 5,600 pixels tall.
   covered.
 - **The transcript as a list over the stage** covers what is drawn at that
   edge, callouts too; the details keep clear of it.
+
+### Not placed yet, from 7.6h
+
+- **A status is only in the details**: the picture does not mark a box that
+  is new or proposed, and an edge has neither code nor a status.
+- **Nobody checks that a signature is real**: the agent is told to copy it,
+  and the code is not there to compare with once the page is made.
+- **On a small stage more details open under the player**, as code makes
+  them taller: of the 38 boxes over the example's steps at 1024×640, 1 with
+  no code, 3 with one function each and 20 with three.
 
 ### Not placed yet, from 2.10
 
