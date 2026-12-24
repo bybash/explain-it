@@ -898,13 +898,16 @@ Decision 018 says why.
     and stylesheet inlined, the project in it as JSON, and its font as data
     URLs, about 0.7 MB. The reader steps through it: Next plays the next
     step (a card or a beat) and stops on it, Back shows the one before,
-    Play runs to the end; the arrow keys and Space do the same. The
+    Play runs to the end of the last step and rests there, drawn (a video
+    without a closing card fades on to an empty stage); the arrow keys and
+    Space do the same. The
     narration shows as text, line by line while a step
     plays and whole once it rests, in place of the burned-in captions. It
     shows on the stage (decision 097): in the narration band when the stage
     keeps one, else under a vertical stage's safe area, else resting on the
     safe area's bottom edge over the scene, at the video's narration size
-    on a backing of the background; a step without narration shows none. A
+    on a backing of the background; a step without narration shows none. It
+    goes as the last beat ends, before a closing card has faded in. A
     transcript, behind a button beside the theme's, opens as a drawer on the
     right, where the stage narrows to make room (over the page on a phone);
     it lists every step by scene, and clicking one plays it; a row
@@ -934,7 +937,12 @@ Decision 018 says why.
     window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone. Unless the project's
     `mark` is false, a quiet link to the project, "Made with" and
-    explAIn-it's logo, sits under the controls (hidden while presenting).
+    explAIn-it's logo, sits in the stage's top-right corner, in its
+    margin, and takes no height of its own (decision 117). A project's own
+    logo in that corner sends it to the bottom-right one. A small stage
+    shows the logo alone, reaching just under its thinner margin, and a
+    landscape one keeps it at the top, beside the project's own. It stays on the closing card, whose own mark the page
+    leaves out; while presenting it is hidden, and the card shows its own.
     **Make your own from this** (decision 094): a button opens an app's
     `#/make?explain=<payload>` page in a new tab, the payload being the
     page's graph and script written as an `explain` block, deflated and

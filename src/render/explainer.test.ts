@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIO_RATE } from "../audio/level.ts";
 import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
+import { logoBox } from "../engine/overlays/regions.ts";
 import { exportExplain } from "../explain/export.ts";
 import { LOCAL_APP_URL } from "../schema/address.ts";
 import { MADE_WITH } from "../schema/config.ts";
@@ -22,6 +23,7 @@ import {
   ExplainerDataSchema,
   VOICE_WAV_PREFIX,
 } from "../schema/explainer.ts";
+import { SAFE_INSETS, stageOf } from "../schema/stage.ts";
 import { MAX_SAY } from "../schema/storyboard.ts";
 import { explainerSteps, subtitleAt, transcriptOf } from "../share/explainer.ts";
 import { MAKE_ROUTE, textFromPayload } from "../share/link.ts";
@@ -524,6 +526,10 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await expect.poll(classes).toContain("presenting");
     await expect.poll(() => page.locator(".controls").isVisible()).toBe(false);
     await expect.poll(() => page.locator(".made-with").isVisible()).toBe(false);
+    // With the link gone, the closing card has its own mark again.
+    expect(
+      await page.locator(".card-layer-mark").evaluate((l) => getComputedStyle(l).display),
+    ).toBe("flex");
     await page.keyboard.press("PageDown");
     await page.keyboard.press("PageDown");
     await expect.poll(count).toBe(`3 / ${steps().length}`);
@@ -824,7 +830,7 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await onBeat.close();
   }, 60_000);
 
-  it("links to explAIn-it under the controls and on the closing card, unless the project turns the mark off (12.2)", async () => {
+  it("links to explAIn-it in the stage's corner and on the closing card, unless the project turns the mark off (12.2)", async () => {
     const page = await open();
     const link = page.locator(".made-with");
     expect(await link.isVisible()).toBe(true);
@@ -853,6 +859,106 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     expect(await off.locator(".made-with").count()).toBe(0);
     expect(await off.locator(".card-mark").count()).toBe(0);
     await off.close();
+  }, 60_000);
+
+  it("keeps the made-with mark in the stage's margin, and gives the corner up to a project's own logo", async () => {
+    const boxes = async (page: Page) => {
+      const [mark, stage] = await Promise.all([
+        page.locator(".made-with").boundingBox(),
+        page.locator(".viewport").boundingBox(),
+      ]);
+      if (!mark || !stage) throw new Error("no box");
+      return { mark, stage, margin: stage.height * SAFE_INSETS.landscape.top };
+    };
+    const words = (page: Page) => page.locator(".made-with .words").isVisible();
+    const large = { width: 1280, height: 900 };
+    const phone = { width: 390, height: 700 };
+
+    // No logo of its own: the top margin, where no scene draws; on a phone the logo alone, still said in full.
+    const { logo: _, ...config } = project.config;
+    const file = join(dir, "no-logo.html");
+    const { logo: _images, ...bare } = project;
+    writeFileSync(file, explainerHtml(built, await explainerData({ ...bare, config }, "light")));
+    const plain = await browser.newPage({ viewport: large });
+    await plain.goto(pathToFileURL(file).href);
+    await plain.waitForSelector("body[data-ready] .made-with");
+    const top = await boxes(plain);
+    expect(top.mark.y).toBeGreaterThanOrEqual(top.stage.y);
+    expect(top.mark.y + top.mark.height).toBeLessThanOrEqual(top.stage.y + top.margin);
+    await plain.setViewportSize(phone);
+    await expect.poll(() => words(plain)).toBe(false);
+    expect(await plain.getByRole("link", { name: "Made with explain it" }).count()).toBe(1);
+    await plain.close();
+
+    // The example's logo is top-right: the bottom margin, and beside the logo on a phone, where the subtitle is close.
+    expect(project.config.logo?.corner).toBe("top-right");
+    const page = await open();
+    await page.setViewportSize(large);
+    await expect.poll(() => words(page)).toBe(true);
+    // One mark at a time: the closing card's own is for the video.
+    expect(
+      await page.locator(".card-layer-mark").evaluate((l) => getComputedStyle(l).display),
+    ).toBe("none");
+    const bottom = await boxes(page);
+    const end = bottom.stage.y + bottom.stage.height;
+    expect(bottom.mark.y).toBeGreaterThanOrEqual(end - bottom.margin);
+    expect(bottom.mark.y + bottom.mark.height).toBeLessThanOrEqual(end);
+    await page.setViewportSize(phone);
+    await expect.poll(() => words(page)).toBe(false);
+    const small = await boxes(page);
+    const own = logoBox("landscape", "top-right");
+    const scale = small.stage.width / stageOf("landscape").width;
+    expect(small.mark.x + small.mark.width).toBeLessThanOrEqual(small.stage.x + own.x * scale);
+    expect(small.mark.y).toBeLessThan(small.stage.y + small.stage.height / 2);
+    await page.close();
+
+    // A vertical stage has room at the bottom, words and all, where a landscape one of its width has none.
+    const tall = join(dir, "vertical-logo.html");
+    const output = { ...project.config.output, format: "vertical" as const };
+    writeFileSync(
+      tall,
+      explainerHtml(
+        built,
+        await explainerData({ ...project, config: { ...project.config, output } }, "light"),
+      ),
+    );
+    const vertical = await browser.newPage({ viewport: { width: 740, height: 1500 } });
+    await vertical.goto(pathToFileURL(tall).href);
+    await vertical.waitForSelector("body[data-ready] .made-with");
+    const upright = await boxes(vertical);
+    expect(upright.stage.width).toBeGreaterThan(600);
+    expect(upright.stage.width).toBeLessThan(800);
+    expect(await words(vertical)).toBe(true);
+    expect(upright.mark.y).toBeGreaterThan(upright.stage.y + upright.stage.height * 0.9);
+    await vertical.close();
+  }, 60_000);
+
+  it("clears the subtitle while the closing card fades in", async () => {
+    const page = await open(`#step=${steps().length - 1}`);
+    const span = page.locator(".subtitle > span");
+    expect(await span.textContent()).not.toBe("");
+    expect(await span.evaluate((s) => getComputedStyle(s).opacity)).toBe("1");
+    // What each drawn frame shows over the card, until the card is a step of its own.
+    const seen = page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          const line = document.querySelector<HTMLElement>(".subtitle > span");
+          const card = document.querySelector(".card-layer-end");
+          if (!line || !card) throw new Error("no subtitle or card");
+          let most = 0;
+          const look = () => {
+            const shown = Number(getComputedStyle(card).opacity);
+            const text = line.textContent ? Number(getComputedStyle(line).opacity) : 0;
+            if (shown > 0.2) most = Math.max(most, text);
+            if (shown < 1) requestAnimationFrame(look);
+            else done(most);
+          };
+          look();
+        }),
+    );
+    await page.locator(".next").click();
+    expect(await seen).toBe(0);
+    await page.close();
   }, 60_000);
 
   it("switches between the light and the dark theme", async () => {
