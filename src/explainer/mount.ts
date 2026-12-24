@@ -29,6 +29,7 @@ import {
   stepIndex,
   stepShare,
   subtitleAt,
+  subtitleOpacity,
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
@@ -251,6 +252,7 @@ export const mountExplainer = async (
       else subtitle.textContent = said;
       fitSubtitle(subtitle, player.subtitle.fontSize);
     }
+    subtitle.style.opacity = String(subtitleOpacity(steps, state.t));
     buttons.play.setAttribute("aria-label", state.playing ? "Pause" : "Play");
     // For a host that plays the page from its own buttons (12.9): its label is for people, and may change.
     if (state.playing) place.marks.dataset.playing = "";
@@ -518,8 +520,7 @@ export const mountExplainer = async (
   place.marks.dataset.ready = "true";
   // After the page is ready, since the link takes a moment to compress.
   if (config.mark) {
-    element(".controls").after(markLink());
-    main.classList.add("with-mark");
+    viewport.append(markLink(logo !== undefined && config.logo?.corner === "top-right"));
   }
   void offerMakeOwn(
     place,

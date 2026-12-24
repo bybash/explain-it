@@ -77,9 +77,9 @@ export const MakeFromLink = ({ payload }: { payload: string }) => {
         Make the project
       </button>
       <Errors errors={errors} />
-      <details className="mt-6">
-        <summary className="cursor-pointer font-semibold">The explain block</summary>
-        <pre className="mt-2 overflow-x-auto rounded border border-line bg-surface p-3 text-sm">
+      <details className="mt-8">
+        <summary className="w-fit font-semibold">The explain block</summary>
+        <pre className="mt-2 overflow-x-auto rounded-box border border-line bg-surface p-4 font-mono text-sm">
           {read.text}
         </pre>
       </details>

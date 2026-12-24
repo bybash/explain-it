@@ -41,14 +41,18 @@ in a pull request that edits this file.
 
 ## User flow
 
-The app is a chat on the left and a panel on the right, or either one alone:
-a switch (Chat, Split, Panel) at the top of the project chooses, and the
-browser keeps the choice. A project an IDE's agent made opens on the panel
-alone, since its chat is the IDE's beside the app, and the choice for those
-projects is kept apart (3.25). A narrow screen has no split. Messages show as
+A project's page shows what its gate makes in the middle, the diagram or the
+video, and beside it one panel with two tabs: **Chat**, and **Edit** for the
+gate's own form (decision 116). The browser keeps the tab chosen. A project an
+IDE's agent made starts on Edit, since its chat is the IDE's beside the app,
+and the choice for those projects is kept apart (3.25). The panel widens for
+long replies. The page fits the window; on a narrow screen the panel goes
+under the picture. Leaving a gate with changes not saved asks first. Until
+3.28 the Style, Preview and Render gates have their form in the middle, and
+only the chat beside it. Messages show as
 Markdown; HTML in them shows as text and images are never loaded (decision
-037). Work moves through five **gates**. Each gate shows its result in the panel; the user approves it
-by chat or by button, or edits it, either through chat or directly in the panel.
+037). Work moves through five **gates**. Each gate shows its result on the page; the user approves it
+by chat or by button, or edits it, either through chat or directly in its form.
 
 **Three ways through, one process** (decision 031). The gates, the files
 and the checks are the same whoever does the work, and the ways can be
@@ -60,15 +64,15 @@ mixed on one project:
   a fix for what they find (see LLM).
 - **MCP.** An agent in the user's IDE, with their own LLM, calls the tools
   (see MCP).
-- **By hand.** Without a key, the user does each gate in its panel: the
+- **By hand.** Without a key, the user does each gate in its form: the
   Mermaid editor, the brief and the beat editor, the style form, the
   preview and the render; or writes the files and uses the CLI. The chat
-  says that no LLM is connected and points at the panel and Settings.
+  says that no LLM is connected and points at the Edit tab and Settings.
 
-| Gate | The LLM produces | The panel shows | Direct edits |
+| Gate | The LLM produces | The page shows | Direct edits |
 |---|---|---|---|
-| 1. Graph | `graph.json` from the description and context | The diagram, or the Mermaid code behind it, switched by a button; the diagram full screen | Edit the Mermaid code |
-| 2. Script | `brief.json`, the story, then `storyboard.json`: scenes and beats | The brief, then the scenes and beats as a form, each beat with its length and hints | Edit the brief; start a script from the graph; edit scenes, captions, narration, actions |
+| 1. Graph | `graph.json` from the description and context | The diagram, also full screen, with its Mermaid code in the Edit tab | Edit the Mermaid code |
+| 2. Script | `brief.json`, the story, then `storyboard.json`: scenes and beats | The video as last saved, over a strip of the story, the scenes and the beats; the one picked open in the Edit tab, a beat with its length and hints | Edit the brief; start a script from the graph; edit scenes, captions, narration, actions |
 | 3. Style | Nothing (defaults are filled in) | Palette, font, voice, captions, music, output | The form |
 | 4. Preview | Nothing (voice is generated here) | The player with a scrubber, beat list, check warnings and contact sheet | Jump to a beat and edit it |
 | 5. Render | Nothing | Render progress, then downloads | Cancel, render again |
@@ -94,8 +98,13 @@ Rules:
   thing. Hints show while the script is valid. A line already spoken is
   timed by its voice, as the checks time it; any other by its words. The
   script saves only when it is valid, as `set_storyboard` saves it.
+- Under the video, a strip has the story, each scene and each beat. A click
+  opens one in the Edit tab and shows the beat in the video; the address
+  names a beat (`#/projects/<slug>/script/<beat>`), not the story or a scene. The strip marks a beat that is
+  stale and one with a problem. The video is the saved script, so it follows
+  on Save (decision 116).
 - The gates and the Approve button are across the top, and stay there as
-  the panel scrolls. A graph saved by the assistant, or over MCP, shows
+  the rest scrolls. A graph saved by the assistant, or over MCP, shows
   at once unless the user has edits of their own, which are kept and the
   saved graph offered.
 - Style can be changed at any later gate without going back.
@@ -110,7 +119,7 @@ Rules:
   project; the line for each change it makes (`kind: "step"`, such as
   "Saved the graph.") and its reply are added as they come, and the chat
   says while it is working. Without a key, its reply says so and points at
-  the panel and Settings (decision 034). Gates are approved with their
+  the Edit tab and Settings (decision 034). Gates are approved with their
   button, or by the assistant when the user approves in the chat.
 - Checks warn and never block. The user can always render.
 
@@ -889,13 +898,16 @@ Decision 018 says why.
     and stylesheet inlined, the project in it as JSON, and its font as data
     URLs, about 0.7 MB. The reader steps through it: Next plays the next
     step (a card or a beat) and stops on it, Back shows the one before,
-    Play runs to the end; the arrow keys and Space do the same. The
+    Play runs to the end of the last step and rests there, drawn (a video
+    without a closing card fades on to an empty stage); the arrow keys and
+    Space do the same. The
     narration shows as text, line by line while a step
     plays and whole once it rests, in place of the burned-in captions. It
     shows on the stage (decision 097): in the narration band when the stage
     keeps one, else under a vertical stage's safe area, else resting on the
     safe area's bottom edge over the scene, at the video's narration size
-    on a backing of the background; a step without narration shows none. A
+    on a backing of the background; a step without narration shows none. It
+    goes as the last beat ends, before a closing card has faded in. A
     transcript, behind a button beside the theme's, lists every step by
     scene, and clicking one plays it. What opens at the player never takes
     from its size (decision 119): the transcript is under it as one row,
@@ -929,7 +941,12 @@ Decision 018 says why.
     window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone. Unless the project's
     `mark` is false, a quiet link to the project, "Made with" and
-    explAIn-it's logo, sits under the controls (hidden while presenting).
+    explAIn-it's logo, sits in the stage's top-right corner, in its
+    margin, and takes no height of its own (decision 117). A project's own
+    logo in that corner sends it to the bottom-right one. A small stage
+    shows the logo alone, reaching just under its thinner margin, and a
+    landscape one keeps it at the top, beside the project's own. It stays on the closing card, whose own mark the page
+    leaves out; while presenting it is hidden, and the card shows its own.
     **Make your own from this** (decision 094): a button opens an app's
     `#/make?explain=<payload>` page in a new tab, the payload being the
     page's graph and script written as an `explain` block, deflated and
@@ -956,8 +973,9 @@ Decision 018 says why.
     it always lists from the graph's own edges: each one's label and the
     part at its other end (decision 114). The details open at the box
     (decision 119), as a block in its colour like a callout: near it, never
-    over a callout, a badge, a title or the spoken line, and over part of
-    the box itself or another only where there is no better spot. They hold
+    over a callout, a badge, a title, a logo, the made-with mark or the
+    spoken line, and over part of the box itself or another only where there
+    is no better spot. They hold
     still while a scene pans, out of sight once that costs them their spot,
     move with the box from step to step, and are out of sight while it is not
     on screen. Where there is no such spot they open under the player, and
@@ -1323,8 +1341,8 @@ connect with `.mcp.json`, a server of type `http`. All are named
   matter and `%%{init}%%` directives, so its count is mapped back); a graph the schema refuses names the node or edge
   (decision 021).
 - The web UI renders Mermaid on the client.
-- The graph gate's panel is the code, in CodeMirror, beside the diagram it
-  draws. The code is read on the server as it is typed (after a short
+- The graph gate is the diagram, with the code it is drawn from beside it, in
+  CodeMirror. The code is read on the server as it is typed (after a short
   pause), so the notes on what the graph leaves out, and an error marked on
   its line, show before saving. Save keeps the code as written and writes
   `graph.json` the way MCP's
@@ -1585,6 +1603,12 @@ it starts at its graph gate, and the script is written as for any graph.
 - Node 24 LTS, TypeScript (strict), one npm package.
 - Web: Vite and React, styled with Tailwind (decision 023). Server: Hono.
   Progress: Server-Sent Events.
+- The app's look is Paper Studio (decision 115): warm paper, ink controls,
+  and lime for what is chosen now, in Space Grotesk, Inter and JetBrains
+  Mono, bundled. It is light or dark as the system is, or as chosen in the
+  app, which the browser keeps; the videos keep their own theme. Home starts
+  a project and finds one by its name or folder; the settings show one part
+  at a time, each with an address (`#/settings/story`).
 - `npm run dev` for development. `npm start` runs one Node process that
   serves the built UI and the API.
 - The server listens on `127.0.0.1:3975` by default. No login, no telemetry.
@@ -1849,7 +1873,7 @@ src/
   server/      Hono app, projects API, SSE, settings
   web/         React app: chat, gates, panels, player
   cli/         render and check
-assets/        bundled fonts with their licences (palettes are in src/engine/theme; icons come from lucide)
+assets/        the videos' bundled fonts with their licences (the app's own is in src/web/fonts; palettes are in src/engine/theme; icons come from lucide)
 examples/      oauth-login, ci-pipeline, checkout (approved projects)
 golden/        the examples' golden stills, one per beat
 schemas/       generated JSON Schemas

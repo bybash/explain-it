@@ -7,3 +7,14 @@ export const Logo = () => (
     ref={(at) => at?.replaceChildren(drawLogo())}
   />
 );
+
+/** Dash, the logo's face, alone, where the name has no room; the link around it says the name. */
+export const LogoFace = () => (
+  <img
+    src={new URL("./favicon.svg", import.meta.url).href}
+    width="36"
+    height="36"
+    alt=""
+    className="max-w-none"
+  />
+);

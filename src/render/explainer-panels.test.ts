@@ -27,6 +27,7 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
   const dir = mkdtempSync(join(tmpdir(), "explain-it-panels-"));
   const file = join(dir, "explainer.html");
   const vertical = join(dir, "vertical.html");
+  const unbranded = join(dir, "unbranded.html");
   const errors: string[] = [];
   let browser: Browser;
 
@@ -51,6 +52,12 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
         config: { ...config, output: { ...config.output, format: "vertical" } },
       }),
     );
+    // With no logo of the project's own, the made-with mark has the top-right corner (decision 117).
+    const { logo: _, ...plain } = config;
+    const { logo: _images, ...bare } = project;
+    const tall = { ...plain, output: { ...plain.output, format: "vertical" as const } };
+    const own = { ...bare, config: tall, notes: { version: 1 as const, nodes } };
+    writeFileSync(unbranded, explainerHtml(page, await explainerData(own, "light")));
     browser = await launchBrowser();
   }, 120_000);
   afterAll(async () => {
@@ -121,6 +128,23 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     expect(shown.filter((one) => !one.inside || one.far > 90 || one.over.length > 0)).toEqual([]);
     expect(await boxOf(page.locator(".player"))).toEqual(before);
     expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
+  it("keeps the details off the made-with mark in the stage's corner", async () => {
+    const page = await open(1024, 640, 5, unbranded);
+    const mark = page.locator(".made-with");
+    await mark.waitFor();
+    for (const id of ["browser", "app"]) {
+      await page.evaluate((node) => {
+        const at = [...document.querySelectorAll(`.scene-layer .node[data-id="${node}"]`)].find(
+          (el) => el.checkVisibility({ opacityProperty: true }),
+        );
+        at?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }, id);
+      expect(await details(page).getAttribute("data-place")).toBe("box");
+      expect(meets(await boxOf(details(page)), await boxOf(mark))).toBe(false);
+    }
     await page.close();
   }, 60_000);
 

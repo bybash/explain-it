@@ -19,9 +19,9 @@ stage's edge, and under the player. The owner chose the first.
   and underside shaded, as a callout is (decision 114). No pointer: they are
   near enough, and in its colour.
 - **Words on the stage come first.** The details never cover a callout, a
-  badge, a title or the spoken line. They would rather cover part of their
-  own box. With no spot near it, or on a phone, they are under the player,
-  so they are whole and never scroll in themselves.
+  badge, a title, a logo, the made-with mark or the spoken line. They would
+  rather cover part of their own box. With no spot near it, or on a phone,
+  they are under the player, so they are whole and never scroll in themselves.
 - **They hold still.** A spot is left only for a clearly better one, so they
   do not chase a panning scene; when a pan costs them their spot, they are out of
   sight until the box stands still. While a step plays they do not go from

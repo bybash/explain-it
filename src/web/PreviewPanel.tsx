@@ -1,24 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { OpenedProject, PreviewSound } from "../schema/api.ts";
-import { DEFAULT_CONFIG, type LogoImages } from "../schema/config.ts";
+import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { formatErrors } from "../schema/errors.ts";
-import {
-  getLogo,
-  getPreviewSound,
-  onServerEvents,
-  previewSoundUrl,
-  startPreviewSound,
-} from "./api.ts";
+import { getPreviewSound, onServerEvents, previewSoundUrl, startPreviewSound } from "./api.ts";
 import { ChecksTab } from "./ChecksTab.tsx";
 import { ContactSheet } from "./ContactSheet.tsx";
 import { checkRows, type WarningPlace } from "./check-rows.ts";
+import { PlayerControls } from "./PlayerControls.tsx";
 import { PreviewBeats } from "./PreviewBeats.tsx";
-import { stopsPlaying } from "./playback.ts";
-import { beatAt, clockTime } from "./preview-time.ts";
+import { beatAt } from "./preview-time.ts";
 import { projectHref } from "./route.ts";
 import { Pill, Tabs } from "./ui.tsx";
+import { usePlayback } from "./usePlayback.ts";
 import { usePreviewChecks } from "./usePreviewChecks.ts";
 import { usePreviewFrame } from "./usePreviewFrame.ts";
+import { useSavedLogo } from "./useSavedLogo.ts";
 
 /** The tabs under the player. */
 type PanelTab = "beats" | "checks" | "sheet";
@@ -55,33 +51,31 @@ const soundLine = (sound: PreviewSound, voiced: boolean): string => {
  * silently with estimated timing. Below, every beat by scene: the one
  * playing is marked, and a click goes to it.
  */
-export const PreviewPanel = ({
-  opened,
-  hidden = false,
-}: {
-  opened: OpenedProject;
-  /** Out of sight: what plays stops, as no one is watching it. */
-  hidden?: boolean;
-}) => {
+export const PreviewPanel = ({ opened }: { opened: OpenedProject }) => {
   const { slug, storyboard } = opened;
   const config = opened.config ?? DEFAULT_CONFIG;
   const [sound, setSound] = useState<PreviewSound>({ state: "idle" });
   const [soundErrors, setSoundErrors] = useState<string | undefined>();
-  const [logo, setLogo] = useState<LogoImages | undefined>();
   const [darkShown, setDarkShown] = useState(false);
-  const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [tab, setTab] = useState<PanelTab>("beats");
   const [revealed, setRevealed] = useState<WarningPlace | undefined>();
-  const audio = useRef<HTMLAudioElement>(null);
-  /** When the silent clock read 0 s, so a seek while playing moves it. */
-  const clockZero = useRef(0);
   /** No line has come for a while: the first time, the voice model is downloading. */
   const [slowStart, setSlowStart] = useState(false);
   const mode = config.theme.mode === "both" ? (darkShown ? "dark" : "light") : config.theme.mode;
   const narration = sound.state === "ready" ? sound.narration : undefined;
+  // Opening the gate, and any change to the project's files, asks for the sound: the server
+  // answers at once when nothing changed, and speaks only the lines that did.
+  const projectFiles = JSON.stringify([
+    opened.graph,
+    opened.storyboard,
+    opened.layout,
+    opened.config,
+  ]);
+  const logo = useSavedLogo(slug, projectFiles);
   const preview = usePreviewFrame({ opened, config, mode, logo, narration });
   const { duration, beats } = preview;
+  const playback = usePlayback({ duration, sound: sound.state === "ready", show: preview.seek });
+  const { at, seek, audio } = playback;
 
   const start = useCallback(async () => {
     const started = await startPreviewSound(slug);
@@ -91,23 +85,11 @@ export const PreviewPanel = ({
     } else setSoundErrors(formatErrors(started.errors).join("; "));
   }, [slug]);
 
-  // Opening the gate, and any change to the project's files, asks for the sound: the server
-  // answers at once when nothing changed, and speaks only the lines that did.
-  const projectFiles = JSON.stringify([
-    opened.graph,
-    opened.storyboard,
-    opened.layout,
-    opened.config,
-  ]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `projectFiles` stands for the files.
   useEffect(() => {
     void start();
   }, [start, projectFiles]);
   const checks = usePreviewChecks(slug, projectFiles);
-  useEffect(() => {
-    if (hidden) setPlaying(false);
-  }, [hidden]);
-
   const waitingForFirstLine = sound.state === "speaking" && sound.spoken === 0;
   useEffect(() => {
     setSlowStart(false);
@@ -127,57 +109,6 @@ export const PreviewPanel = ({
       }),
     [slug, start],
   );
-
-  // A logo saved in another tab arrives with the project's files.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `projectFiles` stands for the files.
-  useEffect(() => {
-    void getLogo(slug).then((result) => {
-      if (result.ok) setLogo(result.value.logo ?? undefined);
-    });
-  }, [slug, projectFiles]);
-
-  const seek = (t: number) => {
-    const to = Math.max(0, Math.min(t, duration));
-    setAt(to);
-    preview.seek(to);
-    if (audio.current) audio.current.currentTime = to;
-    clockZero.current = performance.now() - to * 1000;
-  };
-
-  // The video's length, read by the play loop: a new length, as when the measured voice times the
-  // beats anew just after the sound is ready, must not restart the loop, which pauses the sound.
-  const length = useRef(duration);
-  length.current = duration;
-
-  // While playing, the picture follows the soundtrack's clock, or a clock of its own when silent.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `preview.seek` only posts to the iframe; `at` is where play starts, not a reason to restart.
-  useEffect(() => {
-    if (!playing) return;
-    const sounding = audio.current && sound.state === "ready" ? audio.current : undefined;
-    // Play at the end starts again from the beginning.
-    const from = at >= length.current - 0.05 ? 0 : at;
-    clockZero.current = performance.now() - from * 1000;
-    if (sounding) {
-      sounding.currentTime = from;
-      void sounding.play().catch((error: unknown) => {
-        if (stopsPlaying(error)) setPlaying(false);
-      });
-    }
-    let frame = requestAnimationFrame(function tick() {
-      const t = sounding ? sounding.currentTime : (performance.now() - clockZero.current) / 1000;
-      if (t >= length.current || sounding?.ended) {
-        setPlaying(false);
-        return;
-      }
-      setAt(t);
-      preview.seek(t);
-      frame = requestAnimationFrame(tick);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      sounding?.pause();
-    };
-  }, [playing, sound.state]);
 
   if (!preview.ready || !storyboard)
     return (
@@ -216,29 +147,7 @@ export const PreviewPanel = ({
           // biome-ignore lint/a11y/useMediaCaption: the narration is drawn as captions in the video itself.
           <audio ref={audio} src={previewSoundUrl(slug, sound.key)} preload="auto" />
         )}
-        <div className="mt-3 flex items-center gap-3">
-          <button
-            type="button"
-            className="btn px-4 py-1.5"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? "Pause" : "Play"}
-          >
-            {playing ? "❚❚" : "▶"}
-          </button>
-          <input
-            type="range"
-            className="flex-1 accent-accent"
-            min={0}
-            max={duration}
-            step={0.1}
-            value={Math.min(at, duration)}
-            onChange={(e) => seek(Number(e.target.value))}
-            aria-label="Time in the video"
-          />
-          <span className="text-muted text-sm tabular-nums">
-            {clockTime(at)} / {clockTime(duration)}
-          </span>
-        </div>
+        <PlayerControls playback={playback} duration={duration} />
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm" role="status">
           <span className={sound.state === "failed" ? "text-error" : "text-muted"}>
             {soundErrors ?? soundLine(sound, config.voice.enabled)}

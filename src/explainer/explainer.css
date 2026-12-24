@@ -22,10 +22,7 @@ body {
   /* The height of everything around the stage: the stage takes what is left of the window. */
   --around-stage: 118px;
   /* The stage's width when it fills that height, at its shape (the page sets --stage-aspect). */
-  --stage-fit: calc(
-    (100dvh - var(--around-stage) - var(--mark-room, 0px) - var(--tip-room, 0px)) *
-    (var(--stage-aspect))
-  );
+  --stage-fit: calc((100dvh - var(--around-stage) - var(--tip-room, 0px)) * (var(--stage-aspect)));
   /* What opens at the player (decision 119): the gap to it, and the transcript as a list with its own gap. transcript.ts reads them. */
   --panel-gap: 10px;
   --list-width: 300px;
@@ -60,6 +57,8 @@ body {
 /* The stage, scaled to the page's width; the page sets --scale and the stage's shape (decision 067). */
 .viewport {
   position: relative;
+  /* The made-with mark is sized by the stage it is on. */
+  container-type: inline-size;
   aspect-ratio: var(--stage-aspect);
   overflow: hidden;
   /* The browser holds the page still by something in view: never by a box in here, which moves as a scene pans. */
@@ -539,20 +538,23 @@ button.icon:focus-visible,
   color: #b91c1c;
 }
 
-/* The made-with mark (12.2): quiet, under the controls, so it never competes with them; the stage leaves room for it. */
-.with-mark {
-  --mark-room: 28px;
-}
-
-.presenting .with-mark {
-  --mark-room: 0px;
-}
-
+/*
+ * The made-with mark (12.2): in the stage's top-right corner, so it takes no
+ * height of its own. It fits in the margin, where no scene draws; on a small
+ * stage, whose margin is thinner, it reaches into the title's row, empty on
+ * that side, and shows the logo without its words. The bottom corners would
+ * meet the subtitle there.
+ */
 .made-with {
-  display: block;
-  width: fit-content;
-  margin: 6px auto 0;
-  font-size: 12px;
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg, #fff) 85%, transparent);
+  font-size: clamp(9px, 1.05cqw, 12px);
+  line-height: 1.75;
+  white-space: nowrap;
   color: var(--muted, #64748b);
   text-decoration: none;
 }
@@ -560,6 +562,48 @@ button.icon:focus-visible,
 .made-with:hover,
 .made-with:focus-visible {
   text-decoration: underline;
+}
+
+.made-with:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+}
+
+/*
+ * A project's own logo in that corner comes first: the mark goes to the bottom
+ * one. A small landscape stage has no room under its subtitle, so there it is
+ * the logo alone, beside the project's.
+ */
+.made-with.yields {
+  top: auto;
+  bottom: 3px;
+}
+
+/* 17cqw clears the logo's box (`logoBox`): the safe area's 5% and its 200 of 1920 pixels. A vertical stage has room at the bottom at any size. */
+@container (max-width: 800px) {
+  [data-format="landscape"] .made-with.yields {
+    top: 3px;
+    right: 17cqw;
+    bottom: auto;
+  }
+
+  [data-format="landscape"] .made-with.yields .words {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .made-with .words {
+    display: none;
+  }
+}
+
+/* One mark at a time: the link stays on the closing card, so the card's own is left to the video, and to presenting. */
+.viewport:has(> .made-with) .card-layer-mark {
+  display: none;
+}
+
+.presenting .viewport .card-layer-mark {
+  display: flex;
 }
 
 /* In a chat (an MCP App, decision 062), among messages, or on a narrow page: a smaller bar. */

@@ -12,7 +12,7 @@ const COMPACT_STAGE = 1000;
 const BESIDE = 330;
 
 /** Words and marks drawn over a scene, which the details never cover, and what they cover last. */
-const TAKEN = ".overlay, .logo-layer .logo";
+const TAKEN = ".overlay, .logo-layer .logo, .made-with";
 const BOXES = ".scene-layer .node";
 const LABELS = ".scene-layer .edge-label";
 

@@ -153,9 +153,9 @@ export const LookTab = ({
         Show the mark
       </label>
       <p className="mt-1 text-sm text-muted">
-        The explAIn-it logo, in a small line on the video's closing card and in a link under the
-        interactive page's controls. The animated pictures for GitHub always have it, in a strip
-        under the clip.
+        The explAIn-it logo, in a small line on the video's closing card and in a link in the corner
+        of the interactive page. The animated pictures for GitHub always have it, in a strip under
+        the clip.
       </p>
     </Section>
 

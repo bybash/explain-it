@@ -1,6 +1,7 @@
 import type { Angle, CaptionPlace, THEME_MODES } from "../schema/config.ts";
 import type { Gate } from "../schema/project.ts";
 import type { Format } from "../schema/stage.ts";
+import type { SettingsSection } from "./route.ts";
 
 /** How each gate is named in the app (SPEC, User flow). */
 export const GATE_LABELS: Readonly<Record<Gate, string>> = {
@@ -13,8 +14,8 @@ export const GATE_LABELS: Readonly<Record<Gate, string>> = {
 
 /** What each gate's panel shows (SPEC, User flow), until the panels themselves arrive. */
 export const GATE_PANELS: Readonly<Record<Gate, string>> = {
-  graph: "The flow as a diagram, or as the Mermaid code it is drawn from, to edit directly.",
-  script: "The story, then its scenes and beats: captions, narration and actions.",
+  graph: "The flow your video follows, drawn from its Mermaid code.",
+  script: "Pick the story, a scene or a beat to edit it.",
   style:
     "How the video looks and sounds. Changes show in the preview straight away; the voice and the music have samples to listen to.",
   preview:
@@ -61,4 +62,12 @@ export const FORMAT_LABELS: Readonly<Record<Format, string>> = {
 export const CAPTION_PLACE_LABELS: Readonly<Record<CaptionPlace, string>> = {
   top: "At the top",
   bottom: "Bottom left",
+};
+
+/** What each part of the settings is called, in the page's menu and over the part. */
+export const SETTINGS_LABELS: Readonly<Record<SettingsSection, string>> = {
+  model: "AI model",
+  story: "Storytelling",
+  agent: "Explainers from your agent",
+  look: "Default look",
 };

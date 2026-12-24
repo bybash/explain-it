@@ -1,9 +1,13 @@
 import { GATES, type Gate } from "../schema/project.ts";
 import { MAKE_ROUTE } from "../share/link.ts";
 
+/** The parts of the settings page, in its order; each has an address of its own. */
+export const SETTINGS_SECTIONS = ["model", "story", "agent", "look"] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
 export type Route =
   | { readonly page: "list" }
-  | { readonly page: "settings" }
+  | { readonly page: "settings"; readonly section?: SettingsSection }
   | { readonly page: "connect" }
   /** A project carried in a "make your own" link (12.4), as its payload. */
   | { readonly page: "make"; readonly payload: string }
@@ -19,12 +23,15 @@ export type Route =
  * The page an address names: `#/projects/<slug>` opens a project at the
  * gate it has reached, `#/projects/<slug>/<gate>` at that gate,
  * `#/projects/<slug>/script/<beat>` at a beat of the script, and
- * `#/settings` the settings, `#/connect` how to connect a coding agent,
+ * `#/settings` the settings, `#/settings/<section>` a part of them, `#/connect` how to connect a coding agent,
  * `#/make?explain=<payload>` a project a link carries;
  * anything else lists the projects.
  */
 export const route = (hash: string): Route => {
-  if (hash === "#/settings") return { page: "settings" };
+  if (/^#\/settings(\/|$)/.test(hash)) {
+    const section = SETTINGS_SECTIONS.find((s) => hash === settingsHref(s));
+    return section ? { page: "settings", section } : { page: "settings" };
+  }
   if (hash === "#/connect") return { page: "connect" };
   if (hash.startsWith(MAKE_ROUTE)) return { page: "make", payload: hash.slice(MAKE_ROUTE.length) };
   const match = /^#\/projects\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/.exec(hash);
@@ -35,6 +42,8 @@ export const route = (hash: string): Route => {
   const beat = gate === "script" && match[3] ? decodeURIComponent(match[3]) : undefined;
   return beat ? { page: "project", slug, gate, beat } : { page: "project", slug, gate };
 };
+
+export const settingsHref = (section: SettingsSection): string => `#/settings/${section}`;
 
 /** The address of a project, at a gate, or at a beat in the Script gate (see `route`). */
 export const projectHref = (slug: string, gate?: Gate, beat?: string): string =>
@@ -67,3 +76,12 @@ export const gateSteps = (reached: Gate, requested?: Gate): GateStep[] => {
     viewed: gate === viewed,
   }));
 };
+
+/** A gate being edited, and the one its project has reached. */
+export type Editing = { readonly slug: string; readonly gate: Gate; readonly reached: Gate };
+
+/** Whether an address keeps the gate being edited on the page, whatever beat it names. */
+export const staysAt = ({ slug, gate, reached }: Editing, to: Route): boolean =>
+  to.page === "project" &&
+  to.slug === slug &&
+  gateSteps(reached, to.gate).some((step) => step.viewed && step.gate === gate);

@@ -6,7 +6,8 @@ import type { ValidationError } from "../schema/errors.ts";
 import { MAKES } from "../schema/render.ts";
 import { getDefaults, saveDefaults } from "./api.ts";
 import { Errors } from "./Errors.tsx";
-import { SectionTitle } from "./ui.tsx";
+import { SETTINGS_LABELS } from "./labels.ts";
+import { Card, LABEL } from "./ui.tsx";
 
 /** A select's value as one of its choices, or null for "ask". */
 const oneOf = <T extends string>(values: readonly T[], value: string): T | null =>
@@ -46,12 +47,14 @@ export const AgentDefaults = ({ onLook }: { readonly onLook: () => void }) => {
   const other = voice === "ask" || oneOf(SPEAKER_NAMES, voice) ? null : voice;
 
   return (
-    <section className="mt-10 max-w-[560px]" aria-label="Explainers from your agent">
-      <SectionTitle level={2}>Explainers from your agent</SectionTitle>
+    <Card
+      title={SETTINGS_LABELS.agent}
+      about="What your coding agent makes without asking you first. A change here is kept at once."
+    >
       {defaults && (
-        <div className="grid gap-3">
+        <div className="mt-5 grid gap-5">
           <label className="grid gap-1.5">
-            <span className="font-semibold">What to make</span>
+            <span className={LABEL}>What to make</span>
             <select
               className="field"
               value={defaults.make ?? "ask"}
@@ -66,7 +69,7 @@ export const AgentDefaults = ({ onLook }: { readonly onLook: () => void }) => {
             </select>
           </label>
           <label className="grid gap-1.5">
-            <span className="font-semibold">Sound</span>
+            <span className={LABEL}>Sound</span>
             <select
               className="field"
               value={defaults.sound ?? "ask"}
@@ -82,7 +85,7 @@ export const AgentDefaults = ({ onLook }: { readonly onLook: () => void }) => {
           </label>
           {defaults.sound && defaults.sound !== "silent" && (
             <label className="grid gap-1.5">
-              <span className="font-semibold">Voice</span>
+              <span className={LABEL}>Voice</span>
               <select
                 className="field"
                 value={voice}
@@ -113,6 +116,6 @@ export const AgentDefaults = ({ onLook }: { readonly onLook: () => void }) => {
         </div>
       )}
       <Errors errors={errors} />
-    </section>
+    </Card>
   );
 };
