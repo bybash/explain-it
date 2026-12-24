@@ -12,7 +12,7 @@ import type { AskHook } from "./parts.ts";
 
 /**
  * The made-with mark in the stage's top-right corner (12.2, decisions 090 and
- * 115): a link a reader can follow, where the video can only name it.
+ * 117): a link a reader can follow, where the video can only name it.
  * It yields that corner to a project's own logo.
  */
 export const markLink = (yields: boolean): HTMLAnchorElement => {

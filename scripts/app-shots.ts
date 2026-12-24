@@ -162,10 +162,18 @@ const graphReady = async (page: Page) => {
 /** Types at the end of the Mermaid code, then leaves the editor so no caret or active line shows. */
 const typeInGraph = async (page: Page, text: string) => {
   await graphReady(page);
+  await page.getByRole("tab", { name: /^Edit/ }).click();
   await page.click(".cm-content");
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText(text);
   await page.locator(".cm-content").blur();
+};
+
+/** A beat picked in the strip, open to edit, with the video at it. */
+const beatOpen = async (page: Page) => {
+  await page.locator("[data-beat]").nth(2).click();
+  await page.getByRole("heading", { name: "Beat 3" }).waitFor();
+  await page.waitForTimeout(1500);
 };
 
 /** Each shot: a name, the address, the width, and what to do before it is taken. */
@@ -201,6 +209,36 @@ const SHOTS: readonly {
     name: "settings",
     hash: "#/settings",
     ready: (p) => p.getByText("Remove the saved key").waitFor(),
+  },
+  {
+    name: "settings-story",
+    hash: "#/settings/story",
+    ready: (p) => p.getByText("No jargon").waitFor(),
+  },
+  {
+    name: "settings-agent",
+    hash: "#/settings/agent",
+    ready: (p) => p.getByLabel("What to make").waitFor(),
+  },
+  {
+    name: "settings-look",
+    hash: "#/settings/look",
+    ready: (p) => p.getByText("new projects start from").waitFor(),
+  },
+  {
+    name: "list-search",
+    hash: "#/",
+    ready: async (p) => {
+      await p.getByText("Photo upload").waitFor();
+      await p.getByRole("searchbox").fill("login");
+      await p.getByText("Photo upload").waitFor({ state: "detached" });
+    },
+  },
+  {
+    name: "list-phone",
+    hash: "#/",
+    width: 390,
+    ready: (p) => p.getByText("Photo upload").waitFor(),
   },
   {
     name: "connect",
@@ -243,14 +281,14 @@ const SHOTS: readonly {
       await diagramDrawn(p);
     },
   },
-  ...(["Chat", "Panel"] as const).map((layout) => ({
-    name: `layout-${layout.toLowerCase()}`,
+  {
+    name: "chat-wide",
     hash: "#/projects/oauth-example/script",
-    ready: async (p: Page) => {
-      await p.getByRole("button", { name: layout, exact: true }).click();
+    ready: async (p) => {
+      await p.getByRole("button", { name: "Widen this panel" }).click();
       await p.waitForTimeout(300);
     },
-  })),
+  },
   {
     name: "layout-phone",
     hash: "#/projects/oauth-example/graph",
@@ -262,17 +300,44 @@ const SHOTS: readonly {
     hash: "#/projects/oauth-example/script",
     ready: (p) => p.getByText("Approved the graph gate.").waitFor(),
   },
+  { name: "script-gate", hash: "#/projects/oauth-example/script", ready: beatOpen },
+  { name: "script-phone", hash: "#/projects/oauth-example/script", width: 390, ready: beatOpen },
   {
-    name: "script-gate",
+    name: "script-scene",
     hash: "#/projects/oauth-example/script",
-    ready: (p) => p.getByRole("heading", { name: "Beat 1" }).first().waitFor(),
+    ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
+      await p.getByRole("button", { name: /^Scene 1/ }).click();
+      await p.getByRole("heading", { name: "Scene 1" }).waitFor();
+    },
+  },
+  {
+    name: "script-story",
+    hash: "#/projects/oauth-example/script",
+    ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
+      await p.getByRole("button", { name: "The story" }).click();
+      await p.getByLabel("Hook").waitFor();
+    },
+  },
+  {
+    name: "script-leave",
+    hash: "#/projects/oauth-example/script",
+    ready: async (p) => {
+      await beatOpen(p);
+      await p.getByLabel("Caption").fill("Another caption");
+      await p.getByRole("link", { name: "All projects", exact: true }).click();
+      await p.getByRole("dialog").waitFor();
+    },
   },
   {
     name: "script-stale",
     hash: "#/projects/oauth-render/script",
     ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
       await p.getByText("Stale: the graph changed").waitFor();
-      await p.locator("[data-beat=code]").scrollIntoViewIfNeeded();
+      await p.locator("iframe[data-drawn=true]").waitFor();
+      await p.waitForTimeout(500);
     },
   },
   {
@@ -399,7 +464,7 @@ const SHOTS: readonly {
     hash: "#/projects/broken-file",
     ready: (p) => p.getByText("project.json").first().waitFor(),
   },
-  // Between the two breakpoints: the chat beside the panel, the editor over the diagram.
+  // Narrower: the panel beside the diagram, then under it.
   { name: "graph-mid", hash: "#/projects/photo-upload/graph", width: 1000, ready: graphReady },
   { name: "graph-narrow", hash: "#/projects/photo-upload/graph", width: 760, ready: graphReady },
   { name: "graph-phone", hash: "#/projects/photo-upload/graph", width: 390, ready: graphReady },

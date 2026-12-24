@@ -129,7 +129,7 @@ const FinishedRender = ({ slug, render }: { slug: string; render: RenderedFolder
           <div>
             {page && (
               <a
-                className="btn mb-3 inline-block"
+                className="btn mb-3"
                 href={renderFileUrl(slug, where(page.name))}
                 target="_blank"
                 rel="noreferrer"

@@ -461,7 +461,7 @@ describe("/api/projects/:slug/chat", () => {
     await postJson("/api/projects/keyless/chat", { text: "Hello", gate: "graph" });
     const { messages } = await untilAnswered("keyless");
     expect(messages.at(-1).text).toBe(
-      "I can't answer yet: no API key for openrouter.ai; add one in Settings. Check the LLM in Settings; until then, you can make the video in the panel on the right.",
+      "I can't answer yet: no API key for openrouter.ai; add one in Settings. Check the LLM in Settings; until then, you can make the video by hand, starting in the Edit tab.",
     );
   });
 

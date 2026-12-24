@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gateSteps, projectHref, route } from "./route.ts";
+import { gateSteps, projectHref, route, staysAt } from "./route.ts";
 
 describe("route", () => {
   it("names the page an address shows", () => {
     expect(route("")).toEqual({ page: "list" });
     expect(route("#/settings")).toEqual({ page: "settings" });
+    expect(route("#/settings/story")).toEqual({ page: "settings", section: "story" });
+    expect(route("#/settings/nonsense")).toEqual({ page: "settings" });
     expect(route("#/connect")).toEqual({ page: "connect" });
     expect(route("#/make?explain=abc_-1")).toEqual({ page: "make", payload: "abc_-1" });
     expect(route("#/projects/oauth-login")).toEqual({ page: "project", slug: "oauth-login" });
@@ -50,5 +52,29 @@ describe("gateSteps", () => {
   it("shows the gate reached when none is requested, or one not reached yet", () => {
     expect(gateSteps("script").find((s) => s.viewed)?.gate).toBe("script");
     expect(gateSteps("script", "render").find((s) => s.viewed)?.gate).toBe("script");
+  });
+});
+
+describe("staysAt", () => {
+  const script = { slug: "oauth", gate: "script", reached: "style" } as const;
+
+  it("is so at the same gate, whichever beat is named", () => {
+    expect(staysAt(script, route("#/projects/oauth/script"))).toBe(true);
+    expect(staysAt(script, route("#/projects/oauth/script/beat-2"))).toBe(true);
+  });
+
+  it("is not at another gate, project or page", () => {
+    for (const hash of ["#/projects/oauth/graph", "#/projects/other/script", "#/", "#/settings"])
+      expect(staysAt(script, route(hash))).toBe(false);
+  });
+
+  it("takes a gate not reached yet as the one reached, where the page goes back to", () => {
+    expect(staysAt({ ...script, reached: "script" }, route("#/projects/oauth/render"))).toBe(true);
+    expect(staysAt(script, route("#/projects/oauth/render"))).toBe(false);
+  });
+
+  it("takes a project's own address as the gate it has reached", () => {
+    expect(staysAt(script, route("#/projects/oauth"))).toBe(false);
+    expect(staysAt({ ...script, reached: "script" }, route("#/projects/oauth"))).toBe(true);
   });
 });
