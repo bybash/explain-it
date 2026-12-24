@@ -1,4 +1,4 @@
-import type { Angle, CaptionPlace, THEME_MODES } from "../schema/config.ts";
+import type { Angle, CaptionPlace, Logo, THEME_MODES } from "../schema/config.ts";
 import type { Gate } from "../schema/project.ts";
 import type { Format } from "../schema/stage.ts";
 import type { SettingsSection } from "./route.ts";
@@ -12,16 +12,15 @@ export const GATE_LABELS: Readonly<Record<Gate, string>> = {
   render: "Render",
 };
 
-/** What each gate's panel shows (SPEC, User flow), until the panels themselves arrive. */
+/** What each gate is for, said beside its name (SPEC, User flow). */
 export const GATE_PANELS: Readonly<Record<Gate, string>> = {
   graph: "The flow your video follows, drawn from its Mermaid code.",
   script: "Pick the story, a scene or a beat to edit it.",
   style:
-    "How the video looks and sounds. Changes show in the preview straight away; the voice and the music have samples to listen to.",
+    "How the video looks and sounds. Change it in the Edit tab: the video follows straight away.",
   preview:
-    "The video with its voice and music, as the render will make it. The voice is made when the gate opens; until then the video plays silently. The checks warn about anything that overlaps, leaves the frame, reads too fast or sounds too loud.",
-  render:
-    "The video rendered as MP4, each theme with and without its captions, with the .srt, the soundtrack, a poster and the contact sheet to download.",
+    "The video with its voice and music, as the render will make it. The Checks tab says what to look at again.",
+  render: "Make the video, then play it and download it here.",
 };
 
 /** "20 Nov 2026, 10:00" in the viewer's own time zone. */
@@ -45,7 +44,7 @@ export const capitalised = (name: string): string => name.charAt(0).toUpperCase(
 export const counted = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
-/** What each angle is for, as the Look tab offers it (decision 047). */
+/** What each angle is for, as the style form offers it (decision 047). */
 export const ANGLE_LABELS: Readonly<Record<Angle, string>> = {
   isometric: "Isometric",
   wide: "Wide: flatter, fills a 16:9 frame",
@@ -71,3 +70,14 @@ export const SETTINGS_LABELS: Readonly<Record<SettingsSection, string>> = {
   agent: "Explainers from your agent",
   look: "Default look",
 };
+
+/** When the logo shows. */
+export const LOGO_SHOW_LABELS: Readonly<Record<Logo["show"], string>> = {
+  start: "On the title card",
+  end: "On the end card",
+  both: "On both cards",
+  all: "On every frame",
+};
+
+/** "Checked 23 Nov 2026, 10:00" in the viewer's own time zone. */
+export const checkedLabel = (iso: string): string => `Checked ${dateTimeLabel(iso)}`;

@@ -123,3 +123,4 @@ later record supersedes an earlier one and says so.
 | [117](117-mark-in-the-corner.md) | The page's made-with mark in the stage's corner |
 | [118](118-a-note-on-every-box.md) | A short note on every box, and a tip that boxes open |
 | [119](119-details-at-the-box.md) | Details at the box, and the transcript under the player |
+| [120](120-settings-that-say-their-value.md) | Settings that say their value, and one frame for every gate |

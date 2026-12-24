@@ -2,7 +2,8 @@ import { useState } from "react";
 import { sceneTitleText } from "../engine/overlays/html.ts";
 import { CAMERA_LIMITS, type Camera, FITTED_CAMERA } from "../schema/config.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
-import { INPUT_CLASS, LABEL_CLASS, Section } from "./style-fields.tsx";
+import { SettingsGroup } from "./SettingsGroup.tsx";
+import { INPUT_CLASS, LABEL_CLASS } from "./style-fields.tsx";
 
 type Cameras = Readonly<Record<string, Camera>>;
 
@@ -40,7 +41,7 @@ const Slider = ({
     <input
       id={id}
       type="range"
-      className="mt-1.5 w-full accent-accent"
+      className="mt-1.5 w-full accent-ink"
       min={Math.round(min * 100)}
       max={Math.round(max * 100)}
       step={0.1}
@@ -55,7 +56,7 @@ const Slider = ({
  * and move the graph from where it fits, with the preview redrawing as the
  * sliders move, and Reset to fit it again.
  */
-export const CameraCard = ({
+export const CameraSettings = ({
   scenes,
   cameras,
   change,
@@ -86,7 +87,7 @@ export const CameraCard = ({
   const signed = (less: string, more: string) => (value: number) =>
     value === 0 ? "centred" : `${asPercent(Math.abs(value))} ${value < 0 ? less : more}`;
   return (
-    <Section title="Camera">
+    <SettingsGroup group="camera" title="Camera">
       <p className="text-muted text-sm">
         Zoom in and move the graph, for a scene with room around it. The checks say if it no longer
         fits.
@@ -148,6 +149,6 @@ export const CameraCard = ({
       >
         Reset
       </button>
-    </Section>
+    </SettingsGroup>
   );
 };

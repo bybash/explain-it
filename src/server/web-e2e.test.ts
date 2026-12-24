@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import { isProjectOutput } from "../render/project-output.ts";
 import { launchBrowser } from "../render/render.ts";
 import { DEFAULT_HOST } from "../schema/address.ts";
 import { MAX_PROJECT_NAME } from "../schema/project.ts";
+import { RENDER_MANIFEST } from "../schema/render.ts";
 import { SUGGESTED_MODEL } from "../schema/settings.ts";
 import { linkPayload, MAKE_ROUTE } from "../share/link.ts";
 import { clockTime } from "../web/preview-time.ts";
@@ -46,7 +47,6 @@ const GRAPH_GATE = "[aria-label='Graph gate']";
 const SIDE = "aside[aria-label='Chat and editing']";
 const CHAT_TAB = `${SIDE} [role=tab]:has-text('Chat')`;
 const EDIT_TAB = `${SIDE} [role=tab]:has-text('Edit')`;
-const STYLE_GATE = "[aria-label='Style gate']";
 
 /** Ports away from the defaults, so a developer's own app on 3000 and 3001 is left alone. */
 const START_PORT = 3457;
@@ -433,7 +433,10 @@ const flow = (
   it("styles the video: the preview follows the form, then it is saved and approved", async () => {
     exampleAt(projectsDir, "oauth-style", "style");
     await page.goto(`${server.url}/#/projects/oauth-style/style`);
+    await page.click(EDIT_TAB);
     const preview = page.frameLocator("iframe[title='The video with this style']");
+    const group = (name: string) =>
+      page.locator("form[aria-label=Style] summary").filter({ hasText: name });
     // The player has drawn the video and offers its moments to jump to.
     await page.getByRole("button", { name: "Beat 1", exact: true }).waitFor(SOON);
     // The stage's own styles are on the page: the frame is the video's size, scaled to fit.
@@ -445,11 +448,21 @@ const flow = (
 
     await page.getByLabel("Palette").selectOption("ocean");
     await expect.poll(background, SOON).not.toBe(before);
-    // The tab whose settings changed is marked; the other is not.
-    expect(await page.getByRole("tab", { name: /Look/ }).textContent()).toContain("•");
-    expect(await page.getByRole("tab", { name: /Sound/ }).textContent()).not.toContain("•");
+    // The group whose settings changed is marked, and says what it is set to; another is not marked.
+    expect(await group("Theme").textContent()).toMatch(/•.*Ocean/);
+    expect(await group("Music").textContent()).not.toContain("•");
+    // At 1280 × 800 the page does not scroll, so the video is in sight whatever is being changed.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await group("Link from GitHub").click();
+    await page.getByLabel("Address of the interactive page").scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+      true,
+    );
+    const frame = await page.locator("iframe[title='The video with this style']").boundingBox();
+    expect(frame && frame.y >= 0 && frame.y + frame.height <= 800).toBe(true);
     expect(await page.isDisabled("text=Approve and go to Preview")).toBe(true);
 
+    await group("Logo").click();
     await page.getByLabel("Logo for the light video").setInputFiles({
       name: "logo.png",
       mimeType: "image/png",
@@ -469,6 +482,9 @@ const flow = (
     const refusal = page.getByText(/must be the https address/);
     await address.fill("http://localhost/checkout.html");
     await refusal.waitFor(SOON);
+    // Until it is put right, the other groups still say what was picked, not what is saved.
+    await page.getByLabel("Font").selectOption({ index: 1 });
+    expect(await group("Theme").textContent()).toContain("Ocean");
     await address.fill("https://example.com/checkout.html");
     await refusal.waitFor({ ...SOON, state: "detached" });
     // One too long is refused as well: cut to fit, it would open another page.
@@ -477,7 +493,8 @@ const flow = (
     await address.fill("https://example.com/checkout.html");
 
     // The sound: a brisker pace shortens the video in the preview straight away, and the music plays.
-    await page.getByRole("tab", { name: /Sound/ }).click();
+    await group("Pacing").click();
+    await group("Music").click();
     const length = () => page.getByText(/^\d+:\d\d \/ \d+:\d\d$/).textContent();
     const relaxed = await length();
     await page.getByLabel("Brisk").check();
@@ -488,8 +505,8 @@ const flow = (
 
     await page.getByRole("button", { name: "Save the style" }).click();
     await expect
-      .poll(() => page.textContent(`${STYLE_GATE} [role=status]`), SOON)
-      .toContain("Saved");
+      .poll(() => page.locator(`${SIDE} form [role=status]`).allTextContents(), SOON)
+      .toContain("Saved.");
     const config = JSON.parse(
       readFileSync(join(projectsDir, "oauth-style", "config.json"), "utf8"),
     );
@@ -504,6 +521,70 @@ const flow = (
     await page.click("text=Approve and go to Preview");
     await page.waitForURL(/#\/projects\/oauth-style\/preview$/);
   }, 60_000);
+
+  it("lists the project's files from every gate (3.28)", async () => {
+    exampleAt(projectsDir, "oauth-files", "render");
+    for (const gate of ["graph", "render"]) {
+      await page.goto(`${server.url}/#/projects/oauth-files/${gate}`);
+      await page.getByRole("button", { name: "The project's files" }).click();
+      const files = page.getByRole("dialog", { name: "The project's files" });
+      expect(await files.textContent()).toContain("storyboard.json");
+      await files.getByRole("button", { name: "Close" }).press("Enter");
+      await files.waitFor({ ...SOON, state: "detached" });
+      // The keyboard is where it was, not at the top of the page.
+      await page.locator('button[aria-label="The project\'s files"]:focus').waitFor(SOON);
+    }
+  });
+
+  it("says at Preview that there is nothing to check without a script (3.28)", async () => {
+    exampleAt(projectsDir, "oauth-no-script", "preview");
+    rmSync(join(projectsDir, "oauth-no-script", "storyboard.json"));
+    await page.goto(`${server.url}/#/projects/oauth-no-script/preview`);
+    await page.getByRole("tab", { name: "Checks" }).click();
+    await page.getByText("there is nothing to check yet").waitFor(SOON);
+  });
+
+  it.skipIf(!hasFfmpeg)(
+    "keeps the render being watched open when another is done (3.28)",
+    async () => {
+      exampleAt(projectsDir, "oauth-renders", "render");
+      const rendered = (day: string) => {
+        const folder = join(projectsDir, "oauth-renders", "out", `2026-12-${day}T10-00-00.000Z`);
+        mkdirSync(join(folder, "light"), { recursive: true });
+        writeFileSync(join(folder, "light", "video.mp4"), "");
+        writeFileSync(
+          join(folder, RENDER_MANIFEST),
+          JSON.stringify({
+            version: 1,
+            createdAt: `2026-12-${day}T10:00:00.000Z`,
+            resolution: "720p",
+            themes: ["light"],
+            seconds: 60,
+          }),
+        );
+      };
+      rendered("01");
+      rendered("02");
+      await page.goto(`${server.url}/#/projects/oauth-renders/render`);
+      const open = () =>
+        page
+          .getByRole("article", { name: /^Render of / })
+          .locator("> details")
+          .evaluateAll((all) => all.map((d) => (d as HTMLDetailsElement).open));
+      await expect.poll(open, SOON).toEqual([true, false]);
+
+      // One is done meanwhile; a render asked for and cancelled has the page read them again.
+      rendered("03");
+      await page.getByRole("button", { name: "Render", exact: true }).click();
+      await page.getByRole("button", { name: /^Cancel the render/ }).click();
+      await expect.poll(open, SOON).toEqual([true, true, false]);
+      // Only the newest has the page's main button.
+      const downloads = page.getByRole("link", { name: "Download the video" });
+      expect(await downloads.first().getAttribute("class")).not.toContain("btn-secondary");
+      expect(await downloads.nth(1).getAttribute("class")).toContain("btn-secondary");
+    },
+    60_000,
+  );
 
   it("has the assistant answer in the chat: it drafts the graph, which the panel shows, and asks", async () => {
     // The recorded conversation's project and first message, so the assistant's steps replay.
@@ -555,10 +636,9 @@ const flow = (
   it("keeps a project's look for new projects, shows it in Settings, and forgets it (4.7)", async () => {
     exampleAt(projectsDir, "oauth-look", "style");
     await page.goto(`${server.url}/#/projects/oauth-look/style`);
+    await page.click(EDIT_TAB);
     await page.click("text=Use this look for new projects");
-    await expect
-      .poll(() => page.textContent("[role=status]"), SOON)
-      .toContain("New projects start from this look");
+    await page.getByText("New projects start from this look").waitFor(SOON);
 
     await page.goto(`${server.url}/#/settings/look`);
     const kept = "[aria-label='The default look'] li";
@@ -781,7 +861,7 @@ const flow = (
       // The tone voice (VOICE=tone) stands in for Kokoro, so no model is downloaded.
       exampleAt(projectsDir, "oauth-preview", "preview");
       await page.goto(`${server.url}/#/projects/oauth-preview/preview`);
-      const status = page.locator("[aria-labelledby=preview-player-heading] [role=status]");
+      const status = page.locator("[aria-label='Preview gate'] [role=status]");
       await expect
         .poll(() => status.textContent(), { timeout: 60_000 })
         .toContain("The voice and the music are ready");
@@ -799,7 +879,7 @@ const flow = (
       await expect
         .poll(async () => (await time())?.startsWith(`${await startOfThird()} /`), SOON)
         .toBe(true);
-      await expect.poll(() => third.getAttribute("aria-current"), SOON).toBe("step");
+      await expect.poll(() => third.getAttribute("aria-current"), SOON).toBe("true");
       const shown = await startOfThird();
 
       await page.getByRole("button", { name: "Play" }).click();
@@ -826,19 +906,18 @@ const flow = (
       const beat = await warning.getAttribute("data-beat");
       const at = Number(await warning.getAttribute("data-at"));
       await warning.click();
-      expect(await page.getByRole("tab", { name: "Beats" }).getAttribute("aria-selected")).toBe(
-        "true",
-      );
       const time = () => page.getByText(/^\d+:\d\d \/ \d+:\d\d$/).textContent();
       await expect.poll(time, SOON).toMatch(new RegExp(`^${clockTime(at)} /`));
       const jumpedTo = page.locator(`[data-beat="${beat}"][data-starts-at]`);
-      await expect.poll(() => jumpedTo.getAttribute("aria-current"), SOON).toBe("step");
-      // The beat carries its warnings' count in the list.
+      await expect.poll(() => jumpedTo.getAttribute("aria-current"), SOON).toBe("true");
+      // The beat carries its warnings' count in the strip.
       expect(await jumpedTo.getByText(/^\d+ warnings?$/).count()).toBe(1);
-      // The warning's button went with its tab, so the beat jumped to has the focus.
-      expect(await jumpedTo.evaluate((button) => button === document.activeElement)).toBe(true);
+      // The checks stay beside the video, so the next warning is one click away.
+      expect(await warning.isVisible()).toBe(true);
+      expect(
+        await page.getByRole("link", { name: "Edit this beat" }).getAttribute("href"),
+      ).toContain(`/script/${beat}`);
 
-      await page.getByRole("tab", { name: "Contact sheet" }).click();
       const sheet = page.getByRole("img", { name: /^The contact sheet/ });
       await expect
         .poll(
@@ -889,8 +968,12 @@ const flow = (
 
       // A file downloads as the browser saves it, named for its project, render and theme.
       const srt = finished
-        .getByRole("list", { name: "Files of the light video" })
+        .getByRole("list", { name: "Without captions, and sound, light" })
         .getByRole("link", { name: "Captions (.srt)" });
+      // The video is one click away; the rest is folded under it.
+      await finished.getByRole("link", { name: "Download the video" }).waitFor(SOON);
+      expect(await srt.isVisible()).toBe(false);
+      await finished.getByText("All files", { exact: true }).click();
       const [download] = await Promise.all([page.waitForEvent("download"), srt.click()]);
       expect(download.suggestedFilename()).toMatch(/^oauth-preview-[\dT.Z-]+-light-captions\.srt$/);
       expect(readFileSync((await download.path()) ?? "", "utf8")).toMatch(/^1\n00:00:/);

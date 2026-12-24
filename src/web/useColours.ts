@@ -13,7 +13,7 @@ import {
 } from "./colours-form.ts";
 
 /**
- * The Colours tab's state (decision 043): the picks not saved yet, over the
+ * The state of the colours in the style form (decision 043): the picks not saved yet, over the
  * graph as it is on disk. A graph changed elsewhere settles them: picks it
  * now has are done, and picks for something recoloured meanwhile are dropped
  * and said, so a save never undoes another change.

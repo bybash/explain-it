@@ -10,7 +10,8 @@ import {
 } from "../schema/config.ts";
 import { musicSample, voiceSample } from "./api.ts";
 import { CAPTION_PLACE_LABELS, capitalised } from "./labels.ts";
-import { INPUT_CLASS, LABEL_CLASS, Section } from "./style-fields.tsx";
+import { SettingsGroup } from "./SettingsGroup.tsx";
+import { INPUT_CLASS, LABEL_CLASS } from "./style-fields.tsx";
 import { Pill } from "./ui.tsx";
 import type { SamplePlayer, SampleSource } from "./useSamplePlayer.ts";
 import { voiceGroups } from "./voices.ts";
@@ -67,7 +68,7 @@ const SampleButton = ({
 };
 
 /** The narration's voice and speed, with a sample of the script's first line. */
-export const VoiceCard = ({
+export const VoiceSettings = ({
   slug,
   player,
   ...form
@@ -76,7 +77,7 @@ export const VoiceCard = ({
   const set = setter(form, "voice");
   const loading = player.state.kind === "loading" && player.state.source === "voice";
   return (
-    <Section title="Voice">
+    <SettingsGroup group="voice" title="Voice">
       <label className={CHECK_CLASS}>
         <input
           type="checkbox"
@@ -129,7 +130,7 @@ export const VoiceCard = ({
           <input
             id="style-voice-speed"
             type="range"
-            className="mt-1.5 w-full accent-accent"
+            className="mt-1.5 w-full accent-ink"
             min={VOICE_SPEEDS.min}
             max={VOICE_SPEEDS.max}
             step={0.05}
@@ -150,13 +151,13 @@ export const VoiceCard = ({
           )}
         </>
       )}
-    </Section>
+    </SettingsGroup>
   );
 };
 
 /** How unhurried the video is: the pause after each beat and the shortest beat. */
-export const PacingCard = ({ draft, change }: Form) => (
-  <Section title="Pacing">
+export const PacingSettings = ({ draft, change }: Form) => (
+  <SettingsGroup group="pacing" title="Pacing">
     <div className="mt-1.5 grid gap-2" role="radiogroup" aria-label="Pacing">
       {PACES.map((pace) => (
         <label key={pace} className="flex items-start gap-2">
@@ -177,15 +178,15 @@ export const PacingCard = ({ draft, change }: Form) => (
         </label>
       ))}
     </div>
-  </Section>
+  </SettingsGroup>
 );
 
 /** Which captions show, and how large. */
-export const CaptionsCard = (form: Form) => {
+export const CaptionsSettings = (form: Form) => {
   const { captions } = form.draft;
   const set = setter(form, "captions");
   return (
-    <Section title="Captions">
+    <SettingsGroup group="captions" title="Captions">
       <label className={CHECK_CLASS}>
         <input
           type="checkbox"
@@ -239,16 +240,16 @@ export const CaptionsCard = (form: Form) => {
           </label>
         ))}
       </div>
-    </Section>
+    </SettingsGroup>
   );
 };
 
 /** The music: its mood, which take of it, how loud under the voice, with a sample. */
-export const MusicCard = ({ player, ...form }: Form & { player: SamplePlayer }) => {
+export const MusicSettings = ({ player, ...form }: Form & { player: SamplePlayer }) => {
   const { music, voice } = form.draft;
   const set = setter(form, "music");
   return (
-    <Section title="Music">
+    <SettingsGroup group="music" title="Music">
       <label className={CHECK_CLASS}>
         <input
           type="checkbox"
@@ -287,7 +288,7 @@ export const MusicCard = ({ player, ...form }: Form & { player: SamplePlayer }) 
               <input
                 id="style-music-volume"
                 type="range"
-                className="mt-1.5 w-full accent-accent"
+                className="mt-1.5 w-full accent-ink"
                 min={MUSIC_VOLUMES_DB.min}
                 max={MUSIC_VOLUMES_DB.max}
                 step={1}
@@ -311,6 +312,6 @@ export const MusicCard = ({ player, ...form }: Form & { player: SamplePlayer }) 
           />
         </>
       )}
-    </Section>
+    </SettingsGroup>
   );
 };

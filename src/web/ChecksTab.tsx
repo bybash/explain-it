@@ -1,6 +1,8 @@
 import type { ChecksRun, PreviewChecks } from "../schema/api.ts";
+import { ContactSheet } from "./ContactSheet.tsx";
 import type { checkRows, WarningPlace } from "./check-rows.ts";
-import { counted, dateTimeLabel } from "./labels.ts";
+import { EditBody } from "./EditPlace.tsx";
+import { checkedLabel, counted } from "./labels.ts";
 import { clockTime } from "./preview-time.ts";
 
 type CheckRows = ReturnType<typeof checkRows>;
@@ -24,17 +26,6 @@ const runLine = (run: ChecksRun): string => {
       return `The checks could not run: ${run.message}`;
   }
 };
-
-/** "Checked 23 Nov 2026, 10:00" in the viewer's own time zone. */
-export const checkedLabel = (iso: string): string => `Checked ${dateTimeLabel(iso)}`;
-
-/** The note an older report carries once the files have changed since. */
-export const OutOfDate = ({ checks }: { checks: PreviewChecks }) =>
-  checks.report && !checks.upToDate ? (
-    <p className="mt-2 text-muted text-sm">
-      The project has changed since these checks: run them again to check it as it is.
-    </p>
-  ) : null;
 
 /** A warning's row: its mark, what it is with where, its words, and when it shows. */
 const WarningLine = ({
@@ -62,56 +53,61 @@ const WarningLine = ({
 );
 
 /** The grid every warning row shares. */
-const ROW = "grid grid-cols-[2rem_1fr_auto] items-baseline gap-2 px-2 py-2";
+const ROW = "grid grid-cols-[1rem_1fr_auto] items-baseline gap-2 py-2.5";
 
 /**
  * The Preview gate's Checks tab (SPEC, Checks): a button runs them, with
- * how far they are; then the whole video's warnings and the skipped checks,
+ * how far they are; the whole video's warnings and the skipped checks,
  * and every warning at a beat, in the order they show. A click on one goes
- * to where it shows. Warnings never block a render.
+ * to where it shows. Then the contact sheet. Warnings never block a render.
  */
 export const ChecksTab = ({
+  slug,
   checks,
   rows,
   problem,
   run,
   jump,
 }: {
+  slug: string;
   checks: PreviewChecks | undefined;
   rows: CheckRows | undefined;
   problem: string | undefined;
   run: () => void;
-  /** Goes to where a warning shows, in the beat list. */
+  /** Goes to where a warning shows, in the video. */
   jump: (place: WarningPlace) => void;
 }) => {
   const current = checks?.run ?? { state: "idle" };
   const report = checks?.report;
   const running = isRunning(current);
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn px-4 py-1.5" onClick={run}>
-          {running ? "Run again" : report ? "Run the checks again" : "Run the checks"}
-        </button>
-        <span
-          role="status"
-          className={
-            current.state === "failed" || problem ? "text-error text-sm" : "text-muted text-sm"
-          }
-        >
-          {problem ?? runLine(current)}
-        </span>
-        {current.state === "checking" && current.total > 0 && (
-          <progress
-            className="h-1.5 w-40 accent-accent"
-            value={current.checked}
-            max={current.total}
-            aria-label="Beats checked"
-          />
-        )}
-      </div>
+    <EditBody
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={run}>
+            {running ? "Run again" : report ? "Run the checks again" : "Run the checks"}
+          </button>
+          <span
+            role="status"
+            className={
+              current.state === "failed" || problem ? "text-error text-sm" : "text-muted text-sm"
+            }
+          >
+            {problem ?? runLine(current)}
+          </span>
+          {current.state === "checking" && current.total > 0 && (
+            <progress
+              className="h-1.5 w-full"
+              value={current.checked}
+              max={current.total}
+              aria-label="Beats checked"
+            />
+          )}
+        </>
+      }
+    >
       {!report && !running && (
-        <p className="mt-3 text-muted text-sm">
+        <p className="text-muted">
           The checks look at every beat for overlaps, anything off the frame, captions too fast to
           read and narration that does not fit, and at the mix's loudness. They take about half a
           minute, and warn without stopping a render.
@@ -119,13 +115,19 @@ export const ChecksTab = ({
       )}
       {checks && report && rows && (
         <>
-          <OutOfDate checks={checks} />
-          <p className="mt-3 text-muted text-sm">
-            {checkedLabel(report.checkedAt)} · {report.beats} beats ·{" "}
+          <h3 className="font-semibold text-lg">
             {report.warnings.length === 0
-              ? "no warnings"
+              ? "No warnings"
               : counted(report.warnings.length, "warning")}
+          </h3>
+          <p className="text-muted text-sm">
+            {report.beats} beats · {checkedLabel(report.checkedAt)}
           </p>
+          {!checks.upToDate && (
+            <p className="mt-2 text-sm text-warn">
+              The project has changed since these checks: run them again to check it as it is.
+            </p>
+          )}
           {rows.skipped.length > 0 && (
             <ul className="mt-2 text-muted text-sm" aria-label="Checks skipped">
               {rows.skipped.map((skipped) => (
@@ -156,7 +158,7 @@ export const ChecksTab = ({
                       type="button"
                       data-beat={warning.beat}
                       data-at={warning.at}
-                      className={`${ROW} w-full cursor-pointer text-left hover:bg-accent-soft`}
+                      className={`${ROW} w-full cursor-pointer text-left hover:bg-sunk`}
                       onClick={() => jump(warning)}
                     >
                       <WarningLine
@@ -181,8 +183,9 @@ export const ChecksTab = ({
               ))}
             </ol>
           )}
+          <ContactSheet slug={slug} report={report} />
         </>
       )}
-    </div>
+    </EditBody>
   );
 };

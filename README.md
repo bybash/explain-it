@@ -45,7 +45,7 @@ Every render writes, in a light theme, a dark one or both:
   reader's light or dark theme, and is a still for one who turned motion
   off. Put the four pictures beside your README and paste `scene.md` into
   it. They always say "Made with" explAIn-it, in a strip under the clip.
-  If you host the interactive page, give its address in the Look tab before
+  If you host the interactive page, give its address at the Style gate, under Link from GitHub, before
   you render: a click on the picture then opens it, and a button says "Play
   with sound", or "Play at your own pace" for a page without the voice.
 - **The player on any page**: one script plays an `explain` block written
@@ -74,12 +74,12 @@ Every render writes, in a light theme, a dark one or both:
   interactive page right in the chat with `show_explainer`, to step
   through before or after a render, with the voice once it is made. Other chats show a line of text instead.
 - **A vertical video** (new in 0.4.0) for YouTube Shorts and phone feeds:
-  pick Vertical in the Look tab, and the same project renders at 9:16,
+  pick Vertical at the Style gate, under Output, and the same project renders at 9:16,
   with its words at the top, clear of what Shorts lays over a video, and a
   camera that follows each beat.
 - **Landscape framing** now follows each step by default, including when
   you render an older project with no camera preference. To keep the
-  whole scene in view, clear **Zoom in on each step** in the Look tab or
+  whole scene in view, clear **Zoom in on each step** at the Style gate or
   use `camera: still` in an `explain` file. An explicit opt-out stays in
   effect. A manual landscape camera takes priority for its scene.
 - **Names and captions.** Node names sit in upright tags near their

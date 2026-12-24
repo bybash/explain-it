@@ -626,7 +626,7 @@ gate of the OAuth example was 5,600 pixels tall.
 |---|---|---|
 | ✅ 3.26 | **The app in Paper Studio: shell, Home, Settings, Connect**: the colours, type and shapes as tokens, light or dark as the system or as chosen; a menu beside the page; projects as cards with a search; the settings a part at a time (decision 115) | Every page in the new colours, light and dark, and on a phone; `web-e2e` finds a project, keeps a theme and opens a part of the settings by its address |
 | ✅ 3.27 | **The project page: Graph and Script**: the picture large in the middle, the chat and the editing in one panel beside it, the beats in a strip under the player, one beat edited at a time, and a warning before unsaved edits are lost (decision 116) | The Script gate fits a window at 1280 × 800, with the player in view while a beat is edited |
-| 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups, the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
+| ✅ 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups (decision 120), the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
 
 ## Carried over
 
@@ -635,20 +635,12 @@ gate of the OAuth example was 5,600 pixels tall.
 - The product's name in the app's older texts (the chat, the notes on the
   Connect page) is `explAIn-it`; its new texts say `explain-it`, and the
   tab's title `explain it`, as the logo does.
-- The old colour names `accent`, `accent-soft` and `on-accent` in `app.css`
-  point at the new ones for the panels not redrawn yet: remove them with the
-  last of those (3.28).
 
 ### From 3.27
 
-- The Graph and Script gates no longer list the project's files, unless one
-  is broken: 3.28 finds one place for the list at every gate.
 - A gate approved over MCP while its form here has edits not saved still
   moves an open page on, and drops them.
 - The settings page does not ask before unsaved changes are lost.
-- The app's assistant is still told of "the Panel button", which is gone
-  (`APP_STEPS` in `src/guidance/guide.ts`). Its text is part of every recorded
-  conversation, so 3.28 changes it once, with one new recording.
 - A script saved elsewhere while this page has edits is not said, as it is for
   the graph: saving here replaces it.
 
@@ -1180,7 +1172,7 @@ publish workflow for the first time), and making the GHCR package public.
 
 ### Not placed yet, from 3.15
 
-- The Colours tab has no browser test of its own (3.15 agreed the pure,
+- The style form's colours have no browser test of their own (3.15 agreed the pure,
   API, MCP and recorded-LLM seams); it was checked by hand, with
   screenshots. The e2e flow could pick a colour and save it.
 

@@ -1,47 +1,36 @@
-import type { PreviewChecks } from "../schema/api.ts";
+import type { CheckReport } from "../schema/checks.ts";
 import { contactSheetUrl } from "./api.ts";
-import { checkedLabel, OutOfDate } from "./ChecksTab.tsx";
+import { HINT } from "./ui.tsx";
 
 /**
- * The Preview gate's Contact sheet tab: one still per beat at its midpoint,
- * the beats with warnings outlined in red. The small sheet is shown; a click
- * opens the full-size one.
+ * The checks' contact sheet: one still per beat at its midpoint, the beats
+ * with warnings outlined in red. The small sheet is shown; a click opens the
+ * full-size one.
  */
-export const ContactSheet = ({
-  slug,
-  checks,
-}: {
-  slug: string;
-  checks: PreviewChecks | undefined;
-}) => {
-  const report = checks?.report;
-  if (!checks || !report?.contactSheet)
-    return (
-      <p className="text-muted text-sm">
-        {report
-          ? "These checks drew no contact sheet: the layout checks were skipped."
-          : "The checks draw a contact sheet: run them from the Checks tab."}
-      </p>
-    );
+export const ContactSheet = ({ slug, report }: { slug: string; report: CheckReport }) => {
   const sheet = (file: string) => contactSheetUrl(slug, file, report.checkedAt);
   return (
-    <div>
-      <OutOfDate checks={checks} />
-      <a
-        href={sheet(report.contactSheet.full)}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-2 block"
-      >
-        <img
-          src={sheet(report.contactSheet.small)}
-          alt="The contact sheet: a still of every beat, those with warnings outlined in red"
-          className="w-full rounded-box border border-line"
-        />
-      </a>
-      <p className="mt-2 text-muted text-sm">
-        {checkedLabel(report.checkedAt)}. A click opens it full size in a new tab.
-      </p>
-    </div>
+    <section className="mt-6" aria-label="Contact sheet">
+      <h3 className="font-semibold text-lg">Contact sheet</h3>
+      {report.contactSheet ? (
+        <>
+          <p className={HINT}>Every beat at once. A click opens it full size in a new tab.</p>
+          <a
+            href={sheet(report.contactSheet.full)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 block"
+          >
+            <img
+              src={sheet(report.contactSheet.small)}
+              alt="The contact sheet: a still of every beat, those with warnings outlined in red"
+              className="w-full rounded-box border border-line"
+            />
+          </a>
+        </>
+      ) : (
+        <p className={HINT}>These checks drew no contact sheet: the layout checks were skipped.</p>
+      )}
+    </section>
   );
 };

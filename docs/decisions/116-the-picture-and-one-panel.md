@@ -27,7 +27,7 @@ dropped edits not saved without a word.
 - **The page fits the window**, and its parts scroll. On a narrow screen the
   panel goes under the picture and the page scrolls.
 
-Style, Preview and Render follow in 3.28.
+Style, Preview and Render follow in 3.28 (decision 120).
 
 ## Alternatives
 
