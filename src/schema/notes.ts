@@ -5,19 +5,26 @@ import type { Graph } from "./graph.ts";
 import { fail, ok } from "./result.ts";
 import type { Storyboard } from "./storyboard.ts";
 
-/** How long a note may be, so it reads in the interactive page's drawer at a glance (decision 088). */
-export const NOTE_LIMITS = { note: 280 } as const;
-
-const NoteSchema = z.string().trim().min(1).max(NOTE_LIMITS.note);
+/**
+ * How long a note may be, so it reads in the interactive page's drawer at a
+ * glance: `note` when an agent writes one (decision 118), and `read` in a
+ * file, where notes were longer once (decision 088) and must still open.
+ */
+export const NOTE_LIMITS = { note: 140, read: 280 } as const;
 
 /** A link to read more about a part: the drawer opens it in a new tab (decision 095). */
 const LinkSchema = z.url({ protocol: /^https?$/ });
 
-/** Notes by node and by edge id. */
-const PartNotesSchema = z.strictObject({
-  nodes: z.record(IdSchema, NoteSchema).optional().describe("A note per node, by its id."),
-  edges: z.record(IdSchema, NoteSchema).optional().describe("A note per edge, by its id."),
-});
+/** Notes by node and by edge id, each at most `max` characters. */
+const partNotes = (max: number) => {
+  const note = z.string().trim().min(1).max(max);
+  return z.strictObject({
+    nodes: z.record(IdSchema, note).optional().describe("A note per node, by its id."),
+    edges: z.record(IdSchema, note).optional().describe("A note per edge, by its id."),
+  });
+};
+const PartNotesSchema = partNotes(NOTE_LIMITS.read);
+const NewPartNotesSchema = partNotes(NOTE_LIMITS.note);
 
 /**
  * A project's notes on its parts (`notes.json`, decision 088): what each node
@@ -44,6 +51,12 @@ export const NotesSchema = z
       .describe("By node and edge id: an http or https address to read more about it."),
   })
   .describe("Notes on the graph's parts, for the interactive page's drawer.");
+
+/** Notes as an agent may write them now: shorter than a file's may be. */
+export const NewNotesSchema = NotesSchema.extend({
+  ...NewPartNotesSchema.shape,
+  beats: z.record(IdSchema, NewPartNotesSchema).optional(),
+});
 
 export type Notes = z.output<typeof NotesSchema>;
 /** Notes by node and by edge id: the whole project's, or one beat's. */

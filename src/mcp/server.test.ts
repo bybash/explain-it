@@ -731,6 +731,72 @@ describe("set_notes", () => {
     const loaded = await loadProject(join(projectsDir, slug));
     expect(loaded.ok && loaded.value.notes).toBeUndefined();
   });
+
+  it("refuses a note too long to read at a glance, on a part or in a beat, and takes one that just fits", async () => {
+    const slug = await exampleProject();
+    const long = "x".repeat(141);
+    const lines = await fails("set_notes", {
+      slug,
+      notes: { version: 1, nodes: { idp: long }, beats: { consent: { nodes: { idp: long } } } },
+    });
+    expect(lines.slice(0, 2)).toEqual([
+      "notes.nodes.idp: 141 characters, max 140",
+      "notes.beats.consent.nodes.idp: 141 characters, max 140",
+    ]);
+    const fits = { version: 1, nodes: { idp: "x".repeat(140) } };
+    expect((await succeeds("set_notes", { slug, notes: fits })).notes).toEqual(fits);
+  });
+
+  it("are given back by get_project, so the next agent keeps them; a project with none has no such field", async () => {
+    const slug = await exampleProject();
+    expect(await succeeds("get_project", { slug })).not.toHaveProperty("notes");
+    await succeeds("set_notes", { slug, notes: NOTES });
+    expect((await succeeds("get_project", { slug })).notes).toEqual(NOTES);
+  });
+
+  it("are still read when written longer, before the limit came down, and named when broken", async () => {
+    const slug = await exampleProject();
+    const file = join(projectsDir, slug, "notes.json");
+    const older = { version: 1, nodes: { idp: "x".repeat(280) } };
+    writeFileSync(file, JSON.stringify(older));
+    expect((await succeeds("get_project", { slug })).notes).toEqual(older);
+    const loaded = await loadProject(join(projectsDir, slug));
+    expect(loaded.ok && loaded.value.notes).toEqual(older);
+    writeFileSync(file, "{ not json");
+    const body = await succeeds("get_project", { slug });
+    expect(body).not.toHaveProperty("notes");
+    expect(body.problems[0].path).toMatch(/^notes\.json/);
+  });
+
+  it("are the next step once the script is saved, and the render is once they are written", async () => {
+    const slug = await exampleProject();
+    const patch = [{ op: "replace", path: "/scenes/0/title", value: "Signing in" }];
+    expect((await succeeds("set_storyboard", { slug, patch })).nextStep).toMatch(
+      /^Call set_notes .*then call render/,
+    );
+    await succeeds("set_notes", { slug, notes: NOTES });
+    expect((await succeeds("set_storyboard", { slug, patch })).nextStep).toMatch(
+      /^Call render now/,
+    );
+  });
+});
+
+describe("the notes for a user who reviews", () => {
+  it("are named when a project is imported with its script, as the user may approve both in the app", async () => {
+    await succeeds("set_defaults", { review: true });
+    const text = readFileSync(
+      new URL("../explain/fixtures/oauth-login.explain", import.meta.url),
+      "utf8",
+    );
+    const imported = (about: string) =>
+      succeeds("import_explain", { text: text.replace(/^(Browser: service.*)$/m, `$1${about}`) });
+    const next = (await imported("")).nextStep;
+    expect(next).toMatch(/^Show the user the graph .*Once it is approved, call set_notes/);
+    expect((await imported("\n  about: What the buyer sees.")).nextStep).not.toContain("set_notes");
+    // Before there is a script, the script is the next thing to write.
+    const bare = await succeeds("create_project", { graph: graphFile });
+    expect(bare.nextStep).not.toContain("set_notes");
+  });
 });
 
 describe("set_brief and the house rules", () => {

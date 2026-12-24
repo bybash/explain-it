@@ -465,11 +465,15 @@ describe("a user who asked to review", () => {
     const early = await fails("set_storyboard", { slug, storyboard: storyboardFile });
     expect(early[0]).toMatch(/^gate: the user has not approved the graph yet: show them/);
     await succeeds("approve_gate", { slug, gate: "graph" });
-    await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    const saved = await succeeds("set_storyboard", { slug, storyboard: storyboardFile });
+    // The user may approve it in the app, where no tool's result can name the notes after it.
+    expect(saved.nextStep).toMatch(
+      /^Show the user the script .*Once it is approved, call set_notes/,
+    );
     const lines = await fails("render", { slug, ...SAID });
     expect(lines[0]).toMatch(/^gate: the user has not approved the script yet: show them/);
     const approved = await succeeds("approve_gate", { slug, gate: "script" });
-    expect(approved.nextStep).toMatch(/^Call render now/);
+    expect(approved.nextStep).toMatch(/^Call set_notes .*then call render/);
     expect((await succeeds("render", { slug, ...SAID })).job).toBeDefined();
   });
 });

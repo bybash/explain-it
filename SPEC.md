@@ -246,12 +246,16 @@ whole; every id must be in the graph and the script when it is written,
 and a link is http or https. An `explain` block carries the notes on the
 parts and their links (`about:` and `link:`), not the notes by beat. A note on a part or beat that is gone since is
 left out when the project is read, so a renamed node never stops a
-render. An agent writes it with `set_notes`.
+render. An agent writes it with `set_notes`, a short note on every node
+once the script is saved and before the render, as the guide and each
+result's next step say (decision 118); `get_project` gives the notes back,
+so the next agent keeps what still holds. A note it writes is at most 140
+characters; a file or a block may hold up to 280, as notes once did.
 
 ```ts
 type Notes = {
   version: 1;
-  nodes?: Record<string, string>;   // by node id, each ≤ 280 characters (src/schema/notes.ts)
+  nodes?: Record<string, string>;   // by node id, each ≤ 280 characters, ≤ 140 when an agent writes it (src/schema/notes.ts)
   edges?: Record<string, string>;   // by edge id
   beats?: Record<string, { nodes?: Record<string, string>; edges?: Record<string, string> }>;
   links?: { nodes?: Record<string, string>; edges?: Record<string, string> };   // http or https
@@ -946,7 +950,13 @@ Decision 018 says why.
     shown, and a Read more link, each only when there is one; a part with
     none shows its name and kind, and a node what it gets and sends, which
     it always lists from the graph's own edges: each one's label and the
-    part at its other end (decision 114). A host can offer a question button
+    part at its other end (decision 114). Where some node has a note, a tip
+    says "Click a box for details" ("Tap" on a touch screen) from the first
+    time the page rests on a beat until a part is opened, on each visit
+    (decision 118): at the empty end of the scene title's row, or under the
+    stage where it is narrower than 800 px, vertical, or has its title at
+    the bottom. It takes no clicks, waits while a card shows, and is not
+    shown while presenting. A host can offer a question button
     (the page's data `ask: { label }`, at most 24 characters): it shows in
     the controls and on the drawer, and a press posts
     `{ type: "explain-it:ask", part? }` to the frame's parent and
@@ -1101,14 +1111,14 @@ server validates, lays out, checks, previews and renders.
 |---|---|---|
 | `get_guide` | Reads the authoring guide | The guide as text, with the house rules, the same as `explain_flow` |
 | `list_projects` | Lists projects | Names, gates, last update |
-| `get_project` | Reads one project | Its files, the current gate, the house rules, and what each colour category looks like in its palette (`colours`) |
+| `get_project` | Reads one project | Its files, the notes on its parts when it has some (`notes`), the current gate, the house rules, and what each colour category looks like in its palette (`colours`) |
 | `create_project` | Creates a project from a graph, with optional `sources` (a list of `{ path, commit }`) | Validation errors or the Mermaid, the next step, and a preview link |
 | `import_excalidraw` | Creates a project from an Excalidraw drawing's graph, at the graph gate | Errors, or the Mermaid, the notes on what was skipped, the next step, and a preview link |
 | `import_explain` | Creates a project from an `explain` block: its graph and storyboard, at the graph gate | Errors by line and column, or the Mermaid, the next step, and a preview link |
 | `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
-| `set_notes` | Replaces the notes on the parts, `notes.json` | Errors or the notes, and a preview link |
+| `set_notes` | Replaces the notes on the parts, `notes.json` | Errors (a note over 140 characters is one) or the notes, and a preview link |
 | `set_storyboard` | Replaces the storyboard or applies a JSON Patch; for a user who reviews, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step |
 | `approve_gate` | For a user who reviews: records that they approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; or why not |
 | `set_style` | Updates `config.json`; `lookChosen` records that the user settled the whole look, `saveAsDefault` keeps the look for new projects | The config, a preview link |

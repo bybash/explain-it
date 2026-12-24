@@ -7,6 +7,7 @@ import { GraphSchema, MERMAID_KEYWORDS, NODE_KINDS, parseGraph } from "../schema
 import { TOOL_NAMES } from "../schema/mcp.ts";
 import { BriefSchema, STORY_SHAPES } from "../schema/story.ts";
 import { ACTION_TYPES, parseStoryboard, StoryboardSchema } from "../schema/storyboard.ts";
+import { CHANGE_GUIDE } from "./change.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
 import {
   authoringGuide,
@@ -40,6 +41,17 @@ describe("authoringGuide", () => {
     const reviewed = authoringGuide({ defaults: { open: [], review: true } });
     for (const name of Object.values(TOOL_NAMES))
       expect(guide + reviewed + graphSummary(), name).toContain(name);
+  });
+
+  it("asks for a short note on every node, after the script and before the render", () => {
+    const steps = guide.slice(guide.indexOf("## Steps"), guide.indexOf("## graph.json"));
+    const at = (tool: string) => steps.search(new RegExp(`^\\d+\\. .*\`${tool}\``, "m"));
+    expect(at("set_storyboard")).toBeGreaterThan(0);
+    expect(at("set_notes")).toBeGreaterThan(at("set_storyboard"));
+    expect(at("render")).toBeGreaterThan(at("set_notes"));
+    expect(steps).toMatch(/every node/);
+    expect(steps).toContain("140 characters");
+    expect(CHANGE_GUIDE).toContain("set_notes");
   });
 
   it("carries a worked example that validates and uses every action", () => {

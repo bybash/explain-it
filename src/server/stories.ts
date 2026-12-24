@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { inFile } from "../render/load.ts";
+import { inFile, readJson } from "../render/load.ts";
 import { writeWhole } from "../render/write-whole.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { type Card, parseCard } from "../schema/card.ts";
 import { parseWith, type Validated } from "../schema/errors.ts";
-import { type Notes, parseNotes } from "../schema/notes.ts";
+import { NewNotesSchema, type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { type Brief, BriefSchema, HouseRulesSchema } from "../schema/story.ts";
 import { writeProjectFile } from "./projects.ts";
@@ -69,11 +69,28 @@ export const saveNotes = async (
     return fail([{ path: "graph.json", message: "missing or broken: notes name its parts" }]);
   if (!opened.storyboard)
     return fail([{ path: "storyboard.json", message: "missing or broken: notes name its beats" }]);
-  const notes = parseNotes(data, opened.graph, opened.storyboard);
+  const written = parseWith(NewNotesSchema, data);
+  if (!written.ok) return written;
+  const notes = parseNotes(written.value, opened.graph, opened.storyboard);
   if (!notes.ok) return notes;
   await writeProjectFile(projectsDir, opened.slug, "notes.json", notes.value);
   await touch(projectsDir, opened, now);
   return notes;
+};
+
+/**
+ * A project's notes on its parts, without those on parts and beats that are
+ * gone since; null when it has none, or no graph for them to name.
+ */
+export const readNotes = async (
+  projectsDir: string,
+  { slug, graph, storyboard }: Pick<OpenedProject, "slug" | "graph" | "storyboard">,
+): Promise<Validated<Notes | null>> => {
+  if (!graph) return ok(null);
+  const file = await readJson(join(projectsDir, slug), "notes.json");
+  if (!file.ok) return file.missing ? ok(null) : fail([file.error]);
+  const notes = parseNotes(file.data, graph, storyboard ?? { scenes: [] }, { stale: "drop" });
+  return notes.ok ? notes : fail(inFile("notes.json", notes.errors));
 };
 
 /**

@@ -988,6 +988,10 @@ describe.skipIf(!hasChrome)(
     const dir = mkdtempSync(join(tmpdir(), "explain-it-parts-"));
     const file = join(dir, "explainer.html");
     const asking = join(dir, "asking.html");
+    const bare = join(dir, "bare.html");
+    const titled = join(dir, "titled.html");
+    const vertical = join(dir, "vertical.html");
+    const branded = join(dir, "branded.html");
     const LINK = "https://openid.net/developers/how-connect-works/";
     let browser: Browser;
     const errors: string[] = [];
@@ -1008,6 +1012,33 @@ describe.skipIf(!hasChrome)(
       ]);
       writeFileSync(file, explainerHtml(page, data));
       writeFileSync(asking, explainerHtml(page, { ...data, ask: { label: "Ask about it" } }));
+      const { notes: _, ...unsaid } = data;
+      writeFileSync(bare, explainerHtml(page, unsaid));
+      const looking = (config: object) => explainerHtml(page, { ...data, config });
+      const { captions, output } = project.config;
+      writeFileSync(
+        titled,
+        looking({ ...project.config, captions: { ...captions, place: "bottom" } }),
+      );
+      writeFileSync(
+        vertical,
+        looking({ ...project.config, output: { ...output, format: "vertical" } }),
+      );
+      const image = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="64"><rect width="200" height="64"/></svg>').toString("base64")}`;
+      const logo = {
+        light: "logo.svg",
+        dark: "logo.svg",
+        corner: "top-right",
+        show: "all",
+      };
+      writeFileSync(
+        branded,
+        explainerHtml(page, {
+          ...data,
+          config: { ...project.config, logo },
+          logo: { light: image, dark: image },
+        }),
+      );
       browser = await launchBrowser();
     }, 120_000);
     afterAll(async () => {
@@ -1067,6 +1098,170 @@ describe.skipIf(!hasChrome)(
       for (const empty of [".part-note", ".part-now", ".part-more"])
         expect(await drawer.locator(empty).isVisible(), empty).toBe(false);
       expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+
+    it("says boxes can be clicked once the page rests on a step, clear of the drawing, until one is opened (decision 118)", async () => {
+      // The title card has no boxes to click.
+      const page = await open("");
+      const tip = page.locator(".part-tip");
+      expect(await tip.isVisible()).toBe(false);
+      await page.locator(".controls .next").click();
+      await expect.poll(() => tip.isVisible()).toBe(true);
+      expect((await tip.textContent())?.trim()).toBe("Click a box for details");
+      const steps = Number((await page.locator(".count").textContent())?.split("/")[1]);
+      for (let step = 2; step < steps; step++) {
+        const { corner, over } = await tip.evaluate((el) => {
+          const at = el.getBoundingClientRect();
+          const stage = document.querySelector(".viewport")?.getBoundingClientRect();
+          const drawn = [
+            ...document.querySelectorAll(
+              ".scene-layer .node, .scene-layer .edge-line, .overlays *",
+            ),
+          ].filter(
+            (d) =>
+              d.tagName !== "svg" &&
+              d.checkVisibility({ opacityProperty: true }) &&
+              d.children.length === 0,
+          );
+          return {
+            corner:
+              stage !== undefined &&
+              at.top >= stage.top &&
+              at.right <= stage.right &&
+              at.left > stage.left + stage.width / 2 &&
+              at.bottom < stage.top + stage.height / 5,
+            over: drawn
+              .filter((d) => {
+                const b = d.getBoundingClientRect();
+                return (
+                  b.width > 0 &&
+                  b.left < at.right &&
+                  b.right > at.left &&
+                  b.top < at.bottom &&
+                  b.bottom > at.top
+                );
+              })
+              .map((d) => `${d.tagName}.${d.getAttribute("class")}`),
+          };
+        });
+        expect(corner, `step ${step}`).toBe(true);
+        expect(over, `step ${step}`).toEqual([]);
+        if (step < steps - 1) await page.locator(".controls .next").click();
+      }
+      // A click on the tip lands on the stage under it.
+      expect(
+        await tip.evaluate((el) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          const under = document.elementFromPoint(left + width / 2, top + height / 2);
+          return under !== null && !el.contains(under);
+        }),
+      ).toBe(true);
+      // The closing card has no boxes either; back on a step, the tip is there again.
+      await page.locator(".controls .next").click();
+      await expect.poll(() => tip.isVisible()).toBe(false);
+      await page.locator(".controls .prev").click();
+      await expect.poll(() => tip.isVisible()).toBe(true);
+      await page.evaluate(() => {
+        location.hash = "#step=4";
+      });
+      await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="idp"]').click();
+      await expect.poll(() => tip.isVisible()).toBe(false);
+      await page.locator(".close-part").click();
+      await page.locator(".controls .prev").click();
+      expect(await tip.isVisible()).toBe(false);
+      expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+
+    it("waits with the tip while a step plays, until the page rests", async () => {
+      const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+      await page.goto(pathToFileURL(file).href);
+      await page.waitForSelector("body[data-ready]");
+      await page.locator(".controls .next").click();
+      await expect.poll(() => page.locator(".count").textContent()).toMatch(/^2 \//);
+      expect(await page.locator("body[data-playing]").count()).toBe(1);
+      expect(await page.locator(".part-tip").isVisible()).toBe(false);
+      await page.locator(".controls .play").click();
+      await expect.poll(() => page.locator(".part-tip").isVisible()).toBe(true);
+      await page.close();
+    }, 60_000);
+
+    it("puts the tip under a small stage, says Tap on a touch screen, and leaves it out while presenting", async () => {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 800 },
+        reducedMotion: "reduce",
+        hasTouch: true,
+        isMobile: true,
+      });
+      await page.goto(`${pathToFileURL(file).href}#step=3`);
+      await page.waitForSelector("body[data-ready]");
+      const tip = page.locator(".part-tip");
+      await expect.poll(() => tip.isVisible()).toBe(true);
+      expect((await tip.textContent())?.trim()).toBe("Tap a box for details");
+      const [at, stage, bar] = await Promise.all(
+        [".part-tip", ".viewport", ".progress"].map((s) => page.locator(s).boundingBox()),
+      );
+      if (!at || !stage || !bar) throw new Error("no box");
+      expect(at.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+      expect(at.y + at.height).toBeLessThanOrEqual(bar.y);
+      await page.close();
+
+      const wide = await open("#step=3");
+      await expect.poll(() => wide.locator(".part-tip").isVisible()).toBe(true);
+      await wide.keyboard.press("p");
+      await expect.poll(() => wide.locator(".controls").isVisible()).toBe(false);
+      expect(await wide.locator(".part-tip").isVisible()).toBe(false);
+      await wide.close();
+    }, 60_000);
+
+    it.each([
+      ["whose title is at the bottom, with boxes drawn to the top", titled],
+      ["that is vertical, with its words across the top", vertical],
+    ])(
+      "puts the tip under a stage %s, and nothing leaves the window",
+      async (_, at) => {
+        const page = await open("#step=3", at);
+        const tip = page.locator(".part-tip");
+        await expect.poll(() => tip.isVisible()).toBe(true);
+        const [box, stage] = await Promise.all([
+          tip.boundingBox(),
+          page.locator(".viewport").boundingBox(),
+        ]);
+        if (!box || !stage) throw new Error("no box");
+        expect(box.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+        ).toBeLessThanOrEqual(0);
+        // Presenting hides it, and gives the stage its row back.
+        const stageHeight = async () => (await page.locator(".viewport").boundingBox())?.height;
+        await page.keyboard.press("p");
+        await expect.poll(() => page.locator(".controls").isVisible()).toBe(false);
+        const presented = await stageHeight();
+        await page.evaluate(() => document.querySelector("main")?.classList.remove("with-tip"));
+        expect(presented).toBe(await stageHeight());
+        await page.close();
+      },
+      60_000,
+    );
+
+    it("keeps the tip beside a project's own logo in that corner, not over it", async () => {
+      const page = await open("#step=3", branded);
+      const tip = page.locator(".part-tip");
+      await expect.poll(() => tip.isVisible()).toBe(true);
+      const [box, own] = await Promise.all([
+        tip.boundingBox(),
+        page.locator(".logo-layer .logo").boundingBox(),
+      ]);
+      if (!box || !own) throw new Error("no box");
+      expect(own.width).toBeGreaterThan(0);
+      expect(box.x + box.width).toBeLessThan(own.x);
+      await page.close();
+    }, 60_000);
+
+    it("gives no tip where no box has a note to open", async () => {
+      const page = await open("#step=3", bare);
+      expect(await page.locator(".part-tip").isVisible()).toBe(false);
       await page.close();
     }, 60_000);
 

@@ -17,11 +17,16 @@ const GATE_REVIEW: Partial<Record<Gate, { readonly what: string; readonly show: 
 const approveWith = (gate: Gate) =>
   `when they say it is right, call ${TOOL_NAMES.approveGate} with gate "${gate}"`;
 
-/** What the agent does next at `gate`, for a tool's result; none past the script. */
-export const nextStep = (gate: Gate): string | undefined => {
+/**
+ * What the agent does next at `gate`, for a tool's result; none past the
+ * script. `notesDue` says the script is there and the notes are not: they
+ * come once it is approved, and the user may do that in the app, where no
+ * result can say so (decision 118).
+ */
+export const nextStep = (gate: Gate, notesDue: boolean): string | undefined => {
   const at = GATE_REVIEW[gate];
   if (!at) return undefined;
-  return `Show the user ${at.show}, and wait for them. Asking for a video is not approving ${at.what}: ${approveWith(gate)}, or change it as they ask. ${TOOL_NAMES.render} refuses until then.`;
+  return `Show the user ${at.show}, and wait for them. Asking for a video is not approving ${at.what}: ${approveWith(gate)}, or change it as they ask. ${TOOL_NAMES.render} refuses until then.${notesDue ? ` Once it is approved, call ${TOOL_NAMES.setNotes} with a short note on every node, before the render.` : ""}`;
 };
 
 /** Why a project at `gate` cannot render yet, or none once the user approved its script. */
@@ -33,9 +38,14 @@ export const notApproved = (gate: Gate): string | undefined => {
 
 /**
  * What the agent does next when its user asked for no review (decision 112):
- * straight on to the script, then the render, with nothing to wait for.
+ * straight on to the script, the notes on the parts (decision 118), then the
+ * render, with nothing to wait for.
  */
-export const goOn = (hasScript: boolean): string =>
-  hasScript
-    ? `Call ${TOOL_NAMES.render} now, with what the user already said (make, sound, voice). Do not stop to show the graph or the script: the user sees the result, and asks for changes there.`
-    : `Write the script next, with ${TOOL_NAMES.setStoryboard}. Do not stop to show the graph: the user sees the result, and asks for changes there.`;
+export const goOn = (hasScript: boolean, hasNotes: boolean): string => {
+  if (!hasScript)
+    return `Write the script next, with ${TOOL_NAMES.setStoryboard}. Do not stop to show the graph: the user sees the result, and asks for changes there.`;
+  const render = `${TOOL_NAMES.render} now, with what the user already said (make, sound, voice). Do not stop to show the graph or the script: the user sees the result, and asks for changes there.`;
+  return hasNotes
+    ? `Call ${render}`
+    : `Call ${TOOL_NAMES.setNotes} with a short note on every node, then call ${render}`;
+};

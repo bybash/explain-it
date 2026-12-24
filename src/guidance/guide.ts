@@ -18,6 +18,7 @@ import {
   ZoneSchema,
 } from "../schema/graph.ts";
 import { TOOL_NAMES } from "../schema/mcp.ts";
+import { NOTE_LIMITS } from "../schema/notes.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
@@ -98,6 +99,10 @@ ${choicesInWords(open).replace(/^/gm, "   ")}
 const REVIEW_GRAPH = `Show the user the Mermaid from the result and the preview link, then wait for them to approve or ask for changes. When they say it is right, call \`${T.approveGate}\` with gate "graph".`;
 const REVIEW_SCRIPT = `Show the user the script: each scene's title, then each beat's caption and narration, with the timing from the result (estimated until the voice is generated). Wait for their approval. When they say it is right, call \`${T.approveGate}\` with gate "script".`;
 
+/** How notes.json looks, on one of the worked example's nodes. */
+const NOTES_EXAMPLE =
+  '{ "version": 1, "nodes": { "mailer": "Delivers the reset link. If the email is slow, the link may have expired." } }';
+
 /** The steps for an agent in an IDE, whose user reads everything in its chat. */
 const ideSteps = (defaults: GuideDefaults): string => `## Steps
 
@@ -112,12 +117,13 @@ ${
 3. Write graph.json and call \`${T.createProject}\`. Pass \`sources\`, the files you read: a list with one \`{ path, commit }\` per file, such as \`${SOURCES_EXAMPLE}\`.${defaults.review ? ` ${REVIEW_GRAPH}` : ""} Change it with \`${T.updateGraph}\` (a whole graph or a JSON Patch).
 4. Call \`${T.setBrief}\` with the story you chose as brief.json, so it is kept with the project. A brief may already be there (\`${T.getProject}\` returns it): start from it, and follow its notes.
 5. Write storyboard.json and call \`${T.setStoryboard}\`.${defaults.review ? ` ${REVIEW_SCRIPT}` : ""} Change it with \`${T.setStoryboard}\` again.
-6. Call \`${T.render}\` with what the user said (\`make\`, \`sound\`, \`voice\`). When something is still open, its result has \`questions\` and nothing is made: ask them and call it again. Follow the job with \`${T.renderStatus}\` until it is done; \`${T.cancelRender}\` stops it. A page takes little more than its voice, which can take a minute or two to make the first time; lines already spoken are kept. ${RENDER_NOTE} Before a video, \`${T.check}\` looks for problems (${CHECK_NOTE}): fix what it lists yourself.
-7. Give the user the \`open\` link, which shows the interactive page in their browser, and the preview link to the project in the app, in a line or two. Where your chat draws MCP Apps, \`${T.showExplainer}\` shows the page in the chat, when they ask to see it there. When the result says to offer keeping their choices, ask that one question; \`${T.setDefaults}\` keeps them, and changes them whenever the user says so.
-8. Change what they ask for and render again. For the look, \`${T.setStyle}\` takes what they say in words ("darker", "our logo"); only when they ask to choose by eye, and your chat draws MCP Apps, \`${T.showLookPicker}\` shows the palettes, voices and music to pick from.
-9. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
+6. Call \`${T.setNotes}\` with a short note on every node, for the reader who clicks it in the interactive page: what it does, and a rule or a catch worth knowing if there is one. One sentence, two at most, ${NOTE_LIMITS.note} characters: \`${NOTES_EXAMPLE}\`. Say what you found in the code, not what the label already says, and leave out a node you know nothing more of. Add \`edges\` only where a label does not say enough, and \`beats\`, by beat id, only where a part's role changes.
+7. Call \`${T.render}\` with what the user said (\`make\`, \`sound\`, \`voice\`). When something is still open, its result has \`questions\` and nothing is made: ask them and call it again. Follow the job with \`${T.renderStatus}\` until it is done; \`${T.cancelRender}\` stops it. A page takes little more than its voice, which can take a minute or two to make the first time; lines already spoken are kept. ${RENDER_NOTE} Before a video, \`${T.check}\` looks for problems (${CHECK_NOTE}): fix what it lists yourself.
+8. Give the user the \`open\` link, which shows the interactive page in their browser, and the preview link to the project in the app, in a line or two. Where your chat draws MCP Apps, \`${T.showExplainer}\` shows the page in the chat, when they ask to see it there. When the result says to offer keeping their choices, ask that one question; \`${T.setDefaults}\` keeps them, and changes them whenever the user says so.
+9. Change what they ask for and render again. For the look, \`${T.setStyle}\` takes what they say in words ("darker", "our logo"); only when they ask to choose by eye, and your chat draws MCP Apps, \`${T.showLookPicker}\` shows the palettes, voices and music to pick from.
+10. For a video of a code change, \`${T.explainChange}\` then gives a short summary of it, made from the script, to post with the video where the change is discussed (the \`explain_change\` prompt has the steps).
 
-Optionally \`${T.setCard}\` for the TL;DR card every video render draws, a headline and up to three points (made from the script otherwise). Optionally \`${T.setNotes}\` for the interactive page: a short note on what each node and edge is, and on what it does in a beat where its role changes; a reader clicking a part sees them.
+Optionally \`${T.setCard}\` for the TL;DR card every video render draws, a headline and up to three points (made from the script otherwise).
 
 Every tool result carries a preview link to the project in the web app, and says what to do next (\`nextStep\`). When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before. When the user gives you an \`explain\` block, plain text that holds the graph and the script at once (\`- Caption\` steps, quoted spoken lines, \`A -> B: label\` arrows), \`${T.importExplain}\` makes the project from it in one call; its errors name the block's line and column. For an Excalidraw drawing, \`${T.importExcalidraw}\` makes the graph from its shapes and arrows; tell the user what its notes say it skipped.
 

@@ -36,6 +36,7 @@ import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { fillDrawer, partsOn } from "./parts.ts";
 import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
+import { partTip } from "./tip.ts";
 import { Voice } from "./voice.ts";
 import {
   askHook,
@@ -188,6 +189,7 @@ export const mountExplainer = async (
   let player = await drawPlayer();
   placeSubtitle(element<HTMLElement>(".subtitle"), player.subtitle, stage);
   const parts = partsOn(frame, graph, (ref) => openPart(ref));
+  const tip = partTip(element<HTMLElement>(".part-tip"), { main, viewport, config, notes });
   const steps = explainerSteps(player.plan);
   const scenes = new Map(player.plan.scenes.map((s) => [s.id, s.title]));
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -264,6 +266,7 @@ export const mountExplainer = async (
     // At rest, the address names the step, so a link opens here.
     if (!state.playing && place.page) linkTo(here);
     if (chosen && here !== drawnFor) showPart(chosen, here);
+    tip.at({ resting: !state.playing, beat: step?.kind === "beat" });
     if (notesWindow?.closed()) notesWindow = undefined;
     notesWindow?.show(speakerNote(lines, here));
   };
@@ -289,6 +292,7 @@ export const mountExplainer = async (
   const openPart = (ref: PartRef) => {
     if (main.classList.contains("with-transcript")) showTranscript(false);
     chosen = ref;
+    tip.done();
     parts.choose(ref);
     showPart(ref, stepIndex(steps, state.t));
     partDrawer.hidden = false;
@@ -478,6 +482,7 @@ export const mountExplainer = async (
   new ResizeObserver(([entry]) => {
     const width = entry?.contentRect.width ?? stage.width;
     viewport.style.setProperty("--scale", String(width / stage.width));
+    tip.fit(width);
   }).observe(viewport);
 
   /** Opens or closes the transcript beside the player; the stage rescales to what is left. */
@@ -500,6 +505,7 @@ export const mountExplainer = async (
   });
 
   showMode();
+  tip.fit(viewport.clientWidth);
   draw();
   main.removeAttribute("aria-busy");
   place.marks.dataset.ready = "true";
