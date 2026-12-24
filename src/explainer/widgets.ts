@@ -1,6 +1,7 @@
 // The pieces of the player's page that need nothing of its state: the
 // subtitle's place and size, the transcript's list, the made-with mark, the
 // keys, and what an ask button sends (decision 060).
+import { LOGO_NAME } from "../engine/brand/logo.ts";
 import { madeWith } from "../engine/brand/mark.ts";
 import { LINE_HEIGHT } from "../engine/overlays/regions.ts";
 import type { Player } from "../engine/player.ts";
@@ -9,11 +10,26 @@ import type { Notes } from "../schema/notes.ts";
 import type { Move, Playback, TranscriptLine } from "../share/explainer.ts";
 import type { AskHook } from "./parts.ts";
 
-/** The made-with mark under the controls (12.2, decision 090): a link a reader can follow, where the video can only name it. */
-export const markLink = (): HTMLAnchorElement => {
+/**
+ * The made-with mark in the stage's top-right corner (12.2, decisions 090 and
+ * 115): a link a reader can follow, where the video can only name it.
+ * It yields that corner to a project's own logo.
+ */
+export const markLink = (yields: boolean): HTMLAnchorElement => {
   const link = document.createElement("a");
-  link.className = "made-with";
-  link.append(...madeWith());
+  link.className = yields ? "made-with yields" : "made-with";
+  for (const part of madeWith()) {
+    if (typeof part !== "string") {
+      link.append(part);
+      continue;
+    }
+    const words = document.createElement("span");
+    words.className = "words";
+    words.textContent = part;
+    link.append(words);
+  }
+  // Said in full where a small stage shows the logo alone.
+  link.setAttribute("aria-label", `${MADE_WITH.words} ${LOGO_NAME}`);
   link.href = MADE_WITH.url;
   link.target = "_blank";
   link.rel = "noopener";

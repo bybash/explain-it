@@ -18,6 +18,7 @@ import {
   stepIndex,
   stepShare,
   subtitleAt,
+  subtitleOpacity,
   transcriptOf,
   voiceSpan,
 } from "./explainer.ts";
@@ -106,6 +107,10 @@ describe("moving through them", () => {
     expect(move(at(4), { type: "tick", seconds: 1 })).toEqual(at(4));
   });
 
+  it("rests on the last step, drawn, rather than on the empty stage a video without a closing card fades to", () => {
+    expect(move(at(11.5, true, DURATION), { type: "tick", seconds: 1 })).toEqual(at(12));
+  });
+
   it("goes straight to each step's end when motion is reduced, Play too", () => {
     expect(move(at(2), { type: "next" }, true)).toEqual(at(5));
     expect(move(at(12), { type: "jump", to: 1 }, true)).toEqual(at(5));
@@ -151,6 +156,22 @@ describe("the subtitle", () => {
     expect(subtitleAt(cues, STEPS, 12)).toBe("Next scene.");
     expect(subtitleAt(cues, STEPS, 8)).toBeUndefined();
     expect(subtitleAt(cues, STEPS, 2)).toBeUndefined();
+  });
+});
+
+describe("the subtitle's opacity", () => {
+  const closed: readonly Step[] = [...STEPS, { id: "end", kind: "card", start: 13, end: 16 }];
+
+  it("goes as the last beat ends, before the closing card has faded in", () => {
+    expect(subtitleOpacity(closed, 12)).toBe(1);
+    expect(subtitleOpacity(closed, 12.1)).toBeCloseTo(0.5);
+    expect(subtitleOpacity(closed, 12.2)).toBeCloseTo(0);
+    expect(subtitleOpacity(closed, 12.9)).toBe(0);
+  });
+
+  it("stays through a crossfade between scenes, and at rest on the last step", () => {
+    expect(subtitleOpacity(closed, 8.5)).toBe(1);
+    expect(subtitleOpacity(STEPS, 12)).toBe(1);
   });
 });
 

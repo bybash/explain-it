@@ -109,8 +109,10 @@ export const moved = (state: Playback, move: Move, playing: Playing): Playback =
       return { ...state, playing: false };
     case "tick": {
       if (!state.playing) return state;
-      const t = Math.min(state.t + move.seconds, state.until);
-      return t >= state.until ? rest(state.until) : { ...state, t };
+      // With no card to close it, the video fades to an empty stage; the page rests on the last step, drawn.
+      const stop = Math.min(state.until, endOf(last));
+      const t = Math.min(state.t + move.seconds, stop);
+      return t >= stop ? rest(stop) : { ...state, t };
     }
   }
 };
@@ -155,6 +157,21 @@ export const subtitleAt = (
   const saying = said.find((cue) => t < cue.end);
   if (saying) return saying.text;
   return said.length > 0 ? said.map((cue) => cue.text).join(" ") : undefined;
+};
+
+/** How long the last subtitle takes to go once its step is over, in seconds: before the card fading in can be read. */
+const SUBTITLE_FADE = 0.2;
+
+/**
+ * How much of the subtitle shows at `t`, from 1 to 0. It is drawn over the
+ * stage, so it makes way for a closing card, which fades in after the last
+ * beat and is a step of its own only once it is drawn.
+ */
+export const subtitleOpacity = (steps: readonly Step[], t: number): number => {
+  const here = stepIndex(steps, t);
+  const step = steps[here];
+  if (step?.kind !== "beat" || steps[here + 1]?.kind !== "card") return 1;
+  return Math.min(1, Math.max(0, 1 - (t - step.end) / SUBTITLE_FADE));
 };
 
 /** The step a link names, as `#step=3` (counted from 1), when there is one. */
