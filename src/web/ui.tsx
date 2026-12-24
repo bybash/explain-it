@@ -3,14 +3,37 @@ import { type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, useId } 
 /** The pieces every page repeats, so their look is said once. */
 
 export const PageTitle = ({ children }: { children: ReactNode }) => (
-  <h1 className="mb-2 font-bold text-2xl">{children}</h1>
+  <h1 className="mb-2 font-display font-semibold text-2xl leading-tight tracking-tight">
+    {children}
+  </h1>
 );
 
-/** A heading inside a page: a gate's name, or a part of its panel. */
-export const SectionTitle = ({ level, children }: { level: 2 | 3; children: ReactNode }) => {
-  const Heading = level === 2 ? "h2" : "h3";
-  return <Heading className="mt-8 mb-3 font-bold text-base">{children}</Heading>;
-};
+/** What a page is for, under its title. */
+export const Lede = ({ children }: { children: ReactNode }) => (
+  <p className="max-w-[68ch] text-muted">{children}</p>
+);
+
+/** A panel on the paper: a page's part, with its name and what it is for. */
+export const Card = ({
+  title,
+  about,
+  children,
+}: {
+  title: string;
+  about?: ReactNode;
+  children: ReactNode;
+}) => (
+  <section aria-label={title} className="rounded-card border border-line bg-surface p-6 max-sm:p-4">
+    <h2 className="font-semibold text-lg leading-snug">{title}</h2>
+    {about && <p className="mt-1 max-w-[62ch] text-muted">{about}</p>}
+    {children}
+  </section>
+);
+
+/** A field's name, over it. */
+export const LABEL = "font-semibold text-sm";
+/** A line of help under a field. */
+export const HINT = "text-muted text-sm";
 
 /** A paragraph of secondary text: loading, empty states, what a panel will show. */
 export const Muted = ({ children }: { children: ReactNode }) => (
@@ -31,7 +54,7 @@ export const BoxList = ({ label, children }: { label?: string; children: ReactNo
 export const Pill = ({ className = "", ...button }: ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     type="button"
-    className={`rounded-full border border-line px-3 py-1 text-sm hover:border-accent disabled:opacity-60 ${className}`}
+    className={`rounded-full border border-line bg-surface px-3 py-1 font-medium text-sm transition-colors hover:border-ink disabled:opacity-50 ${className}`}
     {...button}
   />
 );
@@ -73,7 +96,11 @@ export const Tabs = <Id extends string>({
   };
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 border-line border-b">
+      <div
+        role="tablist"
+        aria-label={label}
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sunk p-1"
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -83,7 +110,7 @@ export const Tabs = <Id extends string>({
             aria-selected={tab.id === selected}
             aria-controls={panelId(tab.id)}
             tabIndex={tab.id === selected ? 0 : -1}
-            className="-mb-px border-transparent border-b-2 px-4 py-2 font-semibold text-muted hover:text-ink aria-selected:border-accent aria-selected:text-accent"
+            className="rounded-full px-4 py-1.5 font-semibold text-muted text-sm transition-colors hover:text-ink aria-selected:bg-lime aria-selected:text-on-lime"
             onClick={() => select(tab.id)}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") step(e, 1);
@@ -92,7 +119,7 @@ export const Tabs = <Id extends string>({
           >
             {tab.label}
             {tab.marked && (
-              <span className="ml-1.5 text-accent" title="Unsaved changes">
+              <span className="ml-1.5" title="Unsaved changes">
                 •
               </span>
             )}
@@ -124,8 +151,8 @@ export const IconButton = ({
   <button
     type="button"
     aria-label={label}
-    title={label}
-    className={`inline-flex size-9 items-center justify-center rounded-box border border-line bg-surface text-muted hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 ${className}`}
+    data-tip={label}
+    className={`inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-ink disabled:opacity-50 ${className}`}
     {...button}
   />
 );

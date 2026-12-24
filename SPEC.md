@@ -1560,6 +1560,12 @@ it starts at its graph gate, and the script is written as for any graph.
 - Node 24 LTS, TypeScript (strict), one npm package.
 - Web: Vite and React, styled with Tailwind (decision 023). Server: Hono.
   Progress: Server-Sent Events.
+- The app's look is Paper Studio (decision 115): warm paper, ink controls,
+  and lime for what is chosen now, in Space Grotesk, Inter and JetBrains
+  Mono, bundled. It is light or dark as the system is, or as chosen in the
+  app, which the browser keeps; the videos keep their own theme. Home starts
+  a project and finds one by its name or folder; the settings show one part
+  at a time, each with an address (`#/settings/story`).
 - `npm run dev` for development. `npm start` runs one Node process that
   serves the built UI and the API.
 - The server listens on `127.0.0.1:3975` by default. No login, no telemetry.
@@ -1824,7 +1830,7 @@ src/
   server/      Hono app, projects API, SSE, settings
   web/         React app: chat, gates, panels, player
   cli/         render and check
-assets/        bundled fonts with their licences (palettes are in src/engine/theme; icons come from lucide)
+assets/        the videos' bundled fonts with their licences (the app's own is in src/web/fonts; palettes are in src/engine/theme; icons come from lucide)
 examples/      oauth-login, ci-pipeline, checkout (approved projects)
 golden/        the examples' golden stills, one per beat
 schemas/       generated JSON Schemas

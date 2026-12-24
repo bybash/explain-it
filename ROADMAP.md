@@ -613,12 +613,31 @@ drew it badly, and two approvals made a quick explainer slow.
 |---|---|---|
 | ✅ 4.9 | **Ask less over MCP**: no approvals unless the user's defaults ask for them, three questions at most (a page or a video, the sound, the voice), the interactive page alone without a video render, and defaults kept from the chat or Settings (decision 112) | With defaults set, an agent makes a page from a flow with no question; without them it asks only what the request left open |
 
+## Feedback (2026-12-24)
+
+The local app kept its first look while the website, the hosted editor and
+the player moved to Paper Studio, and its pages had grown long: the Script
+gate of the OAuth example was 5,600 pixels tall.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 3.26 | **The app in Paper Studio: shell, Home, Settings, Connect**: the colours, type and shapes as tokens, light or dark as the system or as chosen; a menu beside the page; projects as cards with a search; the settings a part at a time (decision 115) | Every page in the new colours, light and dark, and on a phone; `web-e2e` finds a project, keeps a theme and opens a part of the settings by its address |
+| 3.27 | **The project page: Graph and Script**: the picture large in the middle, the chat and the editing in one panel beside it, the beats in a strip under the player, one beat edited at a time, and a warning before unsaved edits are lost | The Script gate fits a window at 1280 × 800, with the player in view while a beat is edited |
+| 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups, the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
+
 ## Carried over
+
+### From 3.26
+
+- The product's name in the app's older texts (the chat, the notes on the
+  Connect page) is `explAIn-it`; its new texts say `explain-it`, and the
+  tab's title `explain it`, as the logo does.
+- The old colour names `accent`, `accent-soft` and `on-accent` in `app.css`
+  point at the new ones for the panels not redrawn yet: remove them with the
+  last of those (3.28).
 
 ### From the player's new look (decision 114)
 
-- **The local web app in the same look.** Only its header changed, to our
-  logo; its pages keep the look they had.
 - The speaker notes window stays empty if it is reloaded where the page
   writes in it directly (a page opened as a file, or on a host of its own).
   Closing it and opening it again fills it.

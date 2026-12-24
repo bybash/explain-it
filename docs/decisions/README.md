@@ -118,3 +118,4 @@ later record supersedes an earlier one and says so.
 | [112](112-ask-less-over-mcp.md) | Ask less over MCP |
 | [113](113-pictures-for-github.md) | The explainer as an animated picture for GitHub |
 | [114](114-cards-as-blocks.md) | Cards as blocks, what a part gets and sends, and speaker notes by message |
+| [115](115-the-app-in-paper-studio.md) | The app in Paper Studio |

@@ -123,7 +123,7 @@ export const Chat = ({
                 className={
                   m.kind === "step" || m.kind === "fix"
                     ? `-mt-1 mb-2 px-3 text-sm ${m.failed ? "text-error" : "text-muted"}`
-                    : "mb-3 rounded-box bg-page px-3 py-2.5 data-[role=user]:bg-accent-soft"
+                    : "mb-3 rounded-box border border-line px-3 py-2.5 data-[role=user]:bg-sunk"
                 }
                 data-role={m.role}
                 {...(m.kind ? { "data-kind": m.kind } : {})}

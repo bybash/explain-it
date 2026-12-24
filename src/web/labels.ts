@@ -1,6 +1,7 @@
 import type { Angle, CaptionPlace, THEME_MODES } from "../schema/config.ts";
 import type { Gate } from "../schema/project.ts";
 import type { Format } from "../schema/stage.ts";
+import type { SettingsSection } from "./route.ts";
 
 /** How each gate is named in the app (SPEC, User flow). */
 export const GATE_LABELS: Readonly<Record<Gate, string>> = {
@@ -61,4 +62,12 @@ export const FORMAT_LABELS: Readonly<Record<Format, string>> = {
 export const CAPTION_PLACE_LABELS: Readonly<Record<CaptionPlace, string>> = {
   top: "At the top",
   bottom: "Bottom left",
+};
+
+/** What each part of the settings is called, in the page's menu and over the part. */
+export const SETTINGS_LABELS: Readonly<Record<SettingsSection, string>> = {
+  model: "AI model",
+  story: "Storytelling",
+  agent: "Explainers from your agent",
+  look: "Default look",
 };

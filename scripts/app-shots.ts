@@ -203,6 +203,36 @@ const SHOTS: readonly {
     ready: (p) => p.getByText("Remove the saved key").waitFor(),
   },
   {
+    name: "settings-story",
+    hash: "#/settings/story",
+    ready: (p) => p.getByText("No jargon").waitFor(),
+  },
+  {
+    name: "settings-agent",
+    hash: "#/settings/agent",
+    ready: (p) => p.getByLabel("What to make").waitFor(),
+  },
+  {
+    name: "settings-look",
+    hash: "#/settings/look",
+    ready: (p) => p.getByText("new projects start from").waitFor(),
+  },
+  {
+    name: "list-search",
+    hash: "#/",
+    ready: async (p) => {
+      await p.getByText("Photo upload").waitFor();
+      await p.getByRole("searchbox").fill("login");
+      await p.getByText("Photo upload").waitFor({ state: "detached" });
+    },
+  },
+  {
+    name: "list-phone",
+    hash: "#/",
+    width: 390,
+    ready: (p) => p.getByText("Photo upload").waitFor(),
+  },
+  {
     name: "connect",
     hash: "#/connect",
     ready: (p) => p.getByRole("heading", { name: "Claude Desktop" }).waitFor(),
