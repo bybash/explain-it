@@ -357,6 +357,7 @@ const SHOTS: readonly {
     name: "style-gate",
     hash: "#/projects/oauth-example/style",
     ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
       await p.getByRole("button", { name: "Beat 1", exact: true }).waitFor();
       await p.waitForTimeout(500);
     },
@@ -365,6 +366,7 @@ const SHOTS: readonly {
     name: "style-changed",
     hash: "#/projects/oauth-example/style",
     ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
       await p.getByRole("button", { name: "Beat 1", exact: true }).waitFor();
       await p.getByLabel("Palette").selectOption("ocean");
       await p.getByLabel("Show the dark video").check();
@@ -376,10 +378,30 @@ const SHOTS: readonly {
     name: "style-sound",
     hash: "#/projects/oauth-example/style",
     ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
       await p.getByRole("button", { name: "Beat 1", exact: true }).waitFor();
-      await p.getByRole("tab", { name: /Sound/ }).click();
+      for (const group of ["Voice", "Music", "Pacing"])
+        await p.locator("form[aria-label=Style] summary").filter({ hasText: group }).click();
       await p.getByLabel("Brisk").check();
       await p.waitForTimeout(500);
+    },
+  },
+  {
+    name: "style-phone",
+    hash: "#/projects/oauth-example/style",
+    width: 390,
+    ready: async (p) => {
+      await p.getByRole("tab", { name: /^Edit/ }).click();
+      await p.getByRole("button", { name: "Beat 1", exact: true }).waitFor();
+      await p.waitForTimeout(500);
+    },
+  },
+  {
+    name: "project-files",
+    hash: "#/projects/oauth-example/preview",
+    ready: async (p) => {
+      await p.getByRole("button", { name: "The project's files" }).click();
+      await p.getByRole("dialog").waitFor();
     },
   },
   {
@@ -418,10 +440,12 @@ const SHOTS: readonly {
     hash: "#/projects/oauth-example/preview",
     ready: async (p) => {
       await checksRun(p);
-      await p.getByRole("tab", { name: "Contact sheet" }).click();
       await p
         .getByRole("img", { name: /^The contact sheet/ })
-        .evaluate((img: HTMLImageElement) => img.decode());
+        .evaluate(async (img: HTMLImageElement) => {
+          await img.decode();
+          img.scrollIntoView();
+        });
     },
   },
   {

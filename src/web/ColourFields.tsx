@@ -9,8 +9,8 @@ import {
 import type { THEME_MODES } from "../schema/config.ts";
 import type { Graph } from "../schema/graph.ts";
 import { type ColourDraft, type ColouredPart, shownColour } from "./colours-form.ts";
-import { capitalised } from "./labels.ts";
-import { Section } from "./style-fields.tsx";
+import { capitalised, counted } from "./labels.ts";
+import { Section } from "./SettingsGroup.tsx";
 
 type ThemeMode = (typeof THEME_MODES)[number];
 
@@ -72,7 +72,7 @@ const ColourRow = ({
               onChange={() => pick(isDefault ? null : category)}
             />
             <span
-              className="grid size-6 cursor-pointer place-items-center rounded-full border-2 border-surface outline-1 outline-line peer-checked:outline-2 peer-checked:outline-ink peer-focus-visible:outline-accent"
+              className="grid size-6 cursor-pointer place-items-center rounded-full border-2 border-surface outline-1 outline-line peer-checked:outline-2 peer-checked:outline-ink peer-focus-visible:outline-ink"
               style={{ background: colour && swatchBackground(colour, mode) }}
             >
               {/* The default's mark: what picking it goes back to. */}
@@ -87,12 +87,12 @@ const ColourRow = ({
 );
 
 /**
- * The style gate's Colours tab (decision 043): a palette colour for each
+ * The style form's colours (decision 043): a palette colour for each
  * node, edge and area, picked from the palette's swatches. A node's default
  * is its kind's colour, an edge's and an area's the accent. What is picked
  * is drawn in the preview straight away and saved with the style.
  */
-export const ColoursTab = ({
+export const ColourFields = ({
   graph,
   colours,
   mode,
@@ -115,13 +115,18 @@ export const ColoursTab = ({
     pick: (to: Category | null) => pick(part, [item.id], to),
   });
 
+  const said = (part: ColouredPart, one: string) => ({
+    value: counted(graph[part].length, one),
+    changed: graph[part].some((item) => shownColour(draft, part, item) !== (item.category ?? null)),
+  });
+
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted">
+    <>
+      <p className="mb-3 text-muted text-sm">
         Each colour comes from the palette, so it works in light and dark alike. The swatch with a
         dot is the default; pick it to go back to it.
       </p>
-      <Section title="Nodes">
+      <Section title="Nodes" {...said("nodes", "node")}>
         <ul className="divide-y divide-line">
           {graph.nodes.map((node) => {
             const sameKind = graph.nodes.filter((n) => n.kind === node.kind).map((n) => n.id);
@@ -150,7 +155,7 @@ export const ColoursTab = ({
         </ul>
       </Section>
       {graph.edges.length > 0 && (
-        <Section title="Edges">
+        <Section title="Edges" {...said("edges", "edge")}>
           <ul className="divide-y divide-line">
             {graph.edges.map((edge) => {
               const { key, ...props } = row("edges", edge);
@@ -168,7 +173,7 @@ export const ColoursTab = ({
         </Section>
       )}
       {graph.zones.length > 0 && (
-        <Section title="Areas">
+        <Section title="Areas" {...said("zones", "area")}>
           <ul className="divide-y divide-line">
             {graph.zones.map((zone) => {
               const { key, ...props } = row("zones", zone);
@@ -179,6 +184,6 @@ export const ColoursTab = ({
           </ul>
         </Section>
       )}
-    </div>
+    </>
   );
 };

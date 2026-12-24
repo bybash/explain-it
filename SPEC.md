@@ -47,9 +47,10 @@ gate's own form (decision 116). The browser keeps the tab chosen. A project an
 IDE's agent made starts on Edit, since its chat is the IDE's beside the app,
 and the choice for those projects is kept apart (3.25). The panel widens for
 long replies. The page fits the window; on a narrow screen the panel goes
-under the picture. Leaving a gate with changes not saved asks first. Until
-3.28 the Style, Preview and Render gates have their form in the middle, and
-only the chat beside it. Messages show as
+under the picture. Leaving a gate with changes not saved asks first. The
+Preview gate's second tab is Checks, and the Render gate has only the chat
+beside it (3.28). A button in the header lists the project's files; a broken
+one is said at every gate. Messages show as
 Markdown; HTML in them shows as text and images are never loaded (decision
 037). Work moves through five **gates**. Each gate shows its result on the page; the user approves it
 by chat or by button, or edits it, either through chat or directly in its form.
@@ -73,9 +74,9 @@ mixed on one project:
 |---|---|---|---|
 | 1. Graph | `graph.json` from the description and context | The diagram, also full screen, with its Mermaid code in the Edit tab | Edit the Mermaid code |
 | 2. Script | `brief.json`, the story, then `storyboard.json`: scenes and beats | The video as last saved, over a strip of the story, the scenes and the beats; the one picked open in the Edit tab, a beat with its length and hints | Edit the brief; start a script from the graph; edit scenes, captions, narration, actions |
-| 3. Style | Nothing (defaults are filled in) | Palette, font, voice, captions, music, output | The form |
-| 4. Preview | Nothing (voice is generated here) | The player with a scrubber, beat list, check warnings and contact sheet | Jump to a beat and edit it |
-| 5. Render | Nothing | Render progress, then downloads | Cancel, render again |
+| 3. Style | Nothing (defaults are filled in) | The video as the form has it, saved or not, with a button for each beat; the settings in groups in the Edit tab | The form |
+| 4. Preview | Nothing (voice is generated here) | The video with its sound, over a strip of its beats; the warnings and the contact sheet in the Checks tab | Jump to a beat and edit it |
+| 5. Render | Nothing | Render progress, then the newest video to play and download, its other files grouped | Cancel, render again |
 
 Rules:
 
@@ -1246,8 +1247,8 @@ text, and the graph and storyboard tools carry a short summary of their
 format that points at it.
 
 **In the app** the same guide has steps of its own (`authoringGuide({ where:
-"app" })`): the panel beside the chat shows each file, so the assistant never
-pastes the graph or the script; it says what it made and asks. Its tools leave
+"app" })`): the page beside the chat shows what each gate makes, so the
+assistant never pastes the graph or the script; it says what it made and asks. Its tools leave
 out the Mermaid too. Everything after the steps is the same text.
 
 **Approval** over MCP (decisions 059 and 112) is only for a user whose
@@ -1350,18 +1351,21 @@ connect with `.mcp.json`, a server of type `http`. All are named
   beats an edit touches marked stale. A project with no graph starts from a
   small diagram, and the gate cannot be approved while edits are unsaved
   (decision 022).
-- The style gate's panel is a form beside a live preview. The preview is
+- The style gate is the video, with the form in the Edit tab. The video is
   the render page's player, in an iframe of its own, drawing the unsaved
-  form straight away, with a scrubber and buttons for the title card, each
-  beat and the end. Save sends what changed as a JSON Merge Patch with any
+  form straight away; it plays without its sound, and has buttons for the
+  title card, each beat and the end. Save sends what changed as a JSON Merge Patch with any
   new logo files and writes `config.json` the way MCP's `set_style` does;
   the gate cannot be approved while changes are unsaved (decision 024).
-  Its Look tab sets how long the title card holds (Auto, which is 2 s in a
-  vertical video, or 2 to 10 s), and
-  has a Camera card: Zoom, Left or right and Up or down sliders for one
-  scene at a time, with Reset (decision 044). A "Link from GitHub" card
-  takes the interactive page's address (`explainerUrl`).
-  Its Colours tab lists the nodes, edges and areas (zones), each with the
+  The form is one list of groups (decision 120): the look (theme, output,
+  camera), the cards and the logo, the sound, the colours in the diagram, and
+  where the video is shown. Only the theme is open to start with; a closed
+  group says what it is set to, and is marked while it has changes not saved.
+  The title card's group sets how long it holds (Auto, which is 2 s in a
+  vertical video, or 2 to 10 s). Camera has Zoom, Left or right and Up or
+  down sliders for one scene at a time, with Reset (decision 044). Link from
+  GitHub takes the interactive page's address (`explainerUrl`).
+  The colours list the nodes, edges and areas (zones), each with the
   palette's category swatches, the default marked; a node's row can give its
   colour to every node of its kind. Save writes only the categories in
   `graph.json`, with nothing laid out again and no beat stale (decision 043).
@@ -1370,27 +1374,32 @@ connect with `.mcp.json`, a server of type `http`. All are named
   and speed (or in the voice model `config.json` names, which the panel
   shows in place of the Kokoro voices; it is set in the file or over MCP), cached with the video's lines, and the music plays 15 s of the
   chosen mood and take at the chosen volume (decision 025).
-- The preview gate's panel plays the video with its sound. Opening it
+- The preview gate plays the video with its sound. Opening it
   speaks every line not cached yet, with progress ("line 4 of 10") over the
   event stream, then mixes the soundtrack as the render does, into
   `cache/preview/<key>.wav`, the key a hash of the voice model and the
   files the sound follows; a change to them makes it again, speaking only
   the lines that changed. Until it is ready the video plays silently with
   estimated timing; then the picture follows the soundtrack's clock, timed
-  by the measured narration. Below the player, three tabs. Beats lists the
-  beats by scene: the one playing is marked, a click goes to it, and a
-  beat the checks warned about carries the count (decision 026). Checks
-  runs the checks (see Checks) and lists their warnings, those about the
+  by the measured narration. Under it a strip of the beats by scene, each
+  with when it starts: the one on screen is marked, a click goes to it, and a
+  beat the checks warned about carries the count (decision 026). A link opens
+  the beat on screen in the Script gate. The Checks tab beside it runs the
+  checks (see Checks) and lists their warnings, those about the
   whole video and the skipped checks first, then those at beats in the
-  order they show; a click on one goes to where it shows, in the Beats
-  tab. Contact sheet shows the sheet the checks drew. A report older than
+  order they show; a click on one goes to where it shows, and the list stays.
+  Under them is the contact sheet the checks drew. The tab's name has the
+  number of warnings. A report older than
   the files is shown, marked as out of date (decision 027).
-- The render gate's panel renders the video with the style's theme and
+- The render gate renders the video with the style's theme and
   resolution, or others chosen there without changing the style. A render
   under way says its step ("Speaking line 4 of 10", "Capturing the light
   video: frame 812 of 1950") with a bar and Cancel; renders queue behind
-  it. Each finished render plays each theme's video inline, its poster
-  first, and lists every file with its size to download (decision 028).
+  it. The newest render is open: its video plays inline, its poster first,
+  with a button to download it and one to open the interactive page; every
+  file is listed under that with its size, grouped by what it is for, and the
+  pictures for GitHub apart. A render in both themes has a tab for each.
+  Earlier renders are closed to a line (decision 028).
 
 ## The `explain` format
 

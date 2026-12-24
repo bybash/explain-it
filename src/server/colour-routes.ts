@@ -6,7 +6,7 @@ import { openProject, withProjectLock } from "./projects-sync.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 
 /**
- * The Style gate's Colours tab (decision 043): saves a change of colours,
+ * The Style gate's colours (decision 043): saves a change of colours,
  * the categories in graph.json and nothing else.
  */
 export const colourRoutes = (

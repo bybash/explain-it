@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   CARD_LIMITS,
   type Config,
@@ -13,24 +12,13 @@ import {
 } from "../schema/config.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { Errors } from "./Errors.tsx";
+import { LOGO_SHOW_LABELS } from "./labels.ts";
+import { SettingsGroup } from "./SettingsGroup.tsx";
 
 /** The style form's pieces: a section, a field's label, its box, and the line under it. */
-export const LABEL_CLASS = "mt-3 block font-semibold";
+export const LABEL_CLASS = "mt-3 block font-semibold text-sm first:mt-0";
 export const INPUT_CLASS = "field mt-1.5 w-full bg-surface";
 const NOTE_CLASS = "mb-1 text-muted text-sm";
-
-/** One group of settings, as a card with its name at the top. */
-export const Section = ({ title, children }: { title: string; children: ReactNode }) => {
-  const id = `style-${title.toLowerCase().replaceAll(" ", "-")}-heading`;
-  return (
-    <section className="rounded-box border border-line bg-surface p-4" aria-labelledby={id}>
-      <h4 id={id} className="mb-1 font-bold text-base">
-        {title}
-      </h4>
-      {children}
-    </section>
-  );
-};
 
 /** A text box whose empty value means the field is left out. */
 export const Text = ({
@@ -93,7 +81,7 @@ export const CardFields = ({
   const { title, end } = cards;
   return (
     <>
-      <Section title="Title card">
+      <SettingsGroup group="title" title="Title card">
         <label className="mt-3 flex items-center gap-2">
           <input
             type="checkbox"
@@ -157,9 +145,9 @@ export const CardFields = ({
             </select>
           </>
         )}
-      </Section>
+      </SettingsGroup>
 
-      <Section title="End card">
+      <SettingsGroup group="end" title="End card">
         <label className="mt-3 flex items-center gap-2">
           <input
             type="checkbox"
@@ -201,18 +189,12 @@ export const CardFields = ({
             ))}
           </>
         )}
-      </Section>
+      </SettingsGroup>
     </>
   );
 };
 
 const CORNER_LABELS = { "top-right": "Top right", "bottom-right": "Bottom right" } as const;
-const SHOW_LABELS = {
-  start: "On the title card",
-  end: "On the end card",
-  both: "On both cards",
-  all: "On every frame",
-} as const;
 
 /** The logo: a file for each mode, its corner and when it shows, or none. */
 export const LogoFields = ({
@@ -228,7 +210,7 @@ export const LogoFields = ({
   place: (logo: Logo) => void;
   remove: () => void;
 }) => (
-  <Section title="Logo">
+  <SettingsGroup group="logo" title="Logo">
     <p className={NOTE_CLASS}>
       PNG, JPG or SVG, at most {LOGO_MAX_MB} MB. One file serves both modes.
     </p>
@@ -242,7 +224,7 @@ export const LogoFields = ({
           id={`style-logo-${mode}`}
           type="file"
           accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
-          className="mt-1.5 block w-full text-muted text-sm file:mr-3 file:cursor-pointer file:rounded-box file:border file:border-line file:bg-page file:px-3 file:py-1.5 file:font-semibold file:text-ink hover:file:border-accent"
+          className="mt-1.5 block w-full text-muted text-sm file:mr-3 file:cursor-pointer file:rounded-box file:border file:border-line file:bg-page file:px-3 file:py-1.5 file:font-semibold file:text-ink hover:file:border-ink"
           onChange={(e) => pick(mode, e.target.files?.[0])}
         />
       </div>
@@ -277,7 +259,7 @@ export const LogoFields = ({
         >
           {LOGO_SHOWS.map((show) => (
             <option key={show} value={show}>
-              {SHOW_LABELS[show]}
+              {LOGO_SHOW_LABELS[show]}
             </option>
           ))}
         </select>
@@ -287,5 +269,5 @@ export const LogoFields = ({
       </>
     )}
     <Errors errors={errors} />
-  </Section>
+  </SettingsGroup>
 );

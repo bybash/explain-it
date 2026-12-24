@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { type Gate, nextGate, type Project } from "../schema/project.ts";
@@ -6,28 +6,15 @@ import { approveGate, onServerEvents, openProject } from "./api.ts";
 import { Chat } from "./Chat.tsx";
 import { EditPlace } from "./EditPlace.tsx";
 import { Errors } from "./Errors.tsx";
+import { GatePanel } from "./GatePanel.tsx";
 import { GateSteps } from "./GateSteps.tsx";
 import { BackIcon } from "./icons.tsx";
-import { GATE_LABELS, GATE_PANELS, updatedLabel } from "./labels.ts";
+import { GATE_LABELS, updatedLabel } from "./labels.ts";
 import { ProjectFiles } from "./ProjectFiles.tsx";
 import { gateSteps, projectHref, route } from "./route.ts";
-import { ScriptGate } from "./ScriptGate.tsx";
 import { Side } from "./Side.tsx";
 import { Muted, PageTitle } from "./ui.tsx";
 import { useSide } from "./useSide.ts";
-
-/** The graph editor, loaded with the graph gate: CodeMirror and Mermaid are large, and only it needs them. */
-const GraphPanel = lazy(() => import("./GraphPanel.tsx").then((m) => ({ default: m.GraphPanel })));
-/** The player, loaded with the preview gate. */
-const PreviewPanel = lazy(() =>
-  import("./PreviewPanel.tsx").then((m) => ({ default: m.PreviewPanel })),
-);
-/** The renders and their downloads, loaded with the render gate. */
-const RenderPanel = lazy(() =>
-  import("./RenderPanel.tsx").then((m) => ({ default: m.RenderPanel })),
-);
-/** The style form, loaded with the style gate: it carries the palettes and fonts. */
-const StylePanel = lazy(() => import("./StylePanel.tsx").then((m) => ({ default: m.StylePanel })));
 
 /**
  * An opened project (SPEC, User flow): its gates and Approve across the top,
@@ -104,8 +91,13 @@ export const ProjectView = ({
   );
 };
 
-/** The gates with an Edit tab of their own; the others' forms are in the middle of the page. */
-const EDITED_BESIDE: ReadonlySet<Gate> = new Set(["graph", "script"]);
+/** What the panel's second tab is called at each gate; a render has nothing to edit. */
+const OWN_TAB: Readonly<Partial<Record<Gate, string>>> = {
+  graph: "Edit",
+  script: "Edit",
+  style: "Edit",
+  preview: "Checks",
+};
 
 const Opened = ({
   opened,
@@ -127,8 +119,11 @@ const Opened = ({
       location.replace(projectHref(slug, viewed));
   }, [requested, viewed, slug]);
   const side = useSide(project.origin);
-  const hasEdit = EDITED_BESIDE.has(viewed);
-  const shown = hasEdit ? side.tab : "chat";
+  const ownTab = OWN_TAB[viewed];
+  /** What a gate calls its tab for now, such as with the number of warnings. */
+  const [tabName, setTabName] = useState<{ gate: Gate; label: string }>();
+  const nameTab = useCallback((label: string) => setTabName({ gate: viewed, label }), [viewed]);
+  const shown = ownTab ? side.tab : "chat";
   const [editPlace, setEditPlace] = useState<HTMLElement | null>(null);
   // An address with a beat, as the strip's and the checks' are, shows the tab it opens in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new beat asks for the tab.
@@ -183,6 +178,7 @@ const Opened = ({
               {updatedLabel(project.updatedAt)}
             </p>
           </div>
+          <ProjectFiles opened={opened} />
         </div>
         <GateSteps slug={slug} steps={steps} />
         {viewed === project.gate && next && (
@@ -211,7 +207,7 @@ const Opened = ({
             beat={beat}
             blocked={block}
             showEdit={side.showEdit}
-            showFiles={!hasEdit || opened.problems.length > 0}
+            nameTab={nameTab}
           />
         </EditPlace>
         <Side
@@ -223,7 +219,14 @@ const Opened = ({
               <Chat key={slug} slug={slug} gate={viewed} hidden={shown !== "chat"} />
             </OpensBeats>
           }
-          edit={hasEdit && <div ref={setEditPlace} className="flex min-h-0 flex-1 flex-col" />}
+          edit={
+            ownTab
+              ? {
+                  label: tabName?.gate === viewed ? tabName.label : ownTab,
+                  content: <div ref={setEditPlace} className="flex min-h-0 flex-1 flex-col" />,
+                }
+              : undefined
+          }
         />
       </div>
     </div>
@@ -248,64 +251,3 @@ const OpensBeats = ({ open, children }: { open: () => void; children: ReactNode 
     {children}
   </div>
 );
-
-/** A gate's part of the page: what it shows, and the files so far. `blocked` is told why it cannot be approved yet. */
-const GatePanel = ({
-  opened,
-  gate,
-  beat,
-  blocked,
-  showEdit,
-  showFiles,
-}: {
-  opened: OpenedProject;
-  gate: Gate;
-  beat: string | undefined;
-  blocked: (reason: string | undefined) => void;
-  /** Shows the Edit tab, where something was picked to edit. */
-  showEdit: () => void;
-  /** The files are listed: not where the picture needs the room, unless one is broken. */
-  showFiles: boolean;
-}) => {
-  const { slug, project } = opened;
-  return (
-    <section
-      aria-label={`${GATE_LABELS[gate]} gate`}
-      className="relative -m-1 flex min-h-0 flex-col overflow-y-auto p-1 max-[861px]:overflow-visible"
-    >
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="font-semibold text-lg">{GATE_LABELS[gate]}</h2>
-        {gate !== project.gate && (
-          <p className="text-muted text-sm">
-            Approved. The project is at the{" "}
-            <a className="underline" href={projectHref(slug, project.gate)}>
-              {GATE_LABELS[project.gate]}
-            </a>{" "}
-            gate.
-          </p>
-        )}
-        <p className="text-muted text-sm">{GATE_PANELS[gate]}</p>
-      </div>
-      {gate === "graph" ? (
-        <Suspense fallback={<Muted>Opening the graph editor…</Muted>}>
-          <GraphPanel opened={opened} blocked={blocked} />
-        </Suspense>
-      ) : gate === "preview" ? (
-        <Suspense fallback={<Muted>Opening the preview…</Muted>}>
-          <PreviewPanel opened={opened} />
-        </Suspense>
-      ) : gate === "render" ? (
-        <Suspense fallback={<Muted>Opening the renders…</Muted>}>
-          <RenderPanel opened={opened} />
-        </Suspense>
-      ) : gate === "style" ? (
-        <Suspense fallback={<Muted>Opening the style…</Muted>}>
-          <StylePanel opened={opened} blocked={blocked} />
-        </Suspense>
-      ) : (
-        <ScriptGate opened={opened} beat={beat} blocked={blocked} showEdit={showEdit} />
-      )}
-      {showFiles && <ProjectFiles opened={opened} />}
-    </section>
-  );
-};

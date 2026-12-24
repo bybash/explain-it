@@ -32,7 +32,7 @@ const ColoursOfSchema = (what: string) =>
 /**
  * A change of colours (SPEC, Graph): a category for the nodes, edges and
  * zones it names, or null to give back the default (a node's kind's, or the
- * accent). The Style gate's Colours tab saves one.
+ * accent). The Style gate saves one.
  */
 export const ColourChangeSchema = z.strictObject({
   nodes: ColoursOfSchema("Node"),

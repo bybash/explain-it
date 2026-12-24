@@ -9,7 +9,7 @@ const graph = orThrow(parseGraph(graphJson), "graph.json");
 const recolour = (nodes: Record<string, string | null>) =>
   orThrow(applyColours(graph, { nodes }), "colours");
 
-describe("the Colours tab's draft", () => {
+describe("the colours' draft", () => {
   it("changes what was picked, and the preview draws it", () => {
     const draft = withPick(NO_COLOURS, graph, "nodes", "idp", "c4");
     expect(colourChange(graph, draft)).toEqual({ nodes: { idp: "c4" } });

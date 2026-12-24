@@ -1,5 +1,5 @@
 import type { RendersView } from "../schema/api.ts";
-import type { RenderedFolder, RenderJob } from "../schema/render.ts";
+import type { RenderedFolder, RenderFile, RenderJob } from "../schema/render.ts";
 
 /** What a render job is doing, or how it ended when it did not finish, in a line. */
 export const jobLine = (job: RenderJob): string => {
@@ -54,3 +54,20 @@ export const sizeLabel = (bytes: number): string => {
   if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 };
+
+/** A render's files by what they are for; what most people came for is first. */
+const FILE_GROUPS = [
+  { label: "Page and video", files: ["video", "explainer"] },
+  { label: "Without captions, and sound", files: ["clean", "captions", "audio"] },
+  { label: "Pictures", files: ["poster", "contactSheet", "gif", "card", "strip"] },
+  { label: "Diagram", files: ["diagramSvg", "diagramPng", "diagramMermaid"] },
+] as const satisfies readonly { label: string; files: readonly RenderFile[] }[];
+
+type FolderFile = RenderedFolder["files"][number];
+
+/** One theme's files in those groups, each group in its own order; a group with none is left out. */
+export const fileGroups = (files: readonly FolderFile[]) =>
+  FILE_GROUPS.map((group) => ({
+    label: group.label,
+    files: group.files.flatMap((name) => files.filter((f) => f.file === name)),
+  })).filter((group) => group.files.length > 0);

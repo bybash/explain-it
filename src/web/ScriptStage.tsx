@@ -1,12 +1,12 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
-import { stageOf } from "../schema/stage.ts";
 import { PlayerControls } from "./PlayerControls.tsx";
 import { beatAt } from "./preview-time.ts";
 import { usePlayback } from "./usePlayback.ts";
 import { usePreviewFrame } from "./usePreviewFrame.ts";
 import { useSavedLogo } from "./useSavedLogo.ts";
+import { VideoFrame } from "./VideoFrame.tsx";
 
 /**
  * The saved script as a video, without its sound, at the beat being edited;
@@ -28,7 +28,6 @@ export const ScriptStage = ({
   strip: (playing: string | undefined) => ReactNode;
 }) => {
   const config = opened.config ?? DEFAULT_CONFIG;
-  const { width, height } = stageOf(config.output.format);
   const logo = useSavedLogo(opened.slug, JSON.stringify(opened.config));
   const mode = config.theme.mode === "dark" ? "dark" : "light";
   const preview = usePreviewFrame({ opened, config, mode, logo });
@@ -55,28 +54,7 @@ export const ScriptStage = ({
 
   return (
     <>
-      {/* As tall as the frame at the full width, or as the window leaves it: the frame then narrows. */}
-      <div
-        className="grid min-h-44 w-full place-items-center [container-type:size] max-[861px]:max-h-[70dvh] max-[861px]:shrink-0"
-        style={{ aspectRatio: `${width} / ${height}` }}
-      >
-        <div
-          className="max-w-full overflow-hidden rounded-box border border-line bg-surface"
-          style={{
-            aspectRatio: `${width} / ${height}`,
-            width: `min(100cqw, calc(100cqh * ${width / height}))`,
-          }}
-        >
-          {/* Unseen until it has drawn, as an empty page is white in the dark look too. */}
-          <iframe
-            {...preview.frameProps}
-            title="The video"
-            className="block size-full data-[drawn=false]:opacity-0"
-            data-drawn={duration > 0}
-          />
-        </div>
-      </div>
-      {preview.problem && <p className="mt-2 text-error text-sm">{preview.problem}</p>}
+      <VideoFrame preview={preview} format={config.output.format} title="The video" />
       <PlayerControls playback={playback} duration={duration} />
       <p className="mt-1 min-h-5 text-muted text-xs">
         {unsaved && "The picture shows the script as last saved."}

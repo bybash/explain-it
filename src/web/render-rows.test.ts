@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RendersView } from "../schema/api.ts";
-import type { RenderJob } from "../schema/render.ts";
-import { jobLine, jobsToShow, sizeLabel, themesOf } from "./render-rows.ts";
+import { RENDER_FILES, type RenderFile, type RenderJob } from "../schema/render.ts";
+import { fileGroups, jobLine, jobsToShow, sizeLabel, themesOf } from "./render-rows.ts";
 
 const job = (over: Partial<RenderJob>): RenderJob => ({
   id: "job-1",
@@ -103,5 +103,28 @@ describe("sizeLabel", () => {
     expect(sizeLabel(56_844)).toBe("57 KB");
     expect(sizeLabel(4_782_783)).toBe("4.8 MB");
     expect(sizeLabel(640)).toBe("640 bytes");
+  });
+});
+
+describe("fileGroups", () => {
+  const file = (name: RenderFile) => ({ theme: "light" as const, file: name, name, bytes: 1 });
+
+  it("groups a theme's files by what they are for, leaving out the groups with none", () => {
+    const groups = fileGroups(
+      (["contactSheet", "video", "audio", "clean", "captions", "poster", "explainer"] as const).map(
+        file,
+      ),
+    );
+    expect(groups.map((g) => [g.label, g.files.map((f) => f.file)])).toEqual([
+      ["Page and video", ["video", "explainer"]],
+      ["Without captions, and sound", ["clean", "captions", "audio"]],
+      ["Pictures", ["poster", "contactSheet"]],
+    ]);
+  });
+
+  it("has a group for every file a render can write", () => {
+    const all = Object.keys(RENDER_FILES) as RenderFile[];
+    const grouped = fileGroups(all.map(file)).flatMap((g) => g.files.map((f) => f.file));
+    expect([...grouped].sort()).toEqual([...all].sort());
   });
 });

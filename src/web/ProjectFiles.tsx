@@ -1,9 +1,22 @@
+import { useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
+import { Dialog } from "./Dialog.tsx";
 import { Errors } from "./Errors.tsx";
-import { BoxList } from "./ui.tsx";
+import { FilesIcon } from "./icons.tsx";
+import { BoxList, IconButton } from "./ui.tsx";
 
-/** The project's files and what each holds, folded away unless one is broken. */
+/** What of the project's files is broken, said at every gate, as it can keep the gate from working. */
+export const BrokenFiles = ({ problems }: Pick<OpenedProject, "problems">) =>
+  problems.length > 0 && (
+    <div className="mb-3 rounded-box border border-line bg-surface p-4">
+      <p>Some files are broken:</p>
+      <Errors errors={problems} />
+    </div>
+  );
+
+/** A button that lists the project's files and what each holds. */
 export const ProjectFiles = ({ opened }: { opened: OpenedProject }) => {
+  const [shown, setShown] = useState(false);
   const { graph, storyboard, layout, config, problems } = opened;
   const files = [
     {
@@ -22,28 +35,33 @@ export const ProjectFiles = ({ opened }: { opened: OpenedProject }) => {
     { file: "config.json", summary: config && "style and output set" },
   ];
   return (
-    // Open by itself only when something in it needs the user.
-    <details className="mt-8" open={problems.length > 0}>
-      <summary className="mb-3 cursor-pointer font-semibold text-muted text-sm">
-        The project's files
-      </summary>
-      {problems.length > 0 && (
-        <>
-          <p className="my-4">Some files are broken:</p>
-          <Errors errors={problems} />
-        </>
+    <>
+      <IconButton label="The project's files" onClick={() => setShown(true)}>
+        <FilesIcon />
+      </IconButton>
+      {shown && (
+        <Dialog title="The project's files" close={() => setShown(false)}>
+          <p className="mt-1 mb-4 text-muted">
+            What this project is made of, in its folder on this computer.
+          </p>
+          <BoxList>
+            {files.map(({ file, summary }) => (
+              <li key={file} className="flex justify-between gap-3 px-4 py-3">
+                <code className={summary ? undefined : "text-muted"}>{file}</code>
+                <span className="text-muted">
+                  {summary ||
+                    (problems.some((p) => p.path.startsWith(file)) ? "broken" : "not made yet")}
+                </span>
+              </li>
+            ))}
+          </BoxList>
+          <div className="mt-6 flex justify-end">
+            <button type="button" className="btn" onClick={() => setShown(false)}>
+              Close
+            </button>
+          </div>
+        </Dialog>
       )}
-      <BoxList>
-        {files.map(({ file, summary }) => (
-          <li key={file} className="flex justify-between gap-3 px-4 py-3">
-            <code className={summary === null ? "text-muted" : undefined}>{file}</code>
-            <span className="text-muted">
-              {summary ??
-                (problems.some((p) => p.path.startsWith(file)) ? "broken" : "not made yet")}
-            </span>
-          </li>
-        ))}
-      </BoxList>
-    </details>
+    </>
   );
 };

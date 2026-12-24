@@ -129,10 +129,10 @@ Every tool result carries a preview link to the project in the web app, and says
 
 ${FIELDS_RULE}`;
 
-/** The steps for an agent in the app, whose user sees each file in the panel beside the chat. */
+/** The steps for an agent in the app, whose user sees what each gate makes beside the chat. */
 const APP_STEPS = `## Steps
 
-The user sees the project in the panel, beside this chat or behind the Panel button at the top of the page when only the chat is shown. It changes as you save: the graph as a diagram, the story, the script beat by beat, the style, the preview and the renders. Never paste the graph, its Mermaid or the script into the chat: say in a sentence or two what you made or changed, then ask what you need to know. If they ask to see one of these, say which gate of the panel shows it.
+The user sees the project beside this chat, one gate at a time, and changes it by hand in the Edit tab next to the Chat tab. It changes as you save: the graph as a diagram, the script as a video over its story and beats, the style, the preview and the renders. Never paste the graph, its Mermaid or the script into the chat: say in a sentence or two what you made or changed, then ask what you need to know. If they ask to see one of these, say which gate shows it.
 
 1. Read the description and the context the user gave you, and find the flow: who and what takes part, and what passes between them.
 2. Draft the graph with \`${T.draftGraph}\`: give it the flow as the user described it, and the names of the context files that bear on it. It checks its own answer and saves graph.json. Say in a sentence what the graph shows and what it assumed, put its questions to the user (it asks at most two), and ask whether the graph is right. Wait for the user to approve it or ask for changes.

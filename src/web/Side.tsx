@@ -5,8 +5,8 @@ import { IconButton, Tabs } from "./ui.tsx";
 import type { useSide } from "./useSide.ts";
 
 /**
- * The panel beside the picture: the chat, and the gate's editing where it
- * has some. Both stay in the page, so nothing typed in either is lost. It
+ * The panel beside the picture: the chat, and the gate's own part where it
+ * has one. Both stay in the page, so nothing typed in either is lost. It
  * widens for long replies and long lines of code.
  */
 export const Side = ({
@@ -21,7 +21,8 @@ export const Side = ({
   /** The editing holds changes not saved. */
   marked: boolean;
   chat: ReactNode;
-  edit: ReactNode | undefined;
+  /** The gate's own part, under the name it has there: its editing, or its checks. */
+  edit: { readonly label: string; readonly content: ReactNode } | undefined;
 }) => (
   <aside
     aria-label="Chat and editing"
@@ -43,7 +44,7 @@ export const Side = ({
       select={side.choose}
       tabs={[
         { id: "chat", label: "Chat", content: chat },
-        ...(edit ? [{ id: "edit" as const, label: "Edit", marked, content: edit }] : []),
+        ...(edit ? [{ id: "edit" as const, marked, ...edit }] : []),
       ]}
     />
   </aside>
