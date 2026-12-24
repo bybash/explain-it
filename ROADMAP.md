@@ -1233,6 +1233,13 @@ publish workflow for the first time), and making the GHCR package public.
 
 ## Later
 
+- **Arrows that play together in one beat (2026-12-24).** A beat's actions
+  always play one after another (`beatTiming`), so "the shop calls two
+  servers at the same time" shows as one call, then the other. A beat could
+  say which of its actions start together. To settle first: how the
+  `explain` block writes it, so that blocks made today keep their timing;
+  how long such a beat lasts; what the captions and the narration do; and
+  whether two arrows' labels, shown at once, keep clear of each other.
 - **`explain` blocks in a README, drawn (14.4 and 14.5, deferred
   2026-12-23).** `explain-it md README.md` draws each `explain` block with
   14.3b and keeps the image above it up to date, with the block folded under
