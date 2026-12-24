@@ -16,14 +16,11 @@ export const Chat = ({
   slug,
   gate,
   hidden,
-  full,
 }: {
   slug: string;
   gate: Gate;
   /** Out of sight, but kept, with what is typed in it. */
   hidden: boolean;
-  /** Alone on the page: a message is kept to a line's readable length. */
-  full: boolean;
 }) => {
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
   const [problems, setProblems] = useState<readonly ValidationError[]>([]);
@@ -41,7 +38,7 @@ export const Chat = ({
     if (!area || CSS.supports("field-sizing", "content")) return;
     area.style.height = "auto";
     area.style.height = `${area.scrollHeight + 2}px`;
-  }, [text, full]);
+  }, [text]);
   const context = useChatContext(slug);
   const reloadContext = context.reload;
 
@@ -82,8 +79,7 @@ export const Chat = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these moves the end.
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [count, hidden, full]);
-  const column = full ? "mx-auto w-full max-w-[820px]" : "";
+  }, [count, hidden]);
 
   // The box takes any paste, which a cap would cut without a word; only sending is limited.
   const tooLong = text.trim().length > MAX_CHAT_MESSAGE;
@@ -104,72 +100,69 @@ export const Chat = ({
   };
 
   return (
-    <aside
-      className="sticky top-20 flex h-[calc(100dvh-196px)] min-h-[420px] flex-col rounded-box border border-line bg-surface"
+    <section
+      className="flex min-h-0 flex-1 flex-col max-[861px]:h-[min(80dvh,620px)] max-[861px]:flex-none"
       aria-label="Chat"
-      hidden={hidden}
     >
       <div className="flex-1 overflow-y-auto p-4" ref={scroller}>
-        <div className={column}>
-          {messages.length === 0 && (
-            <p className="text-muted">Describe the flow the video should explain.</p>
-          )}
-          <ol aria-label="Messages">
-            {messages.map((m, i) => (
-              <li
-                // A message has no id; its place in the file never changes.
-                // biome-ignore lint/suspicious/noArrayIndexKey: chat.jsonl is append-only.
-                key={i}
-                className={
-                  m.kind === "step" || m.kind === "fix"
-                    ? `-mt-1 mb-2 px-3 text-sm ${m.failed ? "text-error" : "text-muted"}`
-                    : "mb-3 rounded-box border border-line px-3 py-2.5 data-[role=user]:bg-sunk"
-                }
-                data-role={m.role}
-                {...(m.kind ? { "data-kind": m.kind } : {})}
-              >
-                {m.kind === "step" || m.kind === "fix" ? (
-                  <>
-                    <span aria-hidden="true">
-                      {m.failed ? "✗ " : m.fix?.done === "undone" ? "↶ " : "✓ "}
-                    </span>
-                    {m.text}
-                  </>
-                ) : m.kind === "checks" ? (
-                  <>
-                    <span className="font-semibold text-muted text-xs">
-                      Checks · {GATE_LABELS[m.gate]}
-                    </span>
-                    <CheckMessage slug={slug} message={m} messages={messages} />
-                  </>
-                ) : (
-                  <>
-                    <span className="font-semibold text-muted text-xs">
-                      {m.role === "user" ? "You" : "explAIn-it"} · {GATE_LABELS[m.gate]}
-                    </span>
-                    <div className="mt-1">
-                      <Markdown text={m.text} />
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
-          {working && (
-            <p className="px-3 text-muted text-sm" role="status">
-              The assistant is working…
-            </p>
-          )}
-          {problems.length > 0 && (
-            <details className="mt-6 text-muted">
-              <summary>Some lines of chat.jsonl could not be read</summary>
-              <Errors errors={problems} />
-            </details>
-          )}
-        </div>
+        {messages.length === 0 && (
+          <p className="text-muted">Describe the flow the video should explain.</p>
+        )}
+        <ol aria-label="Messages">
+          {messages.map((m, i) => (
+            <li
+              // A message has no id; its place in the file never changes.
+              // biome-ignore lint/suspicious/noArrayIndexKey: chat.jsonl is append-only.
+              key={i}
+              className={
+                m.kind === "step" || m.kind === "fix"
+                  ? `-mt-1 mb-2 px-3 text-sm ${m.failed ? "text-error" : "text-muted"}`
+                  : "mb-3 rounded-box border border-line px-3 py-2.5 data-[role=user]:bg-sunk"
+              }
+              data-role={m.role}
+              {...(m.kind ? { "data-kind": m.kind } : {})}
+            >
+              {m.kind === "step" || m.kind === "fix" ? (
+                <>
+                  <span aria-hidden="true">
+                    {m.failed ? "✗ " : m.fix?.done === "undone" ? "↶ " : "✓ "}
+                  </span>
+                  {m.text}
+                </>
+              ) : m.kind === "checks" ? (
+                <>
+                  <span className="font-semibold text-muted text-xs">
+                    Checks · {GATE_LABELS[m.gate]}
+                  </span>
+                  <CheckMessage slug={slug} message={m} messages={messages} />
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-muted text-xs">
+                    {m.role === "user" ? "You" : "explAIn-it"} · {GATE_LABELS[m.gate]}
+                  </span>
+                  <div className="mt-1">
+                    <Markdown text={m.text} />
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        </ol>
+        {working && (
+          <p className="px-3 text-muted text-sm" role="status">
+            The assistant is working…
+          </p>
+        )}
+        {problems.length > 0 && (
+          <details className="mt-6 text-muted">
+            <summary>Some lines of chat.jsonl could not be read</summary>
+            <Errors errors={problems} />
+          </details>
+        )}
       </div>
       <form className="border-line border-t p-3" onSubmit={send}>
-        <div className={`grid grid-cols-[1fr_auto] gap-2 ${column}`}>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
           <ChatModel className="col-span-full" />
           <ChatContext context={context} />
           <label htmlFor="chat-text" className="sr-only">
@@ -177,7 +170,7 @@ export const Chat = ({
           </label>
           {/* It grows with what is typed, up to a few lines, then scrolls. */}
           <textarea
-            className={`field max-h-60 resize-none bg-page [field-sizing:content] ${full ? "min-h-26" : "min-h-21"}`}
+            className="field max-h-60 min-h-21 resize-none bg-page [field-sizing:content]"
             id="chat-text"
             ref={box}
             value={text}
@@ -217,6 +210,6 @@ export const Chat = ({
           <Errors className="col-span-full" errors={errors} />
         </div>
       </form>
-    </aside>
+    </section>
   );
 };

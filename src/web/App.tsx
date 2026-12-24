@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { LOGO_NAME } from "../engine/brand/logo.ts";
 import { Connect } from "./Connect.tsx";
 import { ConnectIcon, HomeIcon, MoonIcon, SettingsIcon, SunIcon, SystemIcon } from "./icons.tsx";
+import { LeaveDialog } from "./LeaveDialog.tsx";
 import { Logo, LogoFace } from "./Logo.tsx";
 import { MakeFromLink } from "./MakeFromLink.tsx";
 import { ProjectList } from "./ProjectList.tsx";
@@ -9,16 +10,12 @@ import { ProjectView } from "./ProjectView.tsx";
 import { type Route, route } from "./route.ts";
 import { Settings } from "./Settings.tsx";
 import { THEMES, type Theme, useTheme } from "./theme.ts";
+import { useAddress } from "./useAddress.ts";
 
 /** The app shell: the rail with its places, and the page for the current address. */
 export const App = () => {
-  const [hash, setHash] = useState(location.hash);
+  const { hash, asked, stay, leave } = useAddress();
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const changed = () => setHash(location.hash);
-    addEventListener("hashchange", changed);
-    return () => removeEventListener("hashchange", changed);
-  }, []);
   const current = route(hash);
   const title = current.page === "project" ? current.slug : PAGE_TITLES[current.page];
   useEffect(() => {
@@ -42,10 +39,11 @@ export const App = () => {
       <main
         ref={main}
         tabIndex={-1}
-        className={`mx-auto w-full min-w-0 px-6 outline-none max-sm:px-4 ${current.page === "project" ? "max-w-[1680px] pt-4 pb-8" : "max-w-[1080px] pt-12 pb-16 max-[861px]:pt-6"}`}
+        className={`mx-auto w-full min-w-0 px-6 outline-none max-sm:px-4 ${current.page === "project" ? "max-w-[1680px] py-4" : "max-w-[1080px] pt-12 pb-16 max-[861px]:pt-6"}`}
       >
         <Page current={current} />
       </main>
+      {asked && <LeaveDialog stay={stay} leave={leave} />}
     </div>
   );
 };

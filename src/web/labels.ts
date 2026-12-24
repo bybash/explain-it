@@ -14,8 +14,8 @@ export const GATE_LABELS: Readonly<Record<Gate, string>> = {
 
 /** What each gate's panel shows (SPEC, User flow), until the panels themselves arrive. */
 export const GATE_PANELS: Readonly<Record<Gate, string>> = {
-  graph: "The flow as a diagram, or as the Mermaid code it is drawn from, to edit directly.",
-  script: "The story, then its scenes and beats: captions, narration and actions.",
+  graph: "The flow your video follows, drawn from its Mermaid code.",
+  script: "Pick the story, a scene or a beat to edit it.",
   style:
     "How the video looks and sounds. Changes show in the preview straight away; the voice and the music have samples to listen to.",
   preview:

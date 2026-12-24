@@ -40,6 +40,13 @@ export const Muted = ({ children }: { children: ReactNode }) => (
   <p className="my-4 text-muted">{children}</p>
 );
 
+/** Said beside a Save once it has saved. */
+export const Saved = ({ children }: { children?: ReactNode }) => (
+  <span className="text-muted" role="status">
+    Saved.{children}
+  </span>
+);
+
 /** A bordered box of rows, one per item: projects, a project's files. */
 export const BoxList = ({ label, children }: { label?: string; children: ReactNode }) => (
   <ul
@@ -77,11 +84,17 @@ export const Tabs = <Id extends string>({
   tabs,
   selected,
   select,
+  fill = false,
+  beside,
 }: {
   label: string;
   tabs: readonly Tab<Id>[];
   selected: Id;
   select: (id: Id) => void;
+  /** The panels take the height there is, and scroll within themselves. */
+  fill?: boolean;
+  /** Shown in line with the tabs. */
+  beside?: ReactNode;
 }) => {
   const base = useId();
   const tabId = (id: Id) => `${base}-tab-${id}`;
@@ -95,36 +108,39 @@ export const Tabs = <Id extends string>({
     document.getElementById(tabId(next.id))?.focus();
   };
   return (
-    <div>
-      <div
-        role="tablist"
-        aria-label={label}
-        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sunk p-1"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            id={tabId(tab.id)}
-            type="button"
-            role="tab"
-            aria-selected={tab.id === selected}
-            aria-controls={panelId(tab.id)}
-            tabIndex={tab.id === selected ? 0 : -1}
-            className="rounded-full px-4 py-1.5 font-semibold text-muted text-sm transition-colors hover:text-ink aria-selected:bg-lime aria-selected:text-on-lime"
-            onClick={() => select(tab.id)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight") step(e, 1);
-              if (e.key === "ArrowLeft") step(e, -1);
-            }}
-          >
-            {tab.label}
-            {tab.marked && (
-              <span className="ml-1.5" title="Unsaved changes">
-                •
-              </span>
-            )}
-          </button>
-        ))}
+    <div className={fill ? "flex min-h-0 flex-1 flex-col" : undefined}>
+      <div className={`flex items-center gap-2 ${fill ? "border-line border-b px-3 pb-3" : ""}`}>
+        <div
+          role="tablist"
+          aria-label={label}
+          className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-sunk p-1"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              id={tabId(tab.id)}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === selected}
+              aria-controls={panelId(tab.id)}
+              tabIndex={tab.id === selected ? 0 : -1}
+              className="rounded-full px-4 py-1.5 font-semibold text-muted text-sm transition-colors hover:text-ink aria-selected:bg-lime aria-selected:text-on-lime"
+              onClick={() => select(tab.id)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") step(e, 1);
+                if (e.key === "ArrowLeft") step(e, -1);
+              }}
+            >
+              {tab.label}
+              {tab.marked && (
+                <span className="ml-1.5" title="Unsaved changes">
+                  •
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {beside}
       </div>
       {tabs.map((tab) => (
         <div
@@ -133,7 +149,7 @@ export const Tabs = <Id extends string>({
           role="tabpanel"
           aria-labelledby={tabId(tab.id)}
           hidden={tab.id !== selected}
-          className="pt-4"
+          className={fill ? "flex min-h-0 flex-1 flex-col" : "pt-4"}
         >
           {tab.content}
         </div>
@@ -145,14 +161,15 @@ export const Tabs = <Id extends string>({
 /** A square button that shows an icon; `label` says what it does, to a pointer and a screen reader. */
 export const IconButton = ({
   label,
+  small = false,
   className = "",
   ...button
-}: { label: string } & ButtonHTMLAttributes<HTMLButtonElement>) => (
+}: { label: string; small?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     type="button"
     aria-label={label}
     data-tip={label}
-    className={`inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-ink disabled:opacity-50 ${className}`}
+    className={`inline-flex ${small ? "size-7 [&_svg]:size-4" : "size-9"} shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-ink disabled:opacity-50 ${className}`}
     {...button}
   />
 );
