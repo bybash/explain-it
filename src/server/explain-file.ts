@@ -4,14 +4,15 @@ import { join } from "node:path";
 import { exportExplain } from "../explain/export.ts";
 import { changedParts, fileText, type InFile, readFileText } from "../explain/file.ts";
 import { wholeLook } from "../explain/write.ts";
-import { inFile, readJson } from "../render/load.ts";
+import { inFile } from "../render/load.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import type { Validated, ValidationError } from "../schema/errors.ts";
-import { type Notes, parseNotes } from "../schema/notes.ts";
+import type { Notes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { saveColours, saveGraph } from "./graphs.ts";
 import { readProject, writeProjectFile } from "./projects.ts";
+import { readNotes } from "./stories.ts";
 import { saveStoryboard } from "./storyboards.ts";
 
 /** A project's own `explain` file (15.3): the source its other files are made from. */
@@ -36,20 +37,16 @@ const onDisk = async (projectsDir: string, slug: string): Promise<OnDisk | undef
   if (!opened?.ok || opened.value.problems.length > 0) return undefined;
   const { graph, storyboard, layout, config } = opened.value;
   if (!graph) return undefined;
-  const file = await readJson(join(projectsDir, slug), "notes.json");
-  if (!file.ok && !file.missing) return undefined;
-  const notes = file.ok
-    ? parseNotes(file.data, graph, storyboard ?? { scenes: [] }, { stale: "drop" })
-    : undefined;
-  if (notes && !notes.ok) return undefined;
+  const notes = await readNotes(projectsDir, opened.value);
+  if (!notes.ok) return undefined;
   const placed = layout?.overrides ?? {};
   return {
     opened: opened.value,
-    notes: notes?.value ?? null,
+    notes: notes.value,
     state: {
       graph,
       ...(storyboard ? { storyboard } : {}),
-      ...(notes ? { notes: notes.value } : {}),
+      ...(notes.value ? { notes: notes.value } : {}),
       ...(Object.keys(placed).length > 0 ? { placed } : {}),
       config: config ?? DEFAULT_CONFIG,
     },

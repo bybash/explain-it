@@ -42,7 +42,7 @@ import { laidOut, saveGraph } from "../server/graphs.ts";
 import { importExcalidraw, importExplain } from "../server/import.ts";
 import { listProjects, makeProject, projectDir } from "../server/projects.ts";
 import { openProject, withProjectLock } from "../server/projects-sync.ts";
-import { readHouseRules, saveBrief, saveCard, saveNotes } from "../server/stories.ts";
+import { readHouseRules, readNotes, saveBrief, saveCard, saveNotes } from "../server/stories.ts";
 import { saveStoryboard } from "../server/storyboards.ts";
 import { saveStyle } from "../server/styles.ts";
 import { goOn, nextStep, notApproved } from "./approval.ts";
@@ -110,8 +110,12 @@ export const getProjectTool = async (context: ToolContext, input: Args) => {
   const { graph, config } = opened.value;
   const houseRules = await readHouseRules(context.projectsDir);
   if (!houseRules.ok) return houseRules;
+  const notes = await readNotes(context.projectsDir, opened.value);
   return ok({
     ...opened.value,
+    // Only when there are some: most projects of the in-app agent, which writes none, have no notes.
+    ...(notes.ok && notes.value ? { notes: notes.value } : {}),
+    ...(notes.ok ? {} : { problems: [...opened.value.problems, ...notes.errors] }),
     houseRules: houseRules.value,
     mermaid: graph ? graphToMermaid(graph) : null,
     // What each category looks like here, so "make it green" picks the right one.
@@ -269,15 +273,25 @@ const reviews = async (context: ToolContext): Promise<Validated<boolean>> => {
   return defaults.ok ? ok(wantsReview(defaults.value)) : defaults;
 };
 
+/** Whether a project says what any of its nodes is; notes that do not read are to be written again. */
+const hasNotes = async (context: ToolContext, slug: string): Promise<boolean> => {
+  const opened = await openOrFail(context, slug);
+  if (!opened.ok) return false;
+  const notes = await readNotes(context.projectsDir, opened.value);
+  return notes.ok && Object.keys(notes.value?.nodes ?? {}).length > 0;
+};
+
 /** What the agent does next: shows its user what the gate shows, or goes straight on. */
 const stepAfter = async (
   context: ToolContext,
+  slug: string,
   gate: Gate,
   hasScript: boolean,
 ): Promise<string | undefined> => {
   const review = await reviews(context);
   // A broken defaults file is named by the render; until then, the careful way.
-  return !review.ok || review.value ? nextStep(gate) : goOn(hasScript);
+  const noted = await hasNotes(context, slug);
+  return !review.ok || review.value ? nextStep(gate, hasScript && !noted) : goOn(hasScript, noted);
 };
 
 /** Tells the app a project was made, and what the agent does next. */
@@ -292,7 +306,7 @@ const projectMade = async (
   return {
     slug,
     mermaid: graphToMermaid(graph),
-    nextStep: await stepAfter(context, "graph", hasScript),
+    nextStep: await stepAfter(context, slug, "graph", hasScript),
     preview: context.previewUrl(slug),
   };
 };
@@ -318,7 +332,7 @@ export const updateGraphTool = async (context: ToolContext, input: Args) => {
       staleBeats: staleNow,
       storyboardProblems,
       warnings,
-      nextStep: await stepAfter(context, before.project.gate, before.storyboard !== null),
+      nextStep: await stepAfter(context, slug, before.project.gate, before.storyboard !== null),
       preview: context.previewUrl(slug),
     });
   });
@@ -358,7 +372,7 @@ export const setStoryboardTool = async (context: ToolContext, input: Args) => {
         await cachedNarration(context, slug, storyboard, before.config ?? DEFAULT_CONFIG),
       ),
       staleBeats,
-      nextStep: await stepAfter(context, before.project.gate, true),
+      nextStep: await stepAfter(context, slug, before.project.gate, true),
       preview: context.previewUrl(slug),
     });
   });
@@ -434,5 +448,6 @@ export const approveGateTool = async (context: ToolContext, input: Args) => {
   context.events.publish({ type: "project-updated", slug });
   const done = { approved: gate, gate: approval.project.gate, preview: context.previewUrl(slug) };
   // The in-app agent never sees this: its results leave `nextStep` out.
-  return ok(gate === "script" && context.overMcp ? { ...done, nextStep: goOn(true) } : done);
+  if (gate !== "script" || !context.overMcp) return ok(done);
+  return ok({ ...done, nextStep: goOn(true, await hasNotes(context, slug)) });
 };
