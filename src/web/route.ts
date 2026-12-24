@@ -76,3 +76,12 @@ export const gateSteps = (reached: Gate, requested?: Gate): GateStep[] => {
     viewed: gate === viewed,
   }));
 };
+
+/** A gate being edited, and the one its project has reached. */
+export type Editing = { readonly slug: string; readonly gate: Gate; readonly reached: Gate };
+
+/** Whether an address keeps the gate being edited on the page, whatever beat it names. */
+export const staysAt = ({ slug, gate, reached }: Editing, to: Route): boolean =>
+  to.page === "project" &&
+  to.slug === slug &&
+  gateSteps(reached, to.gate).some((step) => step.viewed && step.gate === gate);

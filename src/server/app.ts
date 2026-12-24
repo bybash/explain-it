@@ -398,7 +398,7 @@ export const createApp = ({
         await appendChat(projectDir(projectsDir, slug), [
           {
             role: "assistant",
-            text: "Something went wrong while I was working; the server's log says what. Try again, or carry on in the panel on the right.",
+            text: "Something went wrong while I was working; the server's log says what. Try again, or carry on by hand, in the Edit tab.",
             gate,
             at: now().toISOString(),
           },

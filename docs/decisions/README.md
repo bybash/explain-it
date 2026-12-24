@@ -119,3 +119,4 @@ later record supersedes an earlier one and says so.
 | [113](113-pictures-for-github.md) | The explainer as an animated picture for GitHub |
 | [114](114-cards-as-blocks.md) | Cards as blocks, what a part gets and sends, and speaker notes by message |
 | [115](115-the-app-in-paper-studio.md) | The app in Paper Studio |
+| [116](116-the-picture-and-one-panel.md) | The picture in the middle, one panel beside it |

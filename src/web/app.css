@@ -349,8 +349,8 @@
 
 /* CodeMirror draws its own elements, so they are styled by its class names. */
 .mermaid-editor .cm-editor {
-  height: min(60vh, 560px);
-  font-size: 14px;
+  flex: 1;
+  font-size: 13px;
 }
 
 .mermaid-editor .cm-editor.cm-focused {

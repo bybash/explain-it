@@ -68,6 +68,7 @@ export const MermaidEditor = ({
         extensions: [
           lineNumbers(),
           highlightActiveLine(),
+          EditorView.lineWrapping,
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           errorLineField,
@@ -102,7 +103,7 @@ export const MermaidEditor = ({
   // `mermaid-editor` scopes the rules for CodeMirror's own elements in app.css.
   return (
     <div
-      className="mermaid-editor overflow-hidden rounded-box border border-line bg-surface"
+      className="mermaid-editor flex min-h-64 flex-1 flex-col overflow-hidden rounded-box border border-line bg-surface"
       ref={host}
     />
   );

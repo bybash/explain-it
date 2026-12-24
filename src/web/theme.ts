@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { keep, kept } from "./kept.ts";
 
 /** The app's own look: the system's, or one chosen here. The videos keep theirs. */
 export const THEMES = ["system", "light", "dark"] as const;
@@ -8,19 +9,10 @@ const KEY = "explain-it-theme";
 const DARK = "(prefers-color-scheme: dark)";
 
 /** The theme kept from before; the system's where nothing it knows was kept. */
-export const readTheme = (kept: string | null): Theme => THEMES.find((t) => t === kept) ?? "system";
+export const readTheme = (was: string | null): Theme => THEMES.find((t) => t === was) ?? "system";
 
 export const isDark = (theme: Theme, { systemDark }: { readonly systemDark: boolean }): boolean =>
   theme === "system" ? systemDark : theme === "dark";
-
-/** What the browser kept, or nothing where it keeps nothing (private windows, blocked storage). */
-const kept = (): string | null => {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-};
 
 let theme: Theme = "system";
 const listeners = new Set<() => void>();
@@ -49,16 +41,12 @@ const apply = (next: Theme) => {
 
 /** Called before the app is drawn, so nothing in it shows in the other theme first. */
 export const applyKeptTheme = () => {
-  apply(readTheme(kept()));
+  apply(readTheme(kept(KEY)));
   matchMedia(DARK).addEventListener("change", colourBrowserBar);
 };
 
 const choose = (next: Theme) => {
-  try {
-    localStorage.setItem(KEY, next);
-  } catch {
-    // Kept for this page only.
-  }
+  keep(KEY, next);
   apply(next);
 };
 

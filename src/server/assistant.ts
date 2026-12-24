@@ -83,7 +83,7 @@ const stepLine = ({ call, output }: AgentStep): { text: string; failed: boolean 
 const failed = (errors: readonly ValidationError[]) => {
   // A problem with the LLM itself says so plainly; anything else keeps its place.
   const reasons = errors.map((e) => (e.path === "llm" ? e.message : `${e.path}: ${e.message}`));
-  return `I can't answer yet: ${reasons.join("; ")}. Check the LLM in Settings; until then, you can make the video in the panel on the right.`;
+  return `I can't answer yet: ${reasons.join("; ")}. Check the LLM in Settings; until then, you can make the video by hand, starting in the Edit tab.`;
 };
 
 /**

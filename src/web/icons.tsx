@@ -16,18 +16,6 @@ const Icon = ({ children }: { children: ReactNode }) => (
   </svg>
 );
 
-export const CodeIcon = () => (
-  <Icon>
-    <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
-  </Icon>
-);
-export const DiagramIcon = () => (
-  <Icon>
-    <rect x="3" y="3" width="7" height="7" rx="1.5" />
-    <rect x="14" y="14" width="7" height="7" rx="1.5" />
-    <path d="M6.5 10v4.5a3 3 0 0 0 3 3H14" />
-  </Icon>
-);
 export const ExpandIcon = () => (
   <Icon>
     <path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7" />
@@ -91,5 +79,35 @@ export const MoonIcon = () => (
 export const SystemIcon = () => (
   <Icon>
     <path d="M3 5h18v12H3zM8 21h8M12 17v4" />
+  </Icon>
+);
+export const WidenIcon = () => (
+  <Icon>
+    <path d="M13 6l-6 6 6 6M20 6l-6 6 6 6" />
+  </Icon>
+);
+export const NarrowIcon = () => (
+  <Icon>
+    <path d="M11 6l6 6-6 6M4 6l6 6-6 6" />
+  </Icon>
+);
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </Icon>
+);
+export const PauseIcon = () => (
+  <Icon>
+    <path d="M8 5v14M16 5v14" strokeWidth="3" />
+  </Icon>
+);
+export const BackIcon = () => (
+  <Icon>
+    <path d="M20 12H5M11 6l-6 6 6 6" />
+  </Icon>
+);
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 );
