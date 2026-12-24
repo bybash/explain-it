@@ -3,7 +3,8 @@ import type { ValidationError } from "../schema/errors.ts";
 import { MAX_HOUSE_RULES } from "../schema/story.ts";
 import { getHouseRules, saveHouseRules } from "./api.ts";
 import { Errors } from "./Errors.tsx";
-import { SectionTitle } from "./ui.tsx";
+import { SETTINGS_LABELS } from "./labels.ts";
+import { Card, HINT, LABEL } from "./ui.tsx";
 
 /**
  * The house rules (SPEC, Brief): the user's rules for every project's story,
@@ -43,15 +44,17 @@ export const HouseRules = () => {
   };
 
   return (
-    <section className="mt-10 max-w-[560px]" aria-label="Storytelling">
-      <SectionTitle level={2}>Storytelling</SectionTitle>
-      <form className="grid gap-1.5" onSubmit={submit}>
-        <label className="font-semibold" htmlFor="house-rules">
+    <Card
+      title={SETTINGS_LABELS.story}
+      about="Rules every video's story follows, over the guide's own advice. Your agents read them too."
+    >
+      <form className="mt-5 grid gap-1.5" onSubmit={submit}>
+        <label className={LABEL} htmlFor="house-rules">
           House rules
         </label>
         <textarea
           id="house-rules"
-          className="field min-h-36 bg-surface"
+          className="field min-h-36"
           aria-describedby="house-rules-hint"
           value={text}
           maxLength={MAX_HOUSE_RULES}
@@ -62,10 +65,9 @@ export const HouseRules = () => {
             setJustSaved(false);
           }}
         />
-        <p id="house-rules-hint" className="text-muted text-sm">
-          Rules every video's story follows, over the guide's own advice. Agents read them with the
-          guide. Saved to <code>house-rules.md</code> in the projects folder, where they can be
-          edited or shared by hand.
+        <p id="house-rules-hint" className={HINT}>
+          Kept in <code>house-rules.md</code> in the projects folder, where you can edit or share it
+          by hand.
         </p>
         <div className="mt-3 flex items-center gap-3">
           <button className="btn" type="submit" disabled={saving || text === saved}>
@@ -79,6 +81,6 @@ export const HouseRules = () => {
         </div>
         <Errors errors={errors} />
       </form>
-    </section>
+    </Card>
   );
 };

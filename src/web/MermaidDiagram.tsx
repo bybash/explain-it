@@ -1,26 +1,45 @@
 import { useEffect, useRef, useState } from "react";
 import { fitZoom, type Size } from "./diagram-zoom.ts";
+import { shownColour, useDark } from "./theme.ts";
 
 type Mermaid = typeof import("mermaid")["default"];
 let loading: Promise<Mermaid> | undefined;
 
 /** Mermaid, loaded the first time a diagram is drawn: it is large, and only the graph gate needs it. */
 const loadMermaid = () => {
-  loading ??= import("mermaid").then(({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      // Labels are the user's own text: strict keeps scripts and links out of the drawing.
-      securityLevel: "strict",
-      theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default",
-      // Drawn at its own size, which the view then zooms.
-      flowchart: { useMaxWidth: false },
-      // A diagram that cannot be drawn is said above the last good one; Mermaid's own error drawing
-      // would otherwise be left at the bottom of the page.
-      suppressErrorRendering: true,
-    });
-    return mermaid;
-  });
+  loading ??= import("mermaid").then(({ default: mermaid }) => mermaid);
   return loading;
+};
+
+/** Mermaid's drawing in the app's own look, paper and ink. It takes plain colours, not CSS variables. */
+const settings = (dark: boolean) => {
+  const [ink, surface, back, line] = ["ink", "surface", "sunk", "line"].map(shownColour);
+  return {
+    startOnLoad: false,
+    // Labels are the user's own text: strict keeps scripts and links out of the drawing.
+    securityLevel: "strict" as const,
+    theme: "base" as const,
+    themeVariables: {
+      darkMode: dark,
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      background: surface,
+      primaryColor: surface,
+      primaryTextColor: ink,
+      primaryBorderColor: ink,
+      lineColor: ink,
+      textColor: ink,
+      edgeLabelBackground: surface,
+      dropShadow: "none",
+      useGradient: false,
+      clusterBkg: back,
+      clusterBorder: line,
+    },
+    // Drawn at its own size, which the view then zooms.
+    flowchart: { useMaxWidth: false },
+    // A diagram that cannot be drawn is said above the last good one; Mermaid's own error drawing
+    // would otherwise be left at the bottom of the page.
+    suppressErrorRendering: true,
+  };
 };
 
 let drawn = 0;
@@ -53,6 +72,7 @@ export const MermaidDiagram = ({
   const frame = useRef<HTMLElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string | undefined>();
+  const dark = useDark();
   /** The drawing's own size, and the room it has. */
   const [drawing, setDrawing] = useState<Size>({ width: 0, height: 0 });
   const [room, setRoom] = useState<Size>({ width: 0, height: 0 });
@@ -60,8 +80,9 @@ export const MermaidDiagram = ({
   useEffect(() => {
     let current = true;
     void loadMermaid().then(
-      (mermaid) =>
-        mermaid.render(`mermaid-diagram-${++drawn}`, text).then(
+      (mermaid) => {
+        mermaid.initialize(settings(dark));
+        return mermaid.render(`mermaid-diagram-${++drawn}`, text).then(
           ({ svg }) => {
             if (!current || !box.current) return;
             // The SVG comes from Mermaid's strict mode, which sanitises the labels.
@@ -73,7 +94,8 @@ export const MermaidDiagram = ({
           () => {
             if (current) setProblem("The diagram cannot be drawn until the code reads.");
           },
-        ),
+        );
+      },
       () => {
         loading = undefined;
         if (current) setProblem("Mermaid could not be loaded, so the diagram cannot be drawn.");
@@ -82,7 +104,7 @@ export const MermaidDiagram = ({
     return () => {
       current = false;
     };
-  }, [text]);
+  }, [text, dark]);
 
   // The room changes with the window and the layout, and from nothing when the box is first shown.
   useEffect(() => {

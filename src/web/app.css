@@ -1,115 +1,349 @@
 /*
- * The app's look, in Tailwind (decision 023): the pages style themselves with
- * utility classes made from the tokens below. The colours swap to a dark set
- * under a dark system theme, so a class names a colour once. The videos' own
- * themes live in src/engine/theme. Only this folder is scanned for classes.
+ * The app's look, in Tailwind (decision 023), in Paper Studio (decision 115):
+ * warm paper, ink controls, and lime for what is chosen now. The pages style
+ * themselves with utility classes made from the tokens below. Each colour
+ * holds its light and its dark value, and `color-scheme` picks one, so a class
+ * names a colour once. The videos' own themes live in src/engine/theme. Only
+ * this folder is scanned for classes.
  */
 @import "tailwindcss" source(".");
 
+/* The fonts are the videos' own, but the last, which only the app uses. */
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../../assets/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../../assets/fonts/space-grotesk/space-grotesk-latin-ext-wght-normal.woff2")
+    format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @theme {
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
   /* Only the app's own colours, so no page reaches for one outside the palette. */
   --color-*: initial;
-  --color-page: #f7f7fa;
-  --color-surface: #ffffff;
-  --color-ink: #18181b;
-  --color-muted: #6b6b76;
-  --color-line: #e4e4ea;
-  --color-accent: #6d28d9;
-  --color-accent-soft: #ede9fe;
-  --color-on-accent: #ffffff;
-  --color-error: #b91c1c;
-  --color-warn: #b45309;
+  --color-page: light-dark(#f3f0ea, #121316);
+  --color-grid: light-dark(#e9e4da, #1d1f24);
+  --color-surface: light-dark(#ffffff, #1c1d21);
+  /* A part of a surface set back from it: a row pointed at, a code block, a quiet tag. */
+  --color-sunk: light-dark(#f3f0ea, #26272c);
+  --color-ink: light-dark(#141414, #f2f1ec);
+  --color-muted: light-dark(#5e5c57, #a8a6a0);
+  --color-line: light-dark(#dad5cb, #34363d);
+  --color-error: light-dark(#b63721, #f07a62);
+  --color-warn: light-dark(#8a4b0f, #f0b35f);
+  /* What is chosen now, and the text on it: the same in light and dark. */
+  --color-lime: #d9ea62;
+  --color-on-lime: #141414;
+  /* The controls, in ink. */
+  --color-accent: var(--color-ink);
+  --color-accent-soft: var(--color-sunk);
+  --color-on-accent: var(--color-page);
 
-  --radius-box: 10px;
+  --radius-box: 14px;
+  --radius-card: 20px;
+  --radius-shell: 28px;
+
+  --shadow-*: initial;
+  --shadow-sm: 0 8px 24px rgb(20 20 20 / 0.08);
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-out);
 
   /* The sizes the app uses; each keeps the text's own line height. */
   --text-*: initial;
-  --text-xs: 13px;
-  --text-sm: 14px;
-  --text-base: 16px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
   --text-lg: 18px;
-  --text-2xl: 28px;
+  --text-xl: 22px;
+  --text-2xl: 34px;
+  --text-3xl: 52px;
 }
 
 :root {
+  color-scheme: light dark;
+}
+
+/* Chosen in the app (theme.ts), over the system's. */
+:root[data-theme="light"] {
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
   :root {
-    --color-page: #0f1220;
-    --color-surface: #171a2b;
-    --color-ink: #f1f1f5;
-    --color-muted: #9a9cb0;
-    --color-line: #2a2e45;
-    --color-accent: #a78bfa;
-    --color-accent-soft: #2a2350;
-    --color-on-accent: #0f1220;
-    --color-error: #f87171;
-    --color-warn: #fbbf24;
-    color-scheme: dark;
+    --default-transition-duration: 0s;
   }
 }
 
 @layer base {
-  /* Where Preflight's defaults differ from the look the app already had, the app's stay:
-     the line height, code, placeholders and checkboxes. */
   html {
-    line-height: normal;
+    background-color: var(--color-page);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
 
+  /* Paper, with its faint grid. */
   body {
-    background-color: var(--color-page);
+    min-height: 100dvh;
+    background-image:
+      linear-gradient(var(--color-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+    background-size: 40px 40px;
     color: var(--color-ink);
+    font-size: var(--text-base);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  summary,
+  label,
+  select {
+    touch-action: manipulation;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
   code {
-    font-family: revert;
-    font-size: revert;
+    font-size: 0.9em;
   }
 
   ::placeholder {
-    color: revert;
-    opacity: revert;
+    color: var(--color-muted);
+    opacity: 1;
   }
 
-  input[type="checkbox"] {
-    margin: revert;
+  /* Ticks and choices drawn alike in every browser: ink when on, with a lime mark. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    appearance: none;
+    border: 1.5px solid var(--color-muted);
+    border-radius: 5px;
+    background: var(--color-surface) center / 12px no-repeat;
+    cursor: pointer;
   }
-}
 
-/* The app's one kind of button. */
-@utility btn {
-  border-radius: var(--radius-box);
-  background-color: var(--color-accent);
-  padding: 10px 18px;
-  color: var(--color-on-accent);
-  font-weight: 600;
-  cursor: pointer;
+  input[type="radio"] {
+    border-radius: 50%;
+  }
 
-  &:disabled {
+  input:is([type="checkbox"], [type="radio"]):checked {
+    border-color: var(--color-on-lime);
+    background-color: var(--color-on-lime);
+  }
+
+  input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23d9ea62' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6.5 2.7 2.7L10 3.5'/%3E%3C/svg%3E");
+  }
+
+  input[type="radio"]:checked {
+    background-image: radial-gradient(var(--color-lime) 0 3.5px, transparent 4px);
+    background-size: auto;
+  }
+
+  input:is([type="checkbox"], [type="radio"]):disabled {
     opacity: 0.5;
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+  /* The browser's own select, so the keyboard and phones work as people know, with our arrow. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8a81' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-size: 16px;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  select:disabled {
+    cursor: default;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
   }
 }
 
-/* A text box or a select; its background is the page's or the surface's, set where it is used. */
+/* A button. Alone it is the main act of its area, in ink; `btn-secondary` beside it changes only its colours. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 999px;
+  background-color: var(--btn-fill, var(--color-ink));
+  padding: 4px 20px;
+  color: var(--btn-text, var(--color-page));
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, border-color, transform, box-shadow;
+  transition-duration: var(--default-transition-duration);
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-over, color-mix(in srgb, var(--color-ink) 86%, var(--color-page)));
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+@utility btn-secondary {
+  --btn-fill: var(--color-surface);
+  --btn-over: var(--color-sunk);
+  --btn-text: var(--color-ink);
+}
+
+/* A text box or a select. The lime ring says which one is typed in, as nothing else on the page has it. */
 @utility field {
-  border: 1px solid var(--color-line);
+  min-width: 0;
+  border: 1.5px solid var(--color-line);
   border-radius: var(--radius-box);
-  padding: 10px 12px;
+  background-color: var(--color-surface);
+  padding: 9px 13px;
   color: var(--color-ink);
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--default-transition-duration);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-muted);
+  }
 
   &:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: none;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-lime) 60%, transparent);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  &:disabled {
+    background-color: var(--color-sunk);
+    color: var(--color-muted);
+  }
+
+  &:is(select) {
+    padding-right: 36px;
+  }
+}
+
+/* What an icon button does, in words, on a pointer's hover and on keyboard focus. */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]:is(:hover, :focus-visible)::after {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: 240px;
+  border-radius: 8px;
+  background: var(--color-on-lime);
+  padding: 5px 9px;
+  color: #f3f0ea;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  content: attr(data-tip);
+  pointer-events: none;
+}
+
+[data-tip-side="right"]:is(:hover, :focus-visible)::after {
+  top: 50%;
+  right: auto;
+  left: calc(100% + 10px);
+  translate: 0 -50%;
+}
+
+/* Beside the menu's bar on a narrow screen there is no room, so it goes under, as the others do. */
+@media (max-width: 860px) {
+  [data-tip-side="right"]:is(:hover, :focus-visible)::after {
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    translate: none;
   }
 }
 

@@ -185,6 +185,8 @@ const flow = (
     await page.fill("#new-project-name", "x".repeat(MAX_PROJECT_NAME + 1));
     await page.click("text=Create");
     await expect.poll(() => page.textContent("#new-project-errors"), SOON).toContain("name");
+    // The box to put right is the one typed in next.
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("new-project-name");
   });
 
   it("creates a project and opens it at the graph gate", async () => {
@@ -290,6 +292,56 @@ const flow = (
     await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(3);
     // Longer than its wait, so a slow runner reports the step and the count rather than the test's time.
   }, 30_000);
+
+  it("finds a project by its name, and shows them all again (3.26)", async () => {
+    await page.goto(`${server.url}/#/`);
+    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBeGreaterThan(1);
+    const all = await page.locator(PROJECTS).count();
+    await page.getByRole("searchbox", { name: "Search your projects" }).fill("login OAUTH");
+    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(1);
+    expect(await page.locator(PROJECTS).textContent()).toContain("OAuth login");
+    await page.getByRole("searchbox", { name: "Search your projects" }).fill("no such project");
+    await page.getByRole("button", { name: "Show them all" }).click();
+    await expect.poll(() => page.locator(PROJECTS).count(), SOON).toBe(all);
+  });
+
+  it("follows the system's light or dark until one is chosen, which a reload keeps (3.26)", async () => {
+    const dark = await browser.newPage({ colorScheme: "dark" });
+    try {
+      await dark.goto(`${server.url}/#/settings/look`);
+      const paper = () =>
+        dark.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+      await expect.poll(paper, SOON).toBe("rgb(18, 19, 22)");
+      await dark.getByRole("button", { name: "Light", exact: true }).click();
+      expect(await paper()).toBe("rgb(243, 240, 234)");
+      // The browser's own bar takes the colour chosen, not the system's.
+      expect(await dark.getAttribute("meta[name=theme-color]", "content")).toBe(
+        "rgb(243, 240, 234)",
+      );
+      await dark.reload();
+      await expect.poll(paper, SOON).toBe("rgb(243, 240, 234)");
+      // The address names a part of the settings, which the page's menu marks.
+      const marked = dark.locator("nav[aria-label=Settings] [aria-current=page]");
+      await expect.poll(() => marked.textContent(), SOON).toBe("Default look");
+    } finally {
+      await dark.close();
+    }
+  });
+
+  it("fits a small phone, with a tooltip shown (3.26)", async () => {
+    const phone = await browser.newPage({ viewport: { width: 320, height: 640 } });
+    try {
+      for (const hash of ["#/", "#/connect", "#/settings"]) {
+        await phone.goto(`${server.url}/${hash}`);
+        await phone.getByRole("heading", { level: 1 }).waitFor();
+        await phone.getByRole("button", { name: "Dark", exact: true }).hover();
+        const wide = () => phone.evaluate(() => document.documentElement.scrollWidth);
+        await expect.poll(wide, SOON).toBe(320);
+      }
+    } finally {
+      await phone.close();
+    }
+  });
 
   it("stays live in more tabs of a project than Chrome has connections to a host, and a reload loads (3.23)", async () => {
     // Chrome opens at most six connections to a host, across all of a browser's tabs;
@@ -502,7 +554,7 @@ const flow = (
       .poll(() => page.textContent("[role=status]"), SOON)
       .toContain("New projects start from this look");
 
-    await page.goto(`${server.url}/#/settings`);
+    await page.goto(`${server.url}/#/settings/look`);
     const kept = "[aria-label='The default look'] li";
     await expect
       .poll(() => page.locator(kept).allTextContents(), SOON)
@@ -524,7 +576,7 @@ const flow = (
   }, 60_000);
 
   it("sets what an agent makes without asking in Settings, the voice in the default look (4.9)", async () => {
-    await page.goto(`${server.url}/#/settings`);
+    await page.goto(`${server.url}/#/settings/agent`);
     const agent = page.getByRole("region", { name: "Explainers from your agent" });
     const look = page.getByRole("region", { name: "Default look" });
     const select = (name: string) => agent.getByRole("combobox", { name, exact: true });
@@ -538,9 +590,12 @@ const flow = (
     await reads("Voice", "ask");
     await select("Voice").selectOption("British man");
     await reads("Voice", "British man");
+    const menu = page.getByRole("navigation", { name: "Settings" });
+    await menu.getByRole("link", { name: "Default look" }).click();
     await look.getByText("bm_george").waitFor();
 
     await look.getByRole("button", { name: "Forget the default look" }).click();
+    await menu.getByRole("link", { name: "Explainers from your agent" }).click();
     await reads("Sound", "ask");
     await reads("What to make", "page");
     expect(await select("Voice").count()).toBe(0);
@@ -568,9 +623,15 @@ const flow = (
     await expect.poll(() => page.getByLabel("Shape").inputValue(), SOON).toBe("before-after");
     expect(await page.getByLabel("Who it is for").inputValue()).toBe("New backend developers");
 
-    await page.goto(`${server.url}/#/settings`);
+    await page.goto(`${server.url}/#/settings/story`);
     const rules = "- No jargon.\n- End with a link to the docs.";
     await page.getByLabel("House rules").fill(rules);
+    // Looking at another part of the settings keeps what is typed in this one.
+    const menu = page.getByRole("navigation", { name: "Settings" });
+    await menu.getByRole("link", { name: "AI model" }).click();
+    await page.getByLabel("Provider").waitFor();
+    await menu.getByRole("link", { name: "Storytelling" }).click();
+    expect(await page.getByLabel("House rules").inputValue()).toBe(rules);
     await page.getByRole("button", { name: "Save the house rules" }).click();
     await expect
       .poll(() => page.textContent("[aria-label=Storytelling] [role=status]"), SOON)
