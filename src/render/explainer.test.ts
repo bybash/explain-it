@@ -1089,7 +1089,7 @@ describe.skipIf(!hasChrome || !hasFfmpeg)("the interactive page's voice (Chrome,
 });
 
 describe.skipIf(!hasChrome)(
-  "a part's drawer in the interactive page (Chrome, decisions 088, 095)",
+  "a part's details in the interactive page (Chrome, decisions 088, 095)",
   () => {
     const dir = mkdtempSync(join(tmpdir(), "explain-it-parts-"));
     const file = join(dir, "explainer.html");
@@ -1163,24 +1163,24 @@ describe.skipIf(!hasChrome)(
       return page;
     };
 
-    it("opens a node's drawer on a click: its name, kind, description, link and its note in this step", async () => {
+    it("opens a node's details on a click: its name, kind, description, link and its note in this step", async () => {
       const page = await open("#step=4");
       await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="idp"]').click();
-      const drawer = page.locator(".part-drawer");
-      await expect.poll(() => drawer.isVisible()).toBe(true);
-      expect(await drawer.locator("h2").textContent()).toBe("Identity provider");
-      expect(await drawer.locator(".part-what").textContent()).toBe("Outside service");
-      expect(await drawer.locator(".part-note").textContent()).toBe(NOTE);
-      expect(await drawer.locator(".part-now").textContent()).toBe(IN_CONSENT);
-      expect(await drawer.locator(".part-link").getAttribute("href")).toBe(LINK);
-      expect(await drawer.locator(".part-link").getAttribute("target")).toBe("_blank");
+      const details = page.locator(".part-details");
+      await expect.poll(() => details.isVisible()).toBe(true);
+      expect(await details.locator("h2").textContent()).toBe("Identity provider");
+      expect(await details.locator(".part-what").textContent()).toBe("Outside service");
+      expect(await details.locator(".part-note").textContent()).toBe(NOTE);
+      expect(await details.locator(".part-now").textContent()).toBe(IN_CONSENT);
+      expect(await details.locator(".part-link").getAttribute("href")).toBe(LINK);
+      expect(await details.locator(".part-link").getAttribute("target")).toBe("_blank");
       // With no host to ask, there is no button to ask with.
-      expect(await drawer.locator(".ask-part").isVisible()).toBe(false);
+      expect(await details.locator(".ask-part").isVisible()).toBe(false);
       expect(await page.locator(".controls .ask").isVisible()).toBe(false);
       // Another step: the note for this one goes, the description stays.
       await page.locator(".controls .next").click();
-      await expect.poll(() => drawer.locator(".part-now").isVisible()).toBe(false);
-      expect(await drawer.locator(".part-note").textContent()).toBe(NOTE);
+      await expect.poll(() => details.locator(".part-now").isVisible()).toBe(false);
+      expect(await details.locator(".part-note").textContent()).toBe(NOTE);
       expect(errors).toEqual([]);
       await page.close();
     }, 60_000);
@@ -1188,10 +1188,10 @@ describe.skipIf(!hasChrome)(
     it("shows the name and kind of a part with nothing written of it, and what it gets and sends", async () => {
       const page = await open("#step=3");
       await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="browser"]').click();
-      const drawer = page.locator(".part-drawer");
-      await expect.poll(() => drawer.isVisible()).toBe(true);
-      expect(await drawer.locator("h2").textContent()).toBe("Browser");
-      const rows = drawer.locator(".part-flows > div");
+      const details = page.locator(".part-details");
+      await expect.poll(() => details.isVisible()).toBe(true);
+      expect(await details.locator("h2").textContent()).toBe("Browser");
+      const rows = details.locator(".part-flows > div");
       expect(await rows.locator("dt").allTextContents()).toEqual(["Gets", "Sends"]);
       expect(await rows.locator("dd b").allTextContents()).toEqual([
         "Sign in",
@@ -1202,7 +1202,7 @@ describe.skipIf(!hasChrome)(
       ]);
       expect(await rows.locator("dd span").first().textContent()).toBe("from User");
       for (const empty of [".part-note", ".part-now", ".part-more"])
-        expect(await drawer.locator(empty).isVisible(), empty).toBe(false);
+        expect(await details.locator(empty).isVisible(), empty).toBe(false);
       expect(errors).toEqual([]);
       await page.close();
     }, 60_000);
@@ -1380,7 +1380,7 @@ describe.skipIf(!hasChrome)(
       });
       await page.locator(".controls .ask").click();
       await page.locator('.scene-layer[data-scene="sign_in"] .node[data-id="idp"]').click();
-      const ask = page.locator(".part-drawer .ask-part");
+      const ask = page.locator(".part-details .ask-part");
       await expect.poll(() => ask.textContent()).toBe("Ask about it");
       await ask.click();
       expect(await page.evaluate(() => (window as unknown as { asked: unknown[] }).asked)).toEqual([
@@ -1394,7 +1394,7 @@ describe.skipIf(!hasChrome)(
       await page.close();
     }, 60_000);
 
-    it("opens an edge's drawer from the keyboard, and Escape gives the focus back", async () => {
+    it("opens an edge's details from the keyboard, and Escape gives the focus back", async () => {
       const page = await open("#step=3");
       const edge = page.locator(
         '.scene-layer[data-scene="sign_in"] .edge[data-id="sign_in/login"]',
@@ -1403,13 +1403,13 @@ describe.skipIf(!hasChrome)(
       expect(await edge.getAttribute("aria-label")).toBe("GET /login: what it is");
       await edge.focus();
       await page.keyboard.press("Enter");
-      const drawer = page.locator(".part-drawer");
-      await expect.poll(() => drawer.isVisible()).toBe(true);
-      expect(await drawer.locator(".part-what").textContent()).toBe("From Browser to Web app");
-      // Enter opened the drawer, not the next step.
+      const details = page.locator(".part-details");
+      await expect.poll(() => details.isVisible()).toBe(true);
+      expect(await details.locator(".part-what").textContent()).toBe("From Browser to Web app");
+      // Enter opened the details, not the next step.
       expect(await page.locator(".count").textContent()).toMatch(/^3 \//);
       await page.keyboard.press("Escape");
-      await expect.poll(() => drawer.isVisible()).toBe(false);
+      await expect.poll(() => details.isVisible()).toBe(false);
       expect(await page.evaluate(() => document.activeElement?.getAttribute("data-id"))).toBe(
         "sign_in/login",
       );

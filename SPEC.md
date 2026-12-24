@@ -247,7 +247,7 @@ type Card = {
 
 ### Notes on the parts (`notes.json`)
 
-What the interactive page's drawer says of a node or an edge beyond what
+What the interactive page's details say of a node or an edge beyond what
 the project says of it (decisions 088, 095): a note on what each part is,
 a link to read more about it, and, by beat, a note on what it does there,
 where its role changes from beat to beat. It is optional and replaced
@@ -908,9 +908,13 @@ Decision 018 says why.
     safe area's bottom edge over the scene, at the video's narration size
     on a backing of the background; a step without narration shows none. It
     goes as the last beat ends, before a closing card has faded in. A
-    transcript, behind a button beside the theme's, opens as a drawer on the
-    right, where the stage narrows to make room (over the page on a phone);
-    it lists every step by scene, and clicking one plays it; a row
+    transcript, behind a button beside the theme's, lists every step by
+    scene, and clicking one plays it. What opens at the player never takes
+    from its size (decision 119): the transcript is under it as one row,
+    left to right as the progress bar runs, with the step on screen kept in
+    view; in a window without the height for that, a list beside the player,
+    or else over the stage's edge, ending above the spoken line. In a chat,
+    in an element on a page and on a phone it is always under. A row
     of segments under the stage, one a step, shows how far the reader is:
     the step on screen fills its segment as it plays, as a story's bar
     does, and is full at rest, as played steps are. While it plays, the
@@ -960,14 +964,26 @@ Decision 018 says why.
     render checks it before it starts.
     Each node and edge can be clicked, or reached with Tab and opened with
     Enter (decision 088): on hover a node's object lifts with a shadow and an edge's
-    line thickens with its arrows. It opens a drawer in the transcript's place with the
+    line thickens with its arrows. It opens its details with the
     part's name, a short line on what kind of thing it is (a node's kind
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
     shown, and a Read more link, each only when there is one; a part with
     none shows its name and kind, and a node what it gets and sends, which
     it always lists from the graph's own edges: each one's label and the
-    part at its other end (decision 114). Where some node has a note, a tip
+    part at its other end (decision 114). The details open at the box
+    (decision 119), as a block in its colour like a callout: near it, never
+    over a callout, a badge, a title, a logo, the made-with mark or the
+    spoken line, and over part of the box itself or another only where there
+    is no better spot. They hold
+    still while a scene pans, out of sight once that costs them their spot,
+    move with the box from step to step, and are out of sight while it is not
+    on screen. Where there is no such spot they open under the player, and
+    stay in sight there; so they do on a stage narrower than 700 px, unless
+    the window has empty sides for them, as beside a vertical video. While a
+    step plays they never go from one place to the other. Their close button, Escape or a
+    click on the picture, on no part of it, closes them. They and the
+    transcript open and close each on its own. Where some node has a note, a tip
     says "Click a box for details" ("Tap" on a touch screen) from the first
     time the page rests on a beat until a part is opened, on each visit
     (decision 118): at the empty end of the scene title's row, or under the
@@ -975,7 +991,7 @@ Decision 018 says why.
     the bottom. It takes no clicks, waits while a card shows, and is not
     shown while presenting. A host can offer a question button
     (the page's data `ask: { label }`, at most 24 characters): it shows in
-    the controls and on the drawer, and a press posts
+    the controls and in the details, and a press posts
     `{ type: "explain-it:ask", part? }` to the frame's parent and
     dispatches it as an `explain-it:ask` event on the window; the page
     asks nothing itself and shows no button without it. It

@@ -1,5 +1,5 @@
 // The pieces of the player's page that need nothing of its state: the
-// subtitle's place and size, the transcript's list, the made-with mark, the
+// subtitle's place and size, the made-with mark, the
 // keys, and what an ask button sends (decision 060).
 import { LOGO_NAME } from "../engine/brand/logo.ts";
 import { madeWith } from "../engine/brand/mark.ts";
@@ -7,7 +7,7 @@ import { LINE_HEIGHT } from "../engine/overlays/regions.ts";
 import type { Player } from "../engine/player.ts";
 import { MADE_WITH } from "../schema/config.ts";
 import type { Notes } from "../schema/notes.ts";
-import type { Move, Playback, TranscriptLine } from "../share/explainer.ts";
+import type { Move, Playback } from "../share/explainer.ts";
 import type { AskHook } from "./parts.ts";
 
 /**
@@ -92,34 +92,6 @@ export const KEYS: Readonly<Record<string, (state: Playback) => Move>> = {
   ArrowLeft: () => ({ type: "prev" }),
   " ": (state) => ({ type: state.playing ? "pause" : "play" }),
 };
-
-/** The transcript's list: a button a step, under its scene's title where a scene starts. */
-export const transcript = (
-  list: HTMLOListElement,
-  lines: readonly TranscriptLine[],
-  jump: (to: number) => void,
-): HTMLButtonElement[] =>
-  lines.map((line, i) => {
-    const item = document.createElement("li");
-    if (line.scene) {
-      const heading = document.createElement("h3");
-      heading.textContent = line.scene;
-      item.append(heading);
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = line.caption;
-    if (line.say) {
-      const say = document.createElement("span");
-      say.className = "say";
-      say.textContent = line.say;
-      button.append(say);
-    }
-    button.addEventListener("click", () => jump(i));
-    item.append(button);
-    list.append(item);
-    return button;
-  });
 
 /** What a press of an ask button sends the host (decision 095). */
 const ASK_MESSAGE = "explain-it:ask";

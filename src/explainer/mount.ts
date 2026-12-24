@@ -35,20 +35,13 @@ import {
 } from "../share/explainer.ts";
 import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
-import { fillDrawer, partsOn } from "./parts.ts";
+import { detailsPanel } from "./details.ts";
+import { fillDetails, partsOn } from "./parts.ts";
 import { type NotesWindow, openNotesWindow, PRESENTER_KEYS } from "./presenter.ts";
 import { partTip } from "./tip.ts";
+import { transcriptPanel } from "./transcript.ts";
 import { Voice } from "./voice.ts";
-import {
-  askHook,
-  blockNotes,
-  fitSubtitle,
-  KEYS,
-  markLink,
-  placeSubtitle,
-  scrollWithin,
-  transcript,
-} from "./widgets.ts";
+import { askHook, blockNotes, fitSubtitle, KEYS, markLink, placeSubtitle } from "./widgets.ts";
 
 /**
  * Whether the stage keeps its step and narration bands, by format: the page
@@ -164,13 +157,6 @@ export const mountExplainer = async (
     sound: element<HTMLButtonElement>(".sound"),
     openTranscript: element<HTMLButtonElement>(".open-transcript"),
     ask: element<HTMLButtonElement>(".ask"),
-    closeTranscript: element<HTMLButtonElement>(".close-transcript"),
-  };
-  const drawer = element<HTMLElement>(".transcript");
-  // The page scrolls to the step; an element scrolls only its own transcript, never the page around it.
-  const reveal = (item: HTMLElement | undefined) => {
-    if (place.page) item?.scrollIntoView({ block: "nearest" });
-    else if (item) scrollWithin(drawer, item);
   };
 
   let mode: ThemeMode = data.mode;
@@ -216,7 +202,29 @@ export const mountExplainer = async (
 
   const jump = (to: number) => go({ type: "jump", to });
   const lines = transcriptOf(steps, storyboard, config.cards);
-  const items = transcript(element<HTMLOListElement>(".transcript ol"), lines, jump);
+  const { whole } = place;
+  // Asked of the player's own tree: in another element's shadow root, the document names that element.
+  const isFull = () => (whole.getRootNode() as Document | ShadowRoot).fullscreenElement === whole;
+  // What opens at the player, which keeps its size (decision 119).
+  const around = {
+    player: element<HTMLElement>(".player"),
+    viewport,
+    /** Whether the page around the player takes the height it needs: a chat, or an article it is an element of. */
+    grows: () => (place.page ? inChat(place) : !isFull()),
+  };
+  const transcriptEl = element<HTMLElement>(".transcript");
+  const transcript = transcriptPanel(transcriptEl, {
+    ...around,
+    subtitle: element<HTMLElement>(".subtitle"),
+    toggle: buttons.openTranscript,
+    lines,
+    jump,
+  });
+  const partDetails = element<HTMLElement>(".part-details");
+  const details = detailsPanel(partDetails, { ...around, transcript, subtitle });
+  let chosen: PartRef | undefined;
+  let drawnFor = -1;
+  const placeDetails = () => details.place(chosen && parts.shown(chosen), state.playing);
   // The progress row, for the pointer only: the transcript is the way to a step by keyboard.
   const segments = steps.map((_, i) => {
     const segment = document.createElement("span");
@@ -260,21 +268,17 @@ export const mountExplainer = async (
       "--fill",
       `${((state.playing ? progress : 1) * 100).toFixed(1)}%`,
     );
-    items.forEach((item, i) => {
-      if (i === here) item.setAttribute("aria-current", "step");
-      else item.removeAttribute("aria-current");
-    });
-    if (main.classList.contains("with-transcript")) reveal(items[here]);
+    transcript.follow(here);
     // At rest, the address names the step, so a link opens here.
     if (!state.playing && place.page) linkTo(here);
     if (chosen && here !== drawnFor) showPart(chosen, here);
+    placeDetails();
     tip.at({ resting: !state.playing, beat: step?.kind === "beat" });
     if (notesWindow?.closed()) notesWindow = undefined;
     notesWindow?.show(speakerNote(lines, here));
   };
 
-  // A part's drawer (decisions 088, 095): what the node or edge is, as its author describes it.
-  const partDrawer = element<HTMLElement>(".part-drawer");
+  // A part's details (decisions 088, 095): what the node or edge is, as its author describes it.
   const closePart = element<HTMLButtonElement>(".close-part");
   const ask = askHook(data.ask);
   buttons.ask.hidden = ask === undefined;
@@ -282,36 +286,44 @@ export const mountExplainer = async (
     buttons.ask.setAttribute("aria-label", ask.label);
     buttons.ask.addEventListener("click", () => ask.ask());
   }
-  let chosen: PartRef | undefined;
-  let drawnFor = -1;
   const showPart = (ref: PartRef, here: number) => {
     const step = steps[here];
     const about = aboutPart(ref, { graph, notes }, step?.kind === "beat" ? step.id : undefined);
     if (!about) return;
     drawnFor = here;
-    fillDrawer(partDrawer, about, ask);
+    fillDetails(partDetails, about, ask);
   };
   const openPart = (ref: PartRef) => {
-    if (main.classList.contains("with-transcript")) showTranscript(false);
     chosen = ref;
     tip.done();
     parts.choose(ref);
     showPart(ref, stepIndex(steps, state.t));
-    partDrawer.hidden = false;
-    main.classList.add("with-part");
-    closePart.focus();
+    details.forget();
+    partDetails.hidden = false;
+    placeDetails();
+    closePart.focus({ preventScroll: true });
+    partDetails.scrollIntoView({ block: "nearest" });
   };
   const hidePart = () => {
     const was = chosen;
     chosen = undefined;
     parts.choose(undefined);
-    partDrawer.hidden = true;
-    main.classList.remove("with-part");
+    partDetails.hidden = true;
+    placeDetails();
     if (was) parts.focus(was);
   };
   closePart.addEventListener("click", hidePart);
-  partDrawer.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hidePart();
+  // Escape closes the panel the reader is in, and leaves the other open.
+  const escapes = (panel: HTMLElement, close: () => void) =>
+    panel.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
+    });
+  escapes(partDetails, hidePart);
+  // A click on the picture itself, on no part of it, closes them too.
+  viewport.addEventListener("click", (event) => {
+    if (chosen && !(event.target as Element).closest(".part-node, .part-edge")) hidePart();
   });
 
   const audio = document.createElement("audio");
@@ -384,9 +396,6 @@ export const mountExplainer = async (
   };
   // Full screen where the page may have it: not in a chat's frame, nor on an iPhone.
   buttons.full.hidden = !document.fullscreenEnabled;
-  const { whole } = place;
-  // Asked of the player's own tree: in another element's shadow root, the document names that element.
-  const isFull = () => (whole.getRootNode() as Document | ShadowRoot).fullscreenElement === whole;
   const toggleFullScreen = () => (isFull() ? document.exitFullscreen() : whole.requestFullscreen());
   buttons.full.addEventListener("click", () => toggleFullScreen());
   document.addEventListener("fullscreenchange", () => {
@@ -481,30 +490,28 @@ export const mountExplainer = async (
       if (to !== undefined && to !== stepIndex(steps, state.t)) go({ type: "jump", to });
     });
 
+  const placePanels = () => {
+    transcript.place();
+    placeDetails();
+  };
   new ResizeObserver(([entry]) => {
     const width = entry?.contentRect.width ?? stage.width;
     viewport.style.setProperty("--scale", String(width / stage.width));
     tip.fit(width);
+    placePanels();
   }).observe(viewport);
+  // A window can grow taller and leave the stage as it is, with room under it now.
+  window.addEventListener("resize", placePanels);
 
-  /** Opens or closes the transcript beside the player; the stage rescales to what is left. */
   const showTranscript = (open: boolean) => {
-    if (open && chosen) hidePart();
-    drawer.hidden = !open;
-    main.classList.toggle("with-transcript", open);
-    buttons.openTranscript.setAttribute("aria-expanded", String(open));
-    if (open) {
-      reveal(items[stepIndex(steps, state.t)]);
-      buttons.closeTranscript.focus();
-    } else buttons.openTranscript.focus();
+    transcript.show(open);
+    placeDetails();
   };
   buttons.openTranscript.addEventListener("click", () =>
-    showTranscript(!main.classList.contains("with-transcript")),
+    showTranscript(transcriptEl.hidden === true),
   );
-  buttons.closeTranscript.addEventListener("click", () => showTranscript(false));
-  drawer.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") showTranscript(false);
-  });
+  transcript.close.addEventListener("click", () => showTranscript(false));
+  escapes(transcriptEl, () => showTranscript(false));
 
   showMode();
   tip.fit(viewport.clientWidth);

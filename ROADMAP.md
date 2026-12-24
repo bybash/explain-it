@@ -594,6 +594,7 @@ work embedded in a Notion page).
 | ✅ 2.10 | **A card stays long enough to read**: a beat with a callout or a card holds at least its reading time (about 250 words a minute plus a second, as the title card holds by its text), waiting when the narration is shorter and changing nothing when it is longer; the reading-speed check flags a callout that cannot be held, by its beat | A beat whose callout has more words than its line can say is held until the callout reads, and the check names one that is still too fast |
 | ✅ 7.6e | **Click a node or an edge to learn more**, in the interactive page: on hover a node lifts with a shadow and an edge's flow runs, so they read as clickable; a click opens a drawer about the part: what it is, what it does in the beat shown (its role changes from beat to beat), and the beats it appears in, each a link to step there; reachable by keyboard and screen reader. The words come first from what the project has (labels, the captions and narration that name the part, its source files), then, optionally, from an LLM: a short note per node and edge, and per beat, written by the in-app assistant or the agent over MCP into the project (`notes.json`, checked as any file, edited at the Script gate); the page carries them, still one file that opens offline | In the example's page every node and edge opens its drawer with what it does in the beat shown; with notes written, the drawer shows them; the page still opens offline from a file |
 | ✅ 7.6g | **A short note on every box** (decision 118): an agent over MCP writes one for each node by default, at most 140 characters, and `get_project` gives them back; a tip in the interactive page says the boxes can be clicked | A project made over MCP is told to write its notes before its render, and a note too long is refused; the tip shows once the page rests on a step, covers nothing drawn, and goes when a box is opened |
+| ✅ 7.6i | **Details at the box, the transcript under the player** (decision 119): neither takes from the player's size; the details are a block in the box's colour that covers no callout or words; the transcript is a row, left to right; each opens and closes on its own | In the browser, every box of every step of the example opens its details at the box, on the stage and over no words, and the player is the same size before and after; on a phone both are under it |
 | 7.6h | **The code behind a box, and whether it exists yet**: up to three class names and signatures a node, trimmed to two lines and opened by a click, and a status, new, changed, removed or proposed; in `notes.json` and the `explain` block | A page of a proposal shows its new functions as suggested code; a long signature opens in full by pointer and by keyboard |
 
 ## Feedback (2026-12-10)
@@ -843,7 +844,7 @@ gate of the OAuth example was 5,600 pixels tall.
   `set_notes` tool yet, and the Script gate cannot show or edit
   `notes.json`; only an agent over MCP writes them. Adding the tool to the
   assistant changes its prompts, so its fixtures are recorded again.
-- **The drawer does not name the part's source files**: `sources` are the
+- **The details do not name the part's source files**: `sources` are the
   project's, not a part's; a note can name them.
 
 ### Not placed yet, from 7.6g
@@ -852,6 +853,14 @@ gate of the OAuth example was 5,600 pixels tall.
   next step names the notes while there are none. An agent may leave out a
   node it knows nothing of, so asking each time would be noise.
 - **The tip counts the notes on nodes**, not those written for one beat only.
+
+### Not placed yet, from 7.6i
+
+- **The details cover an edge's label or another box** where a small stage
+  leaves no other spot near theirs; only words over the scene are never
+  covered.
+- **The transcript as a list over the stage** covers what is drawn at that
+  edge, callouts too; the details keep clear of it.
 
 ### Not placed yet, from 2.10
 

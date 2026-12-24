@@ -5,7 +5,7 @@ import type { Notes, PartNotes } from "../schema/notes.ts";
 export type PartRef = { readonly kind: "node" | "edge"; readonly id: string };
 
 /**
- * What the drawer says of a part (decision 095): its name, what kind of
+ * What the details say of a part (decision 095): its name, what kind of
  * thing it is, and what the author wrote of it, if anything: a description,
  * a link to read more, and a note for the beat on screen.
  */
@@ -30,7 +30,7 @@ export type PartFlow = {
   readonly other: string;
 };
 
-/** Each kind of node, named for the drawer. */
+/** Each kind of node, named for the details. */
 const KIND_NAMES: Readonly<Record<NodeKind, string>> = {
   actor: "Actor",
   service: "Service",
@@ -47,7 +47,7 @@ type Project = {
 };
 
 /**
- * What the drawer says of one part, or undefined for a part the graph does
+ * What the details say of one part, or undefined for a part the graph does
  * not have. Only the author's words describe it: a part with none shows its
  * name and kind, and a node what it gets and sends. `beat` is the beat on screen, for its note there.
  */

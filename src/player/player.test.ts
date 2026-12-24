@@ -435,9 +435,16 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
       if (!here) return false;
       const outer = box.getBoundingClientRect();
       const inner = here.getBoundingClientRect();
-      return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+      return (
+        inner.top >= outer.top - 1 &&
+        inner.bottom <= outer.bottom + 1 &&
+        inner.left >= outer.left - 1 &&
+        inner.right <= outer.right + 1
+      );
     });
     expect(shown).toBe(true);
+    // The page grows for it, so it is under the player at any width.
+    expect(await tab.locator("#checkout .transcript").getAttribute("data-place")).toBe("under");
     await tab.close();
   }, 60_000);
 

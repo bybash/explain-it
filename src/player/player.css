@@ -36,35 +36,6 @@
   width: min(100%, var(--stage-fit));
 }
 
-/* The transcript and a part's drawer are as tall as the player beside them, and scroll. */
-.transcript,
-.part-drawer {
-  position: static;
-  align-self: stretch;
-  max-height: none;
-  contain: size;
-}
-
-@container (max-width: 760px) {
-  .explainer.with-transcript,
-  .explainer.with-part {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .transcript,
-  .part-drawer {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1;
-    width: min(86%, 340px);
-    contain: none;
-    border-radius: 14px 0 0 14px;
-    box-shadow: -8px 0 24px color-mix(in srgb, #000 25%, transparent);
-  }
-}
-
 @container (max-width: 520px) {
   .explainer {
     --button: 30px;

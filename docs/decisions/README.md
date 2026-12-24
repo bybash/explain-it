@@ -122,3 +122,4 @@ later record supersedes an earlier one and says so.
 | [116](116-the-picture-and-one-panel.md) | The picture in the middle, one panel beside it |
 | [117](117-mark-in-the-corner.md) | The page's made-with mark in the stage's corner |
 | [118](118-a-note-on-every-box.md) | A short note on every box, and a tip that boxes open |
+| [119](119-details-at-the-box.md) | Details at the box, and the transcript under the player |

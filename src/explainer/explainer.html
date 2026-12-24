@@ -68,7 +68,22 @@
         </button>
       </div>
       <p class="error" hidden></p>
-      </div>
+      <!-- What a node or edge the reader clicked is, as its author describes it (decisions 088, 095), at its box (119). -->
+      <aside class="part-details" id="part" aria-labelledby="part-title" hidden>
+        <header>
+          <h2 id="part-title">A part</h2>
+          <p class="part-what"></p>
+          <button type="button" class="icon close-part" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </header>
+        <p class="part-note" hidden></p>
+        <p class="part-now" hidden></p>
+        <dl class="part-flows" hidden></dl>
+        <p class="part-more">
+          <button type="button" class="ask-part" hidden></button>
+        </p>
+      </aside>
       <aside class="transcript" id="transcript" aria-label="Transcript" hidden>
         <header>
           <h2>Transcript</h2>
@@ -78,22 +93,7 @@
         </header>
         <ol></ol>
       </aside>
-      <!-- What a node or edge the reader clicked is, as its author describes it (decisions 088, 095). -->
-      <aside class="part-drawer" id="part" aria-labelledby="part-title" hidden>
-        <header>
-          <h2 id="part-title">A part</h2>
-          <button type="button" class="icon close-part" aria-label="Close">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </header>
-        <p class="part-what"></p>
-        <p class="part-note" hidden></p>
-        <p class="part-now" hidden></p>
-        <dl class="part-flows" hidden></dl>
-        <p class="part-more">
-          <button type="button" class="ask-part" hidden></button>
-        </p>
-      </aside>
+      </div>
     </main>
     <!-- The project, filled in when the page is written into a render (decision 060). -->
     <script type="application/json" id="explainer-project"></script>
