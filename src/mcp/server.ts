@@ -29,7 +29,7 @@ import {
   TOOL_NAMES,
   UpdateGraphArgsSchema,
 } from "../schema/mcp.ts";
-import { NOTE_LIMITS } from "../schema/notes.ts";
+import { CODE_LIMITS, NOTE_LIMITS, PART_STATUSES } from "../schema/notes.ts";
 import { RENDER_STATES } from "../schema/render.ts";
 import { fail } from "../schema/result.ts";
 import { RESOLUTIONS } from "../schema/stage.ts";
@@ -129,7 +129,7 @@ const TOOLS = [
     name: TOOL_NAMES.setNotes,
     schema: SetNotesArgsSchema,
     run: setNotesTool,
-    description: `Saves a project's notes on its parts, notes.json, replacing the ones before: \`nodes\` and \`edges\`, a note of at most ${NOTE_LIMITS.note} characters each by id, on what the part is; and \`beats\`, by beat id, the same for what a part does in that beat, where its role changes. In the interactive page a reader clicks a node or an edge to open its details: what the project says of it, and these notes. Every id must be in the graph and the script. Write a note on every node once the script is saved, before the render, from what you found in the code: what it does, and a rule or a catch worth knowing. \`${TOOL_NAMES.getProject}\` returns the notes there are: keep what still holds. Returns the notes and a preview link.`,
+    description: `Saves a project's notes on its parts, notes.json, replacing the ones before: \`nodes\` and \`edges\`, a note of at most ${NOTE_LIMITS.note} characters each by id, on what the part is; and \`beats\`, by beat id, the same for what a part does in that beat, where its role changes. By node id, \`code\` holds up to ${CODE_LIMITS.functions} functions the node is in the code, each \`{ class?, signature }\`, and \`status\` whether it is ${PART_STATUSES.map((s) => `"${s}"`).join(", ")}: leave it out for what exists as it is. In the interactive page a reader clicks a node or an edge to open its details: what the project says of it, and these notes. Every id must be in the graph and the script. Write a note on every node once the script is saved, before the render, from what you found in the code: what it does, and a rule or a catch worth knowing. \`${TOOL_NAMES.getProject}\` returns the notes there are: keep what still holds. Returns the notes and a preview link.`,
   },
   {
     name: TOOL_NAMES.setStoryboard,

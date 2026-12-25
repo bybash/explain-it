@@ -262,6 +262,15 @@ result's next step say (decision 118); `get_project` gives the notes back,
 so the next agent keeps what still holds. A note it writes is at most 140
 characters; a file or a block may hold up to 280, as notes once did.
 
+By node id it also holds the code behind a box (decision 122): `code`, one
+to three functions, each a `signature` of at most 300 characters on one
+line, its name first, and its `class` if it has one (at most 80, no
+spaces); and `status`, `new`, `changed`, `removed` or `proposed`, with none
+for what exists as it is. An agent is told to copy what it read, to make
+up nothing but what it marks as proposed, and to leave out file names,
+modifiers and default values. Both are in an `explain` block too (`code:`
+and `status:`).
+
 ```ts
 type Notes = {
   version: 1;
@@ -269,6 +278,8 @@ type Notes = {
   edges?: Record<string, string>;   // by edge id
   beats?: Record<string, { nodes?: Record<string, string>; edges?: Record<string, string> }>;
   links?: { nodes?: Record<string, string>; edges?: Record<string, string> };   // http or https
+  code?: Record<string, { class?: string; signature: string }[]>;   // by node id, 1 to 3 each
+  status?: Record<string, "new" | "changed" | "removed" | "proposed">;   // by node id
 };
 ```
 
@@ -972,7 +983,10 @@ Decision 018 says why.
     part's name, a short line on what kind of thing it is (a node's kind
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
-    shown, and a Read more link, each only when there is one; a part with
+    shown, and a Read more link, each only when there is one; for a node, its
+    status as a word beside its kind, and its functions, under "Code", or
+    "Suggested code" when it is only proposed (decision 122): each is
+    trimmed to a line, and a click on it or its button shows it whole; a part with
     none shows its name and kind, and a node what it gets and sends, which
     it always lists from the graph's own edges: each one's label and the
     part at its other end (decision 114). The details open at the box
@@ -1155,7 +1169,7 @@ server validates, lays out, checks, previews and renders.
 | `update_graph` | Replaces the graph or applies a JSON Patch | Errors or the Mermaid; stale beats; the next step |
 | `set_brief` | Replaces the story brief | Errors or the brief, and a preview link |
 | `set_card` | Replaces the TL;DR card | Errors or the card, and a preview link |
-| `set_notes` | Replaces the notes on the parts, `notes.json` | Errors (a note over 140 characters is one) or the notes, and a preview link |
+| `set_notes` | Replaces the notes on the parts, `notes.json` | Errors (a note over 140 characters is one, and a fourth function) or the notes, and a preview link |
 | `set_storyboard` | Replaces the storyboard or applies a JSON Patch; for a user who reviews, once the graph is approved | Errors, timing (measured for lines already voiced, else estimated, with a count of each), check warnings; the next step |
 | `approve_gate` | For a user who reviews: records that they approved the gate the project is at (the graph, then the script) | The gate approved and the gate reached; or why not |
 | `set_style` | Updates `config.json`; `lookChosen` records that the user settled the whole look, `saveAsDefault` keeps the look for new projects | The config, a preview link |
@@ -1436,8 +1450,8 @@ Our shop: zone [id shop, colour c3]
 ```
 ````
 
-- **One statement a line.** `title:`, `nodes:`, `notes:`, `about:` and
-  `link:` are keywords (outside a step, `Notes: document` still declares a
+- **One statement a line.** `title:`, `nodes:`, `notes:`, `about:`,
+  `link:`, `code:` and `status:` are keywords (outside a step, `Notes: document` still declares a
   node). Blank lines, `//` comments and a code fence
   around the block are skipped. Indentation is free; a step's lines are
   indented only to read well.
@@ -1448,7 +1462,11 @@ Our shop: zone [id shop, colour c3]
   is a service. Indented under a node's declaration or an arrow outside a
   step, `about: …` says what the part is and `link: https://…` where to read
   more (decision 095); they become `notes.json`'s note and link for it,
-  one of each a part, and the writer puts them back under it.
+  one of each a part, and the writer puts them back under it. Under a
+  node's declaration, `code Checkout: placeOrder(basket: Basket): Order`
+  names a function it is in the code, with or without a class, up to three,
+  and `status: proposed` says it is not there yet (decision 122). These two
+  are read in lower case only, so a node named `Code` or `Status` still is one.
 - **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`,
   `colour` and `at` on a node; `id` and `colour` on a zone or an edge; `id`
   on a scene or a step; `tone` on a badge (`info` unless set); `together`,

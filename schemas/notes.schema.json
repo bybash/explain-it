@@ -112,6 +112,61 @@
         }
       },
       "additionalProperties": false
+    },
+    "code": {
+      "description": "By node id: the functions the node is in the code.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 40,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "minItems": 1,
+        "maxItems": 3,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "class": {
+              "description": "The class it belongs to, by its name alone.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S+$"
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "pattern": "^[^\\r\\n\\u2028\\u2029]+$",
+              "description": "Its name first, then what it takes and returns, on one line."
+            }
+          },
+          "required": [
+            "signature"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "status": {
+      "description": "By node id: whether it is new, changed, removed or only proposed.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 40,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "new",
+          "changed",
+          "removed",
+          "proposed"
+        ]
+      }
     }
   },
   "required": [

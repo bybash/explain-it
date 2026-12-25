@@ -72,6 +72,12 @@ export const detailsPanel = (
   return {
     /** Another part is opened: where the last one's were says nothing of where these go. */
     forget,
+    /** A signature in them was opened: they may go where they fit now, even while a step plays. */
+    resized: () => {
+      if (panel.dataset.place !== "box") return;
+      boxWas = undefined;
+      placed = false;
+    },
     /** Puts the open details by `part`, the element on screen of what they are about, if it is there. */
     place: (part: Element | undefined, playing: boolean) => {
       if (panel.hidden) {

@@ -65,6 +65,38 @@ describe("aboutPart", () => {
     expect(aboutPart({ kind: "node", id: "idp" }, { graph, notes }, "code")?.now).toBeUndefined();
   });
 
+  it("adds the code a node is, and whether it exists yet (decision 122)", () => {
+    const code = [{ class: "IdP", signature: "authorize(client: string): Code" }];
+    const notes = {
+      version: 1 as const,
+      code: { idp: code },
+      status: { idp: "proposed" as const },
+    };
+    const idp = aboutPart({ kind: "node", id: "idp" }, { graph, notes });
+    expect(idp).toMatchObject({ code, status: "proposed" });
+    const app = aboutPart({ kind: "node", id: "app" }, { graph, notes });
+    expect(app).not.toHaveProperty("code");
+    expect(app).not.toHaveProperty("status");
+  });
+
+  it("says nothing of a node called constructor that nobody wrote of", () => {
+    const node = { id: "constructor", kind: "service" as const, label: "Constructor" };
+    const notes = {
+      version: 1 as const,
+      nodes: { idp: "Note." },
+      code: { idp: [{ signature: "f()" }] },
+      status: { idp: "new" as const },
+      links: { nodes: { idp: "https://example.com" } },
+    };
+    const project = { graph: { nodes: [node], edges: [], zones: [] }, notes };
+    expect(aboutPart({ kind: "node", id: "constructor" }, project)).toEqual({
+      kind: "node",
+      id: "constructor",
+      label: "Constructor",
+      what: "Service",
+    });
+  });
+
   it("knows nothing of a part the graph does not have", () => {
     expect(aboutPart({ kind: "node", id: "nope" }, { graph })).toBeUndefined();
   });

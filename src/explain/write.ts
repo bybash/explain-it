@@ -1,5 +1,7 @@
+import { byId } from "../schema/common.ts";
 import { type Config, FITTED_CAMERA, PALETTE_ROLES } from "../schema/config.ts";
 import { edgeIdBase, type Graph, type GraphEdge } from "../schema/graph.ts";
+import type { PartCode, PartStatus } from "../schema/notes.ts";
 import { DEFAULT_FOLLOW } from "../schema/stage.ts";
 import type { Action, Beat } from "../schema/storyboard.ts";
 import type { Look } from "./look.ts";
@@ -31,7 +33,9 @@ export const writeExplain = ({ graph, storyboard, notes, look, placed }: Explain
         node.category && `colour ${node.category}`,
         placed?.[node.id] && `at ${placed[node.id]?.x} ${placed[node.id]?.y}`,
       ])}`,
-      ...described(notes?.nodes?.[node.id], notes?.links?.nodes?.[node.id]),
+      ...described(byId(notes?.nodes, node.id), byId(notes?.links?.nodes, node.id)),
+      ...(byId(notes?.code, node.id) ?? []).map(codeLine),
+      ...statusLine(byId(notes?.status, node.id)),
     );
   for (const zone of graph.zones)
     out.push(
@@ -44,7 +48,7 @@ export const writeExplain = ({ graph, storyboard, notes, look, placed }: Explain
         ids.option({ id: edge.id, label: edge.label ?? edgeIdBase(edge.from, edge.to) }),
         edge.category && `colour ${edge.category}`,
       ])}`,
-      ...described(notes?.edges?.[edge.id], notes?.links?.edges?.[edge.id]),
+      ...described(byId(notes?.edges, edge.id), byId(notes?.links?.edges, edge.id)),
     );
 
   const steps = idWriter();
@@ -68,6 +72,13 @@ const described = (about: string | undefined, link: string | undefined): string[
   ...(about !== undefined ? [`  about: ${about.replace(/\s*\n\s*/g, " ")}`] : []),
   ...(link !== undefined ? [`  link: ${link}`] : []),
 ];
+
+/** A function a node is in the code, under it (decision 122). */
+const codeLine = ({ class: name, signature }: PartCode): string =>
+  `  code${name ? ` ${name}` : ""}: ${signature}`;
+
+const statusLine = (status: PartStatus | undefined): string[] =>
+  status ? [`  status: ${status}`] : [];
 
 const writeBeat = (
   beat: Beat,

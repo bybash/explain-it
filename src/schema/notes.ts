@@ -12,6 +12,34 @@ import type { Storyboard } from "./storyboard.ts";
  */
 export const NOTE_LIMITS = { note: 140, read: 280 } as const;
 
+/**
+ * How much code a node's details hold (decision 122): this many functions,
+ * and the length of a class's name and of a signature.
+ */
+export const CODE_LIMITS = { functions: 3, class: 80, signature: 300 } as const;
+
+/** Whether what a node is exists yet: a node without one does, unchanged (decision 122). */
+export const PART_STATUSES = ["new", "changed", "removed", "proposed"] as const;
+export type PartStatus = (typeof PART_STATUSES)[number];
+
+const CodeSchema = z.strictObject({
+  class: z
+    .string()
+    .trim()
+    .min(1)
+    .max(CODE_LIMITS.class)
+    .regex(/^\S+$/, "a class is its name alone, with no spaces")
+    .optional()
+    .describe("The class it belongs to, by its name alone."),
+  signature: z
+    .string()
+    .trim()
+    .min(1)
+    .max(CODE_LIMITS.signature)
+    .regex(/^[^\r\n\u2028\u2029]+$/, "a signature is one line")
+    .describe("Its name first, then what it takes and returns, on one line."),
+});
+
 /** A link to read more about a part: the page opens it in a new tab (decision 095). */
 const LinkSchema = z.url({ protocol: /^https?$/ });
 
@@ -49,6 +77,14 @@ export const NotesSchema = z
       })
       .optional()
       .describe("By node and edge id: an http or https address to read more about it."),
+    code: z
+      .record(IdSchema, z.array(CodeSchema).min(1).max(CODE_LIMITS.functions))
+      .optional()
+      .describe("By node id: the functions the node is in the code."),
+    status: z
+      .record(IdSchema, z.enum(PART_STATUSES))
+      .optional()
+      .describe("By node id: whether it is new, changed, removed or only proposed."),
   })
   .describe("Notes on the graph's parts, for the interactive page's details.");
 
@@ -59,6 +95,8 @@ export const NewNotesSchema = NotesSchema.extend({
 });
 
 export type Notes = z.output<typeof NotesSchema>;
+/** One function a node is in the code. */
+export type PartCode = z.output<typeof CodeSchema>;
 /** Notes by node and by edge id: the whole project's, or one beat's. */
 export type PartNotes = z.output<typeof PartNotesSchema>;
 
@@ -96,6 +134,9 @@ export const parseNotes = (
   };
   known("", parsed.value);
   if (parsed.value.links) known("links.", parsed.value.links);
+  for (const field of ["code", "status"] as const)
+    for (const id of Object.keys(parsed.value[field] ?? {}))
+      if (!nodes.has(id)) errors.push({ path: `${field}.${id}`, message: "no such node" });
   for (const [id, notes] of Object.entries(parsed.value.beats ?? {})) {
     if (!beats.has(id)) errors.push({ path: `beats.${id}`, message: "no such beat" });
     else known(`beats.${id}.`, notes);
@@ -108,12 +149,16 @@ export const parseNotes = (
     const kept = { nodes: keep(notes.nodes, nodes), edges: keep(notes.edges, edges) };
     return Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)) as P;
   };
-  const { beats: beatNotes, links, ...rest } = parsed.value;
+  const { beats: beatNotes, links, code, status, ...rest } = parsed.value;
   const keptBeats = keep(beatNotes, beats);
+  const keptCode = keep(code, nodes);
+  const keptStatus = keep(status, nodes);
   return ok({
     ...rest,
     ...parts(rest),
     ...(links ? { links: parts(links) } : {}),
+    ...(keptCode ? { code: keptCode } : {}),
+    ...(keptStatus ? { status: keptStatus } : {}),
     ...(keptBeats
       ? { beats: Object.fromEntries(Object.entries(keptBeats).map(([id, n]) => [id, parts(n)])) }
       : {}),

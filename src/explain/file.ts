@@ -127,6 +127,8 @@ const bodyOf = ({ graph, storyboard, notes, placed }: InFile) => {
     nodes: notes?.nodes ?? {},
     edges: notes?.edges ?? {},
     links: { nodes: notes?.links?.nodes ?? {}, edges: notes?.links?.edges ?? {} },
+    code: notes?.code ?? {},
+    status: notes?.status ?? {},
   };
   // A place is said as the layout snaps it, so `at 6.3 2` and the layout's 6.5 are the same.
   const snapped = Object.fromEntries(

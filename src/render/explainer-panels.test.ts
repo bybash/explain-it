@@ -28,6 +28,7 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
   const file = join(dir, "explainer.html");
   const vertical = join(dir, "vertical.html");
   const unbranded = join(dir, "unbranded.html");
+  const coded = join(dir, "coded.html");
   const errors: string[] = [];
   let browser: Browser;
 
@@ -58,6 +59,22 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     const tall = { ...plain, output: { ...plain.output, format: "vertical" as const } };
     const own = { ...bare, config: tall, notes: { version: 1 as const, nodes } };
     writeFileSync(unbranded, explainerHtml(page, await explainerData(own, "light")));
+    const long =
+      "authorize(request: AuthorizeRequest, session?: Session): Promise<AuthorizationCode>";
+    const notes = {
+      version: 1 as const,
+      nodes,
+      code: {
+        idp: [
+          { class: "IdentityProvider", signature: long },
+          { class: "IdentityProvider", signature: "ping(): void" },
+          { signature: "verify(token: string): Claims" },
+        ],
+        browser: [{ signature: "<img src=x onerror=alert(1)>" }],
+      },
+      status: { idp: "proposed" as const, browser: "changed" as const },
+    };
+    writeFileSync(coded, explainerHtml(page, await explainerData({ ...project, notes }, "light")));
     browser = await launchBrowser();
   }, 120_000);
   afterAll(async () => {
@@ -391,4 +408,113 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+
+  describe("the code behind a box (decision 122)", () => {
+    const code = (page: Page) => details(page).locator(".part-code");
+    const more = (page: Page) => code(page).getByRole("button", { name: "Show the whole" });
+    const status = (page: Page) => details(page).locator(".part-status");
+    const heightOf = async (at: Locator) => (await boxOf(at)).height;
+
+    it("says a proposed box's functions are suggested, each with its class, and nothing on a box with none", async () => {
+      const page = await open(1300, 900, 4, coded);
+      await idp(page).click();
+      expect(await status(page).textContent()).toBe("Proposed");
+      expect(await code(page).locator("h3").textContent()).toBe("Suggested code IdentityProvider");
+      expect(await code(page).locator("li").allTextContents()).toEqual([
+        expect.stringMatching(/^authorize\(/),
+        "ping(): void",
+        expect.stringMatching(/^In no class\s*verify\(token: string\): Claims$/),
+      ]);
+      const at = (id: string) =>
+        page.locator(`.scene-layer[data-scene="sign_in"] .node[data-id="${id}"]`);
+      await at("browser").dispatchEvent("click");
+      expect(await status(page).textContent()).toBe("Changed");
+      expect((await code(page).locator("h3").textContent())?.trim()).toBe("Code");
+      // Words of the page's, never markup.
+      expect(await code(page).locator("code").textContent()).toBe("<img src=x onerror=alert(1)>");
+      await at("app").dispatchEvent("click");
+      expect(await status(page).isVisible()).toBe(false);
+      expect(await code(page).isVisible()).toBe(false);
+      expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+
+    it.each([
+      ["at the box", 1300, 900],
+      ["on a phone", 390, 800],
+    ])(
+      "trims a long signature to a line, and opens it by a click and by the keyboard, %s",
+      async (_, width, height) => {
+        const page = await open(width, height, 4, coded);
+        await idp(page).dispatchEvent("click");
+        const signature = code(page).locator("code").first();
+        const line = await heightOf(signature);
+        expect(line).toBeLessThan(24);
+        // Only the trimmed one has a button.
+        expect(await more(page).count()).toBe(1);
+        await signature.click();
+        expect(await more(page).getAttribute("aria-expanded")).toBe("true");
+        expect(await heightOf(signature)).toBeGreaterThan(line * 1.9);
+        await signature.click();
+        expect(await heightOf(signature)).toBe(line);
+        await more(page).focus();
+        await page.keyboard.press("Enter");
+        expect(await heightOf(signature)).toBeGreaterThan(line * 1.9);
+        expect(await more(page).evaluate((el) => el === document.activeElement)).toBe(true);
+        await page.keyboard.press("Enter");
+        expect(await heightOf(signature)).toBe(line);
+        // A step to the same box leaves it open.
+        await page.keyboard.press("Escape");
+        await page.close();
+      },
+      60_000,
+    );
+
+    it.each([
+      [1300, 900],
+      [1024, 640],
+      [390, 800],
+    ])(
+      "keeps an opened signature open from step to step and in the dark, and the details off the words, at %i×%i",
+      async (width, height) => {
+        const page = await open(width, height, 4, coded);
+        await idp(page).dispatchEvent("click");
+        await more(page).click();
+        const spoken = page.locator(".subtitle > span");
+        const holds = async () => {
+          expect(await more(page).getAttribute("aria-expanded")).toBe("true");
+          const at = await boxOf(details(page));
+          const stage = await boxOf(page.locator(".viewport"));
+          if ((await details(page).getAttribute("data-place")) === "under")
+            expect(at.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+          else {
+            expect(at.y).toBeGreaterThanOrEqual(stage.y);
+            expect(at.y + at.height).toBeLessThanOrEqual(stage.y + stage.height);
+            expect(meets(at, await boxOf(spoken))).toBe(false);
+          }
+        };
+        await holds();
+        await page.keyboard.press("ArrowRight");
+        await holds();
+        await page.locator(".mode").click();
+        await expect.poll(() => page.locator(".mode").isEnabled()).toBe(true);
+        await holds();
+        await page.close();
+      },
+      60_000,
+    );
+
+    it("never hides the details as a signature is opened while a step plays", async () => {
+      const page = await browser.newPage({ viewport: { width: 1024, height: 640 } });
+      await page.goto(`${pathToFileURL(coded).href}#step=3`);
+      await page.waitForSelector("body[data-ready]");
+      await page.keyboard.press("ArrowRight");
+      await page.locator("body[data-playing]").waitFor();
+      await idp(page).dispatchEvent("click");
+      await more(page).dispatchEvent("click");
+      expect(await details(page).isVisible()).toBe(true);
+      expect(await more(page).getAttribute("aria-expanded")).toBe("true");
+      await page.close();
+    }, 60_000);
+  });
 });

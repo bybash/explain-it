@@ -937,6 +937,135 @@ button.icon:focus-visible,
   color: var(--muted, #555);
 }
 
+/* Whether it exists yet (decision 122): a word, in the text's own colour, so it reads on any box's. */
+.part-details .part-status {
+  padding: 1px 8px;
+  border: 1.5px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.86em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.part-details .part-status[data-status="proposed"] {
+  border-style: dashed;
+}
+
+.part-details .part-status[hidden],
+.part-details .part-code[hidden] {
+  display: none;
+}
+
+/* The code it is: a line for each function, trimmed until it is opened. */
+.part-details .part-code {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 0.93em;
+}
+
+.part-details .part-code h3 {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted, #555);
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.part-code .code-title {
+  white-space: nowrap;
+}
+
+.part-code .code-class {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--text, inherit);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-code .code-class.none {
+  color: var(--muted, #555);
+  font-weight: 400;
+}
+
+.part-code ul {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-code li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 6px;
+}
+
+.part-code code {
+  overflow: hidden;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.97em;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-code li:not(.fits) code {
+  cursor: pointer;
+}
+
+.part-code code:has(+ button[aria-expanded="true"]) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A chevron, down to open and up to close. It keeps its place where nothing is trimmed, so a line's width does not depend on it. */
+.part-details .part-code button {
+  position: relative;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted, #555);
+  cursor: pointer;
+}
+
+.part-details .part-code button::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  border: solid currentcolor;
+  border-width: 0 1.75px 1.75px 0;
+  transform: rotate(45deg);
+}
+
+.part-details .part-code button[aria-expanded="true"]::before {
+  top: 8px;
+  transform: rotate(-135deg);
+}
+
+.part-details .part-code button:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.part-details .part-code button:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+}
+
+.part-code .fits button {
+  visibility: hidden;
+}
+
 /* What a node gets and sends: three columns, the way, what goes and the part at its other end. */
 .part-details .part-flows {
   display: grid;

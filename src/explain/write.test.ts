@@ -222,6 +222,58 @@ describe("writeExplain", () => {
     expect(read(text)).toEqual(project);
   });
 
+  it("round-trips any signature, class and status under a node (decision 122)", () => {
+    const signature = fc
+      .oneof(
+        fc.string({ minLength: 1, maxLength: 60 }),
+        fc.constantFrom(
+          "fill(gaps: Gap[]): Promise<void>",
+          "def fill(gaps: list[Gap]) -> None",
+          "queue",
+          "std::max(a, b)",
+          "f(x: A | B) [zone]",
+          "// not a comment",
+          "of(m: Map<string, number>): new",
+        ),
+      )
+      .map((text) => text.trim())
+      .filter((text) => text !== "" && !/[\r\n]/.test(text));
+    const name = fc.constantFrom("GapFiller", "std::vector", "Repo<User>", "zone", "a.b.C");
+    const one = fc
+      .tuple(fc.option(name), signature)
+      .map(([c, s]) => (c === null ? { signature: s } : { class: c, signature: s }));
+    fc.assert(
+      fc.property(
+        fc.array(one, { minLength: 1, maxLength: 3 }),
+        fc.constantFrom("new", "changed", "removed", "proposed"),
+        (code, status) => {
+          const base = read("A: actor\nA -> B");
+          const project = {
+            ...base,
+            notes: { version: 1 as const, code: { a: code }, status: { b: status } },
+          };
+          expect(read(writeExplain(project))).toEqual(project);
+        },
+      ),
+    );
+  });
+
+  it("reads and writes a node named Constructor, whose id every object has", () => {
+    const project = read(
+      "Constructor: service\n  code: constructor(options: Options)\nPlain: service\n  status: new\nConstructor -> Plain",
+    );
+    expect(project.notes?.code).toEqual({
+      constructor: [{ signature: "constructor(options: Options)" }],
+    });
+    const text = writeExplain(project);
+    expect(text).toContain("Plain: service\n  status: new\n");
+    expect(read(text)).toEqual(project);
+    const bare = read(
+      "Constructor: service\nPlain: service\n  about: B.\n  code: f()\n  status: new",
+    );
+    expect(writeExplain(bare)).toContain("Constructor: service\nPlain: service\n  about: B.\n");
+  });
+
   it("round-trips format → project → format", () => {
     fc.assert(
       fc.property(projects, (project) => {

@@ -176,6 +176,10 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
             "palette: sunset, dark\nfont: manrope\nformat: vertical\nlogo: logo.svg, show all\nmark: off",
           ),
           lost: withHeader("logo: missing.svg, show all"),
+          coded: fixture("checkout").replace(
+            /^Stock: database.*$/m,
+            "$&\n  code StockStore: hold(items: Item[], order: OrderId, until: Date): Promise<Hold>\n  status: proposed",
+          ),
           sizeless: withHeader("logo: sizeless.svg, show all"),
         },
         { code: pipelineData },
@@ -334,6 +338,24 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     ).toBe('"Inter"');
     expect(fetched).toEqual([]);
     expect(errors).toEqual([]);
+    await tab.close();
+  }, 60_000);
+
+  it("shows the code behind a box in its details, and opens a trimmed signature (decision 122)", async () => {
+    const tab = await browser.newPage({ viewport: { width: 420, height: 900 } });
+    tab.setDefaultTimeout(10_000);
+    await tab.goto(pathToFileURL(look).href);
+    await tab.waitForSelector("#coded[data-ready]");
+    const player = tab.locator("#coded");
+    await player.locator('.node[data-id="stock"]').first().dispatchEvent("click");
+    const details = player.locator(".part-details");
+    expect(await details.locator(".part-status").textContent()).toBe("Proposed");
+    expect(await details.locator("h3").textContent()).toBe("Suggested code StockStore");
+    const more = details.getByRole("button", { name: "Show the whole signature" });
+    await more.click();
+    expect(await more.getAttribute("aria-expanded")).toBe("true");
+    await details.locator("code").click();
+    expect(await more.getAttribute("aria-expanded")).toBe("false");
     await tab.close();
   }, 60_000);
 

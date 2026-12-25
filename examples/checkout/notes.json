@@ -1,0 +1,26 @@
+{
+  "$schema": "../../schemas/notes.schema.json",
+  "version": 1,
+  "nodes": {
+    "shopper": "Pays once. A second click on pay while an order is open does nothing.",
+    "web_app": "Shows the basket and sends the order. It never talks to the payment provider itself.",
+    "order_service": "Runs the checkout in order: stock first, then payment. If the payment fails, the stock is let go.",
+    "stock": "Counts what is on the shelf and what is held. A hold with no payment runs out after 15 minutes.",
+    "payment_provider": "Takes the money. The order's id goes with each request, so a repeat never charges twice.",
+    "email_service": "Sends the receipt. The order stands even if the email is late."
+  },
+  "code": {
+    "order_service": [
+      {
+        "class": "Checkout",
+        "signature": "placeOrder(basket: Basket, shopper: ShopperId): Promise<Result<Order, OutOfStock | PaymentFailed>>"
+      }
+    ],
+    "stock": [
+      { "class": "StockStore", "signature": "hold(items: Item[], order: OrderId): Promise<Hold>" },
+      { "class": "StockStore", "signature": "release(hold: HoldId): Promise<void>" }
+    ],
+    "email_service": [{ "signature": "sendReceipt(order: Order, to: EmailAddress): Promise<void>" }]
+  },
+  "status": { "stock": "changed", "email_service": "proposed" }
+}
