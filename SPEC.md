@@ -199,8 +199,8 @@ type Beat = {
 
 type Action =
   | { type: "appear"; node: string }
-  | { type: "flow"; edge: string; label?: string }
-  | { type: "highlight"; node: string }
+  | { type: "flow"; edge: string; label?: string; together?: true }
+  | { type: "highlight"; node: string; together?: true }
   | { type: "callout"; node: string; title?: string; text: string }
   | { type: "dim"; except: string[] }
   | { type: "badge"; node: string; text: string; tone: "info" | "ok" | "warn" | "error" };
@@ -573,9 +573,12 @@ for frame capture, so what the user approves is what gets rendered.
      A beat also lasts at least its step caption's reading time, 15
      characters per second, spoken or not (decision 017).
   3. Actions run in order at their default length, with the spare time
-     shared out after each; callouts stay until the narration ends, and
-     at least until they are read: their title and text at 250 words a
-     minute, plus 1 s. A callout that needs longer than its beat leaves it
+     shared out after each. A `flow` or a `highlight` marked `together`
+     starts with the action before it (on a beat's first action the mark
+     does nothing); those that start together take as long as the longest of
+     them, and the next action waits for that (decision 121). Callouts stay
+     until the narration ends, and at least until they are read: their
+     title and text at 250 words a minute, plus 1 s. A callout that needs longer than its beat leaves it
      holds the beat at its end, the actions where they were, with no pause
      after: its extra second is the pause (decision 086). Badges stay
      until the scene ends. A `dim` is its beat's focus: from its start,
@@ -730,7 +733,7 @@ than hiding it. Decision 027 says why.
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
 | Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
-| One thing (story) | Each narrated beat | More than two flows, or more than two sentences |
+| One thing (story) | Each narrated beat | More than two flows, where those that play together are one (decision 121), or more than two sentences |
 | Names what it shows (story) | Each narrated beat after the first, against the nodes it is about | Its narration says none of their names, in full or by the name's last word ("the app" for Web app), ignoring case, plurals and "'s" (decision 107) |
 | Length (story) | The whole video | Outside 45 to 90 s; a vertical video outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
 
@@ -1466,7 +1469,8 @@ Our shop: zone [id shop, colour c3]
   are read in lower case only, so a node named `Code` or `Status` still is one.
 - **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`,
   `colour` and `at` on a node; `id` and `colour` on a zone or an edge; `id`
-  on a scene or a step; `tone` on a badge (`info` unless set).
+  on a scene or a step; `tone` on a badge (`info` unless set); `together`,
+  which has no value, on an arrow or a `highlight` in a step.
 - **A box placed by hand** says where it stands: `Stock: database [at 6 2]`,
   two numbers across then down the floor's grid (decision 101). It is
   `layout.json`'s override for that node, so it wins over the computed
@@ -1489,7 +1493,10 @@ Our shop: zone [id shop, colour c3]
   there is none (`A -> B: label | flow label` gives the flow its own label;
   `[id …]` picks one edge of several); `highlight A`; `callout A: title |
   text` (the title is optional); `badge A: text [tone ok]`;
-  `dim all but A, B`. The actions keep their order. A failure edge is an
+  `dim all but A, B`. The actions keep their order. An arrow or a
+  highlight that ends in `[together]` starts with the action above it, so
+  `Shop -> Orders: Ask` and then `Shop -> Stock: Ask [together]` ask both at
+  the same time (decision 121). A failure edge is an
   edge with a colour of its own (`All passed? -> GitHub Actions: failed
   [colour c4]` in `ci-pipeline`), often with an error badge.
 - **A scene's nodes** are those its steps name, in the order they name

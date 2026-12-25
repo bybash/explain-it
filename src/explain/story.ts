@@ -124,7 +124,7 @@ export const buildStoryboard = (
         break;
       case "highlight": {
         const id = node(s.name, s.at);
-        if (id) act({ type: "highlight", node: id });
+        if (id) act({ type: "highlight", node: id, ...(s.together ? { together: true } : {}) });
         break;
       }
       case "callout": {
@@ -148,7 +148,12 @@ export const buildStoryboard = (
         if (!edge) break;
         node(edge.from.id, s.at);
         node(edge.to.id, s.at);
-        act({ type: "flow", edge: edge.id, ...(s.flowLabel ? { label: s.flowLabel } : {}) });
+        act({
+          type: "flow",
+          edge: edge.id,
+          ...(s.flowLabel ? { label: s.flowLabel } : {}),
+          ...(option(s.options, "together") !== undefined ? { together: true } : {}),
+        });
         break;
       }
     }

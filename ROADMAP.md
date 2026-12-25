@@ -311,6 +311,7 @@ name). The grammar is in the SPEC (The `explain` format) and decision 091.
 | 11.2 ✅ | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
 | 11.3 | **The format in the authoring guide**: the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
 | 11.4 ✅ | **Excalidraw in**: an Excalidraw file as a graph, in the core beside Mermaid: shapes as nodes, arrows bound at both ends as edges, the others skipped with a warning naming each; in the app's chat, MCP and `explain-it import` | An Excalidraw drawing of the checkout example imports to its graph |
+| 11.5 ✅ | **Arrows that play together** (decision 121): an arrow or a highlight that ends in `[together]` starts with the line above it; the story check counts such arrows as one thing; the guide tells the agents when to use it | In a browser, four arrows of one step are drawn at the same moments, their labels clear of each other, in the time of one; the examples' golden stills do not change |
 
 ## Milestone 12: the player, to embed and present
 
@@ -629,6 +630,13 @@ gate of the OAuth example was 5,600 pixels tall.
 | ✅ 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups (decision 120), the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
 
 ## Carried over
+
+### From 11.5
+
+- The app's script editor keeps an action's `together` mark, but does not
+  show it or set it.
+- Parts, badges and callouts cannot start together, nor arrows a moment
+  apart.
 
 ### From 3.26
 
@@ -1244,13 +1252,6 @@ publish workflow for the first time), and making the GHCR package public.
 
 ## Later
 
-- **Arrows that play together in one beat (2026-12-24).** A beat's actions
-  always play one after another (`beatTiming`), so "the shop calls two
-  servers at the same time" shows as one call, then the other. A beat could
-  say which of its actions start together. To settle first: how the
-  `explain` block writes it, so that blocks made today keep their timing;
-  how long such a beat lasts; what the captions and the narration do; and
-  whether two arrows' labels, shown at once, keep clear of each other.
 - **`explain` blocks in a README, drawn (14.4 and 14.5, deferred
   2026-12-23).** `explain-it md README.md` draws each `explain` block with
   14.3b and keeps the image above it up to date, with the block folded under

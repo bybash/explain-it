@@ -87,9 +87,12 @@ const projects: fc.Arbitrary<Explained> = fc
   .chain(({ nodes, edges, zoneLabel }) => {
     const nodeIds = nodes.map((n) => n.id);
     const node = fc.constantFrom(...nodeIds);
+    const together = fc.constantFrom({}, { together: true as const });
     const action = fc.oneof(
       node.map((n) => ({ type: "appear" as const, node: n })),
-      node.map((n) => ({ type: "highlight" as const, node: n })),
+      fc
+        .record({ node, together })
+        .map(({ node, together }) => ({ type: "highlight" as const, node, ...together })),
       fc
         .record({
           type: fc.constant("callout" as const),
@@ -111,11 +114,13 @@ const projects: fc.Arbitrary<Explained> = fc
         .record({
           edge: fc.constantFrom(...edges.map((e) => e.id)),
           label: fc.option(label(60), { nil: undefined }),
+          together,
         })
-        .map(({ edge, label }) => ({
+        .map(({ edge, label, together }) => ({
           type: "flow" as const,
           edge,
           ...(label !== undefined ? { label } : {}),
+          ...together,
         })),
     );
     const beat = fc.record({
@@ -188,6 +193,25 @@ describe("writeExplain", () => {
       expect(read(writeExplain(project))).toEqual(project);
     },
   );
+
+  it("marks what starts with the line above it, after the arrow's id (decision 121)", () => {
+    const text = [
+      "A -> B: x [id one]",
+      "A -> B: x [id again]",
+      "# S",
+      "- One.",
+      "  A -> B: x [id one]",
+      "  A -> B: x [together, id again]",
+      "  highlight A [together]",
+      "- Two.",
+      "- Three.",
+    ].join("\n");
+    const written = writeExplain(read(text));
+    expect(written).toContain(
+      "  A -> B: x [id one]\n  A -> B: x [id again, together]\n  highlight A [together]\n",
+    );
+    expect(read(written)).toEqual(read(text));
+  });
 
   it("writes what the parts are under them, so the notes read back", () => {
     const project = read(

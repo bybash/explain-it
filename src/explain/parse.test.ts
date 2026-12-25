@@ -406,3 +406,60 @@ describe("parseExplain, a graph alone", () => {
     expect(result.value.storyboard).toBeUndefined();
   });
 });
+
+describe("parseExplain, actions that start together (decision 121)", () => {
+  const step = (...lines: string[]) =>
+    ["Shop: service", "# Calls", "- The shop calls both.", ...lines, "- Two.", "- Three."].join(
+      "\n",
+    );
+  const actionsOf = (text: string) => {
+    const result = parseExplain(text);
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    return result.ok ? result.value.storyboard?.scenes[0]?.beats[0]?.actions : undefined;
+  };
+
+  it("reads [together] on an arrow and on a highlight, in any case", () => {
+    expect(
+      actionsOf(
+        step(
+          "  Shop -> Server 1: Ask",
+          "  Shop -> Server 2: Ask | Order [together]",
+          "  highlight Shop [Together]",
+        ),
+      ),
+    ).toEqual([
+      { type: "flow", edge: "ask" },
+      { type: "flow", edge: "ask_2", label: "Order", together: true },
+      { type: "highlight", node: "shop", together: true },
+    ]);
+  });
+
+  it("reads it beside an arrow's other options", () => {
+    expect(actionsOf(step("  show Shop", "  Shop -> A: Call [id c, together, colour c2]"))).toEqual(
+      [
+        { type: "appear", node: "shop" },
+        { type: "flow", edge: "c", together: true },
+      ],
+    );
+  });
+
+  it("still finds a node whose own name ends in brackets", () => {
+    expect(
+      actionsOf(
+        step("  highlight Stock [main]").replace("Shop: service", "Stock [main]: database"),
+      ),
+    ).toEqual([{ type: "highlight", node: "stock_main" }]);
+  });
+
+  it("refuses it on an arrow outside a step, and with a value", () => {
+    expect(errorsOf("A -> B: call [together]")).toEqual([
+      {
+        path: "line 1, column 15",
+        message: "together belongs to a step: put the arrow under a `- ` line",
+      },
+    ]);
+    expect(errorsOf(step("  Shop -> A [together now]"))).toEqual([
+      { path: "line 4, column 14", message: "together takes no value: write [together]" },
+    ]);
+  });
+});

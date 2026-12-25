@@ -104,6 +104,11 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 60
+                          },
+                          "together": {
+                            "description": "Starts at the same moment as the action before it, not after it; on a beat's first action it does nothing.",
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -124,6 +129,11 @@
                             "type": "string",
                             "maxLength": 40,
                             "pattern": "^[a-z][a-z0-9_]*$"
+                          },
+                          "together": {
+                            "description": "Starts at the same moment as the action before it, not after it; on a beat's first action it does nothing.",
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [

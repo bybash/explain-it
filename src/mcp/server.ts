@@ -96,7 +96,7 @@ const TOOLS = [
     name: TOOL_NAMES.importExplain,
     schema: ImportExplainArgsSchema,
     run: importExplainTool,
-    description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. Go on as \`nextStep\` says: the quickest way from a flow to an explainer, in one call and then ${TOOL_NAMES.render}.`,
+    description: `Creates a project from an \`explain\` block, the plain-text format that holds the graph and the story at once: \`Name: kind\` declarations, \`# Scene\` titles, \`- Caption\` steps with a spoken line in quotes, \`A -> B: label\` arrows, and \`show\`, \`highlight\`, \`callout A: title | text\`, \`badge A: text [tone ok]\` and \`dim all but A, B\`, where \`[together]\` ends an arrow or a highlight that starts with the line above it: lays the graph out, saves the storyboard, and returns the slug, the graph as Mermaid, the next step and a preview link. Errors name the block's line and column. Go on as \`nextStep\` says: the quickest way from a flow to an explainer, in one call and then ${TOOL_NAMES.render}.`,
   },
   {
     name: TOOL_NAMES.importExcalidraw,

@@ -97,7 +97,7 @@ const writeAction = (action: Action, graph: Graph, nodeName: (id: string) => str
     case "appear":
       return `show ${nodeName(action.node)}`;
     case "highlight":
-      return `highlight ${nodeName(action.node)}`;
+      return `highlight ${nodeName(action.node)}${options([action.together && "together"])}`;
     case "callout":
       return `callout ${nodeName(action.node)}: ${action.title !== undefined ? `${action.title} | ` : ""}${action.text}`;
     case "badge":
@@ -109,7 +109,10 @@ const writeAction = (action: Action, graph: Graph, nodeName: (id: string) => str
   }
 };
 
-/** An arrow in a step: its ends and label, and its id only when they do not find it alone. */
+/**
+ * An arrow in a step: its ends and label, its id only when they do not find
+ * it alone, and whether it starts with the line above it.
+ */
 const writeFlow = (
   flow: Extract<Action, { type: "flow" }>,
   graph: Graph,
@@ -122,7 +125,7 @@ const writeFlow = (
   const flowLabel = flow.label !== undefined ? ` | ${flow.label}` : "";
   const named =
     edge.label !== undefined || flowLabel !== "" ? `: ${edge.label ?? ""}${flowLabel}` : "";
-  return `${arrow(edge, nodeName)}${named}${options([id])}`;
+  return `${arrow(edge, nodeName)}${named}${options([id, flow.together && "together"])}`;
 };
 
 const arrow = (edge: GraphEdge, nodeName: (id: string) => string) =>

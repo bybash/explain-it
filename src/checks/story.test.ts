@@ -72,6 +72,26 @@ describe("storyWarnings", () => {
     );
   });
 
+  it("counts flows that play together as one thing (decision 121)", () => {
+    const three = (together: { together?: true }) =>
+      changed((b, i) =>
+        i === 2
+          ? {
+              ...b,
+              actions: [
+                { type: "flow", edge: "authorize" },
+                { type: "flow", edge: "code", ...together },
+                { type: "flow", edge: "callback", ...together },
+              ],
+            }
+          : b,
+      );
+    const oneThing = (storyboard: Storyboard) =>
+      warnings(storyboard).filter((w) => w.check === "one-thing");
+    expect(oneThing(three({}))).toMatchObject([{ beat: "consent" }]);
+    expect(oneThing(three({ together: true }))).toEqual([]);
+  });
+
   it("catches a video too short to explain, or too long to be watched", () => {
     const short: Storyboard = {
       ...example,
