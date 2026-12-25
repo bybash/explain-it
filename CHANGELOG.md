@@ -3,6 +3,20 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.10.0](https://github.com/bybash/explain-it/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **engine:** arrows that play together [11.5] ([#252](https://github.com/bybash/explain-it/issues/252)) ([25043e5](https://github.com/bybash/explain-it/commit/25043e5c5b75d91f06ea1c06b1db81a64c1f8439))
+* **explainer:** details at the box, the transcript under the player [7.6i] ([#248](https://github.com/bybash/explain-it/issues/248)) ([7f912ed](https://github.com/bybash/explain-it/commit/7f912ed955c34fe818bd616e901b9c73b89a7cf4))
+* **explainer:** the code behind a box, and whether it exists yet [7.6h] ([#251](https://github.com/bybash/explain-it/issues/251)) ([ad5fa6d](https://github.com/bybash/explain-it/commit/ad5fa6d2b118f0c2df0c7f6224a4dab704ee5b00))
+* **explainer:** the mark in the stage's corner, and a clean ending ([#245](https://github.com/bybash/explain-it/issues/245)) ([5d16cf7](https://github.com/bybash/explain-it/commit/5d16cf719a1f7cace6170b3c7d3c0ce14293ffd9))
+* **mcp:** a short note on every box, and a tip that boxes open [7.6g] ([#246](https://github.com/bybash/explain-it/issues/246)) ([cfb7462](https://github.com/bybash/explain-it/commit/cfb74622309b662445b65a7f0c38ee0559c0782f))
+* **web:** Style, Preview and Render in the same frame [3.28] ([#250](https://github.com/bybash/explain-it/issues/250)) ([66aad9f](https://github.com/bybash/explain-it/commit/66aad9f044ecacce6ffe9d99460d8925319616c1))
+* **web:** the app in Paper Studio: shell, Home, Settings, Connect [3.26] ([#242](https://github.com/bybash/explain-it/issues/242)) ([fb6feb6](https://github.com/bybash/explain-it/commit/fb6feb6239281f06fb26a463d8766d9aac8c5d4b))
+* **web:** the project page: Graph and Script [3.27] ([#243](https://github.com/bybash/explain-it/issues/243)) ([d503910](https://github.com/bybash/explain-it/commit/d503910ffce89ee0740adfcb31649c0d6b6f6292))
+
 ## [0.9.0](https://github.com/bybash/explain-it/compare/v0.8.0...v0.9.0) (2026-12-23)
 
 - **Ask once, get an explainer.** Your coding agent asks three short
