@@ -1,6 +1,6 @@
 import { CALLOUT_READING, READING_SPEED } from "../../schema/checks.ts";
 import { type Config, DEFAULT_CONFIG, PACE_TIMINGS, type Pace } from "../../schema/config.ts";
-import type { ACTION_TYPES, Beat } from "../../schema/storyboard.ts";
+import type { ACTION_TYPES, Action, Beat } from "../../schema/storyboard.ts";
 import { EDGE_TIMING } from "../edges/flow.ts";
 import { NODE_TIMING } from "../iso/tweens.ts";
 
@@ -61,6 +61,23 @@ export type BeatTiming = {
   readonly actions: readonly { readonly at: number; readonly duration: number }[];
 };
 
+/**
+ * A beat's actions in groups that start at the same moment (decision 121):
+ * an action marked `together` joins the one before it, and any other starts
+ * a group of its own, as a beat's first does, marked or not.
+ */
+export const startingTogether = (
+  actions: readonly Action[],
+): readonly (readonly [Action, ...Action[]])[] => {
+  const groups: [Action, ...Action[]][] = [];
+  for (const action of actions) {
+    const group = groups.at(-1);
+    if (group && "together" in action && action.together) group.push(action);
+    else groups.push([action]);
+  }
+  return groups;
+};
+
 export type BeatTimingOptions = {
   /** The config's default when not given. */
   readonly pace?: Pace;
@@ -74,10 +91,11 @@ export type BeatTimingOptions = {
  * Times one beat. Its narration and actions start after a lead-in; it lasts
  * until the longer of them ends, plus the pace's pause, and at least the
  * pace's shortest beat, and its step caption's reading time. Actions run
- * in order at their default length, with any spare time shared
- * out after each. Then a callout that has not been read by the end holds
- * the beat until it has (decision 086). A spoken line uses its measured length, else
- * an estimate from its words; an unspoken one its reading time.
+ * in order at their default length, those that start together as long as the
+ * longest of them, with any spare time shared out after each. Then a callout
+ * that has not been read by the end holds the beat until it has (decision
+ * 086). A spoken line uses its measured length, else an estimate from its
+ * words; an unspoken one its reading time.
  */
 export const beatTiming = (
   beat: Beat,
@@ -88,8 +106,11 @@ export const beatTiming = (
   }: BeatTimingOptions = {},
 ): BeatTiming => {
   const { pauseAfter, minBeat } = PACE_TIMINGS[pace];
-  const durations = beat.actions.map((action) => ACTION_DURATIONS[action.type]);
-  const busy = durations.reduce((sum, d) => sum + d, 0);
+  const groups = startingTogether(beat.actions).map((group) => {
+    const durations = group.map((action) => ACTION_DURATIONS[action.type]);
+    return { durations, longest: Math.max(...durations) };
+  });
+  const busy = groups.reduce((sum, { longest }) => sum + longest, 0);
   const padded = (seconds: number) => LEAD_IN + seconds + pauseAfter;
   const narrationLength =
     beat.say === undefined || mode === "unseen"
@@ -105,12 +126,12 @@ export const beatTiming = (
     narrationLength === undefined ? 0 : padded(narrationLength),
   );
 
-  const spare = durations.length === 0 ? 0 : (duration - padded(busy)) / durations.length;
-  let at = LEAD_IN;
-  const actions = durations.map((d) => {
-    const slot = { at, duration: d };
-    at += d + spare;
-    return slot;
+  const spare = groups.length === 0 ? 0 : (duration - padded(busy)) / groups.length;
+  let start = LEAD_IN;
+  const actions = groups.flatMap(({ durations, longest }) => {
+    const at = start;
+    start += longest + spare;
+    return durations.map((d) => ({ at, duration: d }));
   });
   // A callout that needs longer than the beat leaves it holds the beat at its end, the actions where they were.
   const held = Math.max(

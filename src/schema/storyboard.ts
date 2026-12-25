@@ -18,6 +18,14 @@ export const MAX_BADGE_TEXT = 16;
 export const ACTION_TYPES = ["appear", "flow", "highlight", "callout", "dim", "badge"] as const;
 export const BADGE_TONES = ["info", "ok", "warn", "error"] as const;
 
+/** Only ever `true`: an action that plays after the one before it leaves the field out. */
+const TogetherSchema = z
+  .literal(true)
+  .optional()
+  .describe(
+    "Starts at the same moment as the action before it, not after it; on a beat's first action it does nothing.",
+  );
+
 export const ActionSchema = z.discriminatedUnion("type", [
   z
     .strictObject({ type: z.literal("appear"), node: IdSchema })
@@ -27,10 +35,11 @@ export const ActionSchema = z.discriminatedUnion("type", [
       type: z.literal("flow"),
       edge: IdSchema,
       label: z.string().min(1).max(MAX_CAPTION).optional(),
+      together: TogetherSchema,
     })
     .describe("The edge draws in and sends a pulse of light to the node it points to."),
   z
-    .strictObject({ type: z.literal("highlight"), node: IdSchema })
+    .strictObject({ type: z.literal("highlight"), node: IdSchema, together: TogetherSchema })
     .describe("The node pulses to draw attention."),
   z
     .strictObject({

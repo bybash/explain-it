@@ -1,5 +1,5 @@
 import type { BeatPlan } from "../engine/beats/build.ts";
-import { tenth } from "../engine/beats/timing.ts";
+import { startingTogether, tenth } from "../engine/beats/timing.ts";
 import { beatSubjects } from "../engine/iso/follow.ts";
 import { type BeatWarning, type CheckWarning, ONE_THING } from "../schema/checks.ts";
 import type { ValidationError } from "../schema/errors.ts";
@@ -17,7 +17,8 @@ const sentences = (text: string) =>
  * from the guide's advice on telling the story. The first beat is narrated
  * and short (the hook); the last shows the outcome rather than another
  * step; the video is within the target length; and no narrated beat does
- * more than one thing. Judgement calls (jargon, tone) stay with the LLM.
+ * more than one thing, where flows that play together are one. Judgement
+ * calls (jargon, tone) stay with the LLM.
  */
 export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarning[] => {
   const hookSeconds = HOOK_SECONDS[plan.format];
@@ -65,7 +66,9 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
     const place = at(beat.id);
     if (!place || beat.say === undefined) continue;
     const { length: _, ...where } = place;
-    const flows = beat.actions.filter((a) => a.type === "flow").length;
+    const flows = startingTogether(beat.actions).filter((group) =>
+      group.some((a) => a.type === "flow"),
+    ).length;
     const said = sentences(beat.say);
     if (flows > ONE_THING.flows || said > ONE_THING.sentences)
       warnings.push({

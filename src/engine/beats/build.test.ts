@@ -995,3 +995,69 @@ describe("buildBeats: the beat list", () => {
     expect(at(second.end, line).faded).toBe(1);
   });
 });
+
+describe("buildBeats: flows that play together (decision 121)", () => {
+  const between = (id: string, from: string, to: string) => ({ id, from, to, label: id });
+  const servers = unwrap(
+    parseGraph({
+      version: 1,
+      title: "Calls",
+      nodes: ["shop", "one", "two"].map((id) => ({ id, label: id, kind: "service" })),
+      edges: [between("first", "shop", "one"), between("second", "shop", "two")],
+      zones: [],
+    }),
+  );
+  const flow = (edge: string, together?: true) => ({
+    type: "flow",
+    edge,
+    ...(together ? { together } : {}),
+  });
+  const planOf = (actions: readonly unknown[]) =>
+    buildBeats(
+      unwrap(
+        parseStoryboard(
+          {
+            version: 1,
+            scenes: [
+              {
+                id: "calls",
+                title: "Calls",
+                nodes: ["shop", "one", "two"],
+                beats: [
+                  { id: "both", caption: "Both.", actions },
+                  { id: "then", caption: "Then.", actions: [] },
+                  { id: "done", caption: "Done.", actions: [] },
+                ],
+              },
+            ],
+          },
+          servers,
+        ),
+      ),
+      servers,
+    );
+  const target = (id: string) => edgeTarget(scoped("calls", id));
+
+  it("draws, sends and lands them at every moment alike, and presses both receivers", () => {
+    const plan = planOf([flow("first"), flow("second", true)]);
+    const at = seeker(plan);
+    let moving = 0;
+    for (let t = 0; t <= plan.duration; t += 0.05) {
+      const first = at(t, target("first"));
+      expect(at(t, target("second"))).toEqual(first);
+      const pressOf = (id: string) => at(t, nodeTarget(scoped("calls", id))).press;
+      expect(pressOf("two")).toEqual(pressOf("one"));
+      if ((first.draw ?? 0) > 0 && (first.sent ?? 0) < 1) moving++;
+    }
+    expect(moving).toBeGreaterThan(30);
+  });
+
+  it("plays the same flow twice together as one", () => {
+    const once = planOf([flow("first")]);
+    const twice = planOf([flow("first"), flow("first", true)]);
+    expect(twice.duration).toBe(once.duration);
+    const [one, two] = [seeker(once), seeker(twice)];
+    for (let t = 0; t <= once.duration; t += 0.05)
+      expect(two(t, target("first"))).toEqual(one(t, target("first")));
+  });
+});

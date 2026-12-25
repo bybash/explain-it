@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import graphJson from "../../examples/oauth-login/graph.json" with { type: "json" };
 import storyboardJson from "../../examples/oauth-login/storyboard.json" with { type: "json" };
 import { DEFAULT_CONFIG } from "../schema/config.ts";
-import { MAX_QUESTIONS } from "../schema/drafts.ts";
+import { MAX_ASSUMPTIONS, MAX_NOTE, MAX_QUESTIONS } from "../schema/drafts.ts";
 import { formatErrors, orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
@@ -225,6 +225,14 @@ describe("draftScript", () => {
     const graphs = fakeLlm([answer({ graph: { $schema, ...graph } })]);
     const drawn = await draftGraph(graphs.client, { request: "Explain it.", context: [] });
     expect(drawn.ok && drawn.value.graph).not.toHaveProperty("$schema");
+  });
+
+  it("says how many assumptions there may be, and how long, before the script is written", async () => {
+    const { client, asked } = fakeLlm([script({})]);
+    await draftScript(client, input);
+    expect(asked[0]?.system).toContain(
+      `at most ${MAX_ASSUMPTIONS}, each a sentence of at most ${MAX_NOTE} characters`,
+    );
   });
 
   it("sends back a beat that reads out the end card's link", async () => {
