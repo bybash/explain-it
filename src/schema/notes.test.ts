@@ -17,7 +17,7 @@ const paths = (data: object) => {
 };
 const fill = { class: "GapFiller", signature: "fill(gaps: Gap[]): Promise<void>" };
 
-describe("the code behind a node, and its status (decision 121)", () => {
+describe("the code behind a node, and its status (decision 122)", () => {
   it("reads up to three functions a node, with or without a class, and a status", () => {
     const code = { filler: [fill, { signature: "gapsIn(day: Day): Gap[]" }, fill] };
     const result = read({ code, status: { filler: "proposed", store: "changed" } });

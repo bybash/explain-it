@@ -937,7 +937,7 @@ button.icon:focus-visible,
   color: var(--muted, #555);
 }
 
-/* Whether it exists yet (decision 121): a word, in the text's own colour, so it reads on any box's. */
+/* Whether it exists yet (decision 122): a word, in the text's own colour, so it reads on any box's. */
 .part-details .part-status {
   padding: 1px 8px;
   border: 1.5px solid currentcolor;

@@ -73,7 +73,7 @@ const described = (about: string | undefined, link: string | undefined): string[
   ...(link !== undefined ? [`  link: ${link}`] : []),
 ];
 
-/** A function a node is in the code, under it (decision 121). */
+/** A function a node is in the code, under it (decision 122). */
 const codeLine = ({ class: name, signature }: PartCode): string =>
   `  code${name ? ` ${name}` : ""}: ${signature}`;
 

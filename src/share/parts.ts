@@ -20,7 +20,7 @@ export type PartAbout = PartRef & {
   readonly note?: string;
   /** Where to read more about it. */
   readonly link?: string;
-  /** The functions a node is in the code (decision 121). */
+  /** The functions a node is in the code (decision 122). */
   readonly code?: readonly PartCode[];
   /** Whether a node is new, changed, removed or only proposed; without one it exists as it is. */
   readonly status?: PartStatus;

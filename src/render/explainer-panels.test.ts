@@ -409,7 +409,7 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     await page.close();
   }, 60_000);
 
-  describe("the code behind a box (decision 121)", () => {
+  describe("the code behind a box (decision 122)", () => {
     const code = (page: Page) => details(page).locator(".part-code");
     const more = (page: Page) => code(page).getByRole("button", { name: "Show the whole" });
     const status = (page: Page) => details(page).locator(".part-status");

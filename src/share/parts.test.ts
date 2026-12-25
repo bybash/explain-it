@@ -65,7 +65,7 @@ describe("aboutPart", () => {
     expect(aboutPart({ kind: "node", id: "idp" }, { graph, notes }, "code")?.now).toBeUndefined();
   });
 
-  it("adds the code a node is, and whether it exists yet (decision 121)", () => {
+  it("adds the code a node is, and whether it exists yet (decision 122)", () => {
     const code = [{ class: "IdP", signature: "authorize(client: string): Code" }];
     const notes = {
       version: 1 as const,

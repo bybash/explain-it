@@ -198,7 +198,7 @@ describe("writeExplain", () => {
     expect(read(text)).toEqual(project);
   });
 
-  it("round-trips any signature, class and status under a node (decision 121)", () => {
+  it("round-trips any signature, class and status under a node (decision 122)", () => {
     const signature = fc
       .oneof(
         fc.string({ minLength: 1, maxLength: 60 }),

@@ -747,7 +747,7 @@ describe("set_notes", () => {
     expect((await succeeds("set_notes", { slug, notes: fits })).notes).toEqual(fits);
   });
 
-  it("carry the code behind a node and its status, and are given back whole (decision 121)", async () => {
+  it("carry the code behind a node and its status, and are given back whole (decision 122)", async () => {
     const slug = await exampleProject();
     const signature = "authorize(client: string, scope: string[]): Promise<Code>";
     const notes = {

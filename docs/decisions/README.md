@@ -124,4 +124,4 @@ later record supersedes an earlier one and says so.
 | [118](118-a-note-on-every-box.md) | A short note on every box, and a tip that boxes open |
 | [119](119-details-at-the-box.md) | Details at the box, and the transcript under the player |
 | [120](120-settings-that-say-their-value.md) | Settings that say their value, and one frame for every gate |
-| [121](121-the-code-behind-a-box.md) | The code behind a box, and whether it exists yet |
+| [122](122-the-code-behind-a-box.md) | The code behind a box, and whether it exists yet |

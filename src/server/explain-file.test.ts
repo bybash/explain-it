@@ -87,7 +87,7 @@ describe("a project made before its explain file", () => {
     expect(text()).toBe(moved);
   });
 
-  it("keeps a node's code and status in the file, and after an edit there (decision 121)", async () => {
+  it("keeps a node's code and status in the file, and after an edit there (decision 122)", async () => {
     const notes = {
       version: 1,
       code: { user: [{ class: "Person", signature: "signIn(password: string): void" }] },

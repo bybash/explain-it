@@ -341,7 +341,7 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.close();
   }, 60_000);
 
-  it("shows the code behind a box in its details, and opens a trimmed signature (decision 121)", async () => {
+  it("shows the code behind a box in its details, and opens a trimmed signature (decision 122)", async () => {
     const tab = await browser.newPage({ viewport: { width: 420, height: 900 } });
     tab.setDefaultTimeout(10_000);
     await tab.goto(pathToFileURL(look).href);

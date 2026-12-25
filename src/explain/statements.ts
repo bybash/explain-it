@@ -43,7 +43,7 @@ export type Statement = { readonly at: Line } & (
   | { readonly type: "about"; readonly text: string }
   /** Where to read more about that part. */
   | { readonly type: "link"; readonly url: string }
-  /** A function the node above is in the code, and its class (decision 121). */
+  /** A function the node above is in the code, and its class (decision 122). */
   | { readonly type: "code"; readonly class?: string; readonly signature: string }
   /** Whether the node above is new, changed, removed or only proposed. */
   | { readonly type: "status"; readonly status: string }

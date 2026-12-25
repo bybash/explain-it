@@ -103,7 +103,7 @@ const REVIEW_SCRIPT = `Show the user the script: each scene's title, then each b
 const NOTES_EXAMPLE =
   '{ "version": 1, "nodes": { "mailer": "Delivers the reset link. If the email is slow, the link may have expired." }, "code": { "mailer": [{ "class": "Mailer", "signature": "sendReset(to: Email, link: URL): Promise<void>" }] } }';
 
-/** What `code` holds, and what it never does (decision 121). */
+/** What `code` holds, and what it never does (decision 122). */
 const CODE_RULE = `Where a node is a function or a class, say which in \`code\`: usually one, at most ${CODE_LIMITS.functions}, the ones a reader would look for first, each a \`signature\` on one line, its name first, then what it takes and returns, and its \`class\` if it has one. Copy them from the code you read, never from memory; only for a "proposed" node, write the one you suggest. Leave out modifiers and default values.`;
 
 /** The steps for an agent in an IDE, whose user reads everything in its chat. */

@@ -13,12 +13,12 @@ import type { Storyboard } from "./storyboard.ts";
 export const NOTE_LIMITS = { note: 140, read: 280 } as const;
 
 /**
- * How much code a node's details hold (decision 121): this many functions,
+ * How much code a node's details hold (decision 122): this many functions,
  * and the length of a class's name and of a signature.
  */
 export const CODE_LIMITS = { functions: 3, class: 80, signature: 300 } as const;
 
-/** Whether what a node is exists yet: a node without one does, unchanged (decision 121). */
+/** Whether what a node is exists yet: a node without one does, unchanged (decision 122). */
 export const PART_STATUSES = ["new", "changed", "removed", "proposed"] as const;
 export type PartStatus = (typeof PART_STATUSES)[number];
 

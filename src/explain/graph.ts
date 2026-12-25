@@ -39,7 +39,7 @@ export type Built = {
   readonly graph: Omit<Graph, "$schema">;
   readonly nodeNamed: (name: string) => Found<NodeDraft>;
   readonly flows: ReadonlyMap<Statement, EdgeDraft>;
-  /** What `about:`, `link:`, `code:` and `status:` lines say of the parts, as notes.json holds it (decisions 095 and 121). */
+  /** What `about:`, `link:`, `code:` and `status:` lines say of the parts, as notes.json holds it (decisions 095 and 122). */
   readonly notes?: Described;
   /** Where nodes were placed by hand (`at x y`), by id: layout.json's overrides. */
   readonly placed?: Readonly<Record<string, FloorPoint>>;

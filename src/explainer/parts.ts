@@ -93,7 +93,7 @@ export const partsOn = (
 
 /**
  * Writes a part's details (decision 095): its name and kind, whether it
- * exists yet and the code it is (decision 121), what a node gets and sends,
+ * exists yet and the code it is (decision 122), what a node gets and sends,
  * and the author's description, link and note for the step shown, each only
  * when there is one. `ask`, when the host offers it, is a button that asks
  * the host about the part.
