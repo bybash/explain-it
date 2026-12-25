@@ -3,6 +3,46 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.10.0](https://github.com/bybash/explain-it/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+- **Click a box to read what it does.** Agents now write a short note for
+  every box, and the interactive page has a tip that says boxes open.
+  - The details open beside the box, or under the player when there is no
+    room, and stay open while you step and play. The picture keeps its size.
+  - The transcript is a row under the player that follows the current step.
+    It opens and closes on its own.
+- **See the code behind a box.** On an explainer of a codebase, a box can show
+  up to three functions, each with its class and signature, and a word for its
+  state: New, Changed, Removed or Proposed. For something not built yet, the
+  heading is "Suggested code". Your agent fills these in from the code it
+  read, or you write `code:` and `status:` lines under a part in an `explain`
+  file.
+- **Things that happen at the same moment.** End an arrow or a `highlight`
+  with `[together]` and it starts with the line above it, so a shop can call
+  two servers at once. Agents use it too. Scripts without it play as before.
+- **A new look for the local app.**
+  - Home lists your projects as cards, with how far each has got, and a
+    search. Settings and Connect are simpler to find your way in. Choose
+    light, dark or the same as your system.
+  - The picture stays in view while you work: the diagram at Graph, the video
+    at Script and Style, with the chat and the editing beside it. Click a beat
+    under the video to change just that one.
+  - At Preview the warnings are in a Checks tab, and a click takes the video
+    to the place. Render opens on the newest video, with one download button.
+  - Leaving a page of your project asks first when you would lose changes.
+- **A bigger stage and a clean ending on the interactive page.** The "Made
+  with" mark moved into a corner of the picture. The last subtitle no longer
+  covers the closing card, and an explainer without a closing card stops on
+  its last scene instead of an empty one.
+- **Fixes.** Changing a logo setting while its file was still loading no
+  longer loses the change. A part named "Constructor" no longer breaks an
+  `explain` file.
+
+Good to know: 0.9.0 and older cannot open a project or an `explain` file that
+uses `[together]`, `code:` or `status:`. If a part of yours is named `code` or
+`status`, in lower case, and its line is indented under another part, it is
+now read as that part's code or status: remove the indent or use a capital.
+
 ## [0.9.0](https://github.com/bybash/explain-it/compare/v0.8.0...v0.9.0) (2026-12-23)
 
 - **Ask once, get an explainer.** Your coding agent asks three short

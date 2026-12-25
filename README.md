@@ -29,10 +29,12 @@ Every render writes, in a light theme, a dark one or both:
   that opens offline and fetches nothing. Readers go through the flow at
   their own pace: Next plays a step and stops on it, Back goes back, Play
   runs to the end, and the arrow keys and Space do the same. The narration
-  shows as text under the diagram. A transcript beside it jumps to any
+  shows as text under the diagram. A transcript under the player jumps to any
   step, and a link can open on one (`explainer.html#step=4`). Clicking a
-  node or an edge (new in 0.7.0) opens a panel on what it is, what it
-  gets and sends (new in 0.9.0) and what it does in that step, with any notes your agent added. The voice
+  node or an edge (new in 0.7.0) says what it is, what it
+  gets and sends (new in 0.9.0) and what it does in that step, with your agent's note on it. On a
+  codebase it also shows the code behind a node, and whether it is new, changed,
+  removed or only proposed (new in 0.10.0). The voice
   is in the file too, off until the reader turns it on. To present it in
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes
@@ -157,7 +159,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.9.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
+Released: v0.10.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, asking you three short questions at most, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -327,6 +329,11 @@ npx explain-it export projects/paying      # any project back as a block
 ```
 
 Agents over MCP can send a block with `import_explain`.
+
+Arrows in a step play one after another. End one with `[together]` (new in
+0.10.0) and it starts with the line above it. Under a part, `code:` and
+`status:` lines (new in 0.10.0) say which function it is and whether it exists
+yet.
 
 The same file can say how the video looks and sounds, in lines at its top.
 Each is optional; what you leave out comes from your default look:
