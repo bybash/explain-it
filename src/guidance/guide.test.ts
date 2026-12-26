@@ -16,6 +16,7 @@ import {
   GRAPH_SHAPE_NAMES,
   graphSummary,
   STORYBOARD_SHAPE_NAMES,
+  storyboardGuide,
   storyboardSummary,
 } from "./guide.ts";
 import { schemaShape } from "./shape.ts";
@@ -122,6 +123,15 @@ describe("shaping the story", () => {
     }
   });
 
+  it("has the narration tell the story to someone who never sees the captions", () => {
+    for (const text of [guide, storyboardGuide()]) {
+      expect(text).toMatch(/narration carries the whole story by itself/);
+      expect(text).toMatch(/each line says its beat's step, then adds why/);
+      expect(text).toMatch(/Each line follows from the one before/);
+      expect(text).toMatch(/read the `say` lines alone, in order/);
+    }
+  });
+
   it("has the agent choose the audience, the one takeaway and a hook before the beats", () => {
     expect(guide).toMatch(/who the video is for/i);
     expect(guide).toMatch(/one thing.*remember/i);
@@ -131,7 +141,8 @@ describe("shaping the story", () => {
       /in under 5 seconds \(\d+ words at most\), or under 4 \(\d+ words at most\) in a vertical video/,
     );
     expect(guide).toMatch(/\(2 s in a vertical video\)/);
-    expect(guide).toMatch(/45 to 90 seconds; 15 to 60 in a vertical video/);
+    expect(guide).toMatch(/45 to 90 seconds; 30 to 60 in a vertical video/);
+    expect(guide).toMatch(/Never under 30 seconds or over 180/);
     const choose = guide.search(/choose yourself, from what they asked, who the video is for/i);
     expect(choose).toBeGreaterThan(-1);
     expect(choose).toBeLessThan(guide.search(/write storyboard\.json/i));

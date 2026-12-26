@@ -45,7 +45,7 @@ export const EXAMPLE_STORYBOARD = {
         {
           id: "forgot",
           caption: "The user has forgotten their password.",
-          say: "Someone can't remember their password, so they ask the app for help.",
+          say: "What if someone forgets their password?",
           actions: [
             { type: "appear", node: "user" },
             { type: "appear", node: "app" },
@@ -55,7 +55,7 @@ export const EXAMPLE_STORYBOARD = {
         {
           id: "find",
           caption: "The app finds their account.",
-          say: "The app looks the account up by email address.",
+          say: "They ask the app for help, and first it looks up their account by email address.",
           actions: [
             { type: "appear", node: "users" },
             { type: "flow", edge: "lookup" },
@@ -65,7 +65,7 @@ export const EXAMPLE_STORYBOARD = {
         {
           id: "link",
           caption: "A one-time link goes out by email.",
-          say: "It sends a link that works once, and only for an hour.",
+          say: "Then the app emails them a link that works once, and only for an hour.",
           actions: [
             { type: "appear", node: "mailer" },
             { type: "flow", edge: "send_link" },
@@ -80,16 +80,21 @@ export const EXAMPLE_STORYBOARD = {
         {
           id: "email",
           caption: "The link arrives in their inbox.",
-          say: "The email reaches the user a moment later.",
+          say: "A moment later, that link reaches the user's inbox.",
           actions: [{ type: "flow", edge: "deliver" }],
         },
         {
+          id: "choose",
+          caption: "They choose a new password.",
+          say: "They open it, and choose a new password in the app.",
+          actions: [{ type: "flow", edge: "set_password" }],
+        },
+        {
           id: "done",
-          caption: "They choose a new password and are back in.",
-          say: "The link opens a page in the app, where they choose a new password and are signed in.",
+          caption: "They are back in.",
+          say: "So the user is signed in again, and the used link no longer opens anything.",
           actions: [
             { type: "dim", except: ["user", "app"] },
-            { type: "flow", edge: "set_password" },
             { type: "badge", node: "user", text: "signed in", tone: "ok" },
           ],
         },

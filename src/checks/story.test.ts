@@ -106,18 +106,29 @@ describe("storyWarnings", () => {
   });
 });
 
+describe("storyWarnings: the limits (decision 123)", () => {
+  it("says never to go under 30 s or over 3 minutes", () => {
+    const plan = projectBeats({ storyboard: example, graph, config });
+    const lengthAt = (duration: number) =>
+      storyWarnings({ ...plan, duration }, example).find((w) => w.check === "length")?.message;
+    expect(lengthAt(29)).toMatch(/never make one under 30 s or over 180 s/);
+    expect(lengthAt(181)).toMatch(/never make one under 30 s or over 180 s/);
+    expect(lengthAt(100)).not.toMatch(/never/);
+  });
+});
+
 describe("storyWarnings: a vertical video (decision 068)", () => {
   const vertical = { ...config, output: { ...config.output, format: "vertical" as const } };
   const planFor = (storyboard: Storyboard) => projectBeats({ storyboard, graph, config: vertical });
 
-  it("wants the hook within 4 s, and the video within 15 to 60 s", () => {
+  it("wants the hook within 4 s, and the video within 30 to 60 s", () => {
     const plan = planFor(example);
     const found = storyWarnings(plan, example);
     expect(plan.duration).toBeGreaterThan(60);
     expect(found).toContainEqual(
       expect.objectContaining({
         check: "length",
-        message: expect.stringMatching(/best kept to 15 to 60 s$/),
+        message: expect.stringMatching(/best kept to 30 to 60 s$/),
       }),
     );
     const hook = storyWarnings(

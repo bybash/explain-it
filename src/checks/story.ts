@@ -4,7 +4,7 @@ import { beatSubjects } from "../engine/iso/follow.ts";
 import { type BeatWarning, type CheckWarning, ONE_THING } from "../schema/checks.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
-import { HOOK_SECONDS, TARGET_SECONDS } from "../schema/story.ts";
+import { HOOK_SECONDS, LENGTH_LIMITS, TARGET_SECONDS } from "../schema/story.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { wordProblems } from "./chat-report.ts";
 
@@ -86,7 +86,11 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
   else if (plan.duration < target.min || plan.duration > target.max)
     warnings.push({
       check: "length",
-      message: `the video runs ${tenth(plan.duration)} s; it is best kept to ${target.min} to ${target.max} s`,
+      message: `the video runs ${tenth(plan.duration)} s; ${
+        plan.duration < LENGTH_LIMITS.min || plan.duration > LENGTH_LIMITS.max
+          ? `never make one under ${LENGTH_LIMITS.min} s or over ${LENGTH_LIMITS.max} s, and `
+          : ""
+      }it is best kept to ${target.min} to ${target.max} s`,
     });
   return warnings;
 };
