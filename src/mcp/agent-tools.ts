@@ -97,7 +97,7 @@ export const agentTools = (context: ToolContext, slug: string, client: LlmClient
   {
     name: T.setBrief,
     description:
-      "Saves the story brief, brief.json, replacing the one before: who the video is for, the one thing to remember, its shape, its hook, and notes. Agree it with the user first.",
+      "Saves the story brief, brief.json, replacing the one before: who the video is for, the one thing to remember, its shape, how its narration is told, its hook, and notes. Agree it with the user first.",
     inputSchema: argsFor(SetBriefArgsSchema.omit({ slug: true }), { brief: BriefSchema }),
     run: async (input) => output(await setBriefTool(context, withSlug(slug, input))),
   },

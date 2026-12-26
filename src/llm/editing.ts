@@ -1,10 +1,11 @@
-import { graphGuide, storyboardGuide } from "../guidance/guide.ts";
+import { graphGuide, narrationGuide, storyboardGuide } from "../guidance/guide.ts";
 import type { ColourTable } from "../schema/colours.ts";
 import { type Edit, EditSchema, type LayoutRepair, LayoutRepairSchema } from "../schema/drafts.ts";
 import { under, type Validated } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import { fail, ok } from "../schema/result.ts";
+import type { NarrationStyle } from "../schema/story.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import type { LlmClient } from "./client.ts";
 import { prompt, promptParts } from "./prompts.ts";
@@ -21,7 +22,12 @@ export type EditInput = {
       /** What each category looks like in the project's palette, so a colour asked for by name finds its category. */
       readonly colours?: ColourTable | null;
     }
-  | { readonly file: "storyboard"; readonly storyboard: Storyboard }
+  | {
+      readonly file: "storyboard";
+      readonly storyboard: Storyboard;
+      /** How the brief has the narration told, so new and changed lines keep the voice. */
+      readonly narration?: NarrationStyle | undefined;
+    }
 );
 
 /** The palette's colours by category, as a graph edit reads them. */
@@ -102,7 +108,10 @@ export const editFile = async (
     system: prompt("edit", { file: input.file, guide }),
     prompt: promptParts([
       ...(input.file === "storyboard"
-        ? [`The graph.json it tells:\n\n${JSON.stringify(input.graph)}`]
+        ? [
+            `The graph.json it tells:\n\n${JSON.stringify(input.graph)}`,
+            ...narrationGuide(input.narration),
+          ]
         : []),
       ...(input.file === "graph" && input.colours ? [colourLines(input.colours)] : []),
       `The current ${input.file}.json:\n\n${JSON.stringify(current)}`,

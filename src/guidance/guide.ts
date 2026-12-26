@@ -31,7 +31,11 @@ import {
   BriefSchema,
   HOOK_SECONDS,
   LENGTH_LIMITS,
+  NARRATION_STYLES,
+  type NarrationStyle,
+  narrationStyle,
   STORY_SHAPES,
+  styleLength,
   TARGET_SECONDS,
 } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
@@ -208,6 +212,30 @@ ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits
 - **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (${hookWords("landscape")} words at most), or under ${HOOK_SECONDS.vertical} (${hookWords("vertical")} words at most) in a vertical video (\`output.format\`).
 - **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Split a longer one into scenes. Never under ${LENGTH_LIMITS.min} seconds or over ${LENGTH_LIMITS.max}.`;
 
+/** Words a second with the pauses between beats counted: what a script of a given length holds in all. */
+const PACED_WORDS_PER_SECOND = 2;
+const wordsIn = (seconds: number) => seconds * PACED_WORDS_PER_SECOND;
+
+type Style = (typeof NARRATION_STYLES)[number];
+const styleRules = (s: Style) =>
+  `${s.rules} ${styleLength(s)}, so about ${wordsIn(s.seconds.min)} to ${wordsIn(s.seconds.max)} spoken words in all. One step told this way: "${s.line}"`;
+
+const STYLES = `## How the narration is told
+
+\`narration\` in brief.json is one of these. Leave it out unless the user asks for a way of telling, a length or a kind of listener that one of them fits; then tell it as suits the viewers. Each sets its own length, in place of the usual one. Where a style and the other advice differ, the style wins, but every line still says its beat's step.
+
+${NARRATION_STYLES.map((s) => `- **${s.label}** ("${s.id}"): ${styleRules(s)}`).join("\n")}`;
+
+/** The rules of the narration style the brief names, for the calls that write lines; nothing without one. */
+export const narrationGuide = (id: NarrationStyle | undefined): string[] => {
+  const style = narrationStyle(id);
+  return style
+    ? [
+        `The user chose how the narration is told: ${style.label}. Where this and the guide differ, on the length too, this wins, but every line still says its beat's step.\n\n${styleRules(style)}`,
+      ]
+    : [];
+};
+
 const BRIEF = `## brief.json: the story brief (\`${T.setBrief}\`)
 
 ${ts(schemaShape("Brief", BriefSchema))}
@@ -296,6 +324,7 @@ export const authoringGuide = ({
     GRAPH,
     STORYBOARD,
     SHAPE,
+    STYLES,
     BRIEF,
     STORY,
     STYLE,

@@ -8,13 +8,13 @@ export const CHECK_REPORT = "checks.json";
 const CHECKS_VERSION = 2;
 
 /**
- * A key of what the checks look at: the graph, the script, the layout and
- * the style. The voice's measured lengths follow from the script and the
+ * A key of what the checks look at: the graph, the script, the layout, the
+ * style, and how the brief has the narration told. The voice's measured lengths follow from the script and the
  * voice settings, so they are left out, and a reader without the voice can
  * still tell whether a report is about the files as they are.
  */
 export const checkedFilesKey = (
-  project: Pick<ProjectFiles, "graph" | "storyboard" | "layout" | "config">,
+  project: Pick<ProjectFiles, "graph" | "storyboard" | "layout" | "config" | "narrationStyle">,
 ): string =>
   createHash("sha256")
     .update(
@@ -24,6 +24,7 @@ export const checkedFilesKey = (
         project.storyboard,
         project.layout,
         project.config,
+        project.narrationStyle,
       ]),
     )
     .digest("hex")

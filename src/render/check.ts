@@ -264,7 +264,7 @@ export const checkProjectFolder = async ({
   const warnings = [
     ...layout.warnings,
     ...readingWarnings(plan),
-    ...storyWarnings(plan, project.storyboard),
+    ...storyWarnings(plan, project.storyboard, project.narrationStyle),
     ...subjectWarnings(plan, project.storyboard, project.graph),
     ...(skipped.has("narration-fit") ? [] : narrationFitWarnings(plan, project.narration ?? {})),
     ...(skipped.has("loudness") ? [] : await checkSoundtrack({ project, lines, soundtrack })),

@@ -97,6 +97,7 @@ export const draftTools = (context: ToolContext, slug: string, client: LlmClient
         request: asked.value.request,
         graph,
         storyboard,
+        narration: opened.value.brief?.narration,
         houseRules: await houseRulesOf(context),
       });
       if (!edit.ok) return { errors: formatErrors(edit.errors) };

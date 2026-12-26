@@ -7,8 +7,11 @@ import {
   MAX_HOOK,
   MAX_NOTES,
   MAX_TAKEAWAY,
+  NARRATION_STYLES,
+  narrationStyle,
   STORY_SHAPES,
   type StoryShape,
+  styleLength,
 } from "../schema/story.ts";
 import { saveBrief } from "./api.ts";
 import { EditBody } from "./EditPlace.tsx";
@@ -17,24 +20,30 @@ import { capitalised } from "./labels.ts";
 import { Saved } from "./ui.tsx";
 
 /** The brief as the form holds it: every field as text, "" when blank. */
-type BriefForm = Readonly<Record<"audience" | "takeaway" | "shape" | "hook" | "notes", string>>;
+type BriefForm = Readonly<
+  Record<"audience" | "takeaway" | "shape" | "narration" | "hook" | "notes", string>
+>;
 
 const formOf = (brief: Brief | null): BriefForm => ({
   audience: brief?.audience ?? "",
   takeaway: brief?.takeaway ?? "",
   shape: brief?.shape ?? "",
+  narration: brief?.narration ?? "",
   hook: brief?.hook ?? "",
   notes: brief?.notes ?? "",
 });
 
+/** A field's text, or nothing when it is blank. */
+const text = (value: string) => (value.trim() === "" ? undefined : value.trim());
+
 /** The brief a form makes: blank fields are left out, as the brief's fields are optional. */
 const briefOf = (form: BriefForm): Brief => {
-  const text = (value: string) => (value.trim() === "" ? undefined : value.trim());
   const brief = {
     version: 1 as const,
     audience: text(form.audience),
     takeaway: text(form.takeaway),
     shape: text(form.shape) as StoryShape | undefined,
+    narration: narrationStyle(form.narration)?.id,
     hook: text(form.hook),
     notes: text(form.notes),
   };
@@ -96,6 +105,7 @@ export const BriefPanel = ({
   const [justSaved, setJustSaved] = useState(false);
   const unsaved = !same(briefOf(form), saved);
   const shape = STORY_SHAPES.find((s) => s.id === form.shape);
+  const told = narrationStyle(form.narration);
 
   // A brief saved elsewhere (over MCP, or in another tab) shows here, unless this one has changes.
   const fromServer = JSON.stringify(opened.brief);
@@ -191,6 +201,26 @@ export const BriefPanel = ({
               >
                 <option value="">Not chosen</option>
                 {STORY_SHAPES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Narration"
+            hint={told ? `${told.hint}. ${styleLength(told)}.` : "Told as suits who it is for."}
+          >
+            {(control) => (
+              <select
+                {...control}
+                className="field"
+                value={form.narration}
+                onChange={(e) => change({ narration: e.target.value })}
+              >
+                <option value="">Auto</option>
+                {NARRATION_STYLES.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
                   </option>
