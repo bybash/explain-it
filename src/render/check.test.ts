@@ -328,6 +328,7 @@ describe("checkProjectFolder, with only the checks that need no tools", () => {
     if (!scene) throw new Error("the example has no scene");
     const retitled = { ...project.storyboard, scenes: [{ ...scene, title: "Another" }, ...rest] };
     expect(checkedFilesKey({ ...project, storyboard: retitled })).not.toBe(key);
+    expect(checkedFilesKey({ ...project, narrationStyle: "story" })).not.toBe(key);
     expect(
       checkedFilesKey({
         ...project,

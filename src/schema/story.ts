@@ -56,8 +56,68 @@ export const TARGET_SECONDS: Readonly<
   landscape: { min: 45, max: 90 },
   vertical: { min: 30, max: 60, shortsLimit: 180 },
 };
-/** No video is drafted shorter or longer than this, in any format (decision 123). */
+/** No video is drafted shorter or longer than this, in any format or style (decision 123). */
 export const LENGTH_LIMITS = { min: 30, max: 180 } as const;
+
+/**
+ * How the narration is told (decision 124): the voice, and the length that
+ * suits it, in one choice. `hint` is for the person who picks one, `rules`
+ * for whoever writes the lines, `line` the same step told in each style, and
+ * `sentences` the most a line may have before it does more than one thing.
+ */
+export const NARRATION_STYLES = [
+  {
+    id: "simple",
+    label: "Simple",
+    hint: "Everyday words, for anyone",
+    rules:
+      'Words a twelve-year-old uses every day, so nobody needs a dictionary, and one short sentence a line. Where the picture shows a hard name, say it once and say in a few easy words what it is. No idioms, no formal words: "use", not "utilise"; "start", not "initiate".',
+    line: "First, the app looks in the cache, a small store of answers it already has.",
+    seconds: { min: 45, max: 90 },
+    sentences: 2,
+  },
+  {
+    id: "story",
+    label: "Story",
+    hint: "An analogy that carries a complex flow, told at length",
+    rules:
+      "Carry the flow with one analogy from everyday life, set up in the first lines and kept to the end, so a hard idea feels familiar. Each line tells its part of the analogy and says which real part and step it stands for; never the analogy alone. Take your time: more beats and fuller lines than usual, something at stake, and a last line that comes back to where the story began. Every fact about the flow stays true.",
+    line: "A good waiter remembers the last order. In the same way, before the long walk to the database, the app asks its cache: have we served this already?",
+    seconds: { min: 90, max: 180 },
+    sentences: 3,
+  },
+  {
+    id: "detailed",
+    label: "Detailed",
+    hint: "Every step and its reason, in a natural voice",
+    rules:
+      "Leave no step out, and give each its reason or its effect, in full, natural sentences, like a colleague walking someone through it. No analogy, no characters and no drama. Split a step in two beats where there is something to explain, rather than make a line longer. Give only reasons that follow from what you were given.",
+    line: "The app looks in the cache first, because an answer kept there saves a slower trip to the database.",
+    seconds: { min: 75, max: 150 },
+    sentences: 2,
+  },
+  {
+    id: "technical",
+    label: "Technical",
+    hint: "Direct and short, for people who know the terms",
+    rules:
+      "Direct and succinct: what happens, in what order, and what stops it, in as few words as say it, mostly 5 to 12 a line. Exact terms, not explained. No greetings and no filler: keep only the links that carry order or cause (then, if, so). Leave out reasons that are not part of the flow. Never make up a protocol, a status or a number.",
+    line: "The app checks the cache: a hit returns, a miss queries the database.",
+    seconds: { min: 30, max: 60 },
+    sentences: 2,
+  },
+] as const;
+
+export type NarrationStyle = (typeof NARRATION_STYLES)[number]["id"];
+export const NARRATION_STYLE_IDS = NARRATION_STYLES.map((s) => s.id) as [
+  NarrationStyle,
+  ...NarrationStyle[],
+];
+/** The style an id names; nothing for Auto, or for text that names none. */
+export const narrationStyle = (id: string | undefined) => NARRATION_STYLES.find((s) => s.id === id);
+/** A style's length as it is said: "30 to 60 seconds". */
+export const styleLength = ({ seconds }: (typeof NARRATION_STYLES)[number]) =>
+  `${seconds.min} to ${seconds.max} seconds`;
 
 export const MAX_AUDIENCE = 80;
 export const MAX_TAKEAWAY = 140;
@@ -80,6 +140,10 @@ export const BriefSchema = z
     audience: line(MAX_AUDIENCE, 'Who the video is for, such as "new backend developers".'),
     takeaway: line(MAX_TAKEAWAY, "The one thing the viewer should remember, in a sentence."),
     shape: z.enum(STORY_SHAPE_IDS).optional().describe("The shape the story takes."),
+    narration: z
+      .enum(NARRATION_STYLE_IDS)
+      .optional()
+      .describe("How the narration is told, and how long it runs; left out, as suits the viewers."),
     hook: line(MAX_HOOK, "What the first beat says to make the viewer want the rest."),
     notes: line(
       MAX_NOTES,

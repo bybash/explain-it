@@ -225,10 +225,17 @@ type Brief = {
   audience?: string;  // who the video is for, ≤ 80 characters
   takeaway?: string;  // the one thing to remember, ≤ 140 characters
   shape?: "problem" | "before-after" | "failure" | "zoom";  // src/schema/story.ts
+  narration?: "simple" | "story" | "detailed" | "technical";  // how it is told and how long it runs
   hook?: string;      // what the first beat says, ≤ 140 characters
   notes?: string;     // this project's own notes and rules for the story, ≤ 2000 characters
 };
 ```
+
+`narration` sets the voice and the length together (decision 124):
+Technical 30 to 60 s, Simple 45 to 90 s, Detailed 75 to 150 s, Story 90 to
+180 s. Left out, the lines are told as suits the viewers, within the
+format's own length. A draft under 30 s or over 180 s is sent back
+(decision 123).
 
 ### TL;DR card (`card.json`)
 
@@ -733,9 +740,9 @@ than hiding it. Decision 027 says why.
 | Loudness | ffmpeg `ebur128` on the final mix, made by the check as a render would | Outside −16 ± 1 LUFS or true peak above −1 dBTP |
 | Hook (story) | The first beat, timed as it plays | It has no narration, or takes more than 5 s (4 s in a vertical video) |
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
-| One thing (story) | Each narrated beat | More than two flows, where those that play together are one (decision 121), or more than two sentences |
+| One thing (story) | Each narrated beat | More than two flows, where those that play together are one (decision 121), or more than two sentences (three in the Story style) |
 | Names what it shows (story) | Each narrated beat after the first, against the nodes it is about | Its narration says none of their names, in full or by the name's last word ("the app" for Web app), ignoring case, plurals and "'s" (decision 107) |
-| Length (story) | The whole video | Outside 45 to 90 s, or 30 to 60 s for a vertical video. Under 30 s or over 180 s it says never to (decision 123); a vertical video past 180 s, that YouTube will not show it as a Short |
+| Length (story) | The whole video | Outside the length of the brief's narration style; without one, outside 45 to 90 s, or 30 to 60 s for a vertical video. Under 30 s or over 180 s it says never to; a vertical video past 180 s, that YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's

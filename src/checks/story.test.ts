@@ -6,6 +6,7 @@ import { projectBeats } from "../engine/beats/build.ts";
 import { parseConfig } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
+import { LENGTH_LIMITS, NARRATION_STYLES, type NarrationStyle } from "../schema/story.ts";
 import type { Beat, Storyboard } from "../schema/storyboard.ts";
 import { scriptProblems, storyWarnings, subjectWarnings } from "./story.ts";
 
@@ -106,14 +107,42 @@ describe("storyWarnings", () => {
   });
 });
 
-describe("storyWarnings: the limits (decision 123)", () => {
-  it("says never to go under 30 s or over 3 minutes", () => {
-    const plan = projectBeats({ storyboard: example, graph, config });
-    const lengthAt = (duration: number) =>
-      storyWarnings({ ...plan, duration }, example).find((w) => w.check === "length")?.message;
-    expect(lengthAt(29)).toMatch(/never make one under 30 s or over 180 s/);
-    expect(lengthAt(181)).toMatch(/never make one under 30 s or over 180 s/);
-    expect(lengthAt(100)).not.toMatch(/never/);
+describe("storyWarnings: a narration style (decision 124)", () => {
+  const plan = projectBeats({ storyboard: example, graph, config });
+  const lengthAt = (duration: number, style?: NarrationStyle) =>
+    storyWarnings({ ...plan, duration }, example, style).find((w) => w.check === "length")?.message;
+
+  it("takes the length from the style", () => {
+    for (const { id, label, seconds } of NARRATION_STYLES) {
+      expect(lengthAt(seconds.min, id), id).toBeUndefined();
+      expect(lengthAt(seconds.max, id), id).toBeUndefined();
+      expect(lengthAt(seconds.max + 1, id), id).toContain(
+        `the ${label} style is best kept to ${seconds.min} to ${seconds.max} s`,
+      );
+    }
+    expect(lengthAt(100)).toMatch(/it is best kept to 45 to 90 s$/);
+  });
+
+  it("says never to go under 30 s or over 3 minutes, and no style does", () => {
+    expect(lengthAt(29, "technical")).toMatch(/never make one under 30 s or over 180 s/);
+    expect(lengthAt(181, "story")).toMatch(/never make one under 30 s or over 180 s/);
+    expect(lengthAt(61, "technical")).not.toMatch(/never/);
+    for (const { seconds } of NARRATION_STYLES) {
+      expect(seconds.min).toBeGreaterThanOrEqual(LENGTH_LIMITS.min);
+      expect(seconds.max).toBeLessThanOrEqual(LENGTH_LIMITS.max);
+    }
+  });
+
+  it("lets a line of a story have a third sentence", () => {
+    const three = changed((b, i) =>
+      i === 1 ? { ...b, say: "The app asks. It waits. It hears." } : b,
+    );
+    const found = (style?: NarrationStyle) =>
+      storyWarnings(projectBeats({ storyboard: three, graph, config }), three, style).filter(
+        (w) => w.check === "one-thing" && /3 sentences/.test(w.message),
+      );
+    expect(found()).toHaveLength(1);
+    expect(found("story")).toEqual([]);
   });
 });
 

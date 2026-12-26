@@ -202,6 +202,14 @@ describe("beatHints", () => {
     );
   });
 
+  it("lets a line of a story, as the brief has it told, have three sentences", () => {
+    const { next, id } = withFirst({ say: "It asks. It waits. It hears." });
+    const hinted = (style?: "story") =>
+      beatHints(next, graph, DEFAULT_CONFIG, {}, style)?.get(id)?.hints.join(" ");
+    expect(hinted()).toMatch(/more than one thing/);
+    expect(hinted("story")).not.toMatch(/more than one thing/);
+  });
+
   it("says when the first beat is too long to hook the viewer", () => {
     const long = Array.from({ length: 30 }, () => "word").join(" ");
     const { next, id } = withFirst({ say: long });

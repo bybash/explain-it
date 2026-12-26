@@ -1,6 +1,6 @@
 import { scriptProblems } from "../checks/story.ts";
 import { projectBeats } from "../engine/beats/build.ts";
-import { graphGuide, storyboardGuide } from "../guidance/guide.ts";
+import { graphGuide, narrationGuide, storyboardGuide } from "../guidance/guide.ts";
 import type { Config } from "../schema/config.ts";
 import {
   type GraphDraft,
@@ -156,6 +156,7 @@ export const draftScript = async (
       ...input.context.map((c) => `Context file "${c.name}":\n\n${c.text}`),
       `The approved graph.json:\n\n${JSON.stringify(graph)}`,
       `The approved brief.json:\n\n${JSON.stringify(brief)}`,
+      ...narrationGuide(brief.narration),
       `Write storyboard.json for this:\n\n${input.request}`,
     ]),
     schema: ScriptDraftSchema,
@@ -173,6 +174,7 @@ export const draftScript = async (
           projectBeats({ storyboard: draft.storyboard, graph, config }),
           draft.storyboard,
           graph,
+          brief.narration,
         ),
       ),
       ...linkProblems(draft, typed),

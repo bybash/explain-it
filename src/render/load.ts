@@ -13,12 +13,13 @@ import {
   type LogoType,
   parseConfig,
 } from "../schema/config.ts";
-import type { Validated, ValidationError } from "../schema/errors.ts";
+import { parseWith, type Validated, type ValidationError } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { type Layout, parseLayout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
 import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
+import { BriefSchema, type NarrationStyle } from "../schema/story.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 
 /** The validated files a project needs to be drawn. */
@@ -35,6 +36,8 @@ export type ProjectFiles = {
   readonly card?: Card;
   /** Notes on the graph's parts (`notes.json`, decision 088), for the interactive page's details. */
   readonly notes?: Notes;
+  /** How the brief has the narration told, which sets the length the checks expect (decision 124). */
+  readonly narrationStyle?: NarrationStyle;
 };
 
 /** Where a missing file's fix is not obvious. */
@@ -77,7 +80,7 @@ export const inFile = (file: string, errors: readonly ValidationError[]): Valida
  * are checked against the graph, so they are skipped while the graph is broken.
  */
 export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>> => {
-  const [graphFile, storyboardFile, layoutFile, configFile, cardFile, notesFile] =
+  const [graphFile, storyboardFile, layoutFile, configFile, cardFile, notesFile, briefFile] =
     await Promise.all(
       [
         "graph.json",
@@ -86,9 +89,18 @@ export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>>
         "config.json",
         "card.json",
         "notes.json",
+        "brief.json",
       ].map((f) => readJson(dir, f)),
     );
-  if (!graphFile || !storyboardFile || !layoutFile || !configFile || !cardFile || !notesFile)
+  if (
+    !graphFile ||
+    !storyboardFile ||
+    !layoutFile ||
+    !configFile ||
+    !cardFile ||
+    !notesFile ||
+    !briefFile
+  )
     throw new Error("unreachable");
   const errors: ValidationError[] = [];
 
@@ -126,6 +138,10 @@ export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>>
   if (!notesFile.ok && !notesFile.missing) errors.push(notesFile.error);
   else if (notes && !notes.ok) errors.push(...inFile("notes.json", notes.errors));
 
+  // Nothing drawn needs the brief, so a broken one stops no render; the project itself reports it.
+  const brief = briefFile.ok ? parseWith(BriefSchema, briefFile.data) : undefined;
+  const narrationStyle = brief?.ok ? brief.value.narration : undefined;
+
   const logo = config.logo ? await readLogo(dir, config.logo) : undefined;
   if (logo && !logo.ok) errors.push(...inFile("config.json", logo.errors));
 
@@ -138,6 +154,7 @@ export const loadProject = async (dir: string): Promise<Validated<ProjectFiles>>
     ...(logo?.ok ? { logo: logo.value } : {}),
     ...(card?.ok ? { card: card.value } : {}),
     ...(notes?.ok ? { notes: notes.value } : {}),
+    ...(narrationStyle ? { narrationStyle } : {}),
   });
 };
 

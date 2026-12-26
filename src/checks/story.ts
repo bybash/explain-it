@@ -4,7 +4,13 @@ import { beatSubjects } from "../engine/iso/follow.ts";
 import { type BeatWarning, type CheckWarning, ONE_THING } from "../schema/checks.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
-import { HOOK_SECONDS, LENGTH_LIMITS, TARGET_SECONDS } from "../schema/story.ts";
+import {
+  HOOK_SECONDS,
+  LENGTH_LIMITS,
+  type NarrationStyle,
+  narrationStyle,
+  TARGET_SECONDS,
+} from "../schema/story.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { wordProblems } from "./chat-report.ts";
 
@@ -17,12 +23,20 @@ const sentences = (text: string) =>
  * from the guide's advice on telling the story. The first beat is narrated
  * and short (the hook); the last shows the outcome rather than another
  * step; the video is within the target length; and no narrated beat does
- * more than one thing, where flows that play together are one. Judgement
- * calls (jargon, tone) stay with the LLM.
+ * more than one thing, where flows that play together are one. The brief's
+ * narration style, when it has one, sets the length and the sentences a line
+ * may have (decision 124). Judgement calls (jargon, tone) stay with the LLM.
  */
-export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarning[] => {
+export const storyWarnings = (
+  plan: BeatPlan,
+  storyboard: Storyboard,
+  narration?: NarrationStyle,
+): CheckWarning[] => {
   const hookSeconds = HOOK_SECONDS[plan.format];
-  const target = TARGET_SECONDS[plan.format];
+  const { shortsLimit } = TARGET_SECONDS[plan.format];
+  const style = narrationStyle(narration);
+  const target = style?.seconds ?? TARGET_SECONDS[plan.format];
+  const mostSentences = style?.sentences ?? ONE_THING.sentences;
   const beats = storyboard.scenes.flatMap((s) => s.beats);
   const timed = new Map(plan.beats.map((b) => [b.id, b]));
   const warnings: CheckWarning[] = [];
@@ -70,7 +84,7 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
       group.some((a) => a.type === "flow"),
     ).length;
     const said = sentences(beat.say);
-    if (flows > ONE_THING.flows || said > ONE_THING.sentences)
+    if (flows > ONE_THING.flows || said > mostSentences)
       warnings.push({
         check: "one-thing",
         ...where,
@@ -78,10 +92,10 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
       });
   }
 
-  if (target.shortsLimit !== undefined && plan.duration > target.shortsLimit)
+  if (shortsLimit !== undefined && plan.duration > shortsLimit)
     warnings.push({
       check: "length",
-      message: `the video runs ${tenth(plan.duration)} s; YouTube shows a video as a Short only up to ${target.shortsLimit} s, and it is best kept to ${target.min} to ${target.max} s`,
+      message: `the video runs ${tenth(plan.duration)} s; YouTube shows a video as a Short only up to ${shortsLimit} s, and it is best kept to ${target.min} to ${target.max} s`,
     });
   else if (plan.duration < target.min || plan.duration > target.max)
     warnings.push({
@@ -90,7 +104,7 @@ export const storyWarnings = (plan: BeatPlan, storyboard: Storyboard): CheckWarn
         plan.duration < LENGTH_LIMITS.min || plan.duration > LENGTH_LIMITS.max
           ? `never make one under ${LENGTH_LIMITS.min} s or over ${LENGTH_LIMITS.max} s, and `
           : ""
-      }it is best kept to ${target.min} to ${target.max} s`,
+      }${style ? `the ${style.label} style` : "it"} is best kept to ${target.min} to ${target.max} s`,
     });
   return warnings;
 };
@@ -170,6 +184,7 @@ export const scriptProblems = (
   plan: BeatPlan,
   storyboard: Storyboard,
   graph: Graph,
+  narration?: NarrationStyle,
 ): ValidationError[] => {
   const places = new Map(
     storyboard.scenes.flatMap((scene, i) =>
@@ -177,7 +192,7 @@ export const scriptProblems = (
     ),
   );
   const story = [
-    ...storyWarnings(plan, storyboard),
+    ...storyWarnings(plan, storyboard, narration),
     ...subjectWarnings(plan, storyboard, graph),
   ].map((w) => ({
     path: "beat" in w ? (places.get(w.beat) ?? "scenes") : "scenes",

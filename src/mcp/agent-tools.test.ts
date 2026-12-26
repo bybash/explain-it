@@ -245,6 +245,52 @@ describe("agentTools", () => {
     expect(outputs.s).toMatchObject({ suggestedTitleCard: { title: "Signing in with OAuth" } });
   });
 
+  it("has a draft and an edit told the way the brief says", async () => {
+    const script = JSON.stringify({
+      storyboard,
+      titleCard: { title: "Signing in with OAuth" },
+      assumptions: [],
+    });
+    const caption = storyboard.scenes[0]?.beats[0]?.caption;
+    const edit = JSON.stringify({
+      patch: [
+        {
+          op: "replace",
+          path: "/scenes/0/beats/0/caption",
+          value: JSON.stringify(`${caption}`.slice(0, 20)),
+        },
+      ],
+      summary: "Shortened a caption.",
+    });
+    const brief = { version: 1, narration: "technical" };
+    const { client, asked } = fakeLlm(
+      [script, script, script, edit],
+      [
+        { text: "", toolCalls: [call("g", T.updateGraph, { graph })] },
+        { text: "", toolCalls: [call("a", T.approveGate, { gate: "graph" })] },
+        { text: "", toolCalls: [call("b", T.setBrief, { brief })] },
+        { text: "", toolCalls: [call("s", T.draftScript, { request: "Write it." })] },
+        { text: "", toolCalls: [call("e", T.editScript, { request: "Shorten beat 1." })] },
+        { text: "Done.", toolCalls: [] },
+      ],
+    );
+    await runAgent({
+      client,
+      name: "chat",
+      system: "",
+      history: [],
+      tools: agentTools(context, "sign-in", client),
+      onStep: () => {},
+    });
+    const told = (name: string) =>
+      asked.filter((r) => r.name === name).map((r) => JSON.stringify(r.messages[0]));
+    for (const name of ["draft-script", "edit-storyboard"]) {
+      expect(told(name).length, name).toBeGreaterThan(0);
+      for (const message of told(name))
+        expect(message).toContain("The user chose how the narration is told: Technical");
+    }
+  });
+
   it.each([
     ["typed in the chat", "Send them to https://example.com/guide at the end.", true],
     ["only the assistant wrote", "Make the video.", false],
