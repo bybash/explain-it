@@ -637,9 +637,9 @@ story: the guide told the narration never to say what the caption says, so
 
 | ID | Slice | Done when |
 |---|---|---|
-| 5.10 | **Narration that stands alone**: each line says its beat's step before it adds to it, and follows from the line before; the guide and its worked example show it | The fixtures are recorded again, and the drafted scripts' lines tell every step when read alone, without captions |
-| 5.11 | **Narration styles** (decision 124): Simple, Story, Detailed or Technical in the brief, each with its voice and its length | One flow drafted in each style sounds different and keeps to its style's length |
-| 5.12 | **What a prompt cannot change** (decision 125): a file cannot pose as the user, edits and the assistant's saves add no link the user did not type, and no text adds a line to an `explain` block | The planted instructions in the tests change nothing, in code, whatever the model answers |
+| ✅ 5.10 | **Narration that stands alone**: each line says its beat's step before it adds to it, and follows from the line before; the guide and its worked example show it | The fixtures are recorded again, and the drafted scripts' lines tell every step when read alone, without captions |
+| ✅ 5.11 | **Narration styles** (decision 124): Simple, Story, Detailed or Technical in the brief, each with its voice and its length | One flow drafted in each style sounds different and keeps to its style's length |
+| ✅ 5.12 | **What a prompt cannot change** (decision 125): a file cannot pose as the user, edits and the assistant's saves add no link the user did not type, and no text adds a line to an `explain` block | The planted instructions in the tests change nothing, in code, whatever the model answers |
 
 ## Carried over
 
