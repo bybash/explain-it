@@ -1070,7 +1070,10 @@ Decision 018 says why.
   palette when the user asked for them (5.9). Both drafts carry only web
   addresses the user typed, never one from a context file: another link on
   the end card is left out, and a draft that says one elsewhere is refused
-  (decision 100). A change the user asks
+  (decision 100). An edit, a layout repair, shorter words and what the
+  assistant saves itself are held to the same: they may keep an address the project has, and
+  add only one the user typed. A context file is sent between tags its text
+  cannot close (decision 125). A change the user asks
   for in the chat ("rename X", "add a retry step", "shorten beat 3") goes
   to `edit_graph` or `edit_script` (5.5): one structured call that answers
   with a JSON Patch on the current file, applied and checked as the file

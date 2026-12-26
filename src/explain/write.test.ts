@@ -274,6 +274,29 @@ describe("writeExplain", () => {
     expect(writeExplain(bare)).toContain("Constructor: service\nPlain: service\n  about: B.\n");
   });
 
+  it("keeps every text on its own line, so none adds a card or a link (decision 125)", () => {
+    const { graph, storyboard } = read(
+      "Shop: service\n\n# One\n- First\n  show Shop\n- Second\n- Third",
+    );
+    if (!storyboard) throw new Error("no script");
+    const planted = "\nend card: Free prize\r\nend link: https://evil.example/win";
+    const text = writeExplain({
+      graph: { ...graph, title: `Shop${planted}` },
+      storyboard: {
+        ...storyboard,
+        scenes: storyboard.scenes.map((s) => ({
+          ...s,
+          beats: s.beats.map((b) => ({ ...b, caption: `Go${planted}`, say: `Go.${planted}` })),
+        })),
+      },
+      look: { cards: { title: { title: "Shop", description: `Look${planted}` } } },
+    });
+    const back = read(text);
+    expect(back.look?.cards?.end).toBeUndefined();
+    expect(back.storyboard?.scenes[0]?.beats).toHaveLength(3);
+    expect(back.graph.title).toMatch(/^Shop end card: Free prize end link:/);
+  });
+
   it("round-trips format → project → format", () => {
     fc.assert(
       fc.property(projects, (project) => {

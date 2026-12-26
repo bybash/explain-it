@@ -639,6 +639,7 @@ story: the guide told the narration never to say what the caption says, so
 |---|---|---|
 | 5.10 | **Narration that stands alone**: each line says its beat's step before it adds to it, and follows from the line before; the guide and its worked example show it | The fixtures are recorded again, and the drafted scripts' lines tell every step when read alone, without captions |
 | 5.11 | **Narration styles** (decision 124): Simple, Story, Detailed or Technical in the brief, each with its voice and its length | One flow drafted in each style sounds different and keeps to its style's length |
+| 5.12 | **What a prompt cannot change** (decision 125): a file cannot pose as the user, edits and the assistant's saves add no link the user did not type, and no text adds a line to an `explain` block | The planted instructions in the tests change nothing, in code, whatever the model answers |
 
 ## Carried over
 
@@ -784,8 +785,9 @@ story: the guide told the narration never to say what the caption says, so
   https address, so also `https://google.com@evil.example`, look-alike
   letters and hidden characters. Hold it, and the `explain` file's `end
   link`, to the rules in `src/llm/links.ts`.
-- **The app's assistant can save a link through `set_style`**: only its
-  instructions tell it to show the address and wait for a yes.
+- **The app's assistant can save a link the user typed without asking**: code
+  keeps out any other (decision 125), but only its instructions tell it to
+  show the address and wait for a yes.
 - **An edit cannot change a card**: "put a QR code on the end card" asked of
   `edit_script` reaches only the script.
 

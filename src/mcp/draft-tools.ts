@@ -73,6 +73,7 @@ export const draftTools = (context: ToolContext, slug: string, client: LlmClient
         request: asked.value.request,
         graph,
         colours: coloursOf(config),
+        typed: await typedInChat(projectDir(context.projectsDir, slug)),
         houseRules: await houseRulesOf(context),
       });
       if (!edit.ok) return { errors: formatErrors(edit.errors) };
@@ -98,6 +99,7 @@ export const draftTools = (context: ToolContext, slug: string, client: LlmClient
         graph,
         storyboard,
         narration: opened.value.brief?.narration,
+        typed: await typedInChat(projectDir(context.projectsDir, slug)),
         houseRules: await houseRulesOf(context),
       });
       if (!edit.ok) return { errors: formatErrors(edit.errors) };
