@@ -5,7 +5,7 @@ import type { ProjectFiles } from "./load.ts";
 export const CHECK_REPORT = "checks.json";
 
 /** Bumped when the checks change what they find, so reports made before read as out of date. */
-const CHECKS_VERSION = 1;
+const CHECKS_VERSION = 2;
 
 /**
  * A key of what the checks look at: the graph, the script, the layout and

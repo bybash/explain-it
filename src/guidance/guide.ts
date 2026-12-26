@@ -27,7 +27,13 @@ import { TOOL_NAMES } from "../schema/mcp.ts";
 import { CODE_LIMITS, NOTE_LIMITS } from "../schema/notes.ts";
 import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import type { Format } from "../schema/stage.ts";
-import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
+import {
+  BriefSchema,
+  HOOK_SECONDS,
+  LENGTH_LIMITS,
+  STORY_SHAPES,
+  TARGET_SECONDS,
+} from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
 import { type Choice, choicesInWords, openChoices } from "./choices.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
@@ -200,7 +206,7 @@ A video is watched once, often without sound at first, by someone who did not as
 ${STORY_SHAPES.map((s) => `  - ${s.label} ("${s.id}"): ${s.beats}. For ${s.suits}.`).join("\n")}
 - **The example.** An idea (how attention works, why prices rise) stays vague until it happens to something: pick one concrete, familiar example, such as a real sentence or one person's shopping, and follow it from the first beat to the last.
 - **The hook.** The first beat's line says the problem or the question the video answers, so the viewer wants the rest: in under ${HOOK_SECONDS.landscape} seconds (${hookWords("landscape")} words at most), or under ${HOOK_SECONDS.vertical} (${hookWords("vertical")} words at most) in a vertical video (\`output.format\`).
-- **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Longer is fine for a longer landscape flow, split into scenes.`;
+- **The length.** Aim for ${TARGET_SECONDS.landscape.min} to ${TARGET_SECONDS.landscape.max} seconds; ${TARGET_SECONDS.vertical.min} to ${TARGET_SECONDS.vertical.max} in a vertical video, which YouTube shows as a Short only up to ${TARGET_SECONDS.vertical.shortsLimit} seconds. Split a longer one into scenes. Never under ${LENGTH_LIMITS.min} seconds or over ${LENGTH_LIMITS.max}.`;
 
 const BRIEF = `## brief.json: the story brief (\`${T.setBrief}\`)
 
@@ -212,7 +218,10 @@ ${ts(schemaShape("Brief", BriefSchema))}
 const STORY = `## Telling the story
 
 - One idea per beat: one step of the flow, said once.
-- The caption names the step; the narration adds what it does not say: why it matters, what it is like, what would go wrong without it. Never the caption again in other words. Write narration as you would say it, in short sentences. It is read at about ${WORDS_PER_SECOND} words a second, and that sets the beat's length; a beat without narration lasts at least its caption's length at ${CAPTION_CHARS_PER_SECOND} characters a second.
+- The narration carries the whole story by itself: many people only hear it, or read it as subtitles, and never see the caption. So each line says its beat's step, then adds why it matters, what it is like or what would go wrong without it. For the caption "Add salt and whisk", "A pinch is plenty. Beat with a fork." never says what the pinch is of; "Add a pinch of salt, then whisk until the yolks disappear." does. Say the step in spoken words, not the caption word for word.
+- Each line follows from the one before, like one person telling a story: "first", "while that melts", "so", "but now", a different link each time and only where it is natural. By the second line at the latest, a listener knows what the video is about.
+- Before you hand the script over, read the \`say\` lines alone, in order, without captions or titles. If a step is missing or a line makes no sense there, rewrite it.
+- Write narration as you would say it, in short sentences. It is read at about ${WORDS_PER_SECOND} words a second, and that sets the beat's length; a beat without narration lasts at least its caption's length at ${CAPTION_CHARS_PER_SECOND} characters a second.
 - Name what the beat shows: its narration names at least one node its actions are about, in full or by the last word of its label ("the app" for Web app), not "it" or "there". The first beat, a hook, may ask a question instead.
 - Show before you tell: \`appear\` a node or \`flow\` an edge in the beat that first talks about it.
 - Use \`callout\` for the one detail a viewer must remember (keep it short: a card stays until it is read, at about ${CALLOUT_READING.wordsPerMinute} words a minute plus ${CALLOUT_READING.extra} s, and holds its beat that long), \`badge\` for a result, \`highlight\` to point, and \`dim\` to focus a beat on a few nodes (the focus lasts that beat; dim again in the next beat to keep it).

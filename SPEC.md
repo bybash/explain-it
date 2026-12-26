@@ -735,7 +735,7 @@ than hiding it. Decision 027 says why.
 | Outcome (story) | The last beat's actions | It flows another edge, rather than showing where the flow ends |
 | One thing (story) | Each narrated beat | More than two flows, where those that play together are one (decision 121), or more than two sentences |
 | Names what it shows (story) | Each narrated beat after the first, against the nodes it is about | Its narration says none of their names, in full or by the name's last word ("the app" for Web app), ignoring case, plurals and "'s" (decision 107) |
-| Length (story) | The whole video | Outside 45 to 90 s; a vertical video outside 15 to 60 s, and past 180 s it says YouTube will not show it as a Short |
+| Length (story) | The whole video | Outside 45 to 90 s, or 30 to 60 s for a vertical video. Under 30 s or over 180 s it says never to (decision 123); a vertical video past 180 s, that YouTube will not show it as a Short |
 
 The story checks (2.8) are pure, on the script and its plan: the Script
 gate shows them as hints, `check` reports them, and the assistant's

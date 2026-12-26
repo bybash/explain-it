@@ -54,8 +54,10 @@ export const TARGET_SECONDS: Readonly<
   Record<Format, { readonly min: number; readonly max: number; readonly shortsLimit?: number }>
 > = {
   landscape: { min: 45, max: 90 },
-  vertical: { min: 15, max: 60, shortsLimit: 180 },
+  vertical: { min: 30, max: 60, shortsLimit: 180 },
 };
+/** No video is drafted shorter or longer than this, in any format (decision 123). */
+export const LENGTH_LIMITS = { min: 30, max: 180 } as const;
 
 export const MAX_AUDIENCE = 80;
 export const MAX_TAKEAWAY = 140;

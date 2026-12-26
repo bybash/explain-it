@@ -126,3 +126,4 @@ later record supersedes an earlier one and says so.
 | [120](120-settings-that-say-their-value.md) | Settings that say their value, and one frame for every gate |
 | [121](121-actions-that-start-together.md) | Actions that start together |
 | [122](122-the-code-behind-a-box.md) | The code behind a box, and whether it exists yet |
+| [123](123-narration-that-stands-alone.md) | Narration that stands alone |

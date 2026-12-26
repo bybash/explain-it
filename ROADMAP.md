@@ -629,7 +629,25 @@ gate of the OAuth example was 5,600 pixels tall.
 | ✅ 3.27 | **The project page: Graph and Script**: the picture large in the middle, the chat and the editing in one panel beside it, the beats in a strip under the player, one beat edited at a time, and a warning before unsaved edits are lost (decision 116) | The Script gate fits a window at 1280 × 800, with the player in view while a beat is edited |
 | ✅ 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups (decision 120), the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
 
+## Feedback (2026-12-26)
+
+Heard without the captions, or read as subtitles, a drafted video lost its
+story: the guide told the narration never to say what the caption says, so
+"Add salt and whisk" was narrated as "A pinch is plenty".
+
+| ID | Slice | Done when |
+|---|---|---|
+| 5.10 | **Narration that stands alone**: each line says its beat's step before it adds to it, and follows from the line before; the guide and its worked example show it | The fixtures are recorded again, and the drafted scripts' lines tell every step when read alone, without captions |
+
 ## Carried over
+
+### From 5.10
+
+- An edit asked for in the chat ("add ten beats") is not held to 30 s and
+  3 minutes; only a draft is sent back for its length.
+- "Names what it shows" knows a label by all of it or its last word, so a
+  line about "the pan" is sent back when the box is "Pan on low heat". Its
+  first noun should count too.
 
 ### From 11.5
 
