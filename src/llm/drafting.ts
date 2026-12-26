@@ -16,8 +16,8 @@ import { fail, ok } from "../schema/result.ts";
 import type { Brief } from "../schema/story.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import type { LlmClient } from "./client.ts";
-import { addressesWithin, chosenLink, sameAddress, untypedAddresses } from "./links.ts";
-import { prompt, promptParts } from "./prompts.ts";
+import { addedAddresses, addressesWithin, chosenLink, sameAddress, typedText } from "./links.ts";
+import { contextPart, prompt, promptParts } from "./prompts.ts";
 import { structuredCall, structuredDraft } from "./structured.ts";
 
 /** A file of context the user gave, by name, with its text. */
@@ -39,9 +39,9 @@ export type DraftInput = {
 /** A drafted graph, with its brief as the script call takes it. */
 export type DraftedGraph = Omit<GraphDraft, "brief"> & { readonly brief: Brief };
 
-/** What the user wrote themselves: never a context file, which may be someone else's. */
+/** What the user wrote themselves. */
 const typedBy = ({ typed, request, houseRules }: DraftInput) =>
-  [typed ?? request, houseRules ?? ""].join("\n");
+  typedText(typed ?? request, houseRules);
 
 /** A file a draft holds, without the address of its format: the model has no say in what an editor opens. */
 const unaddressed = <T extends { $schema?: string | undefined }>({ $schema: _, ...file }: T) =>
@@ -49,17 +49,11 @@ const unaddressed = <T extends { $schema?: string | undefined }>({ $schema: _, .
 
 /** A problem for each web address in a draft that the user did not type. */
 const strayAddresses = (draft: unknown, input: DraftInput): ValidationError[] =>
-  untypedAddresses(draft, typedBy(input)).map(({ path, address }) => ({
-    path,
-    message: `holds the web address ${address}, which the user did not give; take it out`,
-  }));
+  addedAddresses([], draft, typedBy(input));
 
 /** The user's message to the drafting call: the context first, then what to draft. */
 const asked = ({ request, context }: DraftInput) =>
-  promptParts([
-    ...context.map((c) => `Context file "${c.name}":\n\n${c.text}`),
-    `Draft graph.json for this:\n\n${request}`,
-  ]);
+  promptParts([...context.map(contextPart), `Draft graph.json for this:\n\n${request}`]);
 
 /**
  * Drafts graph.json (5.3) in one structured call, with the repair loop: an
@@ -153,7 +147,7 @@ export const draftScript = async (
       note: `${MAX_NOTE}`,
     }),
     prompt: promptParts([
-      ...input.context.map((c) => `Context file "${c.name}":\n\n${c.text}`),
+      ...input.context.map(contextPart),
       `The approved graph.json:\n\n${JSON.stringify(graph)}`,
       `The approved brief.json:\n\n${JSON.stringify(brief)}`,
       ...narrationGuide(brief.narration),

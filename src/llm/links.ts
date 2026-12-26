@@ -1,4 +1,5 @@
 import { CARD_LIMITS } from "../schema/config.ts";
+import type { ValidationError } from "../schema/errors.ts";
 
 /**
  * The web addresses a draft may carry (5.9). A QR code sends people where it
@@ -60,8 +61,12 @@ const trimmed = (found: string): string => {
 const matches = (text: string, pattern: RegExp) =>
   [...text.matchAll(pattern)].map((m) => trimmed(m[0]));
 
-/** The text as a browser would read an address in it: no hidden characters, and every dot a dot. */
-const unhidden = (text: string) => text.replace(/\p{Cf}/gu, "").replace(/[。．｡](?=[a-z])/giu, ".");
+/** The text as a browser would read an address in it: no hidden characters, wide letters as plain ones, and every dot a dot. */
+const unhidden = (text: string) =>
+  text
+    .replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "")
+    .normalize("NFKC")
+    .replace(/[。．｡](?=[a-z])/giu, ".");
 
 /** The web addresses in a text, hidden characters aside. */
 export const addressesIn = (text: string): string[] =>
@@ -133,6 +138,33 @@ export const addressesWithin = (draft: unknown): { path: string; address: string
 export const untypedAddresses = (draft: unknown, typed: string) => {
   const known = new Set(typedAddresses(typed).map((a) => comparable(unhidden(a))));
   return addressesWithin(draft).filter(({ address }) => !known.has(comparable(address)));
+};
+
+/** What counts as typed by the user: their own words, and their house rules; never a context file. */
+export const typedText = (words: string, houseRules: string | null | undefined): string =>
+  [words, houseRules ?? ""].join("\n");
+
+/** Whether an address is another, or its start: the same site, up to a `/`, a `?` or a `#`. */
+const startOf = (address: string, whole: string) =>
+  whole === address || (whole.startsWith(address) && /[/?#]/.test(whole.charAt(address.length)));
+
+/**
+ * A problem for each web address `after` holds that the user did not type and
+ * `before` did not hold, whole or as the start of a longer one: a change may
+ * keep or shorten an address that is there, never bring one in (decision 125).
+ */
+export const addedAddresses = (
+  before: unknown,
+  after: unknown,
+  typed: string,
+): ValidationError[] => {
+  const held = addressesWithin(before).map(({ address }) => comparable(address));
+  return untypedAddresses(after, typed)
+    .filter(({ address }) => !held.some((h) => startOf(comparable(address), h)))
+    .map(({ path, address }) => ({
+      path,
+      message: `holds the web address ${address}, which the user did not give; take it out`,
+    }));
 };
 
 /** Whether two addresses are the same one. */

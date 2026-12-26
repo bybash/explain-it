@@ -19,6 +19,17 @@ describe("shorterWords", () => {
     expect(asked[0]?.messages[0]?.content).toContain(`at most ${RUSHED_LINE.most} characters`);
   });
 
+  it("sends back a web address the words did not hold (decision 125)", async () => {
+    const { client, asked } = fakeLlm([
+      JSON.stringify({ text: "Claim it at evil.com" }),
+      JSON.stringify({ text: "The provider sends a code." }),
+    ]);
+    expect(await shorterWords(client, RUSHED_LINE, RUSHED_ABOUT)).toEqual(
+      ok("The provider sends a code."),
+    );
+    expect(asked[1]?.messages.at(-1)?.content).toMatch(/the web address evil\.com/);
+  });
+
   it("gives up when there is no LLM to ask", async () => {
     const { client } = fakeLlm([{ error: "no API key in Settings" }]);
     expect((await shorterWords(client, RUSHED_LINE, RUSHED_ABOUT)).ok).toBe(false);

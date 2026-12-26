@@ -8,12 +8,19 @@ import { fail, ok } from "../schema/result.ts";
 import type { NarrationStyle } from "../schema/story.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import type { LlmClient } from "./client.ts";
+import { addedAddresses, typedText } from "./links.ts";
 import { prompt, promptParts } from "./prompts.ts";
 import { structuredCall } from "./structured.ts";
 
 /** What an edit changes: the graph, or the script of that graph. */
 export type EditInput = {
   readonly request: string;
+  /**
+   * The user's own words, when something else wrote the request (see
+   * `DraftInput`): an edit may add only the web addresses in these words and
+   * in the house rules. The request when left out.
+   */
+  readonly typed?: string;
   readonly graph: Graph;
   readonly houseRules?: string | null;
 } & (
@@ -76,9 +83,12 @@ const patched = (
   if (!next.ok) return next;
   const parsed =
     input.file === "graph" ? parseGraph(next.value) : parseStoryboard(next.value, input.graph);
-  return parsed.ok
-    ? ok({ steps: steps.value, result: parsed.value })
-    : fail(under(input.file, parsed.errors));
+  if (!parsed.ok) return fail(under(input.file, parsed.errors));
+  const typed = typedText(input.typed ?? input.request, input.houseRules);
+  const stray = addedAddresses([input.graph, current], parsed.value, typed);
+  return stray.length > 0
+    ? fail(under(input.file, stray))
+    : ok({ steps: steps.value, result: parsed.value });
 };
 
 /**
@@ -177,15 +187,21 @@ const repaired = (
     ...(input.graph.zones ? { zones: input.graph.zones.map(relabel) } : {}),
   });
   if (!graph.ok) return fail(under("graph", graph.errors));
+  /** The files, unless they hold a web address the project did not. */
+  const unlessLinked = (files: { graph: Graph; storyboard: Storyboard }) => {
+    const before = [input.graph, input.storyboard];
+    const stray = addedAddresses(before, files, typedText("", input.houseRules));
+    return stray.length > 0 ? fail(stray) : ok(files);
+  };
   if (repair.storyboardPatch.length === 0)
-    return ok({ graph: graph.value, storyboard: input.storyboard });
+    return unlessLinked({ graph: graph.value, storyboard: input.storyboard });
   const steps = decoded(repair.storyboardPatch);
   if (!steps.ok) return fail(under("storyboardPatch", steps.errors));
   const next = edited("storyboard", input.storyboard, undefined, steps.value);
   if (!next.ok) return fail(under("storyboardPatch", next.errors));
   const storyboard = parseStoryboard(next.value, graph.value);
   return storyboard.ok
-    ? ok({ graph: graph.value, storyboard: storyboard.value })
+    ? unlessLinked({ graph: graph.value, storyboard: storyboard.value })
     : fail(under("storyboard", storyboard.errors));
 };
 

@@ -18,7 +18,11 @@ type Named = { readonly id: string; readonly label: string };
  * written only where the reader would not arrive at them by itself, so
  * `parseExplain` reads the text back to the same graph and storyboard.
  */
-export const writeExplain = ({ graph, storyboard, notes, look, placed }: Explained): string => {
+export const writeExplain = (explained: Explained): string => {
+  const { notes, placed } = explained;
+  const graph = onOneLine(explained.graph);
+  const storyboard = onOneLine(explained.storyboard);
+  const look = onOneLine(explained.look);
   const out: string[] = [`title: ${graph.title}`, ...(look ? writeHeader(look) : []), ""];
   const ids = idWriter();
   const nodeName = (id: string) => nameOf(graph.nodes, id);
@@ -67,9 +71,24 @@ export const writeExplain = ({ graph, storyboard, notes, look, placed }: Explain
   return `${out.join("\n")}\n`;
 };
 
+/**
+ * A value with each text on one line. The format is read line by line, so a
+ * line break in a title or a caption would start a line of its own: a card, a
+ * link, or one that cannot be read (decision 125). A beat's notes keep
+ * theirs, as each of their lines is written as a note.
+ */
+const onOneLine = <T>(value: T): T => {
+  if (typeof value === "string") return value.replace(/\s*[\r\n\u2028\u2029]\s*/g, " ") as T;
+  if (Array.isArray(value)) return value.map(onOneLine) as T;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => [key, key === "notes" ? v : onOneLine(v)]),
+  ) as T;
+};
+
 /** A part's `about:` and `link:` lines, under it (decision 095); a note's line breaks become spaces. */
 const described = (about: string | undefined, link: string | undefined): string[] => [
-  ...(about !== undefined ? [`  about: ${about.replace(/\s*\n\s*/g, " ")}`] : []),
+  ...(about !== undefined ? [`  about: ${onOneLine(about)}`] : []),
   ...(link !== undefined ? [`  link: ${link}`] : []),
 ];
 
