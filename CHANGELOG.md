@@ -3,6 +3,13 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.11.0](https://github.com/bybash/explain-it/compare/v0.10.0...v0.11.0) (2026-12-27)
+
+
+### Features
+
+* narration that stands alone, narration styles, and safer prompts [5.10-5.12] ([#255](https://github.com/bybash/explain-it/issues/255)) ([f3def91](https://github.com/bybash/explain-it/commit/f3def91fad4e07d3ab020b06a8c6245878a93979))
+
 ## [0.10.0](https://github.com/bybash/explain-it/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 - **Click a box to read what it does.** Agents now write a short note for
