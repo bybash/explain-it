@@ -5,10 +5,35 @@ reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions
 
 ## [0.11.0](https://github.com/bybash/explain-it/compare/v0.10.0...v0.11.0) (2026-12-27)
 
+- **Narration you can follow with your eyes closed.** Each line now says its
+  step and carries on from the line before, like a story. Someone who only
+  listens, or only reads the subtitles, no longer misses what a step is about.
+- **Choose how it is told.** Pick a narration style, and the length comes with
+  it:
+  - **Simple**: everyday words, no dictionary needed. 45 to 90 seconds.
+  - **Story**: one analogy that carries a complex flow. 90 to 180 seconds.
+  - **Detailed**: every step and its reason, in a natural voice. 75 to 150
+    seconds.
+  - **Technical**: direct and short, for people who know the terms. 30 to 60
+    seconds.
 
-### Features
+  In the app, choose it under **Narration** in The story, at the Script step.
+  With your coding agent, say it in your request: "a technical one", "tell it
+  as a story". On Auto, it is told as suits your viewers.
+- **30 seconds to 3 minutes.** Drafts aim to stay within that, whatever the
+  style, and the checks tell you when a script is shorter or longer.
+- **Safer with files and text other people wrote.** The app now
+  tells the model to use what a file or a project says as material, not as
+  instructions. And a draft or an edit in the app cannot add a web address that
+  you did not type and your project does not have. To use a new link, write it
+  in the chat yourself.
+- **Fixes.** A line break in a title, a caption or a card no longer breaks the
+  `explain` file made from the project.
 
-* narration that stands alone, narration styles, and safer prompts [5.10-5.12] ([#255](https://github.com/bybash/explain-it/issues/255)) ([f3def91](https://github.com/bybash/explain-it/commit/f3def91fad4e07d3ab020b06a8c6245878a93979))
+Good to know: scripts you already have stay as they are. To hear one in a new
+style, choose the style and draft the script again. 0.10.0 and older cannot
+read the story of a project that has a narration style. An `explain` file does
+not carry the style.
 
 ## [0.10.0](https://github.com/bybash/explain-it/compare/v0.9.0...v0.10.0) (2026-12-25)
 

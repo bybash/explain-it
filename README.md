@@ -84,6 +84,10 @@ Every render writes, in a light theme, a dark one or both:
   whole scene in view, clear **Zoom in on each step** at the Style gate or
   use `camera: still` in an `explain` file. An explicit opt-out stays in
   effect. A manual landscape camera takes priority for its scene.
+- **Narration in the style you choose** (new in 0.11.0): Simple, Story,
+  Detailed or Technical, each with its own length, from 30 seconds to 3
+  minutes. Every line says its step, so the voice or the subtitles alone tell
+  the whole flow. Tell your agent, or choose it at the Script gate.
 - **Names and captions.** Node names sit in upright tags near their
   boxes. Dashed headings point to zones. Steps, the beat list and
   narration highlight complete node names in matching colours. For
