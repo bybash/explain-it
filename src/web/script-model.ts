@@ -4,6 +4,7 @@ import { beatOptions, buildBeats } from "../engine/beats/build.ts";
 import { tenth } from "../engine/beats/timing.ts";
 import type { Config } from "../schema/config.ts";
 import type { Graph } from "../schema/graph.ts";
+import type { NarrationStyle } from "../schema/story.ts";
 import {
   type ACTION_TYPES,
   type Action,
@@ -273,6 +274,7 @@ export const beatHints = (
   graph: Graph,
   config: Config,
   measured: Readonly<Record<string, number>> = {},
+  style?: NarrationStyle,
 ): Map<string, BeatHint> | undefined => {
   const parsed = parseStoryboard(storyboard, graph);
   if (!parsed.ok) return undefined;
@@ -291,7 +293,7 @@ export const beatHints = (
     said.set(beat.id, [...new Set([...(said.get(beat.id) ?? []), HINTS[kind]])]);
   // The story checks (2.8) at each beat: the hook, the outcome, one thing per beat, and its subject named (16.3).
   for (const warning of [
-    ...storyWarnings(plan, parsed.value),
+    ...storyWarnings(plan, parsed.value, style),
     ...subjectWarnings(plan, parsed.value, graph),
   ])
     if ("beat" in warning) {

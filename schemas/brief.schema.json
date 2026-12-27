@@ -33,6 +33,16 @@
         "zoom"
       ]
     },
+    "narration": {
+      "description": "How the narration is told, and how long it runs; left out, as suits the viewers.",
+      "type": "string",
+      "enum": [
+        "simple",
+        "story",
+        "detailed",
+        "technical"
+      ]
+    },
     "hook": {
       "description": "What the first beat says to make the viewer want the rest.",
       "type": "string",

@@ -1,18 +1,26 @@
-import { graphGuide, storyboardGuide } from "../guidance/guide.ts";
+import { graphGuide, narrationGuide, storyboardGuide } from "../guidance/guide.ts";
 import type { ColourTable } from "../schema/colours.ts";
 import { type Edit, EditSchema, type LayoutRepair, LayoutRepairSchema } from "../schema/drafts.ts";
 import { under, type Validated } from "../schema/errors.ts";
 import { type Graph, parseGraph } from "../schema/graph.ts";
 import { edited } from "../schema/json-patch.ts";
 import { fail, ok } from "../schema/result.ts";
+import type { NarrationStyle } from "../schema/story.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
 import type { LlmClient } from "./client.ts";
+import { addedAddresses, typedText } from "./links.ts";
 import { prompt, promptParts } from "./prompts.ts";
 import { structuredCall } from "./structured.ts";
 
 /** What an edit changes: the graph, or the script of that graph. */
 export type EditInput = {
   readonly request: string;
+  /**
+   * The user's own words, when something else wrote the request (see
+   * `DraftInput`): an edit may add only the web addresses in these words and
+   * in the house rules. The request when left out.
+   */
+  readonly typed?: string;
   readonly graph: Graph;
   readonly houseRules?: string | null;
 } & (
@@ -21,7 +29,12 @@ export type EditInput = {
       /** What each category looks like in the project's palette, so a colour asked for by name finds its category. */
       readonly colours?: ColourTable | null;
     }
-  | { readonly file: "storyboard"; readonly storyboard: Storyboard }
+  | {
+      readonly file: "storyboard";
+      readonly storyboard: Storyboard;
+      /** How the brief has the narration told, so new and changed lines keep the voice. */
+      readonly narration?: NarrationStyle | undefined;
+    }
 );
 
 /** The palette's colours by category, as a graph edit reads them. */
@@ -70,9 +83,12 @@ const patched = (
   if (!next.ok) return next;
   const parsed =
     input.file === "graph" ? parseGraph(next.value) : parseStoryboard(next.value, input.graph);
-  return parsed.ok
-    ? ok({ steps: steps.value, result: parsed.value })
-    : fail(under(input.file, parsed.errors));
+  if (!parsed.ok) return fail(under(input.file, parsed.errors));
+  const typed = typedText(input.typed ?? input.request, input.houseRules);
+  const stray = addedAddresses([input.graph, current], parsed.value, typed);
+  return stray.length > 0
+    ? fail(under(input.file, stray))
+    : ok({ steps: steps.value, result: parsed.value });
 };
 
 /**
@@ -102,7 +118,10 @@ export const editFile = async (
     system: prompt("edit", { file: input.file, guide }),
     prompt: promptParts([
       ...(input.file === "storyboard"
-        ? [`The graph.json it tells:\n\n${JSON.stringify(input.graph)}`]
+        ? [
+            `The graph.json it tells:\n\n${JSON.stringify(input.graph)}`,
+            ...narrationGuide(input.narration),
+          ]
         : []),
       ...(input.file === "graph" && input.colours ? [colourLines(input.colours)] : []),
       `The current ${input.file}.json:\n\n${JSON.stringify(current)}`,
@@ -168,15 +187,21 @@ const repaired = (
     ...(input.graph.zones ? { zones: input.graph.zones.map(relabel) } : {}),
   });
   if (!graph.ok) return fail(under("graph", graph.errors));
+  /** The files, unless they hold a web address the project did not. */
+  const unlessLinked = (files: { graph: Graph; storyboard: Storyboard }) => {
+    const before = [input.graph, input.storyboard];
+    const stray = addedAddresses(before, files, typedText("", input.houseRules));
+    return stray.length > 0 ? fail(stray) : ok(files);
+  };
   if (repair.storyboardPatch.length === 0)
-    return ok({ graph: graph.value, storyboard: input.storyboard });
+    return unlessLinked({ graph: graph.value, storyboard: input.storyboard });
   const steps = decoded(repair.storyboardPatch);
   if (!steps.ok) return fail(under("storyboardPatch", steps.errors));
   const next = edited("storyboard", input.storyboard, undefined, steps.value);
   if (!next.ok) return fail(under("storyboardPatch", next.errors));
   const storyboard = parseStoryboard(next.value, graph.value);
   return storyboard.ok
-    ? ok({ graph: graph.value, storyboard: storyboard.value })
+    ? unlessLinked({ graph: graph.value, storyboard: storyboard.value })
     : fail(under("storyboard", storyboard.errors));
 };
 

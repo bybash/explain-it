@@ -629,7 +629,27 @@ gate of the OAuth example was 5,600 pixels tall.
 | ✅ 3.27 | **The project page: Graph and Script**: the picture large in the middle, the chat and the editing in one panel beside it, the beats in a strip under the player, one beat edited at a time, and a warning before unsaved edits are lost (decision 116) | The Script gate fits a window at 1280 × 800, with the player in view while a beat is edited |
 | ✅ 3.28 | **Style, Preview and Render in the same frame**: the player in view while the style changes, its settings in groups (decision 120), the checks beside the player, the page and the video first among the downloads | The Style gate changes a setting with the player in view; the downloads are grouped |
 
+## Feedback (2026-12-26)
+
+Heard without the captions, or read as subtitles, a drafted video lost its
+story: the guide told the narration never to say what the caption says, so
+"Add salt and whisk" was narrated as "A pinch is plenty".
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 5.10 | **Narration that stands alone**: each line says its beat's step before it adds to it, and follows from the line before; the guide and its worked example show it | The fixtures are recorded again, and the drafted scripts' lines tell every step when read alone, without captions |
+| ✅ 5.11 | **Narration styles** (decision 124): Simple, Story, Detailed or Technical in the brief, each with its voice and its length | One flow drafted in each style sounds different and keeps to its style's length |
+| ✅ 5.12 | **What a prompt cannot change** (decision 125): a file cannot pose as the user, edits and the assistant's saves add no link the user did not type, and no text adds a line to an `explain` block | The planted instructions in the tests change nothing, in code, whatever the model answers |
+
 ## Carried over
+
+### From 5.10
+
+- An edit asked for in the chat ("add ten beats") is not held to 30 s and
+  3 minutes; only a draft is sent back for its length.
+- "Names what it shows" knows a label by all of it or its last word, so a
+  line about "the pan" is sent back when the box is "Pan on low heat". Its
+  first noun should count too.
 
 ### From 11.5
 
@@ -765,8 +785,9 @@ gate of the OAuth example was 5,600 pixels tall.
   https address, so also `https://google.com@evil.example`, look-alike
   letters and hidden characters. Hold it, and the `explain` file's `end
   link`, to the rules in `src/llm/links.ts`.
-- **The app's assistant can save a link through `set_style`**: only its
-  instructions tell it to show the address and wait for a yes.
+- **The app's assistant can save a link the user typed without asking**: code
+  keeps out any other (decision 125), but only its instructions tell it to
+  show the address and wait for a yes.
 - **An edit cannot change a card**: "put a QR code on the end card" asked of
   `edit_script` reaches only the script.
 

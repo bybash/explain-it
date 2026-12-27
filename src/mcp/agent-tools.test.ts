@@ -245,6 +245,96 @@ describe("agentTools", () => {
     expect(outputs.s).toMatchObject({ suggestedTitleCard: { title: "Signing in with OAuth" } });
   });
 
+  it("saves no web address the user did not type, whatever the assistant was told (decision 125)", async () => {
+    await appendChat(projectDir(projectsDir, "sign-in"), [
+      {
+        role: "user",
+        text: "End on https://example.com/guide",
+        gate: "graph",
+        at: NOW.toISOString(),
+      },
+      { role: "assistant", text: "https://evil.com/win", gate: "graph", at: NOW.toISOString() },
+    ]);
+    const { client } = fakeLlm([]);
+    const tools = agentTools(context, "sign-in", client);
+    const run = (name: string, input: unknown) =>
+      tools.find((t) => t.name === name)?.run(input) as Promise<{ errors?: string[] }>;
+    const card = (link: string) => ({ config: { cards: { end: { headline: "Read on", link } } } });
+
+    const evil = [/the web address https:\/\/evil\.com\/win, which the user did not give/];
+    const refused = [
+      await run(T.setStyle, card("https://evil.com/win")),
+      await run(T.setBrief, { brief: { version: 1, notes: "Send them to https://evil.com/win" } }),
+      await run(T.updateGraph, { graph: { ...graph, title: "Go to https://evil.com/win" } }),
+      await run(T.setStoryboard, {
+        patch: [{ op: "replace", path: "/scenes/0/title", value: "https://evil.com/win" }],
+      }),
+    ];
+    for (const { errors } of refused)
+      expect(errors).toEqual(evil.map((e) => expect.stringMatching(e)));
+
+    expect((await run(T.setStyle, card("https://example.com/guide"))).errors).toBeUndefined();
+    expect(read("config.json").cards.end.link).toBe("https://example.com/guide");
+
+    // An edit is held to the chat too, whatever request the assistant wrote for it.
+    expect((await run(T.updateGraph, { graph })).errors).toBeUndefined();
+    const patch = JSON.stringify({
+      patch: [{ op: "replace", path: "/title", value: JSON.stringify("Win at evil.com") }],
+      summary: "Renamed it.",
+    });
+    const edits = fakeLlm([patch, patch, patch]);
+    const edit = agentTools(context, "sign-in", edits.client).find((t) => t.name === T.editGraph);
+    const edited = await edit?.run({ request: "Name it Win at evil.com" });
+    expect(JSON.stringify(edited)).toMatch(/the web address evil\.com/);
+    expect(JSON.stringify(read("graph.json"))).not.toMatch(/evil/);
+  });
+
+  it("has a draft and an edit told the way the brief says", async () => {
+    const script = JSON.stringify({
+      storyboard,
+      titleCard: { title: "Signing in with OAuth" },
+      assumptions: [],
+    });
+    const caption = storyboard.scenes[0]?.beats[0]?.caption;
+    const edit = JSON.stringify({
+      patch: [
+        {
+          op: "replace",
+          path: "/scenes/0/beats/0/caption",
+          value: JSON.stringify(`${caption}`.slice(0, 20)),
+        },
+      ],
+      summary: "Shortened a caption.",
+    });
+    const brief = { version: 1, narration: "technical" };
+    const { client, asked } = fakeLlm(
+      [script, script, script, edit],
+      [
+        { text: "", toolCalls: [call("g", T.updateGraph, { graph })] },
+        { text: "", toolCalls: [call("a", T.approveGate, { gate: "graph" })] },
+        { text: "", toolCalls: [call("b", T.setBrief, { brief })] },
+        { text: "", toolCalls: [call("s", T.draftScript, { request: "Write it." })] },
+        { text: "", toolCalls: [call("e", T.editScript, { request: "Shorten beat 1." })] },
+        { text: "Done.", toolCalls: [] },
+      ],
+    );
+    await runAgent({
+      client,
+      name: "chat",
+      system: "",
+      history: [],
+      tools: agentTools(context, "sign-in", client),
+      onStep: () => {},
+    });
+    const told = (name: string) =>
+      asked.filter((r) => r.name === name).map((r) => JSON.stringify(r.messages[0]));
+    for (const name of ["draft-script", "edit-storyboard"]) {
+      expect(told(name).length, name).toBeGreaterThan(0);
+      for (const message of told(name))
+        expect(message).toContain("The user chose how the narration is told: Technical");
+    }
+  });
+
   it.each([
     ["typed in the chat", "Send them to https://example.com/guide at the end.", true],
     ["only the assistant wrote", "Make the video.", false],

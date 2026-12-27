@@ -64,8 +64,11 @@ describe("exportExplain", () => {
       ...project.storyboard,
       scenes: [{ ...scene, beats: [{ ...beat, say: "Two\nlines." }, ...beats] }, ...scenes],
     };
-    const { notes } = exportExplain({ graph: project.graph, storyboard });
-    expect(notes[0]).toContain('(""Two")');
+    const { text, notes } = exportExplain({ graph: project.graph, storyboard });
+    expect(text).toContain('"Two lines."');
+    expect(notes).toEqual([
+      expect.stringMatching(/reads back as .*Two lines\..*, not .*Two\\nlines\./),
+    ]);
   });
 
   it("carries what the parts are, and names what of the notes the block cannot carry", () => {

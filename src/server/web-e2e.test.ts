@@ -794,6 +794,7 @@ const flow = (
     await page.getByLabel("Who it is for").fill("New backend developers");
     await page.getByLabel("The one thing to remember").fill("The app never sees the password.");
     await page.getByLabel("Shape").selectOption("before-after");
+    await page.getByLabel("Narration", { exact: true }).selectOption("technical");
     await page.getByLabel("Hook").fill("Where does your password go?");
     await page.getByLabel("Notes and rules").fill("Leave out token refresh.");
     // Unsaved, the brief holds the gate.
@@ -808,6 +809,7 @@ const flow = (
     await page.getByRole("button", { name: "The story" }).click();
     await expect.poll(() => page.getByLabel("Shape").inputValue(), SOON).toBe("before-after");
     expect(await page.getByLabel("Who it is for").inputValue()).toBe("New backend developers");
+    expect(await page.getByLabel("Narration", { exact: true }).inputValue()).toBe("technical");
 
     await page.goto(`${server.url}/#/settings/story`);
     const rules = "- No jargon.\n- End with a link to the docs.";
@@ -847,6 +849,7 @@ const flow = (
       audience: "New backend developers",
       takeaway: "The app never sees the password.",
       shape: "before-after",
+      narration: "technical",
       hook: "Where does your password go?",
       notes: "Leave out token refresh.",
     });

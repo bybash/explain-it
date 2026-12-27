@@ -75,7 +75,9 @@ export const useScript = (opened: OpenedProject, graph: Graph) => {
     canSave: unsaved && valid && !saving,
     justSaved: justSaved && !unsaved,
     problems: problemsAt(checked && !checked.ok ? checked.errors : errors),
-    hints: draft ? beatHints(draft, graph, opened.config ?? DEFAULT_CONFIG, measured) : undefined,
+    hints: draft
+      ? beatHints(draft, graph, opened.config ?? DEFAULT_CONFIG, measured, opened.brief?.narration)
+      : undefined,
     stale: new Set(opened.project.staleBeats),
   };
 };

@@ -56,6 +56,19 @@ describe("loadProject", () => {
     expect(errors.some((e) => e.startsWith("storyboard.json: not valid JSON"))).toBe(true);
   });
 
+  it("takes the narration style from the brief, and draws without a brief it can read", async () => {
+    const dir = copyOfExample();
+    const styleWith = async (brief: string) => {
+      writeFileSync(join(dir, "brief.json"), brief);
+      const result = await loadProject(dir);
+      if (!result.ok) throw new Error(formatErrors(result.errors).join("\n"));
+      return result.value.narrationStyle;
+    };
+    expect(await styleWith('{ "version": 1, "narration": "technical" }')).toBe("technical");
+    expect(await styleWith('{ "version": 1 }')).toBeUndefined();
+    expect(await styleWith("{ nope")).toBeUndefined();
+  });
+
   it("uses the default config when the project has none", async () => {
     const dir = copyOfExample();
     unlinkSync(join(dir, "config.json"));

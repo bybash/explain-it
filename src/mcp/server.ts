@@ -117,7 +117,7 @@ const TOOLS = [
     schema: SetBriefArgsSchema,
     run: setBriefTool,
     description:
-      "Saves a project's story brief, brief.json, replacing the one before: who the video is for (`audience`), the one thing to remember (`takeaway`), its `shape`, its `hook`, and the user's `notes` for this story; every field but `version` is optional. Choose it yourself from what the user asked, before writing the storyboard, and follow it when you do. Returns the brief and a preview link.",
+      "Saves a project's story brief, brief.json, replacing the one before: who the video is for (`audience`), the one thing to remember (`takeaway`), its `shape`, how the lines are told and how long they run (`narration`), its `hook`, and the user's `notes` for this story; every field but `version` is optional. Choose it yourself from what the user asked, before writing the storyboard, and follow it when you do. Returns the brief and a preview link.",
   },
   {
     name: TOOL_NAMES.setCard,

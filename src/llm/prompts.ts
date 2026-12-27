@@ -23,5 +23,19 @@ export const prompt = (name: PromptName, values: Readonly<Record<string, string>
     })
     .trim();
 
+/** What reads as the start of a context file's tag, spaces and hidden characters in it aside. */
+const CONTEXT_TAG = new RegExp(
+  `<(?=${["/?", ..."context_file"].map((c) => `[\\s\\p{Default_Ignorable_Code_Point}]*${c}`).join("")})`,
+  "giu",
+);
+
+/**
+ * A context file as a prompt's message holds it: between tags its own text
+ * cannot close, so nothing in it reads as another part of the message, such
+ * as the user's request (decision 125).
+ */
+export const contextPart = ({ name, text }: { readonly name: string; readonly text: string }) =>
+  `<context_file name=${JSON.stringify(name)}>\n${text.replace(CONTEXT_TAG, "&lt;")}\n</context_file>`;
+
 /** The parts of a prompt's message (context files, the files to work on, what to do), each set apart. */
 export const promptParts = (parts: readonly string[]): string => parts.join("\n\n---\n\n");

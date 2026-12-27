@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressesIn, chosenLink, safeLinksIn, untypedAddresses } from "./links.ts";
+import { addedAddresses, addressesIn, chosenLink, safeLinksIn, untypedAddresses } from "./links.ts";
 
 const RLO = String.fromCodePoint(0x202e);
 const ZERO_WIDTH = String.fromCodePoint(0x200b);
@@ -144,5 +144,38 @@ describe("addressesIn", () => {
     const start = performance.now();
     addressesIn(text);
     expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
+describe("addedAddresses (decision 125)", () => {
+  const added = (before: string, after: string, typed = "") =>
+    addedAddresses({ link: before }, { link: after }, typed).length > 0;
+
+  it.each([
+    ["https://example.com/guide", "https://example.com/guide"],
+    ["https://example.com/guide?a=1", "example.com/guide"],
+    ["https://example.com/guide", "example.com"],
+  ])("keeps %j, or its start as %j", (before, after) => {
+    expect(added(before, after)).toBe(false);
+  });
+
+  it.each([
+    // Part of a site's name is another site.
+    ["https://www.mybank.com", "https://bank.com"],
+    ["https://github.com/acme/repo", "https://hub.com/acme/repo"],
+    ["https://example.computer/a", "https://example.com"],
+    ["https://example.com.evil.net/a", "https://example.com"],
+    ["https://example.com/?to=evil.com", "https://evil.com"],
+    ["https://example.com/guide", "https://example.com/other"],
+    // Letters and marks that only look like nothing, or like plain ones.
+    ["", "ｅｖｉｌ.ｃｏｍ"],
+    ["", `evil${String.fromCodePoint(0x034f)}.com`],
+    ["", `evil${String.fromCodePoint(0xfe0f)}.com`],
+  ])("with %j there, does not let in %j", (before, after) => {
+    expect(added(before, after)).toBe(true);
+  });
+
+  it("lets in what the user typed", () => {
+    expect(added("", "https://example.com/guide", "End on https://example.com/guide.")).toBe(false);
   });
 });
