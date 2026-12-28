@@ -743,9 +743,6 @@ story: the guide told the narration never to say what the caption says, so
   095), and loading a block from a URL.
 - **A block's voice**: a block has no recording, so its narration shows
   as text only.
-- **Publishing the package**: `npm run package` makes
-  `package-build/player`, but the npm workflow does not publish it yet; add
-  it to the publish job once the owner approves the first publish.
 - **A module build** for pages that bundle their scripts.
 - **The size**: 2.4 MB, 0.8 MB gzipped, mostly elkjs; layout could load on
   demand if pages ask for less.
@@ -959,11 +956,9 @@ story: the guide told the narration never to say what the caption says, so
 
 ### Not placed yet, from 6.11
 
-- **Publishing needs an `NPM_TOKEN` secret** from the maintainer's npm
-  account (the packages are under its scope, `@bybash`): until then a
-  release builds and tests the packages and says it did not publish them.
-  The token expires; npm's Trusted Publishing, set up once the packages
-  exist, would need none.
+- **npm's Trusted Publishing**: a release publishes with an `NPM_TOKEN`
+  until each package trusts the workflow (`docs/RELEASING.md`). npm plans to
+  stop such tokens publishing on 28 February 2027.
 - **Windows**: no ffmpeg package; Windows runs explAIn-it through Docker.
 - **macOS Intel builds on `macos-15-intel`**, GitHub's last Intel image
   (until about August 2027); then cross-compile on Arm.
