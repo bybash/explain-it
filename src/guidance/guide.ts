@@ -3,7 +3,7 @@ import { CAPTION_CHARS_PER_SECOND, LEAD_IN, WORDS_PER_SECOND } from "../engine/b
 import { FONTS } from "../engine/theme/fonts.ts";
 import { KIND_STYLES } from "../engine/theme/kinds.ts";
 import { PALETTES } from "../engine/theme/palettes.ts";
-import { CALLOUT_READING } from "../schema/checks.ts";
+import { CALLOUT_READING, MAX_TOGETHER } from "../schema/checks.ts";
 import { CATEGORIES } from "../schema/colours.ts";
 import {
   ConfigSchema,
@@ -253,7 +253,7 @@ const STORY = `## Telling the story
 - Name what the beat shows: its narration names at least one node its actions are about, in full or by the last word of its label ("the app" for Web app), not "it" or "there". The first beat, a hook, may ask a question instead.
 - Show before you tell: \`appear\` a node or \`flow\` an edge in the beat that first talks about it.
 - Use \`callout\` for the one detail a viewer must remember (keep it short: a card stays until it is read, at about ${CALLOUT_READING.wordsPerMinute} words a minute plus ${CALLOUT_READING.extra} s, and holds its beat that long), \`badge\` for a result, \`highlight\` to point, and \`dim\` to focus a beat on a few nodes (the focus lasts that beat; dim again in the next beat to keep it).
-- Actions play one after another. When the flow does two things at the same moment (a service calls two others at once), put \`together: true\` on each \`flow\` or \`highlight\` after the first, and they start with it. Only for what really happens at once: a request and its answer are two steps.
+- Actions play one after another. When things happen at the same moment (a service calls two others at once, or two nodes come in with a badge on one), put \`together: true\` on each action after the first, of any type, and they start with it: ${MAX_TOGETHER} at most. Only for what really happens at once: a request and its answer are two steps.
 - Use scenes for the parts of a longer story, each with the nodes it needs. One scene is often enough.
 - End on the outcome: show what the user has at the end of the flow. Where to go next, such as a link, goes on the end card (\`cards.end\` in config.json), which draws it with a QR code: never in a caption or a line.`;
 

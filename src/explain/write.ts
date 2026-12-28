@@ -111,18 +111,22 @@ const writeBeat = (
   ...beat.actions.map((action) => `  ${writeAction(action, graph, nodeName)}`),
 ];
 
+/** A callout's or a badge's words, which the reader would take for the mark if they ended as it does (decision 127). */
+const unmarked = (text: string): string => text.replace(/\[\s*together\s*\]$/i, "(together)");
+
 const writeAction = (action: Action, graph: Graph, nodeName: (id: string) => string): string => {
+  const mark = action.together && "together";
   switch (action.type) {
     case "appear":
-      return `show ${nodeName(action.node)}`;
+      return `show ${nodeName(action.node)}${options([mark])}`;
     case "highlight":
-      return `highlight ${nodeName(action.node)}${options([action.together && "together"])}`;
+      return `highlight ${nodeName(action.node)}${options([mark])}`;
     case "callout":
-      return `callout ${nodeName(action.node)}: ${action.title !== undefined ? `${action.title} | ` : ""}${action.text}`;
+      return `callout ${nodeName(action.node)}: ${action.title !== undefined ? `${action.title} | ` : ""}${unmarked(action.text)}${options([mark])}`;
     case "badge":
-      return `badge ${nodeName(action.node)}: ${action.text}${options([action.tone !== DEFAULT_TONE && `tone ${action.tone}`])}`;
+      return `badge ${nodeName(action.node)}: ${unmarked(action.text)}${options([action.tone !== DEFAULT_TONE && `tone ${action.tone}`, mark])}`;
     case "dim":
-      return `dim all but ${action.except.map(nodeName).join(", ")}`;
+      return `dim all but ${action.except.map(nodeName).join(", ")}${options([mark])}`;
     case "flow":
       return writeFlow(action, graph, nodeName);
   }

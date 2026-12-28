@@ -240,12 +240,8 @@ export const removeAction = (
 ): Storyboard =>
   editBeat(storyboard, scene, beat, (b) => {
     const removed = b.actions[action];
-    const opened = removed !== undefined && !("together" in removed);
-    const alone = (a: Action): Action => {
-      if (!("together" in a)) return a;
-      const { together: _, ...rest } = a;
-      return rest;
-    };
+    const opened = removed !== undefined && !removed.together;
+    const alone = ({ together: _, ...rest }: Action): Action => rest;
     return {
       ...b,
       actions: b.actions

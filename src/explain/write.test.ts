@@ -89,7 +89,9 @@ const projects: fc.Arbitrary<Explained> = fc
     const node = fc.constantFrom(...nodeIds);
     const together = fc.constantFrom({}, { together: true as const });
     const action = fc.oneof(
-      node.map((n) => ({ type: "appear" as const, node: n })),
+      fc
+        .record({ node, together })
+        .map(({ node, together }) => ({ type: "appear" as const, node, ...together })),
       fc
         .record({ node, together })
         .map(({ node, together }) => ({ type: "highlight" as const, node, ...together })),
@@ -99,17 +101,19 @@ const projects: fc.Arbitrary<Explained> = fc
           node,
           title: fc.option(label(40), { nil: undefined }),
           text: label(140),
+          together,
         })
-        .map(({ title, ...rest }) => (title === undefined ? rest : { ...rest, title })),
-      fc.record({
-        type: fc.constant("badge" as const),
-        node,
-        text: label(16),
-        tone: fc.constantFrom(...BADGE_TONES),
-      }),
+        .map(({ title, together, ...rest }) => ({
+          ...rest,
+          ...(title === undefined ? {} : { title }),
+          ...together,
+        })),
       fc
-        .uniqueArray(node, { minLength: 1, maxLength: 3 })
-        .map((except) => ({ type: "dim" as const, except })),
+        .record({ node, text: label(16), tone: fc.constantFrom(...BADGE_TONES), together })
+        .map(({ together, ...rest }) => ({ type: "badge" as const, ...rest, ...together })),
+      fc
+        .record({ except: fc.uniqueArray(node, { minLength: 1, maxLength: 3 }), together })
+        .map(({ except, together }) => ({ type: "dim" as const, except, ...together })),
       fc
         .record({
           edge: fc.constantFrom(...edges.map((e) => e.id)),
@@ -194,6 +198,22 @@ describe("writeExplain", () => {
     },
   );
 
+  it("never lets a callout's or a badge's own words be read as the mark (decision 127)", () => {
+    const project = read("A: service\n# S\n- One.\n  callout A: x\n  badge A: y\n- Two.\n- Three.");
+    const [beat] = project.storyboard?.scenes[0]?.beats ?? [];
+    if (!project.storyboard || !beat) throw new Error("the block has no step");
+    beat.actions.splice(
+      0,
+      2,
+      { type: "callout", node: "a", text: "Press [together]" },
+      { type: "badge", node: "a", text: "ship [Together]", tone: "info" },
+    );
+    expect(read(writeExplain(project)).storyboard?.scenes[0]?.beats[0]?.actions).toEqual([
+      { type: "callout", node: "a", text: "Press (together)" },
+      { type: "badge", node: "a", text: "ship (together)", tone: "info" },
+    ]);
+  });
+
   it("marks what starts with the line above it, after the arrow's id (decision 121)", () => {
     const text = [
       "A -> B: x [id one]",
@@ -204,11 +224,18 @@ describe("writeExplain", () => {
       "  A -> B: x [together, id again]",
       "  highlight A [together]",
       "- Two.",
+      "  show A, B [together]",
+      "  callout A: Fast | At once. [together]",
+      "  badge B: ok [together, tone ok]",
+      "  dim all but A, B [together]",
       "- Three.",
     ].join("\n");
     const written = writeExplain(read(text));
     expect(written).toContain(
       "  A -> B: x [id one]\n  A -> B: x [id again, together]\n  highlight A [together]\n",
+    );
+    expect(written).toContain(
+      "  show A [together]\n  show B [together]\n  callout A: Fast | At once. [together]\n  badge B: ok [tone ok, together]\n  dim all but A, B [together]\n",
     );
     expect(read(written)).toEqual(read(text));
   });

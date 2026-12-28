@@ -23,8 +23,8 @@ const calls = (mark: string) =>
     "- Done.",
   ].join("\n");
 
-/** Arrows that play together (decision 121), as the video draws them. */
-describe.skipIf(!hasChrome)("arrows that play together (Chrome)", () => {
+/** What plays together (decisions 121 and 127), as the video draws it. */
+describe.skipIf(!hasChrome)("actions that play together (Chrome)", () => {
   let build: RenderPageBuild;
   let server: Awaited<ReturnType<typeof serveRenderPage>>;
   let browser: Browser;
@@ -39,8 +39,8 @@ describe.skipIf(!hasChrome)("arrows that play together (Chrome)", () => {
     await build?.remove();
   }, 60_000);
 
-  const open = async (mark: string): Promise<Page> => {
-    const { graph, storyboard } = orThrow(parseExplain(calls(mark)), "the block");
+  const open = async (mark: string, block = calls): Promise<Page> => {
+    const { graph, storyboard } = orThrow(parseExplain(block(mark)), "the block");
     return openPage(browser, server.url, {
       graph,
       storyboard,
@@ -108,5 +108,57 @@ describe.skipIf(!hasChrome)("arrows that play together (Chrome)", () => {
       ),
     );
     expect(overlaps).toEqual([]);
+  }, 60_000);
+
+  it("starts a node, an arrow, a callout and a badge at the same moment (decision 127)", async () => {
+    const block = (mark: string) =>
+      [
+        "title: Mixed",
+        "Shop: service",
+        "Stock: database",
+        "# Calls",
+        "nodes: Shop, Stock",
+        "- The shop asks.",
+        "  show Stock",
+        `  Shop -> Stock: Ask${mark}`,
+        `  callout Stock: New | It holds the stock.${mark}`,
+        `  badge Shop: open${mark}`,
+        "- It answers.",
+        "- Done.",
+      ].join("\n");
+    /** When each is first seen, in tenths of a second. */
+    const firstSeen = async (mark: string) => {
+      const page = await open(mark, block);
+      const seen = await page.evaluate(() => {
+        const { __seek } = window as unknown as { __seek: (t: number) => void };
+        const shown = (selector: string) => {
+          const el = document.querySelector(selector);
+          if (!el) return false;
+          const { opacity, visibility } = getComputedStyle(el);
+          return (
+            visibility === "visible" &&
+            Number(opacity) > 0 &&
+            Number(el.getAttribute("opacity") ?? 1) > 0
+          );
+        };
+        const all = ['.node[data-id$="stock"]', ".edge", ".callout", ".badge"];
+        const first = all.map(() => -1);
+        for (let i = 0; i < 100; i++) {
+          __seek(i / 10);
+          all.forEach((selector, k) => {
+            if (first[k] === -1 && shown(selector)) first[k] = i;
+          });
+        }
+        return first;
+      });
+      await page.close();
+      return seen;
+    };
+    const together = await firstSeen(" [together]");
+    expect(Math.min(...together)).toBeGreaterThan(0);
+    expect(Math.max(...together) - Math.min(...together)).toBeLessThanOrEqual(1);
+    const apart = await firstSeen("");
+    expect(apart).toEqual([...apart].sort((a, b) => a - b));
+    expect(new Set(apart).size).toBe(4);
   }, 60_000);
 });

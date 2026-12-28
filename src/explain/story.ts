@@ -6,6 +6,9 @@ import type { Places } from "./places.ts";
 import { option, type Statement } from "./statements.ts";
 import { ambiguousName, at, defaultId, type Line } from "./syntax.ts";
 
+/** An action's mark that it starts with the one before it: left out where it does not. */
+const marked = (together: boolean) => (together ? { together: true as const } : {});
+
 export const buildStoryboard = (
   statements: readonly Statement[],
   built: Built,
@@ -119,28 +122,41 @@ export const buildStoryboard = (
       case "show":
         for (const name of s.names) {
           const id = node(name, s.at);
-          if (id) act({ type: "appear", node: id });
+          if (id) act({ type: "appear", node: id, ...marked(s.together) });
         }
         break;
       case "highlight": {
         const id = node(s.name, s.at);
-        if (id) act({ type: "highlight", node: id, ...(s.together ? { together: true } : {}) });
+        if (id) act({ type: "highlight", node: id, ...marked(s.together) });
         break;
       }
       case "callout": {
         const id = node(s.name, s.at);
         if (id)
-          act({ type: "callout", node: id, ...(s.title ? { title: s.title } : {}), text: s.text });
+          act({
+            type: "callout",
+            node: id,
+            ...(s.title ? { title: s.title } : {}),
+            text: s.text,
+            ...marked(s.together),
+          });
         break;
       }
       case "badge": {
         const id = node(s.name, s.at);
-        if (id) act({ type: "badge", node: id, text: s.text, tone: s.tone });
+        if (id)
+          act({
+            type: "badge",
+            node: id,
+            text: s.text,
+            tone: s.tone,
+            ...marked(option(s.options, "together") !== undefined),
+          });
         break;
       }
       case "dim": {
         const except = s.names.flatMap((name) => node(name, s.at) ?? []);
-        act({ type: "dim", except });
+        act({ type: "dim", except, ...marked(s.together) });
         break;
       }
       case "arrow": {
@@ -152,7 +168,7 @@ export const buildStoryboard = (
           type: "flow",
           edge: edge.id,
           ...(s.flowLabel ? { label: s.flowLabel } : {}),
-          ...(option(s.options, "together") !== undefined ? { together: true } : {}),
+          ...marked(option(s.options, "together") !== undefined),
         });
         break;
       }

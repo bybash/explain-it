@@ -334,8 +334,10 @@ npx explain-it export projects/paying      # any project back as a block
 
 Agents over MCP can send a block with `import_explain`.
 
-Arrows in a step play one after another. End one with `[together]` (new in
-0.10.0) and it starts with the line above it. Under a part, `code:` and
+What happens in a step plays one line after another. End an arrow or a
+`highlight` with `[together]` (new in 0.10.0) and it starts with the line above
+it. From the next version any line can: `show`, `callout`, `badge` and
+`dim all but` too. Under a part, `code:` and
 `status:` lines (new in 0.10.0) say which function it is and whether it exists
 yet.
 
