@@ -53,8 +53,19 @@ describe("what a page keeps on screen at rest (decision 126)", () => {
     expect(ids(heldAt(OVERLAYS, STEPS, play(7.9, 8)))).toEqual(["step:a", "note"]);
   });
 
-  it("keeps nothing while the page plays on through the step, or is paused inside it", () => {
+  it("keeps them when a step on its way to rest is paused, and lets them fade as the whole plays on", () => {
+    const paused = { t: 7.5, playing: false, until: 8 };
+    expect(ids(heldAt(OVERLAYS, STEPS, paused))).toEqual(["note"]);
+    const half = heldAt(OVERLAYS, STEPS, play(7.5 + OVERLAY_TIMING.exit / 2, 14), paused);
+    expect(ids(half)).toEqual(["note"]);
+    expect(half[0]?.opacity).toBeCloseTo(0.5);
+    // Played on to the same rest, they never went.
+    expect(heldAt(OVERLAYS, STEPS, play(7.6, 8), paused)).toEqual([{ id: "note", opacity: 1 }]);
+  });
+
+  it("keeps nothing while the page plays on through the step, or is paused doing so", () => {
     expect(heldAt(OVERLAYS, STEPS, play(7.5, 14))).toEqual([]);
+    expect(heldAt(OVERLAYS, STEPS, { t: 7.5, playing: false, until: 14 })).toEqual([]);
     expect(heldAt(OVERLAYS, STEPS, rest(7.5))).toEqual([]);
     expect(heldAt(OVERLAYS, STEPS, rest(2))).toEqual([]);
   });
@@ -64,11 +75,15 @@ describe("what a page keeps on screen at rest (decision 126)", () => {
   });
 
   it("lets them fade as the page plays on from its rest", () => {
-    const half = heldAt(OVERLAYS, STEPS, play(8 + OVERLAY_TIMING.exit / 2, 12), 8);
+    const soon = 8 + OVERLAY_TIMING.exit / 2;
+    const noNext = OVERLAYS.filter((o) => o.id !== "step:b");
+    const half = heldAt(noNext, STEPS, play(soon, 12), rest(8));
     expect(ids(half)).toEqual(["step:a", "note"]);
     for (const { opacity } of half) expect(opacity).toBeCloseTo(0.5);
-    expect(heldAt(OVERLAYS, STEPS, play(8 + OVERLAY_TIMING.exit, 12), 8)).toEqual([]);
-    expect(heldAt(OVERLAYS, STEPS, play(8.1, 12))).toEqual([]);
+    expect(heldAt(noNext, STEPS, play(8 + OVERLAY_TIMING.exit, 12), rest(8))).toEqual([]);
+    expect(heldAt(noNext, STEPS, play(8.1, 12))).toEqual([]);
+    // The next step's caption comes up in the same place: the one before makes way at once.
+    expect(ids(heldAt(OVERLAYS, STEPS, play(soon, 12), rest(8)))).toEqual(["note"]);
   });
 
   it("brings back no callout that went before the last came up, which may have its spot", () => {

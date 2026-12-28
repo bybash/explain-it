@@ -78,8 +78,10 @@ export const detailsPanel = (
       boxWas = undefined;
       placed = false;
     },
-    /** Puts the open details by `part`, the element on screen of what they are about, if it is there. */
-    /** `kept` are the overlays shown past their time, by id. */
+    /**
+     * Puts the open details by `part`, the element on screen of what they are
+     * about, if it is there. `kept` are the overlays shown past their time, by id.
+     */
     place: (part: Element | undefined, playing: boolean, kept: ReadonlySet<string>) => {
       if (panel.hidden) {
         forget();

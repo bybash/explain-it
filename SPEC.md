@@ -925,9 +925,11 @@ Decision 018 says why.
     Space do the same. The
     narration shows as text, line by line while a step
     plays and whole once it rests, in place of the burned-in captions.
-    A step that rests keeps its caption and its callouts on screen, though
-    the video fades them by its end, and they fade as the page plays on;
-    playing through, everything is as in the video (decision 126). It
+    A step that rests, or is paused on its way there, keeps its callouts on
+    screen, and its caption where the stage has one, though the video fades
+    them by its end; they fade as the page plays on, the caption at once when
+    the next one comes up. Playing through, everything is as in the video
+    (decision 126). It
     shows on the stage (decision 097): in the narration band when the stage
     keeps one, else under a vertical stage's safe area, else resting on the
     safe area's bottom edge over the scene, at the video's narration size

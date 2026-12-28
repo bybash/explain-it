@@ -193,8 +193,8 @@ export const mountExplainer = async (
   const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(hash);
   const linked = steps[stepFromHash(resume?.[1] ?? hash, steps) ?? -1];
   const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
-  /** Where the page last rested, once it plays on from there: what that step kept on screen fades from it. */
-  let left: number | undefined;
+  /** How the page last stood still, once it plays on from there: what was kept on screen fades from it. */
+  let left: Playback | undefined;
   let held: readonly Held[] = [];
   let state: Playback = linked
     ? {
@@ -369,7 +369,7 @@ export const mountExplainer = async (
     syncVoice();
     const before = state;
     state = moved(state, move, playing());
-    left = state.playing && !before.playing && state.t === before.t ? before.t : undefined;
+    left = state.playing && !before.playing && state.t === before.t ? before : undefined;
     voice.say(voiceSpan(before, state, move, playing()));
     draw();
     if (state.playing) nextFrame ??= requestAnimationFrame(tick);

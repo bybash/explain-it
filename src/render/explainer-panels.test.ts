@@ -146,7 +146,8 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     const overWords = (one: (typeof shown)[number]) =>
       one.over.some((name) => !name.includes("callout"));
     expect(shown.filter((one) => !one.inside || one.far > 90 || overWords(one))).toEqual([]);
-    expect(shown.filter((one) => one.over.length > 0).length).toBeLessThan(3);
+    // Rare: only a box with something on every side.
+    expect(shown.filter((one) => one.over.length > 0).length).toBeLessThanOrEqual(2);
     expect(await boxOf(page.locator(".player"))).toEqual(before);
     expect(errors).toEqual([]);
     await page.close();

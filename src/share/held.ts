@@ -11,29 +11,43 @@ const keptBy = (overlays: readonly PlannedOverlay[], step: Step): readonly Plann
   return [...own.filter((o) => o.kind === "step"), ...callouts.filter((o) => o.until > last)];
 };
 
+/** What is past its time in the video at `t` and shown whole: what the step the page rests on, or is to rest on, keeps. */
+const keptAt = (
+  overlays: readonly PlannedOverlay[],
+  steps: readonly Step[],
+  { t, until }: Playback,
+): readonly PlannedOverlay[] => {
+  // The last step is where any play stops, however far it was asked to go.
+  const rest = Math.min(until, steps.at(-1)?.end ?? until);
+  const step = steps.find((s) => s.kind === "beat" && s.end === rest);
+  return step ? keptBy(overlays, step).filter((o) => t >= fadeOutStart(o)) : [];
+};
+
 /**
  * What the page keeps on screen that the video has faded out by a step's end
  * (decision 126). A video goes on; a page rests there, to be read. A step
- * the page rests on, or plays to rest on, keeps its caption and its callouts;
- * they fade as the page plays on from it (`left`, where that rest was).
- * Playing on through a step, or paused inside one, everything is as in the video.
+ * the page rests on, or plays to rest on, keeps its caption and its callouts,
+ * also while it is paused on the way there. They fade as the page plays on
+ * from where it stood still (`left`). Playing on through a step, everything
+ * is as in the video.
  */
 export const heldAt = (
   overlays: readonly PlannedOverlay[],
   steps: readonly Step[],
-  { t, playing, until }: Playback,
-  left?: number,
+  playback: Playback,
+  left?: Playback,
 ): readonly Held[] => {
-  const ending = (at: number) => steps.find((s) => s.kind === "beat" && s.end === at);
-  // The last step is where any play stops, however far it was asked to go.
-  const step = ending(playing ? Math.min(until, steps.at(-1)?.end ?? until) : t);
-  const kept = step
-    ? keptBy(overlays, step)
-        .filter((o) => t >= fadeOutStart(o))
-        .map(({ id }) => ({ id, opacity: 1 }))
-    : [];
-  const before = left === undefined || !playing ? undefined : ending(left);
-  const gone = before ? (t - before.end) / OVERLAY_TIMING.exit : 1;
-  if (!before || gone < 0 || gone >= 1) return kept;
-  return [...kept, ...keptBy(overlays, before).map(({ id }) => ({ id, opacity: 1 - gone }))];
+  const kept = keptAt(overlays, steps, playback);
+  const whole = kept.map(({ id }) => ({ id, opacity: 1 }));
+  if (!left || !playback.playing) return whole;
+  const gone = (playback.t - left.t) / OVERLAY_TIMING.exit;
+  if (gone < 0 || gone >= 1) return whole;
+  // The next step's caption comes up where this one's is: the two are never on screen together.
+  const nextCaption = overlays.some(
+    (o) => o.kind === "step" && o.at >= left.t && o.at <= playback.t,
+  );
+  const fading = keptAt(overlays, steps, left).filter(
+    (o) => !kept.includes(o) && !(o.kind === "step" && nextCaption),
+  );
+  return [...whole, ...fading.map(({ id }) => ({ id, opacity: 1 - gone }))];
 };
