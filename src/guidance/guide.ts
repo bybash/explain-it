@@ -22,6 +22,7 @@ import { SOURCES_EXAMPLE } from "../schema/project.ts";
 import { BriefSchema, HOOK_SECONDS, STORY_SHAPES, TARGET_SECONDS } from "../schema/story.ts";
 import { ACTION_TYPES, BeatSchema, SceneSchema, StoryboardSchema } from "../schema/storyboard.ts";
 import { EXAMPLE_BRIEF, EXAMPLE_GRAPH, EXAMPLE_STORYBOARD } from "./example.ts";
+import { EXPLAIN_GUIDE } from "./explain.ts";
 import { schemaShape } from "./shape.ts";
 
 /**
@@ -95,7 +96,7 @@ ${FIELDS_RULE}`;
 /** The steps for an agent in the app, whose user sees each file in the panel beside the chat. */
 const APP_STEPS = `## Steps
 
-The user sees the project in the panel, beside this chat or behind the Panel button at the top of the page when only the chat is shown. It changes as you save: the graph as a diagram, the story, the script beat by beat, the style, the preview and the renders. Never paste the graph, its Mermaid or the script into the chat: say in a sentence or two what you made or changed, then ask what you need to know. If they ask to see one of these, say which gate of the panel shows it.
+The user sees the project in the panel, beside this chat or behind the Panel button at the top of the page when only the chat is shown. It changes as you save: the graph as a diagram, the story, the script beat by beat, the style, the preview and the renders. Unless the user explicitly asks for an explain block, never paste the graph, its Mermaid or the script into the chat: say in a sentence or two what you made or changed, then ask what you need to know. If they ask to see one of these, say which gate of the panel shows it.
 
 1. Read the description and the context the user gave you, and find the flow: who and what takes part, and what passes between them.
 2. Draft the graph with \`${T.draftGraph}\`: give it the flow as the user described it, and the names of the context files that bear on it. It checks its own answer and saves graph.json. Say in a sentence what the graph shows and what it assumed, put its questions to the user (it asks at most two), and ask whether the graph is right. Wait for the user to approve it or ask for changes.
@@ -221,6 +222,7 @@ export const authoringGuide = ({
     "explAIn-it turns a flow into a short isometric explainer video. You describe the flow as a graph, then tell its story in scenes and beats; explAIn-it lays it out, animates it and renders it.",
     ...houseRulesSection(houseRules),
     where === "app" ? APP_STEPS : IDE_STEPS,
+    `## Writing an explain block\n\nOnly when asked for an explain block, write it in this format. For ordinary project edits keep using the tools and approval steps above.\n\n${EXPLAIN_GUIDE}`,
     GRAPH,
     STORYBOARD,
     SHAPE,

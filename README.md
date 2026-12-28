@@ -267,24 +267,56 @@ One block of plain text can hold the diagram and the script: a step per
 `- ` line with its caption, the spoken line in quotes under it, and arrows
 for what flows. The SPEC (The `explain` format) has the whole grammar.
 
+**Copy the prompt** into your chatbot and replace the last line with a
+description of your flow. Only include details you want to share with that
+service. Save the answer as `paying.explain` and import it below.
+
+<!-- explain-prompt -->
 ````text
+Return only one fenced explain block for the flow below. Follow the example's syntax.
+
+Use one statement per line. Tell one story from the first action to its outcome. Keep the facts in the description and leave out guesses.
+
+Declare each part once as Name: kind. Kinds: actor, service, database, queue, document, decision, external.
+Use short, distinct names made of words and spaces. Spell them the same way throughout.
+Save square brackets and the vertical bar for syntax. Keep them out of names, captions and labels.
+Avoid starting a name with show, highlight, callout, badge or dim all but, even with capital letters. These start actions. Use Card Reader instead of Badge Reader so its arrow sends a flow.
+Start each scene with # Heading. Write 1 to 3 scenes, each with 3 to 10 steps and at most 12 parts.
+Start each step with - Caption. Under it, indent a spoken sentence in double quotes, then the actions, one per line:
+  show A, B        bring parts into view on their first use
+  A -> B: label    send something from A to B
+  highlight A      draw attention to A
+  badge A: text    mark a result on A
+Replace A and B with the declared names. Leave out the explanations on the right.
+Character limits: part names and arrow labels 24, headings and captions 60, spoken lines 300, badges 16.
+
+Example:
 ```explain
+Shopper: actor
+Web app: service
+Payments: external
+
 # Paying
-- The shopper pays in the web app.
-  "The shopper pays in the web app."
+- The shopper places an order.
+  "What happens when you press Pay?"
   show Shopper, Web app
-  Shopper -> Web app: pays for the order
-- The app asks the payment service to charge the card.
+  Shopper -> Web app: Order
+- The app requests payment.
+  "The shop sends the amount to its payment provider."
   show Payments
-  Web app -> Payments: charges the card
-- The card is charged.
-  badge Payments: paid [tone ok]
+  Web app -> Payments: Charge
+- The shop confirms the order.
+  "Once the payment clears, the shop confirms your order."
+  Payments -> Web app: Paid
+  badge Web app: Confirmed
 ```
+
+Flow: [Replace this line with your description.]
 ````
 
 ```sh
-npx explain-it import paying.explain       # a new project, at its Graph gate in the app
-npx explain-it export projects/paying      # any project back as a block
+npx -y @bybash/explain-it import paying.explain       # a new project, at its Graph gate in the app
+npx -y @bybash/explain-it export projects/paying      # any project back as a block
 ```
 
 Agents over MCP can send a block with `import_explain`.

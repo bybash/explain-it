@@ -503,6 +503,11 @@ and watch npm and Docker publish from the tag.
 
 ## Carried over
 
+### For 11.3, before marking it done
+
+- Check a real chatbot reply to the README prompt with the parser and
+  re-record the assistant conversation after the guide change.
+
 ### For 12.1, from 12.2
 
 - **The player package carries the mark too**: 12.2 put it on the video's

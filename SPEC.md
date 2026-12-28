@@ -1296,6 +1296,10 @@ Our shop: zone [id shop, colour c3]
   thing on a line (a comma, a colon, `|`, brackets or `->`) names it by its
   id. Exporting reads the block again and names each part that comes back
   different, or the line that does not read (CLI `export`).
+- **Writing with a chatbot.** The authoring guide teaches the app and IDE
+  agents to write an `explain` block on explicit request. The README prompt
+  uses the same instructions and example without local house rules or
+  project context. Existing approval gates still apply on import.
 - **Importing** (CLI `import`, MCP `import_explain`) makes a project with
   the graph laid out and the storyboard, from the default look, at the
   graph gate: the user still approves the graph and the script.

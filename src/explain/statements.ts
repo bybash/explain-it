@@ -186,9 +186,13 @@ const isDeclaration = (body: string): boolean => {
   return what !== undefined && (DECLARABLE as readonly string[]).includes(what);
 };
 
+/** Action prefixes recognised before the arrow grammar inside a step. */
+export const EXPLAIN_ACTIONS = ["show", "highlight", "callout", "badge", "dim all but"] as const;
+const ACTION = new RegExp(`^(${EXPLAIN_ACTIONS.join("|")})\\s+(.*)$`, "i");
+
 /** The lines that only a step holds: what happens on screen besides a flow. */
 const readAction = (line: Line): Read | undefined => {
-  const match = /^(show|highlight|callout|badge|dim all but)\s+(.*)$/i.exec(line.text);
+  const match = ACTION.exec(line.text);
   if (!match) return undefined;
   const word = (match[1] ?? "").toLowerCase();
   const rest = (match[2] ?? "").trim();

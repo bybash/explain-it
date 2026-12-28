@@ -107,3 +107,4 @@ later record supersedes an earlier one and says so.
 | [095](095-what-a-part-is.md) | What a part is, and labels and edges that read |
 | [096](096-title-card-again.md) | A title card that does not close the video |
 | [097](097-narration-on-the-stage.md) | The narration on the stage |
+| [098](098-explain-prompt.md) | Writing a block with a chatbot |
