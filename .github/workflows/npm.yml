@@ -4,8 +4,10 @@
 # it. The app (decision 065) and its launcher (decision 066): packed, and run
 # with `npx -y` from an empty folder, which installs the app as a user's would;
 # then it renders an example and serves its pages. A release tag (v1.2.3)
-# publishes @bybash/explain-it-ffmpeg-<target>@1.2.3, @bybash/explain-it-app@1.2.3
-# and @bybash/explain-it@1.2.3 (the launcher; decision 074), in that order, when the repository has an NPM_TOKEN.
+# publishes @bybash/explain-it-ffmpeg-<target>@1.2.3, @bybash/explain-it-app@1.2.3,
+# @bybash/explain-it@1.2.3 (the launcher; decision 074) and @bybash/explain-it-player@1.2.3
+# (decision 103), in that order. Run by hand on main or on a tag, it publishes what npm
+# does not have yet of the version in package.json.
 name: npm
 
 on:
@@ -27,6 +29,7 @@ on:
       - .github/workflows/npm.yml
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -153,13 +156,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Make the app's and the launcher's packages, and this machine's ffmpeg package
+      - name: Make the app's, the launcher's and the player's packages, and this machine's ffmpeg package
         run: |
           npm run build
           npm run build:engine
           npm run package
           mkdir -p "$RUNNER_TEMP/packs"
-          npm pack ./package-build/app ./package-build/launcher --pack-destination "$RUNNER_TEMP/packs"
+          npm pack ./package-build/app ./package-build/launcher ./package-build/player --pack-destination "$RUNNER_TEMP/packs"
+      # A CDN serves these by name (decision 104). player.test.ts plays the script itself.
+      - name: The player's package has its script and a font beside it
+        run: |
+          tar -tzf "$RUNNER_TEMP"/packs/bybash-explain-it-player-*.tgz > player-files.txt
+          grep -qx package/explain-player.js player-files.txt
+          grep -q '^package/fonts/.*\.woff2$' player-files.txt
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-${{ matrix.target }}
@@ -210,17 +219,22 @@ jobs:
           path: |
             ${{ runner.temp }}/packs/bybash-explain-it-app-*.tgz
             ${{ runner.temp }}/packs/bybash-explain-it-[0-9]*.tgz
+            ${{ runner.temp }}/packs/bybash-explain-it-player-*.tgz
           if-no-files-found: error
 
   publish:
     name: publish to npm
     needs: [test, app]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      github.repository == 'bybash/explain-it' && (startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     env:
+      # npm signs in as this workflow where a package trusts it (docs/RELEASING.md), and
+      # with the token where it does not yet. With neither, the publish fails.
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v5
@@ -232,11 +246,11 @@ jobs:
         with:
           path: builds/
       - name: The tag is package.json's version
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           version=$(node -p 'require("./package.json").version')
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag $GITHUB_REF_NAME is not package.json's version $version"; exit 1; }
       - name: Publish each machine's package
-        if: env.NODE_AUTH_TOKEN != ''
         # Paths start with ./ throughout: npm takes `packages/x` for the GitHub repository packages/x.
         run: |
           version=$(node -p 'require("./package.json").version')
@@ -251,11 +265,11 @@ jobs:
               npm publish "./packages/$target" --access public --provenance
             fi
           done
-      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it
-        if: env.NODE_AUTH_TOKEN != ''
+      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it, and the player
         run: |
           version=$(node -p 'require("./package.json").version')
-          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "@bybash/explain-it:bybash-explain-it"; do
+          for pack in "@bybash/explain-it-app:bybash-explain-it-app" "@bybash/explain-it:bybash-explain-it" \
+            "@bybash/explain-it-player:bybash-explain-it-player"; do
             name=${pack%%:*}
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published"
@@ -263,6 +277,3 @@ jobs:
               npm publish "./builds/app-package/${pack#*:}-$version.tgz" --access public --provenance
             fi
           done
-      - name: Say why nothing was published
-        if: env.NODE_AUTH_TOKEN == ''
-        run: echo "::warning::No NPM_TOKEN secret, so the packages were built and tested but not published."
