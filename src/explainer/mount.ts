@@ -3,6 +3,7 @@
 // decision 103). The steps, the subtitle and the moves are pure
 // (share/explainer.ts), and this file keeps the clock, draws, and listens.
 
+import type { Held } from "../engine/overlays/tweens.ts";
 import { mountPlayer, type Player } from "../engine/player.ts";
 import type { FontFiles } from "../engine/theme/apply.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
@@ -33,6 +34,7 @@ import {
   transcriptOf,
   voiceSpan,
 } from "../share/explainer.ts";
+import { heldAt } from "../share/held.ts";
 import { linkPayload, makeOwnLink } from "../share/link.ts";
 import { aboutPart, type PartRef } from "../share/parts.ts";
 import { detailsPanel } from "./details.ts";
@@ -45,10 +47,9 @@ import { askHook, blockNotes, fitSubtitle, KEYS, markLink, placeSubtitle } from 
 
 /**
  * Whether the stage keeps its step and narration bands, by format: the page
- * shows the step's narration as its own subtitle, and a stopped step sits at
- * its end, where its captions have ended. A landscape stage keeps the bands,
- * as it always has; a vertical one's column gives them to the scene, so no
- * empty band is left in it (decision 071).
+ * shows the step's narration as its own subtitle. A landscape stage keeps the
+ * bands, and a step at rest its caption (decision 126); a vertical one's column
+ * gives them to the scene, so no empty band is left in it (decision 071).
  */
 const STAGE_CAPTION_BANDS: Readonly<Record<Format, boolean>> = { landscape: true, vertical: false };
 
@@ -192,9 +193,13 @@ export const mountExplainer = async (
   const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(hash);
   const linked = steps[stepFromHash(resume?.[1] ?? hash, steps) ?? -1];
   const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
+  /** Where the page last rested, once it plays on from there: what that step kept on screen fades from it. */
+  let left: number | undefined;
+  let held: readonly Held[] = [];
   let state: Playback = linked
     ? {
-        t: linked.start + fraction * (linked.end - linked.start),
+        // Its end to the bit, where a page rests on it.
+        t: fraction === 1 ? linked.end : linked.start + fraction * (linked.end - linked.start),
         playing: false,
         until: linked.end,
       }
@@ -225,7 +230,7 @@ export const mountExplainer = async (
   let chosen: PartRef | undefined;
   let drawnFor = -1;
   const placeDetails = () => {
-    details.place(chosen && parts.shown(chosen), state.playing);
+    details.place(chosen && parts.shown(chosen), state.playing, new Set(held.map((h) => h.id)));
     if (!partDetails.hidden) signatures.trim();
   };
   const signatures = signaturesIn(partDetails, (opened) => {
@@ -243,7 +248,8 @@ export const mountExplainer = async (
 
   let subtitleScene: string | undefined;
   const draw = () => {
-    player.seek(state.t);
+    held = heldAt(player.plan.overlays, steps, state, left);
+    player.seek(state.t, held);
     parts.follow();
     const here = stepIndex(steps, state.t);
     const step = steps[here];
@@ -363,6 +369,7 @@ export const mountExplainer = async (
     syncVoice();
     const before = state;
     state = moved(state, move, playing());
+    left = state.playing && !before.playing && state.t === before.t ? before.t : undefined;
     voice.say(voiceSpan(before, state, move, playing()));
     draw();
     if (state.playing) nextFrame ??= requestAnimationFrame(tick);

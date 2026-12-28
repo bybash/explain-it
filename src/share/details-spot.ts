@@ -14,6 +14,8 @@ export type SpotRoom = {
   readonly box: Rect;
   /** Never covered: callouts, badges, titles and the spoken line. */
   readonly taken: readonly Rect[];
+  /** Callouts a step at rest keeps, whose time is over (decision 126): covered only where there is no spot off them. */
+  readonly kept: readonly Rect[];
   /** Covered only where there is no better spot. */
   readonly boxes: readonly Rect[];
   readonly labels: readonly Rect[];
@@ -25,8 +27,8 @@ const GAP = 8;
 const STEP = 12;
 const REACH = 90;
 
-/** What a spot costs: for each pixel it covers of the part itself, of a label and of another box, and for each pixel away from the part. */
-const COST = { own: 5, label: 3, box: 2, distance: 140, aside: 12 };
+/** What a spot costs: for each pixel it covers of a kept callout, of the part itself, of a label and of another box, and for each pixel away from the part. */
+const COST = { kept: 1000, own: 5, label: 3, box: 2, distance: 140, aside: 12 };
 /** How much better a new spot must be before the details move to it, so they hold still while a scene pans. */
 const STAY = 6000;
 
@@ -61,6 +63,7 @@ export const detailsSpot = (room: SpotRoom, last?: Spot): Spot | undefined => {
     if (distance > REACH || room.taken.some((r) => covered(at, r, GAP) > 0)) return undefined;
     const own = covered(at, box);
     const cost =
+      COST.kept * sum(at, room.kept) +
       COST.own * own +
       COST.label * sum(at, room.labels) +
       COST.box * sum(at, room.boxes) +

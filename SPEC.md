@@ -924,7 +924,10 @@ Decision 018 says why.
     without a closing card fades on to an empty stage); the arrow keys and
     Space do the same. The
     narration shows as text, line by line while a step
-    plays and whole once it rests, in place of the burned-in captions. It
+    plays and whole once it rests, in place of the burned-in captions.
+    A step that rests keeps its caption and its callouts on screen, though
+    the video fades them by its end, and they fade as the page plays on;
+    playing through, everything is as in the video (decision 126). It
     shows on the stage (decision 097): in the narration band when the stage
     keeps one, else under a vertical stage's safe area, else resting on the
     safe area's bottom edge over the scene, at the video's narration size
@@ -1000,7 +1003,8 @@ Decision 018 says why.
     (decision 119), as a block in its colour like a callout: near it, never
     over a callout, a badge, a title, a logo, the made-with mark or the
     spoken line, and over part of the box itself or another only where there
-    is no better spot. They hold
+    is no better spot; a callout a step at rest keeps past its time is covered
+    where there is no spot off it (decision 126). They hold
     still while a scene pans, out of sight once that costs them their spot,
     move with the box from step to step, and are out of sight while it is not
     on screen. Where there is no such spot they open under the player, and

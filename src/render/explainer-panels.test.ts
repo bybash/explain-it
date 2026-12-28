@@ -142,7 +142,11 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     });
     expect(shown.length).toBeGreaterThan(30);
     expect(shown.filter((one) => one.place !== "box")).toEqual([]);
-    expect(shown.filter((one) => !one.inside || one.far > 90 || one.over.length > 0)).toEqual([]);
+    // Over a callout alone, and only one the step keeps at rest where there is no spot off it (decision 126).
+    const overWords = (one: (typeof shown)[number]) =>
+      one.over.some((name) => !name.includes("callout"));
+    expect(shown.filter((one) => !one.inside || one.far > 90 || overWords(one))).toEqual([]);
+    expect(shown.filter((one) => one.over.length > 0).length).toBeLessThan(3);
     expect(await boxOf(page.locator(".player"))).toEqual(before);
     expect(errors).toEqual([]);
     await page.close();

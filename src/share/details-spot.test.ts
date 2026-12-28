@@ -15,6 +15,7 @@ const room = (over: Partial<SpotRoom> = {}): SpotRoom => ({
   size: { width: 340, height: 200 },
   box: rect(300, 300, 120, 100),
   taken: [],
+  kept: [],
   boxes: [],
   labels: [],
   ...over,
@@ -39,6 +40,15 @@ describe("detailsSpot (decision 119)", () => {
     const spot = detailsSpot(room({ taken: [callout] }));
     if (!spot) throw new Error("no spot");
     expect(meets({ ...spot, ...room().size }, callout)).toBe(false);
+  });
+
+  it("covers a callout a step at rest keeps only where there is no spot off it (decision 126)", () => {
+    const kept = rect(430, 250, 260, 160);
+    const off = detailsSpot(room({ kept: [kept] }));
+    if (!off) throw new Error("no spot");
+    expect(meets({ ...off, ...room().size }, kept)).toBe(false);
+    expect(detailsSpot(room({ kept: [room().area] }))).toBeDefined();
+    expect(detailsSpot(room({ taken: [room().area] }))).toBeUndefined();
   });
 
   it("covers part of its own box before a callout, and gives up where words are all around", () => {

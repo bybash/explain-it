@@ -29,6 +29,7 @@ import type { EdgeGeometry } from "./edges/geometry.ts";
 import type { CaptionWriter } from "./overlays/caption.ts";
 import { progressTweens, renderProgress } from "./overlays/progress.ts";
 import { type Rect, type StageRegions, stageRegions, subtitleBox } from "./overlays/regions.ts";
+import { type Held, overlayTarget } from "./overlays/tweens.ts";
 import { wrappedLines } from "./overlays/wrap.ts";
 import { drawScene } from "./scene-layer.ts";
 import { drawnShapes } from "./shapes.ts";
@@ -69,7 +70,8 @@ export type PlayerInput = {
 
 /** What a page exposes as `__seek`, `__duration` and `__cues` (SPEC, Engine). */
 export type Player = {
-  readonly seek: (t: number) => void;
+  /** `held` are overlays a page at rest shows past their time in the video (decision 126). */
+  readonly seek: (t: number, held?: readonly Held[]) => void;
   /** The timeline's state at `t`, for the animated picture, which moves lines without redrawing them. */
   readonly stateAt: (t: number) => State;
   /** The way every scene's lines go, by their `data-id`. */
@@ -160,8 +162,8 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     ...(progress ? progressTweens(plan.beats) : []),
   ]);
   return {
-    seek: (t) => {
-      const state = tl.seek(t);
+    seek: (t, held = []) => {
+      const state = withHeld(tl.seek(t), held);
       for (const pose of posers) pose(state);
     },
     stateAt: (t) => tl.seek(t),
@@ -177,6 +179,20 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
     },
   };
 };
+
+/** The state with each held overlay in its place and as visible as asked; one its node's focus dims stays dimmed. */
+const withHeld = (state: State, held: readonly Held[]): State =>
+  held.length === 0
+    ? state
+    : {
+        ...state,
+        ...Object.fromEntries(
+          held.map(({ id, opacity }) => {
+            const target = overlayTarget(id);
+            return [target, { ...state[target], opacity, shift: 0, scale: 1 }];
+          }),
+        ),
+      };
 
 /**
  * Sizes the stage for the video's format: `stage.css` reads the frame's size
