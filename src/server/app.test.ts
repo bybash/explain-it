@@ -591,7 +591,7 @@ describe("/api/projects/:slug/graph", () => {
   it("reads Mermaid without saving it: the graph, and notes on what it leaves out", async () => {
     await create({ name: "Drafting" });
     const read = await postJson("/api/projects/drafting/graph/read", {
-      mermaid: "flowchart LR\n  user([User]) --> app[App]\n  style app fill:#f00",
+      mermaid: "flowchart LR\n  user([User]) --> app[App]\n  style app stroke:#f00",
     });
     expect(read.status).toBe(200);
     const body = await read.json();

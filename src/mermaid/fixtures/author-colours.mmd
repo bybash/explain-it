@@ -1,0 +1,16 @@
+flowchart TD
+  %% No groups: colours pick out a few boxes, by style, by class and by both.
+  classDef store fill:#d5f5e3,stroke:#27ae60
+  classDef bold stroke-width:4px
+  classDef default fill:#fafafa
+  A([Visitor]) --> B[Web app]:::bold
+  B --> C[Orders]
+  B --> D[Search]
+  C --> E[Redis]:::store
+  C --> F[Orders archive]
+  D --> G[Report]
+  class F store
+  style B fill:#fadbd8,stroke:#c0392b
+  style D stroke:#333
+  style G fill:#fff
+  linkStyle 0 stroke:#f00

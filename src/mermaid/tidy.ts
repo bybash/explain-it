@@ -7,6 +7,8 @@ export type Tidied = {
   readonly diagram: Diagram;
   /** An id as the diagram writes it, to name a node or zone by in a note or an error. */
   readonly asWritten: (id: string) => string;
+  /** The nodes that stand for a group, which the diagram does not have. */
+  readonly standIns: ReadonlySet<string>;
   readonly notes: readonly string[];
 };
 
@@ -110,6 +112,7 @@ export const tidyDiagram = (diagram: Diagram, previous?: Graph): Tidied => {
       })),
     },
     asWritten: (id) => madeFrom.get(id) ?? id,
+    standIns: new Set(standIns.values()),
     notes,
   };
 };

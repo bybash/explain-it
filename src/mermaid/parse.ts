@@ -8,8 +8,11 @@ import {
   parseGraph,
 } from "../schema/graph.ts";
 import { fail, ok, type Result } from "../schema/result.ts";
+import { colourDiagram } from "./colours.ts";
 import type { Arrow, Diagram } from "./diagram.ts";
+import { fillOf } from "./fill.ts";
 import { KIND_SHAPES } from "./generate.ts";
+import { kindOfName } from "./kinds.ts";
 import { readable } from "./mermaid-db.ts";
 import { tidyDiagram } from "./tidy.ts";
 
@@ -51,10 +54,23 @@ const numbered = (base: string, n: number) => {
   return `${base.slice(0, MAX_ID_LENGTH - suffix.length).replace(/_+$/, "")}${suffix}`;
 };
 
+/** Shapes that say nothing of what a node is, so its name may. */
+const PLAIN_SHAPES: readonly (string | null)[] = ["square", "rect", "round", "rounded", null];
+
+/** What a diagram reads as. */
+export type ReadDiagram = {
+  readonly graph: Graph;
+  readonly notes: readonly string[];
+  /** The nodes told apart by the fill the author gave them, by their ids as written. */
+  readonly fillsKept: ReadonlySet<string>;
+};
+
 /**
  * A Mermaid flowchart as the graph (SPEC, Mermaid): each node's kind from
  * its shape, zones from subgraphs, and what Mermaid cannot say (icons,
- * categories, an edge's id) kept from `previous`, matched by id. What does
+ * categories, an edge's id) kept from `previous`, matched by id. Without a
+ * `previous`, its colours come from its groups or its author, and a plain box
+ * may be named for its kind (decision 129). What does
  * not fit is kept as near as it can be and named in `notes`; a diagram that
  * is not a flowchart, or a graph the schema refuses, is an error that names
  * the node, edge or subgraph.
@@ -69,7 +85,7 @@ export const diagramToGraph = (
     /** The line that says what kind of diagram it is, to name in an error. */
     readonly declaredAt?: number | undefined;
   } = {},
-): Result<{ readonly graph: Graph; readonly notes: readonly string[] }, ValidationError> => {
+): Result<ReadDiagram, ValidationError> => {
   if (source.type !== "flowchart")
     return fail([
       {
@@ -77,7 +93,7 @@ export const diagramToGraph = (
         message: `a ${source.type} diagram: only a flowchart (or graph) becomes the graph`,
       },
     ]);
-  const { diagram, asWritten, notes: tidied } = tidyDiagram(source, previous);
+  const { diagram, asWritten, standIns, notes: tidied } = tidyDiagram(source, previous);
   const notes = [...tidied];
   const before = new Map(previous?.nodes.map((n) => [n.id, n]));
   const subgraphIds = new Set(diagram.subgraphs.map((s) => s.id));
@@ -90,7 +106,11 @@ export const diagramToGraph = (
     const old = before.get(node.id);
     // A node named without brackets keeps the kind it had; a new one is a service.
     const kept = old?.kind ?? DEFAULT_KIND;
-    const fromShape = node.shape === null ? kept : KIND_OF_SHAPE.get(node.shape);
+    const named =
+      previous === undefined && !standIns.has(node.id) && PLAIN_SHAPES.includes(node.shape)
+        ? kindOfName(node.label)
+        : undefined;
+    const fromShape = named ?? (node.shape === null ? kept : KIND_OF_SHAPE.get(node.shape));
     if (fromShape === undefined && node.shape !== null) {
       const shape = SHAPE_NAMES[node.shape] ?? `a ${node.shape} shape`;
       notes.push(
@@ -165,17 +185,20 @@ export const diagramToGraph = (
   const rank = (id: string) => order.get(id) ?? Number.MAX_SAFE_INTEGER;
   nodes.sort((a, b) => rank(a.id) - rank(b.id));
 
+  const fills = new Map(diagram.nodes.flatMap((n) => (n.fill ? [[n.id, n.fill] as const] : [])));
+  const { fillsKept, ...parts } = previous
+    ? { nodes, zones, fillsKept: new Set<string>() }
+    : colourDiagram({ nodes, zones }, fills);
   const graph = {
     version: 1 as const,
     title: diagram.title || previous?.title || "Untitled",
-    nodes,
+    ...parts,
     edges,
-    zones,
   };
   const parsed = parseGraph(graph);
   if (!parsed.ok)
     return fail(parsed.errors.map((e) => ({ ...e, path: inDiagram(graph, e.path, asWritten) })));
-  return ok({ graph: parsed.value, notes });
+  return ok({ graph: parsed.value, notes, fillsKept: new Set([...fillsKept].map(asWritten)) });
 };
 
 /** A schema error's place, said the way the Mermaid names it: `node "app": label`. */
@@ -234,25 +257,62 @@ export const sourceLine = (text: string, counted: number): number =>
 export const declarationLine = (text: string): number | undefined =>
   countedLines(text).find((l) => l.text.trim() !== "" && !l.text.trim().startsWith("%%"))?.line;
 
+const PALETTE = "colours come from the palette";
+
 /** Statements the graph does not keep, matched at the start of a line. */
 const IGNORED: readonly {
   readonly pattern: RegExp;
   readonly name: string;
   readonly why: string;
 }[] = [
-  { pattern: /^\s*style\s/, name: "style", why: "colours come from the palette" },
-  { pattern: /^\s*classDef\s/, name: "classDef", why: "colours come from the palette" },
-  { pattern: /^\s*class\s/, name: "class", why: "colours come from the palette" },
+  { pattern: /^\s*style\s/, name: "style", why: PALETTE },
+  { pattern: /^\s*classDef\s/, name: "classDef", why: PALETTE },
+  { pattern: /^\s*class\s/, name: "class", why: PALETTE },
   { pattern: /^\s*click\s/, name: "click", why: "the video has no links" },
-  { pattern: /^\s*linkStyle\s/, name: "linkStyle", why: "colours come from the palette" },
-  { pattern: /:::[A-Za-z_]/, name: ":::class", why: "colours come from the palette" },
+  { pattern: /^\s*linkStyle\s/, name: "linkStyle", why: PALETTE },
+  { pattern: /:::[A-Za-z_]/, name: ":::class", why: PALETTE },
 ];
 
-/** The lines of Mermaid text whose styling or links the graph leaves out, each named. */
-export const ignoredLines = (text: string): string[] =>
-  text.split(/\r?\n/).flatMap((line, i) => {
-    // Quoted labels can hold anything, ::: included, so they are left out of the match.
-    const unquoted = line.replace(/"[^"]*"/g, '""');
-    const ignored = IGNORED.find((rule) => rule.pattern.test(unquoted));
-    return ignored ? [`line ${i + 1}: ${ignored.name} is not kept; ${ignored.why}`] : [];
+/** `style a,b fill:#f00`, `classDef hot fill:#f00` or `class a,b hot`: its names, then the rest. */
+const STYLING = /^\s*(style|classDef|class)\s+(\S+)\s+(.*)$/;
+
+/** Whether a line of styling gave a node the fill it was coloured by. */
+const fillsNodes = (
+  line: string,
+  filled: ReadonlySet<string>,
+  fillingClasses: ReadonlySet<string>,
+): boolean => {
+  const [, statement, names = "", rest = ""] = STYLING.exec(line) ?? [];
+  const named = (known: ReadonlySet<string>) => names.split(",").some((name) => known.has(name));
+  if (statement === "style") return named(filled) && fillOf([rest]) !== undefined;
+  if (statement === "classDef") return named(fillingClasses);
+  if (statement === "class") return named(filled) && fillingClasses.has(rest.replace(/;?\s*$/, ""));
+  const applied = [...line.matchAll(/:::([\w-]+)/g)].map((match) => match[1] ?? "");
+  return applied.length > 0 && applied.every((name) => fillingClasses.has(name));
+};
+
+/**
+ * The lines of Mermaid text whose styling or links the graph leaves out, each
+ * named. Those that filled the nodes in `fillsKept` are not left out.
+ */
+export const ignoredLines = (
+  text: string,
+  fillsKept: ReadonlySet<string> = new Set(),
+): string[] => {
+  // Quoted labels can hold anything, ::: included, so they are left out of the match.
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/"[^"]*"/g, '""'));
+  // Mermaid's own `default` class fills every node, so it tells none apart.
+  const fillingClasses = new Set(
+    lines.flatMap((line) => {
+      const [, statement, names = "", rest = ""] = STYLING.exec(line) ?? [];
+      return statement === "classDef" && fillOf([rest]) !== undefined
+        ? names.split(",").filter((name) => name !== "default")
+        : [];
+    }),
+  );
+  return lines.flatMap((line, i) => {
+    const ignored = IGNORED.find((rule) => rule.pattern.test(line));
+    if (!ignored || (fillsKept.size > 0 && fillsNodes(line, fillsKept, fillingClasses))) return [];
+    return [`line ${i + 1}: ${ignored.name} is not kept; ${ignored.why}`];
   });
+};

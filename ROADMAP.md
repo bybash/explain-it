@@ -651,8 +651,17 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.11 | **A step at rest keeps its words** (decision 126): the interactive page keeps a step's caption and callouts on screen where it rests, and fades them as it plays on; the video is unchanged | A link to a step with a callout opens with the callout on screen, and so does playing to it; the golden stills are the same |
 | ✅ 12.12 | **Anything can start together** (decision 127): `[together]` also ends a `show`, a `callout`, a `badge` or a `dim all but`, in groups of any size; the checks advise against more than four at once | A node, an arrow, a callout and a badge of one step come up at the same moment in a browser; every script without the mark plays as before |
 | ✅ 12.13 | **Mermaid from real docs** (decision 128): ids in capitals, long labels, HTML in labels and arrows to whole groups read, with notes, where they were refused | Fixtures in the shapes real diagrams have read, write back and read the same; the 37 public flowcharts that all failed are tried again |
+| ✅ 12.14 | **The colours of a new diagram** (decision 129): an imported Mermaid diagram is coloured by its groups, else by its author's fills, and a box named for a database or a person is one | Real diagrams with groups or colours come in with more than one colour, and a graph that exists does not change |
 
 ## Carried over
+
+### From 12.14
+
+- **The hosted app reads Mermaid's database with a copy of its own**: with the
+  next core it calls `readMermaidDb`, and passes `fillsKept` to
+  `ignoredLines`.
+- **An author's red** is not matched to a red in the palette: categories are
+  given in order. `red` and `#f00` count as two colours.
 
 ### From 12.13
 
@@ -673,8 +682,7 @@ public repositories:
   would tell them apart.
 - **Diagrams over 36 nodes** are refused, also when the nodes that stand for
   groups take one past it; the error does not say that they count.
-- **The first script** says "X to Y" for each arrow, and a database drawn as
-  a box is a service.
+- **The first script** says "X to Y" for each arrow.
 - **A Markdown file** with a diagram in it cannot be opened.
 - **A name that starts with `# `, `- `, `//` or three backticks** does not
   read back from an `explain` block.
