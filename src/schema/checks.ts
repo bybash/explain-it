@@ -85,6 +85,8 @@ export const VIDEO_CHECKS = ["loudness", "length"] as const;
 export const STORY_CHECKS = [...STORY_BEAT_CHECKS, VIDEO_CHECKS[1]] as const;
 /** A narrated beat does more than one thing past this many flows, or sentences. */
 export const ONE_THING = { flows: 2, sentences: 2 } as const;
+/** More actions than this starting at one moment are more than a viewer can follow (decision 127). */
+export const MAX_TOGETHER = 4;
 export const CHECKS = [...BEAT_CHECKS, ...VIDEO_CHECKS] as const;
 
 /** One problem the checks found: at the beat it shows in, or (loudness) for the whole video. */

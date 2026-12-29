@@ -443,6 +443,42 @@ describe("parseExplain, actions that start together (decision 121)", () => {
     );
   });
 
+  it("reads it on every kind of action, and on each node of one show (decision 127)", () => {
+    expect(
+      actionsOf(
+        step(
+          "  Shop -> A: Ask",
+          "  show Shop, A [together]",
+          "  callout A: Fast | It answers at once. [together]",
+          "  callout Shop: No title [TOGETHER]",
+          "  badge A: ok [tone ok, together]",
+          "  badge Shop: new [together]",
+          "  dim all but Shop, A [together]",
+        ),
+      ),
+    ).toEqual([
+      { type: "flow", edge: "ask" },
+      { type: "appear", node: "shop", together: true },
+      { type: "appear", node: "a", together: true },
+      { type: "callout", node: "a", title: "Fast", text: "It answers at once.", together: true },
+      { type: "callout", node: "shop", text: "No title", together: true },
+      { type: "badge", node: "a", text: "ok", tone: "ok", together: true },
+      { type: "badge", node: "shop", text: "new", tone: "info", together: true },
+      { type: "dim", except: ["shop", "a"], together: true },
+    ]);
+  });
+
+  it("leaves other brackets at a callout's end in its words, and wants a node beside the mark", () => {
+    expect(actionsOf(step("  callout Shop: Held [for now]"))).toEqual([
+      { type: "callout", node: "shop", text: "Held [for now]" },
+    ]);
+    for (const line of ["  show [together]", "  dim all but [together]", "  highlight [together]"])
+      expect(errorsOf(step(line)), line).toHaveLength(1);
+    expect(errorsOf(step("  badge Shop: new [together now]"))).toEqual([
+      { path: "line 4, column 20", message: "together takes no value: write [together]" },
+    ]);
+  });
+
   it("still finds a node whose own name ends in brackets", () => {
     expect(
       actionsOf(

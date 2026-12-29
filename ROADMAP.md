@@ -649,6 +649,7 @@ an author who had just written it, looked at a picture without it.
 | ID | Slice | Done when |
 |---|---|---|
 | ✅ 12.11 | **A step at rest keeps its words** (decision 126): the interactive page keeps a step's caption and callouts on screen where it rests, and fades them as it plays on; the video is unchanged | A link to a step with a callout opens with the callout on screen, and so does playing to it; the golden stills are the same |
+| ✅ 12.12 | **Anything can start together** (decision 127): `[together]` also ends a `show`, a `callout`, a `badge` or a `dim all but`, in groups of any size; the checks advise against more than four at once | A node, an arrow, a callout and a badge of one step come up at the same moment in a browser; every script without the mark plays as before |
 
 ## Carried over
 
@@ -664,8 +665,7 @@ an author who had just written it, looked at a picture without it.
 
 - The app's script editor keeps an action's `together` mark, but does not
   show it or set it.
-- Parts, badges and callouts cannot start together, nor arrows a moment
-  apart.
+- Nothing can start a moment after another: only with it, or once it is over.
 
 ### From 3.26
 

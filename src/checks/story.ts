@@ -1,7 +1,7 @@
 import type { BeatPlan } from "../engine/beats/build.ts";
 import { startingTogether, tenth } from "../engine/beats/timing.ts";
 import { beatSubjects } from "../engine/iso/follow.ts";
-import { type BeatWarning, type CheckWarning, ONE_THING } from "../schema/checks.ts";
+import { type BeatWarning, type CheckWarning, MAX_TOGETHER, ONE_THING } from "../schema/checks.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import {
@@ -22,8 +22,9 @@ const sentences = (text: string) =>
  * The story checks (2.8; SPEC, Checks): pure checks on the script's shape,
  * from the guide's advice on telling the story. The first beat is narrated
  * and short (the hook); the last shows the outcome rather than another
- * step; the video is within the target length; and no narrated beat does
- * more than one thing, where flows that play together are one. The brief's
+ * step; the video is within the target length; no narrated beat does more
+ * than one thing, where flows that play together are one; and no beat starts
+ * more at one moment than can be followed (decision 127). The brief's
  * narration style, when it has one, sets the length and the sentences a line
  * may have (decision 124). Judgement calls (jargon, tone) stay with the LLM.
  */
@@ -78,11 +79,24 @@ export const storyWarnings = (
 
   for (const beat of beats) {
     const place = at(beat.id);
-    if (!place || beat.say === undefined) continue;
+    if (!place) continue;
     const { length: _, ...where } = place;
-    const flows = startingTogether(beat.actions).filter((group) =>
-      group.some((a) => a.type === "flow"),
-    ).length;
+    const groups = startingTogether(beat.actions);
+    const most = Math.max(0, ...groups.map((group) => group.length));
+    if (most > MAX_TOGETHER)
+      warnings.push({
+        check: "one-thing",
+        ...where,
+        message: `${most} actions start together; more than ${MAX_TOGETHER} are hard to follow, so let some wait their turn`,
+      });
+    if (groups.some((group) => group.filter((a) => a.type === "dim").length > 1))
+      warnings.push({
+        check: "one-thing",
+        ...where,
+        message: "two dims start together, and only the last shows; keep one, naming every node",
+      });
+    if (beat.say === undefined) continue;
+    const flows = groups.filter((group) => group.some((a) => a.type === "flow")).length;
     const said = sentences(beat.say);
     if (flows > ONE_THING.flows || said > mostSentences)
       warnings.push({

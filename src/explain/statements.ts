@@ -47,13 +47,14 @@ export type Statement = { readonly at: Line } & (
   | { readonly type: "code"; readonly class?: string; readonly signature: string }
   /** Whether the node above is new, changed, removed or only proposed. */
   | { readonly type: "status"; readonly status: string }
-  | { readonly type: "show"; readonly names: readonly string[] }
+  | { readonly type: "show"; readonly names: readonly string[]; readonly together: boolean }
   | { readonly type: "highlight"; readonly name: string; readonly together: boolean }
   | {
       readonly type: "callout";
       readonly name: string;
       readonly title?: string;
       readonly text: string;
+      readonly together: boolean;
     }
   | {
       readonly type: "badge";
@@ -62,7 +63,7 @@ export type Statement = { readonly at: Line } & (
       readonly tone: BadgeTone;
       readonly options: readonly Option[];
     }
-  | { readonly type: "dim"; readonly names: readonly string[] }
+  | { readonly type: "dim"; readonly names: readonly string[]; readonly together: boolean }
 );
 
 /** A badge's tone when its line gives none. */
@@ -77,11 +78,11 @@ export const OPTIONS = {
   node: ["id", "icon", "in", "colour", "at"],
   zone: ["id", "colour"],
   arrow: ["id", "colour"],
-  /** An arrow in a step, which can start with the line above it (decision 121). */
+  /** An arrow in a step, which can start with the line above it, as any action can (decisions 121 and 127). */
   flow: ["id", "colour", "together"],
   scene: ["id", "zoom", "move"],
   beat: ["id"],
-  badge: ["tone"],
+  badge: ["tone", "together"],
 } as const;
 
 const QUOTES = /^["“](.*)["”]$/;
@@ -90,8 +91,13 @@ const HEADER = new RegExp(
   "i",
 );
 const ARROW = /^(.+?)\s*->\s*(.+?)(?:\s*:\s*(.*))?$/;
-/** The mark at the end of a highlight, whose name may end in brackets of its own. */
-const TOGETHER = /\s*\[\s*together\s*\]$/i;
+/** The mark at the end of a line with no other options, whose names or words may end in brackets of their own. */
+const TOGETHER = /^(.*\S)\s*\[\s*together\s*\]$/i;
+/** What such a line says, and whether it starts with the line above it. */
+const marked = (rest: string): { readonly said: string; readonly together: boolean } => {
+  const said = TOGETHER.exec(rest)?.[1];
+  return { said: said ?? rest, together: said !== undefined };
+};
 const DECLARATION = /^(.+):\s*([a-z]+)$/i;
 
 /**
@@ -271,22 +277,18 @@ const readAction = (line: Line): Read | undefined => {
   if (!match) return undefined;
   const word = (match[1] ?? "").toLowerCase();
   const rest = (match[2] ?? "").trim();
+  const { said, together } = marked(rest);
   switch (word) {
     case "show":
-      return { at: line, type: "show", names: names(rest) };
+      return { at: line, type: "show", names: names(said), together };
     case "dim all but":
-      return { at: line, type: "dim", names: names(rest) };
+      return { at: line, type: "dim", names: names(said), together };
     case "highlight":
-      return {
-        at: line,
-        type: "highlight",
-        name: rest.replace(TOGETHER, ""),
-        together: TOGETHER.test(rest),
-      };
+      return { at: line, type: "highlight", name: said, together };
     case "callout": {
-      const colon = rest.indexOf(":");
+      const colon = said.indexOf(":");
       if (colon < 0) return { error: "a callout needs a colon: `callout Node: text`" };
-      const [first, second, ...more] = rest
+      const [first, second, ...more] = said
         .slice(colon + 1)
         .split("|")
         .map((part) => part.trim());
@@ -295,8 +297,9 @@ const readAction = (line: Line): Read | undefined => {
       return {
         at: line,
         type: "callout",
-        name: rest.slice(0, colon).trim(),
+        name: said.slice(0, colon).trim(),
         ...(second !== undefined ? { title: first ?? "", text: second } : { text: first ?? "" }),
+        together,
       };
     }
     default: {
@@ -333,8 +336,8 @@ const optionErrors = (statement: Statement): ValidationError[] => {
   return statement.options.flatMap((option) => {
     const key = option.key === "color" ? "colour" : option.key;
     const where = at(statement.at.line, option.column);
-    if (key === "together" && statement.type === "arrow") {
-      if (!statement.inStep)
+    if (key === "together" && (statement.type === "arrow" || statement.type === "badge")) {
+      if (statement.type === "arrow" && !statement.inStep)
         return [
           { path: where, message: "together belongs to a step: put the arrow under a `- ` line" },
         ];

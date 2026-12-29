@@ -238,6 +238,24 @@ describe("beatTiming: actions that start together (decision 121)", () => {
     expect(slots.map((s) => s.at)).toEqual([0.3, 0.3, expect.closeTo(5.3)]);
   });
 
+  it("starts any kind with the one before it, and still leaves a callout time to be read", () => {
+    const text = Array.from({ length: 25 }, () => "word").join(" ");
+    const actions: Beat["actions"] = [
+      { type: "appear", node: "a" },
+      { type: "appear", node: "b", together: true },
+      { type: "badge", node: "a", text: "new", tone: "info", together: true },
+      { type: "callout", node: "b", text, together: true },
+      { type: "dim", except: ["a", "b"], together: true },
+      flow("e"),
+    ];
+    const { duration, actions: slots } = beatTiming(beat({ actions }), { pace: "relaxed" });
+    expect(slots.slice(0, 5).map((s) => s.at)).toEqual([0.3, 0.3, 0.3, 0.3, 0.3]);
+    const longest = Math.max(...slots.slice(0, 5).map((s) => s.duration));
+    expect(slots[5]?.at).toBeGreaterThanOrEqual(0.3 + longest);
+    // 25 words at 250 a minute, and a second to find them.
+    expect(duration).toBeGreaterThanOrEqual(0.3 + 7);
+  });
+
   it("does nothing on a beat's first action", () => {
     const rest = [flow("b"), { type: "highlight", node: "n" }] satisfies Beat["actions"];
     expect(beatTiming(beat({ actions: [flow("a", true), ...rest] }))).toEqual(

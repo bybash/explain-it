@@ -93,6 +93,48 @@ describe("storyWarnings", () => {
     expect(oneThing(three({ together: true }))).toEqual([]);
   });
 
+  it("catches more starting at once than can be followed, in a beat with no narration too", () => {
+    const at = (count: number) =>
+      changed((b, i) => {
+        const { say: _, ...rest } = b;
+        const badge = { type: "badge", node: "user", text: "x", tone: "info" } as const;
+        return i === 2
+          ? {
+              ...rest,
+              actions: Array.from({ length: count }, () => ({ ...badge, together: true as const })),
+            }
+          : b;
+      });
+    const said = (storyboard: Storyboard) =>
+      warnings(storyboard).filter((w) => w.check === "one-thing");
+    expect(said(at(4))).toEqual([]);
+    expect(said(at(5))).toMatchObject([
+      { beat: "consent", message: expect.stringContaining("5 actions start together") },
+    ]);
+  });
+
+  it("catches two fades at one moment, where only the last shows", () => {
+    const fades = (together: { together?: true }) =>
+      changed((b, i) => {
+        const except = ["user"];
+        return i === 2
+          ? {
+              ...b,
+              actions: [
+                { type: "dim", except },
+                { type: "dim", except, ...together },
+              ],
+            }
+          : b;
+      });
+    const said = (storyboard: Storyboard) =>
+      warnings(storyboard).filter((w) => w.check === "one-thing");
+    expect(said(fades({}))).toEqual([]);
+    expect(said(fades({ together: true }))).toMatchObject([
+      { beat: "consent", message: expect.stringContaining("only the last") },
+    ]);
+  });
+
   it("catches a video too short to explain, or too long to be watched", () => {
     const short: Storyboard = {
       ...example,

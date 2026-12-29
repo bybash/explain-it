@@ -62,7 +62,7 @@ export type BeatTiming = {
 };
 
 /**
- * A beat's actions in groups that start at the same moment (decision 121):
+ * A beat's actions in groups that start at the same moment (decisions 121 and 127):
  * an action marked `together` joins the one before it, and any other starts
  * a group of its own, as a beat's first does, marked or not.
  */
@@ -72,7 +72,7 @@ export const startingTogether = (
   const groups: [Action, ...Action[]][] = [];
   for (const action of actions) {
     const group = groups.at(-1);
-    if (group && "together" in action && action.together) group.push(action);
+    if (group && action.together) group.push(action);
     else groups.push([action]);
   }
   return groups;

@@ -28,7 +28,7 @@ const TogetherSchema = z
 
 export const ActionSchema = z.discriminatedUnion("type", [
   z
-    .strictObject({ type: z.literal("appear"), node: IdSchema })
+    .strictObject({ type: z.literal("appear"), node: IdSchema, together: TogetherSchema })
     .describe("The node's platform fades in and its object grows on it."),
   z
     .strictObject({
@@ -47,12 +47,17 @@ export const ActionSchema = z.discriminatedUnion("type", [
       node: IdSchema,
       title: z.string().min(1).max(MAX_CALLOUT_TITLE).optional(),
       text: z.string().min(1).max(MAX_CALLOUT_TEXT),
+      together: TogetherSchema,
     })
     .describe(
       "A card with text next to the node, shown until the narration ends, and until it is read: a long card holds its beat (decision 086).",
     ),
   z
-    .strictObject({ type: z.literal("dim"), except: z.array(IdSchema).min(1) })
+    .strictObject({
+      type: z.literal("dim"),
+      except: z.array(IdSchema).min(1),
+      together: TogetherSchema,
+    })
     .describe(
       "Everything but these nodes fades back from here to the next dim or the next beat without one; a dim in a scene's last beat holds to its end.",
     ),
@@ -62,6 +67,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
       node: IdSchema,
       text: z.string().min(1).max(MAX_BADGE_TEXT),
       tone: z.enum(BADGE_TONES),
+      together: TogetherSchema,
     })
     .describe("A small status chip on the node."),
 ]);
