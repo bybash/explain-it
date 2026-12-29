@@ -650,8 +650,34 @@ an author who had just written it, looked at a picture without it.
 |---|---|---|
 | ✅ 12.11 | **A step at rest keeps its words** (decision 126): the interactive page keeps a step's caption and callouts on screen where it rests, and fades them as it plays on; the video is unchanged | A link to a step with a callout opens with the callout on screen, and so does playing to it; the golden stills are the same |
 | ✅ 12.12 | **Anything can start together** (decision 127): `[together]` also ends a `show`, a `callout`, a `badge` or a `dim all but`, in groups of any size; the checks advise against more than four at once | A node, an arrow, a callout and a badge of one step come up at the same moment in a browser; every script without the mark plays as before |
+| ✅ 12.13 | **Mermaid from real docs** (decision 128): ids in capitals, long labels, HTML in labels and arrows to whole groups read, with notes, where they were refused | Fixtures in the shapes real diagrams have read, write back and read the same; the 37 public flowcharts that all failed are tried again |
 
 ## Carried over
+
+### From 12.13
+
+Found by bringing in 48 Mermaid diagrams and 19 Excalidraw drawings from
+public repositories:
+
+- **An Excalidraw drawing loses most names and arrows**: text that lies on a
+  shape without being bound to it, and arrows that end near a shape, are not
+  read.
+- **The same note or error for many parts** should be one line. A diagram with
+  a style on each node has a note for each.
+- **Sequence diagrams** (and state, class and entity ones) are refused. A
+  sequence diagram's messages are already in order.
+- **A shape newer than the first ones** (`cyl`) is a service, though it means
+  a database, and an icon in a label (`fa:fa-user`) stays as text.
+- **Two long paths can be cut to the same name**
+  (`:features:basket-page:ui` and `:features:basket-page:data`): their ends
+  would tell them apart.
+- **Diagrams over 36 nodes** are refused, also when the nodes that stand for
+  groups take one past it; the error does not say that they count.
+- **The first script** says "X to Y" for each arrow, and a database drawn as
+  a box is a service.
+- **A Markdown file** with a diagram in it cannot be opened.
+- **A name that starts with `# `, `- `, `//` or three backticks** does not
+  read back from an `explain` block.
 
 ### From 5.10
 

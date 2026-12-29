@@ -1,3 +1,4 @@
+import { MAX_ID_LENGTH } from "../schema/common.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import {
   edgeIdBase,
@@ -7,50 +8,10 @@ import {
   parseGraph,
 } from "../schema/graph.ts";
 import { fail, ok, type Result } from "../schema/result.ts";
+import type { Arrow, Diagram } from "./diagram.ts";
 import { KIND_SHAPES } from "./generate.ts";
-
-/**
- * A Mermaid diagram as plain data: what `src/server/mermaid.ts` reads from
- * Mermaid's own parser, with entity codes already decoded.
- */
-export type Diagram = {
-  /** Mermaid's diagram type: "flowchart" for flowchart and graph. */
-  readonly type: string;
-  readonly title?: string;
-  readonly nodes: readonly {
-    readonly id: string;
-    readonly label: string;
-    /** Mermaid's name for the node's shape; null when the diagram names it without brackets. */
-    readonly shape: string | null;
-  }[];
-  readonly edges: readonly DiagramEdge[];
-  readonly subgraphs: readonly {
-    readonly id: string;
-    readonly title: string;
-    /** Node ids, and the ids of subgraphs inside it. */
-    readonly members: readonly string[];
-  }[];
-};
-
-/** How an edge is drawn; the graph has one kind of edge, a plain arrow. */
-export type Arrow =
-  | "plain"
-  | "dotted"
-  | "thick"
-  | "open"
-  | "cross"
-  | "circle"
-  | "both"
-  | "invisible";
-
-export type DiagramEdge = {
-  /** Set when the diagram names the edge (`from id@--> to`). */
-  readonly id?: string;
-  readonly from: string;
-  readonly to: string;
-  readonly label?: string;
-  readonly arrow: Arrow;
-};
+import { readable } from "./mermaid-db.ts";
+import { tidyDiagram } from "./tidy.ts";
 
 /** What a drawn edge loses as a plain arrow. */
 const ARROW_NOTES: Readonly<Record<Exclude<Arrow, "plain">, string>> = {
@@ -84,8 +45,11 @@ const SHAPE_NAMES: Readonly<Record<string, string>> = {
 /** The kind a node takes when its shape has none and it is new. */
 const DEFAULT_KIND: NodeKind = "service";
 
-/** `a_to_b`, then `a_to_b_2` and on for more edges between the same nodes. */
-const numbered = (base: string, n: number) => (n === 1 ? base : `${base}_${n}`);
+/** `a_to_b`, then `a_to_b_2` and on for more edges between the same nodes, cut to an id's limit. */
+const numbered = (base: string, n: number) => {
+  const suffix = n === 1 ? "" : `_${n}`;
+  return `${base.slice(0, MAX_ID_LENGTH - suffix.length).replace(/_+$/, "")}${suffix}`;
+};
 
 /**
  * A Mermaid flowchart as the graph (SPEC, Mermaid): each node's kind from
@@ -96,7 +60,7 @@ const numbered = (base: string, n: number) => (n === 1 ? base : `${base}_${n}`);
  * the node, edge or subgraph.
  */
 export const diagramToGraph = (
-  diagram: Diagram,
+  source: Diagram,
   {
     previous,
     declaredAt,
@@ -106,14 +70,15 @@ export const diagramToGraph = (
     readonly declaredAt?: number | undefined;
   } = {},
 ): Result<{ readonly graph: Graph; readonly notes: readonly string[] }, ValidationError> => {
-  if (diagram.type !== "flowchart")
+  if (source.type !== "flowchart")
     return fail([
       {
         path: declaredAt === undefined ? "(diagram)" : `line ${declaredAt}`,
-        message: `a ${diagram.type} diagram: only a flowchart (or graph) becomes the graph`,
+        message: `a ${source.type} diagram: only a flowchart (or graph) becomes the graph`,
       },
     ]);
-  const notes: string[] = [];
+  const { diagram, asWritten, notes: tidied } = tidyDiagram(source, previous);
+  const notes = [...tidied];
   const before = new Map(previous?.nodes.map((n) => [n.id, n]));
   const subgraphIds = new Set(diagram.subgraphs.map((s) => s.id));
   const zoneOf = new Map<string, string>();
@@ -129,7 +94,7 @@ export const diagramToGraph = (
     if (fromShape === undefined && node.shape !== null) {
       const shape = SHAPE_NAMES[node.shape] ?? `a ${node.shape} shape`;
       notes.push(
-        `node "${node.id}": ${shape} has no kind, so it ${old ? "stays" : "is"} a ${kept}`,
+        `node "${asWritten(node.id)}": ${shape} has no kind, so it ${old ? "stays" : "is"} a ${kept}`,
       );
     }
     const kind = fromShape ?? kept;
@@ -148,10 +113,13 @@ export const diagramToGraph = (
   // category and the storyboard's references to it survive; otherwise it is named by its ends.
   const unclaimed = [...(previous?.edges ?? [])];
   const taken = new Set(diagram.edges.flatMap((e) => (e.id ? [e.id] : [])));
+  const others = new Set([...diagram.nodes, ...diagram.subgraphs].map((thing) => thing.id));
   const oldEdges = new Map(previous?.edges.map((e) => [e.id, e]));
   const edges = diagram.edges.map((edge): GraphEdge => {
     if (edge.arrow !== "plain")
-      notes.push(`edge ${edge.from} --> ${edge.to}: ${ARROW_NOTES[edge.arrow]}`);
+      notes.push(
+        `edge ${asWritten(edge.from)} --> ${asWritten(edge.to)}: ${ARROW_NOTES[edge.arrow]}`,
+      );
     let id = edge.id;
     if (id === undefined) {
       const match = unclaimed.find(
@@ -161,7 +129,7 @@ export const diagramToGraph = (
       if (id === undefined) {
         const base = edgeIdBase(edge.from, edge.to);
         let n = 1;
-        while (taken.has(numbered(base, n))) n++;
+        while (taken.has(numbered(base, n)) || others.has(numbered(base, n))) n++;
         id = numbered(base, n);
       }
     }
@@ -181,7 +149,7 @@ export const diagramToGraph = (
     for (const member of subgraph.members)
       if (subgraphIds.has(member))
         notes.push(
-          `subgraph "${subgraph.id}": zones cannot nest, so "${member}" is a zone of its own`,
+          `subgraph "${asWritten(subgraph.id)}": zones cannot nest, so "${asWritten(member)}" is a zone of its own`,
         );
   const zones = diagram.subgraphs.map((subgraph) => {
     const category = oldZones.get(subgraph.id)?.category;
@@ -205,22 +173,27 @@ export const diagramToGraph = (
     zones,
   };
   const parsed = parseGraph(graph);
-  if (!parsed.ok) return fail(parsed.errors.map((e) => ({ ...e, path: inDiagram(graph, e.path) })));
+  if (!parsed.ok)
+    return fail(parsed.errors.map((e) => ({ ...e, path: inDiagram(graph, e.path, asWritten) })));
   return ok({ graph: parsed.value, notes });
 };
 
 /** A schema error's place, said the way the Mermaid names it: `node "app": label`. */
-const inDiagram = (graph: Pick<Graph, "nodes" | "edges" | "zones">, path: string): string => {
+const inDiagram = (
+  graph: Pick<Graph, "nodes" | "edges" | "zones">,
+  path: string,
+  asWritten: (id: string) => string,
+): string => {
   const match = /^(nodes|edges|zones)\[(\d+)\]\.?(.*)$/.exec(path);
   if (!match) return path;
   const [, list, index, rest] = match;
   const i = Number(index);
   const where =
     list === "nodes"
-      ? `node "${graph.nodes[i]?.id}"`
+      ? `node "${asWritten(graph.nodes[i]?.id ?? "")}"`
       : list === "edges"
-        ? `edge ${graph.edges[i]?.from} --> ${graph.edges[i]?.to}`
-        : `subgraph "${graph.zones[i]?.id}"`;
+        ? `edge ${asWritten(graph.edges[i]?.from ?? "")} --> ${asWritten(graph.edges[i]?.to ?? "")}`
+        : `subgraph "${asWritten(graph.zones[i]?.id ?? "")}"`;
   return rest ? `${where}: ${rest}` : where;
 };
 
@@ -230,7 +203,7 @@ export const frontMatterTitle = (text: string): string | undefined => {
   const title = front && /^title:\s*(.+?)\s*$/m.exec(front)?.[1];
   if (!title) return undefined;
   const quoted = /^(["'])(.*)\1$/.exec(title);
-  return quoted ? quoted[2] : title;
+  return readable(quoted?.[2] ?? title);
 };
 
 /** A `%%{ … }%%` directive on a line of its own, which Mermaid takes out before it counts lines. */

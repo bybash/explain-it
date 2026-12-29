@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { MAX_ID_LENGTH } from "../schema/common.ts";
 import type { Graph } from "../schema/graph.ts";
+import type { Diagram } from "./diagram.ts";
 import {
-  type Diagram,
   declarationLine,
   diagramToGraph,
   frontMatterTitle,
@@ -123,6 +124,9 @@ describe("diagramToGraph", () => {
     const text = "---\ntitle: Checkout flow\n---\nflowchart LR\n  a --> b";
     expect(frontMatterTitle(text)).toBe("Checkout flow");
     expect(frontMatterTitle('---\ntitle: "Quoted: yes"\n---\nflowchart LR')).toBe("Quoted: yes");
+    expect(frontMatterTitle("---\ntitle: <b>Sign in</b> -> out\n---\nflowchart LR")).toBe(
+      "Sign in → out",
+    );
     expect(frontMatterTitle("flowchart LR\n  a --> b")).toBeUndefined();
   });
 
@@ -176,18 +180,164 @@ describe("diagramToGraph", () => {
     ]);
   });
 
-  it("names the node or edge a schema error is about", () => {
+  it("names the node or edge a schema error is about, as the diagram writes it", () => {
     const result = diagramToGraph(
       diagram({
-        nodes: [{ id: "app", label: "A label far longer than any node allows", shape: "square" }],
-        edges: [{ from: "app", to: "app", label: "x".repeat(30), arrow: "plain" }],
+        nodes: [{ id: "App", label: "App", shape: "square" }],
+        edges: [
+          { id: "again", from: "App", to: "App", arrow: "plain" },
+          { id: "again", from: "App", to: "App", arrow: "plain" },
+        ],
       }),
     );
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
-    expect(result.errors.map((e) => e.path)).toEqual([
-      'node "app": label',
-      "edge app --> app: label",
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ path: "edge App --> App: id", message: 'duplicate id "again"' }],
+    });
+  });
+
+  it("makes an id the graph takes from one it does not, and leaves the others alone", () => {
+    const result = diagramToGraph(
+      diagram({
+        nodes: [
+          { id: "A", label: "First", shape: "square" },
+          { id: "a", label: "Second", shape: "square" },
+          { id: "End", label: "Third", shape: "square" },
+          { id: ":features:notes", label: "Fourth", shape: "square" },
+        ],
+        edges: [
+          { from: "A", to: "a", arrow: "plain" },
+          { id: "E1", from: "End", to: ":features:notes", arrow: "plain" },
+        ],
+        subgraphs: [{ id: "Zone", title: "Zone", members: ["A"] }],
+      }),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph, notes } = result.value;
+    expect(graph.nodes.map((n) => [n.id, n.label, n.zone])).toEqual([
+      ["a_2", "First", "zone"],
+      ["a", "Second", undefined],
+      ["end_1", "Third", undefined],
+      ["features_notes", "Fourth", undefined],
+    ]);
+    expect(graph.edges).toEqual([
+      { id: "a_2_to_a", from: "a_2", to: "a" },
+      { id: "e1", from: "end_1", to: "features_notes" },
+    ]);
+    // Nobody sees an id, so changing one is not worth a note.
+    expect(notes).toEqual([]);
+  });
+
+  it("does not give a new node the id of an edge the project has", () => {
+    const result = diagramToGraph(
+      diagram({
+        nodes: [
+          { id: "user", label: "User", shape: "stadium" },
+          { id: "app", label: "App", shape: "square" },
+          { id: "Sign_In", label: "Sign in page", shape: "square" },
+        ],
+        edges: [{ from: "user", to: "app", arrow: "plain" }],
+      }),
+      { previous },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.graph.nodes.map((n) => n.id)).toEqual(["user", "app", "sign_in_2"]);
+    expect(result.value.graph.edges.map((e) => e.id)).toEqual(["sign_in"]);
+  });
+
+  it("keeps an edge's made id within the limit, and apart from the nodes' ids", () => {
+    const long = "a_module_with_quite_a_long_name";
+    const result = diagramToGraph(
+      diagram({
+        nodes: [long, "b", "b_to_b"].map((id) => ({ id, label: "X", shape: "square" })),
+        edges: [
+          { from: long, to: long, arrow: "plain" },
+          { from: long, to: long, arrow: "plain" },
+          { from: "b", to: "b", arrow: "plain" },
+        ],
+      }),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const ids = result.value.graph.edges.map((e) => e.id);
+    expect(ids).toEqual([
+      "a_module_with_quite_a_long_name_to_a_mod",
+      "a_module_with_quite_a_long_name_to_a_m_2",
+      "b_to_b_2",
+    ]);
+    for (const id of ids) expect(id.length).toBeLessThanOrEqual(MAX_ID_LENGTH);
+  });
+
+  it("shortens a label or title that is too long, and gives the whole of it in a note", () => {
+    const result = diagramToGraph(
+      diagram({
+        title: "word ".repeat(20).trim(),
+        nodes: [
+          { id: "A", label: "KafkaListener\nReads each new message", shape: "square" },
+          { id: "B", label: "The service, that sends, every email", shape: "square" },
+          { id: "C", label: "Short\ntwo lines", shape: "square" },
+          { id: "D", label: " ", shape: "square" },
+        ],
+        edges: [{ from: "A", to: "B", label: "x".repeat(30), arrow: "plain" }],
+        subgraphs: [
+          { id: "G", title: "Everything that runs on the server", members: ["A"] },
+          { id: "subGraph1", title: "", members: ["B"] },
+        ],
+      }),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph, notes } = result.value;
+    expect(graph.title).toBe("word ".repeat(16).trim());
+    expect(graph.nodes.map((n) => n.label)).toEqual([
+      "KafkaListener",
+      "The service, that sends",
+      "Short\ntwo lines",
+      "D",
+    ]);
+    expect(graph.edges[0]?.label).toBe("x".repeat(24));
+    expect(graph.zones.map((z) => z.label)).toEqual(["Everything that runs on", "Group 2"]);
+    expect(notes).toEqual([
+      `title "${"word ".repeat(20).trim()}" is cut to "${"word ".repeat(16).trim()}"`,
+      'node "A": its label "KafkaListener Reads each new message" is cut to "KafkaListener"',
+      'node "B": its label "The service, that sends, every email" is cut to "The service, that sends"',
+      'subgraph "G": its label "Everything that runs on the server" is cut to "Everything that runs on"',
+      'subgraph "subGraph1" has no name, so it is "Group 2"',
+      `edge A --> B: its label "${"x".repeat(30)}" is cut to "${"x".repeat(24)}"`,
+    ]);
+  });
+
+  it("stands a node in a group for the group, when an arrow names the group", () => {
+    const result = diagramToGraph(
+      diagram({
+        nodes: [
+          { id: "user", label: "User", shape: "stadium" },
+          { id: "Web", label: "Web", shape: null },
+          { id: "proxy", label: "Proxy", shape: "square" },
+          // Mermaid lists a group that is styled as a node too.
+          { id: "tools", label: "tools", shape: null },
+        ],
+        edges: [
+          { from: "user", to: "Web", arrow: "plain" },
+          { from: "Web", to: "proxy", arrow: "plain" },
+        ],
+        subgraphs: [
+          { id: "Web", title: "Web servers", members: ["proxy"] },
+          { id: "tools", title: "Tools", members: [] },
+        ],
+      }),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph, notes } = result.value;
+    expect(graph.nodes).toEqual([
+      { id: "user", label: "User", kind: "actor" },
+      { id: "web_2", label: "Web servers", kind: "service", zone: "web" },
+      { id: "proxy", label: "Proxy", kind: "service", zone: "web" },
+    ]);
+    expect(graph.edges.map((e) => [e.from, e.to])).toEqual([
+      ["user", "web_2"],
+      ["web_2", "proxy"],
+    ]);
+    expect(notes).toEqual([
+      'subgraph "Web": an arrow cannot join a zone, so a node in it, "Web servers", stands for it',
     ]);
   });
 

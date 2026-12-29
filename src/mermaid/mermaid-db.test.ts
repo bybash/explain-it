@@ -53,6 +53,24 @@ describe("fromMermaidDb", () => {
     });
   });
 
+  it("takes markup out of a label and writes an arrow in it as one character, but keeps what is escaped", () => {
+    const label = (text: string) =>
+      fromMermaidDb({
+        type: "flowchart-v2",
+        vertices: [{ id: "a", text, type: "square" }],
+        edges: [],
+        subgraphs: [],
+      }).nodes[0]?.label;
+    expect(label("<b>Bold</b><br><span style='color:red'>x</span> &amp; y")).toBe("Bold\nx & y");
+    // Mermaid gives an arrow as written, or as HTML when the label has a tag.
+    expect(label("OUT_OF_STOCK -> 409")).toBe("OUT_OF_STOCK → 409");
+    expect(label("OUT_OF_STOCK --&gt; 409")).toBe("OUT_OF_STOCK → 409");
+    expect(label("Client <-> Server, a <--&gt; b")).toBe("Client ↔ Server, a ↔ b");
+    expect(label("<h3>Title</h3><kbd>K</kbd> 1 < 2 > 0")).toBe("TitleK 1 < 2 > 0");
+    // The generator escapes these, so a saved label comes back as it was.
+    expect(label("ﬂ°lt¶ßbﬂ°gt¶ß -ﬂ°gt¶ß ﬂ°lt¶ßbrﬂ°gt¶ß")).toBe("<b> -> <br>");
+  });
+
   it("names every kind of link Mermaid draws", () => {
     const arrows = [
       ["arrow_point", "normal"],

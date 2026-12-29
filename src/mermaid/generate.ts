@@ -27,11 +27,12 @@ const ENTITIES: Readonly<Record<string, string>> = {
   "<": "#lt;",
   ">": "#gt;",
   "`": "#96;",
+  "&": "#amp;",
 };
 
-/** A label as a quoted Mermaid string. */
+/** A label as a quoted Mermaid string; an `&` only where it would start an HTML entity (`&lt;`). */
 const text = (label: string): string =>
-  `"${label.replace(/[#"|<>`]/g, (c) => ENTITIES[c] ?? c).replace(/\r?\n/g, "<br>")}"`;
+  `"${label.replace(/[#"|<>`]|&(?=\w+;)/g, (c) => ENTITIES[c] ?? c).replace(/\r?\n/g, "<br>")}"`;
 
 const nodeLine = (node: GraphNode, indent: string): string => {
   const { open, close } = KIND_SHAPES[node.kind];

@@ -91,6 +91,9 @@ const HEADER = new RegExp(
   "i",
 );
 const ARROW = /^(.+?)\s*->\s*(.+?)(?:\s*:\s*(.*))?$/;
+/** A step's line that starts with what it does; a node's name at the start of a line cannot. */
+export const ACTION = /^(show|highlight|callout|badge|dim all but)\s+(.*)$/i;
+
 /** The mark at the end of a line with no other options, whose names or words may end in brackets of their own. */
 const TOGETHER = /^(.*\S)\s*\[\s*together\s*\]$/i;
 /** What such a line says, and whether it starts with the line above it. */
@@ -273,7 +276,7 @@ export const isDeclaration = (body: string): boolean => {
 
 /** The lines that only a step holds: what happens on screen besides a flow. */
 const readAction = (line: Line): Read | undefined => {
-  const match = /^(show|highlight|callout|badge|dim all but)\s+(.*)$/i.exec(line.text);
+  const match = ACTION.exec(line.text);
   if (!match) return undefined;
   const word = (match[1] ?? "").toLowerCase();
   const rest = (match[2] ?? "").trim();

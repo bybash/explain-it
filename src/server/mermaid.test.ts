@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { parseExplain } from "../explain/parse.ts";
+import { writeExplain } from "../explain/write.ts";
 import { graphToMermaid } from "../mermaid/generate.ts";
 import {
   type Graph,
@@ -184,6 +186,81 @@ describe("mermaidToGraph, with the pinned mermaid", () => {
       "edge cart --> psp: a dotted line is drawn as a plain arrow",
       "edge hook --> orders: a thick line is drawn as a plain arrow",
     ]);
+  });
+
+  const fixture = (name: string) => mermaidToGraph(readFileSync(join(fixtures, name), "utf8"));
+
+  it("reads a diagram with ids in capitals and long labels, as READMEs have them", async () => {
+    const result = await fixture("capital-ids.mmd");
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph, notes } = result.value;
+    expect(graph.nodes.map((n) => [n.id, n.label, n.kind, n.zone ?? null])).toEqual([
+      ["a", "OrderSubmissionStartup", "service", null],
+      ["b", "InventoryReservationProv", "service", "backend"],
+      ["c", "Is it in stock?", "decision", null],
+      ["d", "Stock DB", "database", "backend"],
+      ["end_1", "Refused\nTell the shopper", "service", null],
+    ]);
+    expect(graph.edges.map((e) => [e.from, e.to, e.label ?? null])).toEqual([
+      ["a", "b", null],
+      ["b", "c", null],
+      ["c", "d", "the item is available in"],
+      ["c", "end_1", "No"],
+    ]);
+    expect(graph.zones).toEqual([{ id: "backend", label: "Order handling and stock" }]);
+    expect(notes).toEqual([
+      "line 11: style is not kept; colours come from the palette",
+      "line 12: style is not kept; colours come from the palette",
+      'node "A": its label "OrderSubmissionStartup Reads the settings" is cut to "OrderSubmissionStartup"',
+      'node "B": its label "InventoryReservationProviderFactory" is cut to "InventoryReservationProv"',
+      'subgraph "Backend": its label "Order handling and stock keeping" is cut to "Order handling and stock"',
+      'edge C --> D: its label "the item is available in the warehouse" is cut to "the item is available in"',
+    ]);
+  });
+
+  it("reads arrows to whole groups, and adds nothing for a group that is only styled", async () => {
+    const result = await fixture("arrows-to-groups.mmd");
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph } = result.value;
+    const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label;
+    expect(graph.edges.map((e) => [label(e.from), label(e.to)])).toEqual([
+      ["Browser", "Web servers"],
+      ["Web servers", "App"],
+      ["App", "Store"],
+      ["Proxy", "Static files"],
+    ]);
+    const inZone = (id: string) => graph.nodes.filter((n) => n.zone === id).map((n) => n.label);
+    expect(graph.zones.map((z) => [z.label, inZone(z.id).sort()])).toEqual([
+      ["Web servers", ["Proxy", "Static files", "Web servers"]],
+      ["App", ["API", "App"]],
+      ["Store", ["Main DB", "Store"]],
+      ["Tools", ["Linter"]],
+    ]);
+  });
+
+  it("reads ids that are paths, and a label with an arrow in it as a block can hold it", async () => {
+    const result = await fixture("paths-and-codes.mmd");
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const { graph } = result.value;
+    expect(graph.nodes.map((n) => n.id)).toContain("features_shopping_basket_repository");
+    expect(graph.nodes.at(-1)?.label).toBe("OUT_OF_STOCK → 409");
+    const back = parseExplain(writeExplain({ graph }));
+    expect(back.ok && back.value.graph).toEqual(graph);
+  });
+
+  it("keeps a saved label as it is, whatever Mermaid would read in it", async () => {
+    const labels = ["A &amp; B", "&lt;id&gt; & x", "x -> <b>y</b>", "a <-> b <br>"];
+    const graph: Graph = {
+      version: 1,
+      title: "T",
+      nodes: labels.map((label, i) => ({ id: `n${i}`, label, kind: "service" })),
+      edges: [],
+      zones: [],
+    };
+    expect(await mermaidToGraph(graphToMermaid(graph), graph)).toEqual({
+      ok: true,
+      value: { graph, notes: [] },
+    });
   });
 
   it("names the line Mermaid cannot read, after front matter and directives too", async () => {

@@ -1,0 +1,18 @@
+flowchart LR
+  %% Arrows that start or end at a whole group, and one group only styled.
+  Browser([Browser]) -->|HTTPS| Web
+  Web --> App
+  App --> Store
+  subgraph Web [Web servers]
+    Proxy[Proxy] --> Static[Static files]
+  end
+  subgraph App
+    Api[API]
+  end
+  subgraph Store
+    Main[(Main DB)]
+  end
+  subgraph Tools
+    Lint[Linter]
+  end
+  style Tools fill:#eee

@@ -6,7 +6,7 @@ import { DEFAULT_FOLLOW } from "../schema/stage.ts";
 import type { Action, Beat } from "../schema/storyboard.ts";
 import type { Look } from "./look.ts";
 import type { Explained } from "./parse.ts";
-import { DEFAULT_TONE, isDeclaration } from "./statements.ts";
+import { ACTION, DEFAULT_TONE, isDeclaration } from "./statements.ts";
 import { defaultId, edgesBetween, type HeaderKey, splitOptions } from "./syntax.ts";
 
 type Named = { readonly id: string; readonly label: string };
@@ -181,7 +181,8 @@ const nameOf = (things: readonly Named[], id: string): string => {
 };
 
 /** A label that reads back as itself where a line names a thing: in a list, after a keyword, around an arrow. */
-const canName = (label: string): boolean => !/[,:|[\]]|->/.test(label) && label === label.trim();
+const canName = (label: string): boolean =>
+  !/[,:|[\]]|->/.test(label) && label === label.trim() && !ACTION.test(`${label} ->`);
 
 /**
  * Writes `id x` only where the reader would give the thing another id: the

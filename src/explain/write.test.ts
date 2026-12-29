@@ -214,6 +214,23 @@ describe("writeExplain", () => {
     ]);
   });
 
+  it("names a node by its id where its label would start a step's line as a keyword", () => {
+    for (const label of [
+      "Show spinner",
+      "highlight",
+      "Callout box",
+      "Badge printer",
+      "Dim all but one",
+    ]) {
+      const text = `title: T\n\n${label}: service [id first]\nOther: service\n\n# One\n- It starts.\n  show first, Other\n- It goes.\n  first -> Other\n- It ends.\n  highlight first\n`;
+      const read = parseExplain(text);
+      if (!read.ok) throw new Error(JSON.stringify(read.errors));
+      const written = writeExplain(read.value);
+      expect(written).toContain("  first -> Other");
+      expect(parseExplain(written), label).toEqual(read);
+    }
+  });
+
   it("marks what starts with the line above it, after the arrow's id (decision 121)", () => {
     const text = [
       "A -> B: x [id one]",
