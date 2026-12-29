@@ -19,6 +19,12 @@ export const ExcalidrawElementSchema = z.looseObject({
   endBinding: z.looseObject({ elementId: z.string() }).nullish(),
   startArrowhead: z.string().nullish(),
   endArrowhead: z.string().nullish(),
+  x: z.number().optional(),
+  y: z.number().optional(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  /** An arrow's or a line's points, from its own x and y. */
+  points: z.array(z.array(z.number())).optional(),
 });
 export type ExcalidrawElement = z.output<typeof ExcalidrawElementSchema>;
 
@@ -34,6 +40,13 @@ export const SHAPE_KINDS = {
   ellipse: "actor",
   diamond: "decision",
 } as const satisfies Readonly<Record<string, NodeKind>>;
+
+export const isShape = (type: string): type is keyof typeof SHAPE_KINDS =>
+  Object.hasOwn(SHAPE_KINDS, type);
+
+/** An element's text as it was written, without the breaks a shape's width gives it. */
+export const textOf = (element: ExcalidrawElement): string | undefined =>
+  (element.originalText ?? element.text)?.trim() || undefined;
 
 /** The element types that become edges. */
 export const LINE_TYPES: readonly string[] = ["arrow", "line"];

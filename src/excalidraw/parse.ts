@@ -4,8 +4,10 @@ import {
   type ExcalidrawElement as Element,
   ExcalidrawFileSchema,
   FRAME_TYPES,
+  isShape,
   LINE_TYPES,
   SHAPE_KINDS,
+  textOf,
 } from "../schema/excalidraw.ts";
 import {
   edgeIdBase,
@@ -18,30 +20,28 @@ import {
   parseGraph,
 } from "../schema/graph.ts";
 import { fail, ok, type Result } from "../schema/result.ts";
+import { NOTES } from "./notes.ts";
+import { attachedText, readPlaces } from "./place.ts";
 
-const isShape = (type: string): type is keyof typeof SHAPE_KINDS =>
-  Object.hasOwn(SHAPE_KINDS, type);
+type Zone = Graph["zones"][number];
 
 /** Text as one line: an element's text may wrap. */
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /** A kind written after a shape's text, in brackets: `Stock (database)`. */
-const KIND_IN_TEXT = new RegExp(`^(.*?)\\s*\\((${NODE_KINDS.join("|")})\\)\\s*$`, "i");
+const KIND_IN_TEXT = new RegExp(`^(.*?)\\s*\\((${NODE_KINDS.join("|")})\\)\\s*$`, "is");
 
-/** A shape's or an arrow's text: the text bound to it, on one line. */
-const textIn = (elements: readonly Element[], containerId: string): string | undefined => {
-  const bound = elements.find((e) => e.type === "text" && e.containerId === containerId);
-  const text = bound?.originalText ?? bound?.text;
-  return text === undefined ? undefined : oneLine(text) || undefined;
-};
+/** The things of each type, in the order the types come. */
+const byType = (elements: readonly Element[]) => Map.groupBy(elements, (element) => element.type);
 
 /**
  * An Excalidraw drawing as a graph (SPEC, Excalidraw): rectangles,
  * diamonds and ellipses are nodes, named by their text, of the kind their
  * shape suggests unless the text names one (`Stock (database)`); arrows
- * bound to a node at both ends are edges, labelled by their text; frames
- * are zones. Anything else is skipped, and each skipped element, cut
- * label or reversed arrow is named in `notes`.
+ * between two of them are edges, labelled by their text; frames, and shapes
+ * around others, are zones. What the author did not attach is read by where
+ * it is (`readPlaces`). What is left out or changed is in `notes`, one for
+ * all that are alike.
  */
 export const excalidrawToGraph = (
   data: unknown,
@@ -50,6 +50,7 @@ export const excalidrawToGraph = (
   const file = parseWith(ExcalidrawFileSchema, data);
   if (!file.ok) return file;
   const elements = file.value.elements.filter((e) => !e.isDeleted);
+  const places = readPlaces(elements);
   const notes: string[] = [];
   const taken = new Set<string>();
   const idFor = (name: string) => {
@@ -58,58 +59,132 @@ export const excalidrawToGraph = (
     return id;
   };
   const where = new Map<string, string>();
+  const cut = (what: string, written: string): string => {
+    const line = oneLine(written);
+    const label = fitLabel(line);
+    if (label !== line) notes.push(`${what} "${line}": its label is cut to "${label}"`);
+    return label;
+  };
+  const nameOf = (element: Element): string | undefined => {
+    const text = places.names.get(element.id);
+    return text && textOf(text);
+  };
 
-  const frames = elements.filter((e) => FRAME_TYPES.includes(e.type));
-  const zoneOf = new Map<string, string>();
-  const zones = frames.map((frame, i) => {
+  const zones: Zone[] = [];
+  const zoneOf = new Map<string, Zone>();
+  const addZone = (element: Element, what: string, written: string): Zone => {
+    const label = cut(what, written);
+    where.set(`zones[${zones.length}]`, `${what} "${oneLine(written)}"`);
+    const zone = { id: idFor(label), label };
+    zones.push(zone);
+    zoneOf.set(element.id, zone);
+    return zone;
+  };
+  const namelessFrames: string[] = [];
+  for (const [i, frame] of elements.filter((e) => FRAME_TYPES.includes(e.type)).entries()) {
     const name = frame.name?.trim();
-    const label = fitLabel(name || `Frame ${i + 1}`);
-    if (!name) notes.push(`frame "${frame.id}" has no name, so it is "${label}"`);
-    else if (label !== name) notes.push(`frame "${name}": its name is cut to "${label}"`);
-    const id = idFor(label);
-    zoneOf.set(frame.id, id);
-    where.set(`zones[${i}]`, `frame "${frame.name ?? frame.id}"`);
-    return { id, label };
-  });
-
-  const nodeOf = new Map<string, GraphNode>();
-  const nodes: GraphNode[] = [];
-  for (const shape of elements) {
-    if (!isShape(shape.type)) continue;
-    const shapeKind: NodeKind = SHAPE_KINDS[shape.type];
-    const text = textIn(elements, shape.id);
-    const named = text === undefined ? undefined : KIND_IN_TEXT.exec(text);
-    const kind = NODE_KINDS.find((k) => k === named?.[2]?.toLowerCase()) ?? shapeKind;
-    const name = (named?.[1] ?? text)?.trim();
-    const written = name || `${shape.type} ${nodes.length + 1}`;
-    if (!name) notes.push(`${shape.type} "${shape.id}" has no name, so it is "${written}"`);
-    const label = fitLabel(written);
-    if (label !== written) notes.push(`${shape.type} "${written}": its label is cut to "${label}"`);
-    const zone = shape.frameId ? zoneOf.get(shape.frameId) : undefined;
-    const node = { id: idFor(label), label, kind, ...(zone !== undefined ? { zone } : {}) };
-    where.set(`nodes[${nodes.length}]`, `${shape.type} "${written}"`);
-    nodes.push(node);
-    nodeOf.set(shape.id, node);
+    const { label } = addZone(frame, "frame", name || `Frame ${i + 1}`);
+    if (!name) namelessFrames.push(label);
   }
+  const namelessGroups: string[] = [];
+  for (const group of elements.filter((e) => places.groups.has(e.id))) {
+    const name = nameOf(group);
+    const zone = addZone(group, "group", name ?? `Group ${namelessGroups.length + 1}`);
+    if (name === undefined) namelessGroups.push(zone.label);
+  }
+  notes.push(
+    ...NOTES.nameless("frame", namelessFrames),
+    ...NOTES.nameless("group", namelessGroups),
+    ...NOTES.aroundGroups(
+      elements
+        .filter((e) => places.aroundGroups.has(e.id))
+        .flatMap((e) => nameOf(e) ?? [])
+        .map(oneLine),
+    ),
+  );
 
-  const edges: GraphEdge[] = [];
-  for (const arrow of elements.filter((e) => LINE_TYPES.includes(e.type))) {
-    const start = arrow.startBinding ? nodeOf.get(arrow.startBinding.elementId) : undefined;
-    const end = arrow.endBinding ? nodeOf.get(arrow.endBinding.elementId) : undefined;
-    const text = textIn(elements, arrow.id);
-    const named = text ? `${arrow.type} "${text}"` : `${arrow.type} "${arrow.id}"`;
-    if (!start || !end) {
-      notes.push(`${named} is skipped: it is not joined to a shape at both ends`);
+  const nodes: GraphNode[] = [];
+  const nodeOf = new Map<string, GraphNode>();
+  const addNode = (element: Element, written: string, label: string, kind: NodeKind) => {
+    const zone = zoneOf.get(
+      places.groups.has(element.id)
+        ? element.id
+        : (places.groupOf.get(element.id) ?? element.frameId ?? ""),
+    );
+    const node = { id: idFor(label), label, kind, ...(zone ? { zone: zone.id } : {}) };
+    where.set(`nodes[${nodes.length}]`, `${element.type} "${oneLine(written)}"`);
+    nodes.push(node);
+    nodeOf.set(element.id, node);
+  };
+  const standIns: string[] = [];
+  const namelessShapes: string[] = [];
+  let decoration = 0;
+  for (const element of elements) {
+    const group = zoneOf.get(element.id);
+    if (!places.nodes.has(element.id)) {
+      const isDecoration =
+        isShape(element.type) &&
+        !(places.names.has(element.id) || group || places.partOf.has(element.id));
+      if (isDecoration) decoration += 1;
       continue;
     }
+    if (group) {
+      standIns.push(group.label);
+      addNode(element, group.label, group.label, "service");
+      continue;
+    }
+    const text = (element.type === "text" ? textOf(element) : nameOf(element)) ?? "";
+    const [, words = text, kind] = KIND_IN_TEXT.exec(text) ?? [];
+    const written = words.trim() || `${element.type} ${nodes.length + 1}`;
+    if (!words.trim()) namelessShapes.push(written);
+    addNode(
+      element,
+      written,
+      cut(element.type, written),
+      NODE_KINDS.find((k) => k === kind?.toLowerCase()) ??
+        (isShape(element.type) ? SHAPE_KINDS[element.type] : "service"),
+    );
+  }
+  if (nodes.length === 0 && decoration > 0)
+    return fail([
+      {
+        path: "nodes",
+        message: "no shape has a name or an arrow: write each shape's name on it",
+      },
+    ]);
+  notes.push(
+    ...NOTES.standIns(standIns),
+    ...NOTES.nameless("shape", namelessShapes),
+    ...NOTES.decoration(decoration),
+    ...NOTES.steps(places.steps.size),
+  );
+
+  const edges: GraphEdge[] = [];
+  const labels = attachedText(elements);
+  const arrows = elements.filter((e) => LINE_TYPES.includes(e.type));
+  const labelText = (arrow: Element) => {
+    const text = labels.get(arrow.id);
+    return text && textOf(text);
+  };
+  const notJoined: Element[] = [];
+  const bothWays: string[] = [];
+  let guessed = 0;
+  for (const arrow of arrows) {
+    const join = places.joins.get(arrow.id);
+    const start = nodeOf.get(join?.from ?? "");
+    const end = nodeOf.get(join?.to ?? "");
+    if (!start || !end) {
+      notJoined.push(arrow);
+      continue;
+    }
+    if (join?.guessed) guessed += 1;
+    const text = labelText(arrow);
+    const named = `${arrow.type} "${text ? oneLine(text) : arrow.id}"`;
     // An arrowhead only at the start points the edge the other way.
     const reversed = Boolean(arrow.startArrowhead) && !arrow.endArrowhead;
     const [from, to] = reversed ? [end, start] : [start, end];
-    if (arrow.startArrowhead && arrow.endArrowhead)
-      notes.push(`${named} points both ways; it is drawn from "${from.label}" to "${to.label}"`);
-    const label = text === undefined ? undefined : fitLabel(text);
-    if (label !== undefined && label !== text)
-      notes.push(`${named}: its label is cut to "${label}"`);
+    if (arrow.startArrowhead && arrow.endArrowhead) bothWays.push(`${from.label} → ${to.label}`);
+    const label = text && cut(arrow.type, text);
     where.set(`edges[${edges.length}]`, named);
     edges.push({
       id: idFor(label ?? edgeIdBase(from.id, to.id)),
@@ -118,22 +193,32 @@ export const excalidrawToGraph = (
       ...(label !== undefined ? { label } : {}),
     });
   }
+  notes.push(...NOTES.bothWays(bothWays), ...NOTES.guessed(guessed));
+  for (const [type, some] of byType(notJoined))
+    notes.push(
+      ...NOTES.notJoined(type, some.length, some.flatMap((e) => labelText(e) ?? []).map(oneLine)),
+    );
 
-  const read = new Set([
+  const used = new Set([
     ...nodeOf.keys(),
-    ...frames.map((f) => f.id),
-    ...elements.filter((e) => LINE_TYPES.includes(e.type)).map((e) => e.id),
+    ...[...places.names.values()].map((text) => text.id),
+    ...arrows.flatMap((arrow) => labels.get(arrow.id)?.id ?? []),
   ]);
-  const kept = `only ${[...Object.keys(SHAPE_KINDS), ...LINE_TYPES, "frame"].map((t) => `${t}s`).join(", ")} are read`;
-  for (const e of elements) {
-    if (read.has(e.id)) continue;
-    if (e.type === "text") {
-      if (e.containerId && read.has(e.containerId)) continue;
-      notes.push(
-        `text "${oneLine(e.originalText ?? e.text ?? "")}" is skipped: it is not on a shape or an arrow`,
-      );
-    } else notes.push(`${e.type} "${e.id}" is skipped: ${kept}`);
-  }
+  const unused = byType(
+    elements.filter(
+      ({ id, type }) =>
+        !used.has(id) &&
+        !isShape(type) &&
+        !LINE_TYPES.includes(type) &&
+        !FRAME_TYPES.includes(type),
+    ),
+  );
+  for (const [type, some] of unused)
+    notes.push(
+      ...(type === "text"
+        ? NOTES.texts(some.flatMap((e) => textOf(e) ?? []).map(oneLine))
+        : NOTES.notRead(type, some.length)),
+    );
 
   const graph = parseGraph({ version: 1, title, nodes, edges, zones });
   if (!graph.ok)

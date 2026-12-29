@@ -1657,14 +1657,26 @@ copies to the clipboard) and keeps only what a graph can hold:
 | In the drawing | In the graph |
 |---|---|
 | A rectangle, ellipse or diamond | A node named by its text: a service, an actor or a decision, unless the text ends with a kind in brackets (`Stock (database)`) |
-| An arrow (or line) joined to two such shapes | An edge labelled by its text; a head only at the start points it the other way |
+| An arrow between two such shapes | An edge labelled by its text; a head only at the start points it the other way |
+| A line attached to two such shapes | The same |
 | A frame | A zone named by the frame's name (`Frame 1` when it has none); the shapes in it are in the zone |
-| Anything else (free text, pictures, freehand, a loose arrow) | Skipped |
+| A shape around others | A zone, as a frame is (`Group 1` when it has no name) |
+| Text that stands alone, with an arrow to it | A node |
+| Anything else (other text, pictures, freehand, a loose arrow, a shape with no name and no arrow, a step's number: one or two digits, when other shapes have words) | Left out |
+
+What the author attached comes first: a text to its shape, an arrow to what it
+joins. The rest is read by where it is (decision 130, `readPlaces`): text on a
+shape names it; an arrow joins the nearest shape within 20 pixels of its end, else text
+that stands alone there, while there is room for it as a node;
+a node is in the innermost shape around it; and a group's name is above or
+below all that is in it. Two shapes, one in the other, with one name between
+them are one node. An arrow to a group joins a node that stands for it.
 
 Ids are made from the labels, as the `explain` format makes them. A label
-longer than the schema takes is cut at a word. Each skipped element, cut
-label, unnamed shape and two-headed arrow is a note that names it, which
-the CLI prints and the MCP result returns. The project has no storyboard:
+longer than the schema takes is cut at a word. What is left out, made up or guessed is in the notes, one for all that
+are alike, and a cut label has its own; the CLI prints them and the MCP
+result returns them. A drawing where no shape has a name or an arrow is an
+error. The project has no storyboard:
 it starts at its graph gate, and the script is written as for any graph.
 
 ## App and stack
