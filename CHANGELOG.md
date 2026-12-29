@@ -3,6 +3,30 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.12.0](https://github.com/bybash/explain-it/compare/v0.11.0...v0.12.0) (2026-12-29)
+
+
+- **Anything can happen at the same moment.** Until now only an arrow or a
+  `highlight` could start with the line above it. Now every line can, so three
+  boxes come in at once, or an arrow brings its callout and a badge with it.
+  - In an `explain` file, end the line with `[together]`. On `show A, B
+    [together]` both boxes start with the line above. A badge takes it beside
+    its tone: `badge Stock: held [tone ok, together]`.
+  - Agents and drafts in the app use it too, where things really happen at
+    once.
+  - The checks tell you when more than four things start together, which is
+    hard to follow, and when two `dim all but` lines do, as only the last one
+    shows. They never stop you.
+- **A step keeps its words on the interactive page.** When you step to a
+  moment, or pause on the way, its subtitle and callouts now stay on screen.
+  Before, they had just faded, so you looked at the picture without them.
+  Videos are not changed.
+
+Good to know: scripts you already have play as before, with one exception. A
+callout or a badge in an `explain` file whose own words end in `[together]`
+now loses that word and starts with the line above it. 0.11.0 and older cannot
+open a script that uses `[together]` on the new lines.
+
 ## [0.11.0](https://github.com/bybash/explain-it/compare/v0.10.0...v0.11.0) (2026-12-27)
 
 - **Narration you can follow with your eyes closed.** Each line now says its

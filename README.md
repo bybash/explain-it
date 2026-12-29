@@ -163,7 +163,7 @@ project folder or `checks.json` helps.
 
 ## Status
 
-Released: v0.11.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
+Released: v0.12.0. <!-- x-release-please-version --> In the web app, a chat with your own LLM key
 drafts the graph and the script with you; from your IDE, its agent can do
 the same over MCP, asking you three short questions at most, and explain a
 code change as before, after and what to review, with a GIF, a TL;DR card
@@ -336,9 +336,9 @@ Agents over MCP can send a block with `import_explain`.
 
 What happens in a step plays one line after another. End an arrow or a
 `highlight` with `[together]` (new in 0.10.0) and it starts with the line above
-it. From the next version any line can: `show`, `callout`, `badge` and
-`dim all but` too. Under a part, `code:` and
-`status:` lines (new in 0.10.0) say which function it is and whether it exists
+it. So can `show`, `callout`, `badge` and `dim all but` (new in 0.12.0), so
+three nodes come in at once, or an arrow brings its callout. Under a part,
+`code:` and `status:` lines (new in 0.10.0) say which function it is and whether it exists
 yet.
 
 The same file can say how the video looks and sounds, in lines at its top.
