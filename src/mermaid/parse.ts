@@ -1,3 +1,5 @@
+import { colourDiagram } from "../imported/colours.ts";
+import { kindOfName } from "../imported/kinds.ts";
 import { MAX_ID_LENGTH } from "../schema/common.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import {
@@ -8,11 +10,9 @@ import {
   parseGraph,
 } from "../schema/graph.ts";
 import { fail, ok, type Result } from "../schema/result.ts";
-import { colourDiagram } from "./colours.ts";
 import type { Arrow, Diagram } from "./diagram.ts";
 import { fillOf } from "./fill.ts";
 import { KIND_SHAPES } from "./generate.ts";
-import { kindOfName } from "./kinds.ts";
 import { readable } from "./mermaid-db.ts";
 import { tidyDiagram } from "./tidy.ts";
 

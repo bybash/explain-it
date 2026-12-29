@@ -39,6 +39,7 @@ core (pure: no files, network, clock or randomness)
              edges, overlays, cards, themes; runs in the browser
   mermaid/   graph ⇄ Mermaid
   excalidraw/ an Excalidraw drawing as a graph
+  imported/  what both readers share: colours by group, kinds by name
   guidance/  the authoring guide, built from the schemas
   checks/    layout, reading speed, narration fit, story, fixes
 

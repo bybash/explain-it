@@ -1671,6 +1671,8 @@ that stands alone there, while there is room for it as a node;
 a node is in the innermost shape around it; and a group's name is above or
 below all that is in it. Two shapes, one in the other, with one name between
 them are one node. An arrow to a group joins a node that stands for it.
+Groups are coloured, and names say a kind, as in a new Mermaid diagram
+(decision 129), but for a diamond, which is a decision.
 
 Ids are made from the labels, as the `explain` format makes them. A label
 longer than the schema takes is cut at a word. What is left out, made up or guessed is in the notes, one for all that
@@ -1948,6 +1950,7 @@ src/
   mermaid/     parse and generate
   explain/     the `explain` format: read and write
   excalidraw/  an Excalidraw drawing as a graph
+  imported/    what the readers of diagrams share: colours by group, kinds by name
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures
   mcp/         MCP endpoint and tools
