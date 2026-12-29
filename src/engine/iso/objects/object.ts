@@ -4,7 +4,7 @@ import { MAX_LIFT } from "../motion.ts";
 import { project, type View } from "../project.ts";
 import { PLATFORM, UNITS_PER_GRID } from "../sizes.ts";
 import { KIND_OBJECTS } from "./kinds.ts";
-import { block, type Drawing, frameOf, LINE_WIDTH, type Mark } from "./marks.ts";
+import { bands, block, type Drawing, frameOf, LINE_WIDTH, type Mark } from "./marks.ts";
 import { outlineOf } from "./outline.ts";
 import { objectOf } from "./select.ts";
 import { SEMANTIC_OBJECTS } from "./semantic.ts";
@@ -38,12 +38,13 @@ const BARE_UNITS_PER_GRID = 21;
 
 /**
  * The drawing of a node as a recognisable object, on a thin platform or
- * straight on the floor. Pure geometry: `drawObject` puts it on the page.
+ * straight on the floor; a `proposed` node's platform has bands (decision
+ * 131). Pure geometry: `drawObject` puts it on the page.
  */
 export const nodeObject = (
   { kind, icon, centre }: ObjectNode,
   view: View,
-  { platform }: { readonly platform: boolean },
+  { platform, proposed = false }: { readonly platform: boolean; readonly proposed?: boolean },
 ): NodeObject => {
   const frame = frameOf(view);
   const floor = project({ ...centre, z: 0 }, view);
@@ -64,6 +65,7 @@ export const nodeObject = (
           top: 0,
         })
       : []),
+    ...(platform && proposed ? bands(frame, PLATFORM.half, 0) : []),
     shadow,
   ];
   const x = floor.x;

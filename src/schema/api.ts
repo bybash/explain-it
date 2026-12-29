@@ -19,6 +19,7 @@ import { GraphSchema } from "./graph.ts";
 import { LayoutSchema } from "./layout.ts";
 import { DefaultLookSchema } from "./look.ts";
 import { NarrationSchema } from "./narration.ts";
+import { NotesSchema } from "./notes.ts";
 import { GATES, ProjectSchema } from "./project.ts";
 import {
   MakeSchema,
@@ -154,6 +155,8 @@ export const OpenedProjectSchema = z.object({
   card: CardSchema.nullable(),
   layout: LayoutSchema.nullable(),
   config: ConfigSchema.nullable(),
+  /** The notes on its parts, when it has any, for the preview to draw what the render does. */
+  notes: NotesSchema.optional(),
   problems: z.array(ValidationErrorSchema),
 });
 

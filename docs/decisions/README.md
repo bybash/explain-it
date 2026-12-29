@@ -131,3 +131,4 @@ later record supersedes an earlier one and says so.
 | [125](125-what-a-prompt-cannot-change.md) | What a prompt cannot change |
 | [126](126-a-step-at-rest-keeps-its-words.md) | A step at rest keeps its words |
 | [127](127-anything-can-start-together.md) | Anything can start together |
+| [131](131-a-status-on-the-picture.md) | A status on the picture |

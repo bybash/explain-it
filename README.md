@@ -34,7 +34,7 @@ Every render writes, in a light theme, a dark one or both:
   node or an edge (new in 0.7.0) says what it is, what it
   gets and sends (new in 0.9.0) and what it does in that step, with your agent's note on it. On a
   codebase it also shows the code behind a node, and whether it is new, changed,
-  removed or only proposed (new in 0.10.0). The voice
+  removed or only proposed (new in 0.10.0), and the picture marks which. The voice
   is in the file too, off until the reader turns it on. To present it in
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes

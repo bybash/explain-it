@@ -15,7 +15,7 @@ import { fitView, withCamera } from "./iso/frame.ts";
 import { framingPoints } from "./iso/framing.ts";
 import { nameRegion, rectangle } from "./iso/names.ts";
 import type { View } from "./iso/project.ts";
-import { buildScene, type Scene } from "./iso/scene.ts";
+import { buildScene, type Scene, type Statuses } from "./iso/scene.ts";
 import { renderNames, renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
 import { type CaptionWriter, captionWriter } from "./overlays/caption.ts";
@@ -36,6 +36,8 @@ export type Drawing = {
   readonly cameras: Readonly<Record<string, Camera>>;
   /** The degrees the scenes are seen from, for an angle other than isometric (decision 047). */
   readonly elevation: number | undefined;
+  /** What each node's tag says of whether it is there yet, by node id (decision 131). */
+  readonly statuses: Statuses;
   /** What a camera that follows the beats looks at, when there is one (decision 069). */
   readonly follow?: Follow;
 };
@@ -53,7 +55,7 @@ const sceneGraph = (graph: Graph, scene: ScenePlan): Graph => {
 
 /** Frames a scene's nodes, zones and routes into the content region. */
 const framed = (
-  { layout, routes, regions, cameras, elevation }: Drawing,
+  { layout, routes, regions, cameras, elevation, statuses }: Drawing,
   scene: ScenePlan,
   cut: Graph,
 ): { view: View; shape: Scene } => {
@@ -63,7 +65,8 @@ const framed = (
       return at ? [[id, at]] : [];
     }),
   );
-  const shapeAt = (view: View) => orThrow(buildScene(cut, positions, view), `scene ${scene.id}`);
+  const shapeAt = (view: View) =>
+    orThrow(buildScene(cut, positions, view, statuses), `scene ${scene.id}`);
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
   const fitted = fitView(

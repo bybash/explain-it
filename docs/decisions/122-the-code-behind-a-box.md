@@ -1,5 +1,8 @@
 # 122. The code behind a box, and whether it exists yet
 
+Partly superseded by [131](131-a-status-on-the-picture.md): the picture shows
+a node's status too.
+
 ## Context
 
 Agents over MCP explain code they have just read, and changes and proposals.

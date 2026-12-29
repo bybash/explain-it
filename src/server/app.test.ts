@@ -200,6 +200,22 @@ describe("GET /api/projects/:slug", () => {
     expect(body.config.cards.title.title).toBe("Signing in with OAuth");
   });
 
+  it("gives the notes with the project, for the preview to draw a node's status", async () => {
+    copyExample("oauth-example");
+    const open = async () => (await app.request("/api/projects/oauth-example")).json();
+    const file = join(projectsDir, "oauth-example", "notes.json");
+    writeFileSync(file, JSON.stringify({ version: 1, status: { user: "changed", gone: "new" } }));
+    expect((await open()).notes).toEqual({ version: 1, status: { user: "changed" } });
+    writeFileSync(file, JSON.stringify({ version: 1, status: { user: "gone" } }));
+    const broken = await open();
+    expect(broken).not.toHaveProperty("notes");
+    expect(broken.problems).toMatchObject([{ path: "notes.json: status.user" }]);
+    rmSync(file);
+    const none = await open();
+    expect(none).not.toHaveProperty("notes");
+    expect(none.problems).toEqual([]);
+  });
+
   it("gives the files a new project does not have yet as null", async () => {
     await create({ name: "Checkout" });
     const body = await (await app.request("/api/projects/checkout")).json();

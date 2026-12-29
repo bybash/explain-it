@@ -9,12 +9,16 @@ const CHECKS_VERSION = 2;
 
 /**
  * A key of what the checks look at: the graph, the script, the layout, the
- * style, and how the brief has the narration told. The voice's measured lengths follow from the script and the
+ * style, how the brief has the narration told, and each node's status, which
+ * widens its name (decision 131). The voice's measured lengths follow from the script and the
  * voice settings, so they are left out, and a reader without the voice can
  * still tell whether a report is about the files as they are.
  */
 export const checkedFilesKey = (
-  project: Pick<ProjectFiles, "graph" | "storyboard" | "layout" | "config" | "narrationStyle">,
+  project: Pick<
+    ProjectFiles,
+    "graph" | "storyboard" | "layout" | "config" | "narrationStyle" | "notes"
+  >,
 ): string =>
   createHash("sha256")
     .update(
@@ -25,6 +29,8 @@ export const checkedFilesKey = (
         project.layout,
         project.config,
         project.narrationStyle,
+        // Only when there is one, so a report on a project without any still holds.
+        ...(project.notes?.status ? [project.notes.status] : []),
       ]),
     )
     .digest("hex")

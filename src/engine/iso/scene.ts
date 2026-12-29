@@ -2,6 +2,7 @@ import { DEFAULT_CATEGORY } from "../../schema/colours.ts";
 import { referenceErrors } from "../../schema/common.ts";
 import type { Validated, ValidationError } from "../../schema/errors.ts";
 import type { Graph, NodeKind } from "../../schema/graph.ts";
+import type { Notes, PartStatus } from "../../schema/notes.ts";
 import { fail, ok } from "../../schema/result.ts";
 import { KIND_STYLES } from "../theme/kinds.ts";
 import { type NodeObject, nodeObject } from "./objects/object.ts";
@@ -15,6 +16,9 @@ type Projector = (x: number, y: number, z: number) => ScreenPoint;
 /** Where each node's footprint starts, in grid units. Layout produces these. */
 export type Positions = Readonly<Record<string, { readonly x: number; readonly y: number }>>;
 
+/** Whether a node is new, changed, removed or only proposed, by its id (decision 131). */
+export type Statuses = Readonly<NonNullable<Notes["status"]>>;
+
 export type Polygon = readonly ScreenPoint[];
 
 export type NodeShape = {
@@ -27,6 +31,8 @@ export type NodeShape = {
   readonly icon: string;
   /** The icon its tag shows beside the name: one the graph chose and the object cannot show. */
   readonly tagIcon?: string;
+  /** What its tag says after the name, for a node that is not as it always was. */
+  readonly status?: PartStatus;
   /** The floor the layout keeps for it, in grid units. */
   readonly footprint: Footprint;
   /** Its drawing, placed on the screen. */
@@ -67,7 +73,12 @@ export type Scene = {
 /** How far the floor reaches beyond the outermost node or zone, in grid units. */
 const FLOOR_MARGIN = 2;
 
-export const buildScene = (graph: Graph, positions: Positions, view: View): Validated<Scene> => {
+export const buildScene = (
+  graph: Graph,
+  positions: Positions,
+  view: View,
+  statuses: Statuses = {},
+): Validated<Scene> => {
   const errors = positionErrors(graph, positions);
   if (errors.length > 0) return fail(errors);
 
@@ -77,8 +88,10 @@ export const buildScene = (graph: Graph, positions: Positions, view: View): Vali
     if (!position) return [];
     const { kind } = node;
     const icon = node.icon ?? KIND_STYLES[kind].icon;
+    const status = Object.hasOwn(statuses, node.id) ? statuses[node.id] : undefined;
     const object = nodeObject({ kind, icon, centre: centreOf(kind, position) }, view, {
       platform: true,
+      proposed: status === "proposed",
     });
     return [
       {
@@ -88,6 +101,7 @@ export const buildScene = (graph: Graph, positions: Positions, view: View): Vali
         category: node.category ?? KIND_STYLES[kind].category,
         icon,
         ...(showsIcon(kind, icon) ? {} : { tagIcon: icon }),
+        ...(status ? { status } : {}),
         footprint: footprintOf(kind, position),
         object,
         outline: object.outline,

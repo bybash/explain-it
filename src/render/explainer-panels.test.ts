@@ -424,6 +424,8 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
       const page = await open(1300, 900, 4, coded);
       await idp(page).click();
       expect(await status(page).textContent()).toBe("Proposed");
+      // The picture says it too, without a click (decision 131).
+      expect(await idp(page).locator(".tag-status").textContent()).toBe("Proposed");
       expect(await code(page).locator("h3").textContent()).toBe("Suggested code IdentityProvider");
       expect(await code(page).locator("li").allTextContents()).toEqual([
         expect.stringMatching(/^authorize\(/),

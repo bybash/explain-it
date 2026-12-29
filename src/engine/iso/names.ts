@@ -69,6 +69,27 @@ export const nameBox = (
   return choose(candidates, bounds, obstacles).box;
 };
 
+/** The first of a tag's arrangements that has a free place, with that place; the one that covers least when none has. */
+export const roomFor = <T extends { readonly size: Size }>(
+  arrangements: readonly [T, ...T[]],
+  outline: Polygon,
+  bounds: Rect,
+  obstacles: readonly Polygon[],
+): { readonly arrangement: T; readonly box: Rect } => {
+  const placed = (arrangement: T) => {
+    const box = nameBox(outline, arrangement.size, bounds, obstacles);
+    return { arrangement, box, covers: obstacles.reduce((sum, o) => sum + overlapArea(o, box), 0) };
+  };
+  const [first, ...others] = arrangements;
+  let best = placed(first);
+  for (const arrangement of others) {
+    if (best.covers < TOUCHING) break;
+    const next = placed(arrangement);
+    if (next.covers < best.covers) best = next;
+  }
+  return best;
+};
+
 /** Try the two near edges first. Keep the heading outside its own platform. */
 export const zoneBox = (
   platform: Polygon,

@@ -77,6 +77,18 @@ body {
   stroke-linejoin: round;
 }
 
+/* A node's status, on a chip after its name (decision 131): the same on a tinted tag and a filled one. */
+.tag-status rect {
+  fill: var(--surface);
+  stroke: var(--cat);
+  stroke-width: 1.5;
+}
+.tag-status text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .edge-line {
   fill: none;
   stroke: var(--cat);
