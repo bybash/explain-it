@@ -641,6 +641,15 @@ story: the guide told the narration never to say what the caption says, so
 | ✅ 5.11 | **Narration styles** (decision 124): Simple, Story, Detailed or Technical in the brief, each with its voice and its length | One flow drafted in each style sounds different and keeps to its style's length |
 | ✅ 5.12 | **What a prompt cannot change** (decision 125): a file cannot pose as the user, edits and the assistant's saves add no link the user did not type, and no text adds a line to an `explain` block | The planted instructions in the tests change nothing, in code, whatever the model answers |
 
+## Feedback (2026-12-28)
+
+A callout showed only while its beat played: a reader who stepped to it, or
+an author who had just written it, looked at a picture without it.
+
+| ID | Slice | Done when |
+|---|---|---|
+| ✅ 12.11 | **A step at rest keeps its words** (decision 126): the interactive page keeps a step's caption and callouts on screen where it rests, and fades them as it plays on; the video is unchanged | A link to a step with a callout opens with the callout on screen, and so does playing to it; the golden stills are the same |
+
 ## Carried over
 
 ### From 5.10

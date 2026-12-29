@@ -222,6 +222,42 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await page.close();
   }, 60_000);
 
+  it("keeps a step's caption and callout on screen once it rests, and lets them go as it plays on (decision 126)", async () => {
+    const callout = plan().overlays.find((o) => o.kind === "callout");
+    if (!callout) throw new Error("the example has a callout");
+    const step = steps().findIndex((s) => s.end > callout.at);
+    const caption = plan().overlays.find((o) => o.id === `step:${steps()[step]?.id}`);
+    const opacity = (page: Page, of: string) =>
+      page.locator(of).evaluate((e) => Number(getComputedStyle(e).opacity));
+    const card = `.callout[data-overlay="${callout.id}"]`;
+    const shownCaption = (page: Page) =>
+      page
+        .locator(".step-caption")
+        .evaluateAll((all) =>
+          all.filter((e) => e.checkVisibility({ opacityProperty: true })).map((e) => e.textContent),
+        );
+
+    // A link to the step, and Back to it from the next one.
+    const still = await open(`#step=${step + 1}`);
+    expect(await opacity(still, card)).toBe(1);
+    expect(await shownCaption(still)).toEqual([caption && "text" in caption ? caption.text : ""]);
+    await still.getByRole("button", { name: "Next step" }).click();
+    expect(await opacity(still, card)).toBe(0);
+    await still.getByRole("button", { name: "Previous step" }).click();
+    expect(await opacity(still, card)).toBe(1);
+    await still.close();
+
+    const page = await open(`#step=${step}`, "no-preference");
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect
+      .poll(() => page.locator(".play").getAttribute("aria-label"), { timeout: 20_000 })
+      .toBe("Play");
+    expect(await opacity(page, card)).toBe(1);
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect.poll(() => opacity(page, card), { timeout: 5_000 }).toBe(0);
+    await page.close();
+  }, 60_000);
+
   it("plays an embedded WAV offline and replays the same step with reduced motion", async () => {
     const duration = Math.ceil(projectBeats(project).duration);
     const samples = Float32Array.from(

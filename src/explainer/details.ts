@@ -78,8 +78,11 @@ export const detailsPanel = (
       boxWas = undefined;
       placed = false;
     },
-    /** Puts the open details by `part`, the element on screen of what they are about, if it is there. */
-    place: (part: Element | undefined, playing: boolean) => {
+    /**
+     * Puts the open details by `part`, the element on screen of what they are
+     * about, if it is there. `kept` are the overlays shown past their time, by id.
+     */
+    place: (part: Element | undefined, playing: boolean, kept: ReadonlySet<string>) => {
       if (panel.hidden) {
         forget();
         return;
@@ -99,9 +102,11 @@ export const detailsPanel = (
         width,
         height,
       });
-      const seen = (selector: string) =>
+      const isKept = (el: Element) =>
+        el instanceof HTMLElement && kept.has(el.dataset.overlay ?? "");
+      const seen = (selector: string, which: (el: Element) => boolean = () => true) =>
         [...viewport.querySelectorAll(selector)]
-          .filter((el) => !part.contains(el) && onScreen(el))
+          .filter((el) => !part.contains(el) && onScreen(el) && which(el))
           .map((el) => rect(el.getBoundingClientRect()));
       const words = subtitle.textContent ? [rect(subtitle.getBoundingClientRect())] : [];
       const list = transcript.covers();
@@ -121,7 +126,8 @@ export const detailsPanel = (
           area: rect(area),
           size: { width: panel.offsetWidth + depth, height: panel.offsetHeight + depth },
           box,
-          taken: [...seen(TAKEN), ...words, ...(list ? [rect(list)] : [])],
+          taken: [...seen(TAKEN, (el) => !isKept(el)), ...words, ...(list ? [rect(list)] : [])],
+          kept: seen(TAKEN, isKept),
           boxes: seen(BOXES),
           labels: seen(LABELS),
         },

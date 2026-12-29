@@ -18,6 +18,9 @@ export const OVERLAY_TIMING = {
  */
 export type Entrance = "rise" | "pop" | "fade";
 
+/** An overlay a page shows past its time in the video, and how much of it, from 0 to 1 (decision 126). */
+export type Held = { readonly id: string; readonly opacity: number };
+
 /** The timeline target that holds one overlay's state. */
 export const overlayTarget = (id: string): string => `overlay:${id}`;
 
@@ -29,6 +32,19 @@ const ENTRANCES: Readonly<
   pop: { ease: "outBack", shift: 0, scale: OVERLAY_TIMING.pop },
   fade: { ease: "outQuad", shift: 0, scale: 1 },
 };
+
+/** Both fades' share of their full length: an overlay on screen for less than its fades gets shorter ones. */
+const squeezed = (span: number): number =>
+  Math.min(1, span / (OVERLAY_TIMING.enter + OVERLAY_TIMING.exit));
+
+/** When an overlay that is hidden by `until` starts to fade out: it is whole until then. */
+export const fadeOutStart = ({
+  at,
+  until,
+}: {
+  readonly at: number;
+  readonly until: number;
+}): number => until - OVERLAY_TIMING.exit * squeezed(Math.max(0, until - at));
 
 /**
  * The tweens that show one overlay from `at` and hide it by `until` (or keep
@@ -50,7 +66,7 @@ export const overlayTweens = (
   const target = overlayTarget(id);
   const { enter, exit } = OVERLAY_TIMING;
   const span = until === undefined ? Number.POSITIVE_INFINITY : Math.max(0, until - at);
-  const squeeze = Math.min(1, span / (enter + exit));
+  const squeeze = squeezed(span);
   const [enterFor, exitFor] = [enter * squeeze, exit * squeeze];
   const { ease, shift, scale } = ENTRANCES[entrance];
   const shown: TweenSpec[] = [

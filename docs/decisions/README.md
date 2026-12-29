@@ -129,3 +129,4 @@ later record supersedes an earlier one and says so.
 | [123](123-narration-that-stands-alone.md) | Narration that stands alone |
 | [124](124-narration-styles.md) | Narration styles |
 | [125](125-what-a-prompt-cannot-change.md) | What a prompt cannot change |
+| [126](126-a-step-at-rest-keeps-its-words.md) | A step at rest keeps its words |
