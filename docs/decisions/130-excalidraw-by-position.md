@@ -31,6 +31,10 @@ beside it, and draw a big box around small ones.
 - **Decoration is left out**: a shape with no name and no arrow, and a step's
   number (`1`, beside shapes with words), which would use up the 36 nodes. A drawing with nothing else
   is an error that says to write the names on the shapes.
+- **Colours and kinds as for Mermaid** (decision 129): two or more groups each
+  have a colour, and a shape named for a database or a person is one, an
+  ellipse too: a whole name says more than how a box was drawn. A diamond
+  stays a decision, and a kind in brackets still wins.
 - **One note for all that are alike.** Some drawings gave over 90. A cut label
   keeps its own, as it has the whole text.
 

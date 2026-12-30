@@ -40,7 +40,7 @@ const coloured = <T>(
 /**
  * A new diagram's nodes told apart by colour (decision 129): by their group
  * when two or more hold nodes, else by the fill the author gave them (`fills`,
- * by node id), always as palette categories. A diagram with neither keeps its
+ * by node id, where the reader has them), always as palette categories. A diagram with neither keeps its
  * kinds' colours, as made-up ones would suggest a meaning. Edges stay in the
  * accent, so the flow stands out. `fillsKept` has the nodes whose fill was used.
  */

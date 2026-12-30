@@ -653,6 +653,7 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.13 | **Mermaid from real docs** (decision 128): ids in capitals, long labels, HTML in labels and arrows to whole groups read, with notes, where they were refused | Fixtures in the shapes real diagrams have read, write back and read the same; the 37 public flowcharts that all failed are tried again |
 | ✅ 12.14 | **The colours of a new diagram** (decision 129): an imported Mermaid diagram is coloured by its groups, else by its author's fills, and a box named for a database or a person is one | Real diagrams with groups or colours come in with more than one colour, and a graph that exists does not change |
 | ✅ 12.15 | **Excalidraw from real life** (decision 130): a drawing is read by where things are: text on a shape names it, an arrow joins the nearest shape, and a shape around others is a group | Drawings from public repositories come in with their own names, arrows and groups, and what is attached still wins |
+| ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
 

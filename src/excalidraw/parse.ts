@@ -1,4 +1,6 @@
 import { defaultId } from "../explain/syntax.ts";
+import { colourDiagram } from "../imported/colours.ts";
+import { kindOfName } from "../imported/kinds.ts";
 import { parseWith, type ValidationError } from "../schema/errors.ts";
 import {
   type ExcalidrawElement as Element,
@@ -142,6 +144,7 @@ export const excalidrawToGraph = (
       written,
       cut(element.type, written),
       NODE_KINDS.find((k) => k === kind?.toLowerCase()) ??
+        (element.type === "diamond" ? undefined : kindOfName(written)) ??
         (isShape(element.type) ? SHAPE_KINDS[element.type] : "service"),
     );
   }
@@ -220,7 +223,15 @@ export const excalidrawToGraph = (
         : NOTES.notRead(type, some.length)),
     );
 
-  const graph = parseGraph({ version: 1, title, nodes, edges, zones });
+  // The drawing's own colours are not read, so only its groups can tell its nodes apart.
+  const coloured = colourDiagram({ nodes, zones }, new Map());
+  const graph = parseGraph({
+    version: 1,
+    title,
+    nodes: coloured.nodes,
+    edges,
+    zones: coloured.zones,
+  });
   if (!graph.ok)
     return fail(
       graph.errors.map((error) => {

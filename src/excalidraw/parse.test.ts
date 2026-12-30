@@ -83,6 +83,29 @@ describe("excalidrawToGraph", () => {
     ]);
   });
 
+  it("knows a database and a person by the whole of the name, but for a diamond or a kind in brackets", () => {
+    const { graph } = read(
+      small([
+        ["a", "rectangle", "PostgreSQL"],
+        ["b", "ellipse", "Redis"],
+        ["c", "rectangle", "Users"],
+        ["d", "rectangle", "Users (service)"],
+        ["e", "diamond", "Admin"],
+        ["f", "rectangle", "User service"],
+        ["g", "ellipse", "Orders"],
+      ]),
+    );
+    expect(graph.nodes.map((n) => n.kind)).toEqual([
+      "database",
+      "database",
+      "actor",
+      "service",
+      "decision",
+      "service",
+      "actor",
+    ]);
+  });
+
   it("reads a kind in brackets on text that is a node too", () => {
     const { graph } = read(
       small(
@@ -192,7 +215,7 @@ describe("excalidrawToGraph", () => {
         { label: "Shopper", kind: "actor", zone: undefined },
         { label: "Web app", kind: "service", zone: "Shop" },
         { label: "Orders", kind: "service", zone: "Shop" },
-        { label: "Redis", kind: "service", zone: "Data" },
+        { label: "Redis", kind: "database", zone: "Data" },
         { label: "Archive", kind: "database", zone: "Data" },
       ],
       edges: [
@@ -203,6 +226,9 @@ describe("excalidrawToGraph", () => {
       ],
       zones: ["Shop", "Data"],
     });
+    // The shopper is an actor, c1, so the groups take the next two.
+    expect(graph.zones.map((z) => z.category)).toEqual(["c2", "c3"]);
+    expect(graph.nodes.map((n) => n.category)).toEqual([undefined, "c2", "c2", "c3", "c3"]);
     expect(notes).toEqual([
       "2 shapes are left out, as they have no name and no arrow",
       "1 step number is left out",
