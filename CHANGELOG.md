@@ -3,6 +3,39 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.13.0](https://github.com/bybash/explain-it/compare/v0.12.0...v0.13.0) (2026-12-30)
+
+- **See in the picture what is new, and what is only planned.** A box can say
+  New, Changed, Removed or Proposed. Until now you had to click it to find
+  out. Now the word is beside its name, in the video, the GIF, the stills and
+  the interactive page. A proposed box also stands on a striped floor.
+- **Arrows can say it too.** Often the call between two services is what is
+  new, while both services stay as they were.
+  - The word is on the arrow's label, and a proposed arrow is dashed.
+  - Click an arrow on the interactive page to see its state and up to three
+    functions behind it, as for a box.
+  - Your agent fills these in, or you write `code:` and `status:` lines under
+    an arrow in an `explain` file, outside the steps.
+- **Mermaid flowcharts from real docs open as they are.** Names in capitals,
+  long labels, HTML in a label and arrows to a whole group used to stop the
+  import with a list of errors. Now the diagram is made to fit, and notes tell
+  you what was cut or left out. Of 37 flowcharts we took from public
+  repositories, 36 open. Before, none did.
+- **Excalidraw sketches open as you drew them.** You no longer have to attach
+  anything. Text on a shape names it, an arrow that ends beside a shape joins
+  it, and a shape around others is a group. Shapes with no name and no arrow
+  are left out.
+- **Imported diagrams have colours.** Each group gets its own colour, from
+  your palette. A Mermaid flowchart without groups follows the colours its
+  author gave. A box named Redis, PostgreSQL or User is drawn as a database or
+  a person.
+
+Good to know: a project whose boxes already have a status looks different when
+you render it again, as the words are now in the picture. Other projects are
+drawn as before, and a diagram you already imported keeps its colours. 0.12.0
+and older cannot open a project or an `explain` file that has `code:` or
+`status:` on an arrow.
+
 ## [0.12.0](https://github.com/bybash/explain-it/compare/v0.11.0...v0.12.0) (2026-12-29)
 
 
