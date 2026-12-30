@@ -5,10 +5,13 @@ reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions
 
 ## [0.13.1](https://github.com/bybash/explain-it/compare/v0.13.0...v0.13.1) (2026-12-30)
 
+- **The details of a box or an arrow are easy to read again.** On the
+  interactive page, the line that says what a box is, or where an arrow goes,
+  was squeezed between its name and its state: a word on each line, sometimes
+  over the word Proposed. It now has a line of its own.
 
-### Fixes
-
-* **explainer:** room for what a part is in its details ([#273](https://github.com/bybash/explain-it/issues/273)) ([9eb5b96](https://github.com/bybash/explain-it/commit/9eb5b9688b451d48a816a9f870da3d241fbb9a5a))
+Projects and `explain` files are the same as in 0.13.0. A page you already
+exported keeps the old layout until you export it again.
 
 ## [0.13.0](https://github.com/bybash/explain-it/compare/v0.12.0...v0.13.0) (2026-12-30)
 
