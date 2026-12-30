@@ -597,6 +597,7 @@ work embedded in a Notion page).
 | ✅ 7.6g | **A short note on every box** (decision 118): an agent over MCP writes one for each node by default, at most 140 characters, and `get_project` gives them back; a tip in the interactive page says the boxes can be clicked | A project made over MCP is told to write its notes before its render, and a note too long is refused; the tip shows once the page rests on a step, covers nothing drawn, and goes when a box is opened |
 | ✅ 7.6i | **Details at the box, the transcript under the player** (decision 119): neither takes from the player's size; the details are a block in the box's colour that covers no callout or words; the transcript is a row, left to right; each opens and closes on its own | In the browser, every box of every step of the example opens its details at the box, on the stage and over no words, and the player is the same size before and after; on a phone both are under it |
 | ✅ 7.6h | **The code behind a box, and whether it exists yet** (decision 122): up to three functions a node, each its class and signature, trimmed to a line and opened by a click, and a status, new, changed, removed or proposed; in `notes.json` and the `explain` block | A page of a proposal shows its new functions as suggested code; a long signature opens in full by pointer and by keyboard |
+| ✅ 7.6j | **A status on the picture** (decision 131): the word New, Changed, Removed or Proposed on the node's name tag, and bands on a proposed node's floor, in the video, the interactive page, the app's preview and every picture | Every example with a status on each node has no name over another, wide and upright; without one, every still is as it was, to the byte |
 
 ## Feedback (2026-12-10)
 
@@ -934,8 +935,8 @@ public repositories:
 
 ### Not placed yet, from 7.6h
 
-- **A status is only in the details**: the picture does not mark a box that
-  is new or proposed, and an edge has neither code nor a status.
+- **An edge has neither code nor a status**, in its details or on the
+  picture; a node has both, its status on the picture too (7.6j).
 - **Nobody checks that a signature is real**: the agent is told to copy it,
   and the code is not there to compare with once the page is made.
 - **On a small stage more details open under the player**, as code makes

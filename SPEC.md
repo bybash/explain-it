@@ -256,7 +256,7 @@ type Card = {
 ### Notes on the parts (`notes.json`)
 
 What the interactive page's details say of a node or an edge beyond what
-the project says of it (decisions 088, 095): a note on what each part is,
+the project says of it (decisions 088, 095), and the status its picture shows: a note on what each part is,
 a link to read more about it, and, by beat, a note on what it does there,
 where its role changes from beat to beat. It is optional and replaced
 whole; every id must be in the graph and the script when it is written,
@@ -276,7 +276,8 @@ spaces); and `status`, `new`, `changed`, `removed` or `proposed`, with none
 for what exists as it is. An agent is told to copy what it read, to make
 up nothing but what it marks as proposed, and to leave out file names,
 modifiers and default values. Both are in an `explain` block too (`code:`
-and `status:`).
+and `status:`). The picture shows the status wherever it is drawn (decision
+131); Mermaid text does not. The code is only in the details.
 
 ```ts
 type Notes = {
@@ -365,7 +366,7 @@ projects/<slug>/
   storyboard.json
   brief.json          the story brief
   card.json           the TL;DR card (optional)
-  notes.json          notes on the parts, for the interactive page (optional)
+  notes.json          notes on the parts, and each node's status (optional)
   config.json
   assets/             the logo, referred to from config.json
   cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 073)
@@ -451,7 +452,10 @@ for frame capture, so what the user approves is what gets rendered.
   4.5:1 contrast against the tag before dimming. While a beat is about
   the node, its tag fills with the node's colour, the name in an ink with
   the same contrast against it (decision 107). Names are placed once per
-  scene, before edge labels and cards (decision 105). The floor is a dotted grid. Elements are depth-sorted.
+  scene, before edge labels and cards (decision 105). A node's status is a
+  word on a chip after its name (decision 131), or under the name where there
+  is no room beside it; names without one are placed first. A proposed node's
+  platform also has bands from its far corner to its near one. The floor is a dotted grid. Elements are depth-sorted.
   The `angle` setting draws the scenes flatter or deeper than isometric
   (decision 047): wide draws the floor as it looks from 25° above it, so a
   layout fills a 16:9 frame with larger objects; high as from 50°, for a tall

@@ -34,7 +34,7 @@ export const usePreviewFrame = ({
   const [problem, setProblem] = useState<string | undefined>();
   /** Where the video was last sought, so a new drawing shows the same moment. */
   const at = useRef(0);
-  const { graph, storyboard, layout } = opened;
+  const { graph, storyboard, layout, notes } = opened;
 
   const send = (message: ToPreview) =>
     frame.current?.contentWindow?.postMessage(message, location.origin);
@@ -68,12 +68,13 @@ export const usePreviewFrame = ({
           mode,
           ...(logo ? { logo } : {}),
           ...(narration ? { narration } : {}),
+          ...(notes ? { notes } : {}),
           at: at.current,
         }),
       PAUSE_MS,
     );
     return () => clearTimeout(timer);
-  }, [loaded, graph, storyboard, layout, config, mode, logo, narration]);
+  }, [loaded, graph, storyboard, layout, config, mode, logo, narration, notes]);
 
   return {
     /** Spread on the iframe. */

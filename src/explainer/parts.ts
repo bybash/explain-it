@@ -3,7 +3,7 @@
 // this file only draws it and listens.
 
 import type { Graph } from "../schema/graph.ts";
-import type { PartStatus } from "../schema/notes.ts";
+import { STATUS_NAMES } from "../schema/notes.ts";
 import type { PartAbout, PartFlow, PartRef } from "../share/parts.ts";
 
 /** What a drawn element is. A flow's label is not a target: it stays in place, unseen, once its edge has gone. */
@@ -139,13 +139,6 @@ export const fillDetails = (
     ? () => ask.ask({ kind: about.kind, id: about.id, label: about.label })
     : null;
   find(".part-more").hidden = !about.link && button.hidden;
-};
-
-const STATUS_NAMES: Readonly<Record<PartStatus, string>> = {
-  new: "New",
-  changed: "Changed",
-  removed: "Removed",
-  proposed: "Proposed",
 };
 
 /**

@@ -329,6 +329,11 @@ describe("checkProjectFolder, with only the checks that need no tools", () => {
     const retitled = { ...project.storyboard, scenes: [{ ...scene, title: "Another" }, ...rest] };
     expect(checkedFilesKey({ ...project, storyboard: retitled })).not.toBe(key);
     expect(checkedFilesKey({ ...project, narrationStyle: "story" })).not.toBe(key);
+    // Of the notes, only a status is drawn.
+    const noted = (notes: object) =>
+      checkedFilesKey({ ...project, notes: { version: 1, ...notes } });
+    expect(noted({ status: { user: "proposed" } })).not.toBe(key);
+    expect(noted({ nodes: { user: "Who signs in." } })).toBe(key);
     expect(
       checkedFilesKey({
         ...project,

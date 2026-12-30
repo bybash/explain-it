@@ -13,6 +13,7 @@ import { orThrow } from "../schema/errors.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
+import { notesToDraw } from "../schema/notes.ts";
 import { type Size, stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import {
@@ -64,9 +65,11 @@ const draw = async (message: DrawMessage) => {
   const asked = ++drawing;
   const graph = orThrow(parseGraph(message.graph), "graph.json");
   const config = orThrow(parseConfig(message.config), "config.json");
+  const storyboard = orThrow(parseStoryboard(message.storyboard, graph), "storyboard.json");
+  const notes = notesToDraw(message.notes, graph, storyboard);
   const drawn = await mountPlayer(frame, {
     graph,
-    storyboard: orThrow(parseStoryboard(message.storyboard, graph), "storyboard.json"),
+    storyboard,
     layout: orThrow(parseLayout(message.layout, graph), "layout.json"),
     config,
     mode: message.mode,
@@ -75,6 +78,7 @@ const draw = async (message: DrawMessage) => {
     ...(message.narration === undefined
       ? {}
       : { narration: orThrow(parseNarration(message.narration), "narration") }),
+    ...(notes ? { notes } : {}),
   });
   if (asked !== drawing) return;
   stage = stageOf(config.output.format);

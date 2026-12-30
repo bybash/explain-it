@@ -289,6 +289,15 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
     ]);
   }, 60_000);
 
+  it("says a node's status, as the video does", async () => {
+    const project = await example("checkout");
+    const status = Object.fromEntries(
+      project.graph.nodes.map(({ id }) => [id, "proposed"] as const),
+    );
+    const { moving, still } = await drawn({ ...project, notes: { version: 1, status } });
+    for (const svg of [moving, still]) expect(svg).toContain(">Proposed</text>");
+  }, 60_000);
+
   it("is signed with the mark, also when the video and the page are not", async () => {
     const project = await example("checkout");
     const unsigned = { ...project, config: { ...project.config, mark: false } };

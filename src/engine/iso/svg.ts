@@ -1,12 +1,12 @@
-import { type IconNode, LUCIDE_GRID, LUCIDE_STROKE, lucideIcon } from "../../schema/icons.ts";
 import type { Rect } from "../overlays/regions.ts";
 import { categoryStyle } from "../theme/kinds.ts";
 import type { State } from "../timeline.ts";
 import { element } from "./element.ts";
 import { objectPose } from "./motion.ts";
-import { inView, nameBox, rectangle, zoneBox } from "./names.ts";
+import { inView, rectangle, roomFor, zoneBox } from "./names.ts";
 import { drawObject } from "./object-svg.ts";
 import type { Polygon, Scene } from "./scene.ts";
+import { tagFor } from "./tag.ts";
 import { dimOpacity } from "./tweens.ts";
 
 const points = (polygon: Polygon): string =>
@@ -115,108 +115,6 @@ const poseNode =
     g.style.setProperty("--solid", `${((s.subject ?? 0) * 100).toFixed(1)}%`);
   };
 
-/** Draws a Lucide icon of `size`, its top left at (x, y). */
-const drawIcon = (parent: Element, icon: IconNode, x: number, y: number, size: number): void => {
-  const g = element(
-    "g",
-    {
-      class: "tag-icon",
-      "stroke-width": LUCIDE_STROKE,
-      transform: `translate(${x},${y}) scale(${size / LUCIDE_GRID})`,
-    },
-    parent,
-  );
-  for (const [tag, attributes] of icon) element(tag, attributes, g);
-};
-
-/** The space inside a tag, before and after what it holds, in pixels. */
-const TAG_PADDING = 12;
-
-/** The icon before a name on its tag, and the space between them, in pixels. */
-const TAG_ICON = { size: 22, gap: 8 };
-
-/**
- * The label in one line, or two split at the space that keeps the longer
- * line shortest; `measure` gives a text's width at the current size.
- */
-export const labelLines = (
-  label: string,
-  fits: number,
-  measure: (text: string) => number,
-): readonly string[] => {
-  if (measure(label) <= fits) return [label];
-  const words = label.split(" ");
-  let best: readonly string[] = [label];
-  let longest = Number.POSITIVE_INFINITY;
-  for (let i = 1; i < words.length; i++) {
-    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    const wider = Math.max(...lines.map(measure));
-    if (wider < longest) [best, longest] = [lines, wider];
-  }
-  return best;
-};
-
-/** Measure in the mounted SVG with the project's font, before any camera or timeline transform. */
-const tagFor = (
-  owner: Element,
-  text: string,
-  category: string,
-  zone: boolean,
-  maxWidth: number,
-  iconName?: string,
-) => {
-  const icon = iconName === undefined ? undefined : lucideIcon(iconName);
-  /** What the icon takes of the tag, before the name. */
-  const lead = icon ? TAG_ICON.size + TAG_ICON.gap : 0;
-  const tag = element(
-    "g",
-    {
-      class: zone ? "zone-name" : "node-name",
-      style: zone
-        ? undefined
-        : `--name-bg:var(--name-bg-${category},var(--name-bg-accent));--name-text:var(--name-text-${category},var(--name-text-accent));--name-solid-text:var(--name-solid-text-${category},var(--name-solid-text-accent))`,
-    },
-    owner,
-  );
-  const bg = element("rect", { rx: zone ? 6 : 10 }, tag);
-  const label = element(
-    "text",
-    { class: zone ? "zone-label" : "label", "text-anchor": "middle" },
-    tag,
-  ) as SVGTextElement;
-  const measure = (line: string) => {
-    label.textContent = line;
-    return label.getComputedTextLength();
-  };
-  const fits = Math.min(zone ? 200 : 176, maxWidth - 2 * TAG_PADDING - lead);
-  const lines = labelLines(text, fits, measure);
-  const widest = Math.max(...lines.map(measure));
-  const font =
-    parseFloat(getComputedStyle(label).fontSize) * Math.min(1, fits / Math.max(1, widest));
-  label.style.fontSize = `${font}px`;
-  const lineHeight = font * 1.25;
-  const size = {
-    width: Math.ceil(Math.min(fits, widest)) + 2 * TAG_PADDING + lead,
-    height: Math.ceil(lineHeight * lines.length) + 14,
-  };
-  const place = ({ x, y, width, height }: Rect) => {
-    for (const [key, value] of Object.entries({ x, y, width, height }))
-      bg.setAttribute(key, String(value));
-    if (icon) drawIcon(tag, icon, x + TAG_PADDING, y + (height - TAG_ICON.size) / 2, TAG_ICON.size);
-    label.replaceChildren();
-    lines.forEach((line, i) => {
-      const el = lines.length === 1 ? label : element("tspan", {}, label);
-      el.setAttribute("x", String(x + (width + lead) / 2));
-      el.setAttribute(
-        "y",
-        String(y + height / 2 + font * 0.35 + (i - (lines.length - 1) / 2) * lineHeight),
-      );
-      el.textContent = line;
-    });
-  };
-  return { size, place };
-};
-
 /** Reserve positions for the entire scene. Seeking, fading and revealing an edge never move a name. */
 export const renderNames = (
   stage: SVGSVGElement,
@@ -227,21 +125,34 @@ export const renderNames = (
 ): Polygon[] => {
   const obstacles = [...outlines, ...reserved];
   const owners = stage.querySelectorAll(".node");
-  scene.nodes.forEach((node, i) => {
+  // Those with a status are wider and can put it under the name: the others choose their places first.
+  const order = [...scene.nodes.entries()];
+  for (const [i, node] of [
+    ...order.filter(([, { status }]) => !status),
+    ...order.filter(([, { status }]) => status),
+  ]) {
     const owner = owners[i],
       outline = outlines[i];
-    if (!owner || !outline || !inView(outline, bounds)) return;
-    const tag = tagFor(owner, node.label, node.category, false, bounds.width, node.tagIcon);
-    const box = nameBox(outline, tag.size, bounds, obstacles);
-    tag.place(box);
+    if (!owner || !outline || !inView(outline, bounds)) continue;
+    const tag = tagFor(owner, node.label, node.category, false, bounds.width, {
+      ...(node.tagIcon ? { icon: node.tagIcon } : {}),
+      ...(node.status ? { status: node.status } : {}),
+    });
+    const { arrangement, box } = roomFor(
+      tag.under ? [tag.beside, tag.under] : [tag.beside],
+      outline,
+      bounds,
+      obstacles,
+    );
+    arrangement.place(box);
     obstacles.push(rectangle(box));
-  });
+  }
   const zones = stage.querySelectorAll(".zone");
   scene.zones.forEach((zone, i) => {
     const owner = zones[i];
     if (!owner || !inView(zone.polygon, bounds)) return;
     const heading = element("g", { class: "zone-heading" }, owner);
-    const tag = tagFor(heading, zone.label, zone.category, true, bounds.width);
+    const { beside: tag } = tagFor(heading, zone.label, zone.category, true, bounds.width);
     const { box, anchor } = zoneBox(zone.polygon, tag.size, bounds, obstacles);
     const left = anchor.x > box.x + box.width / 2;
     const x = left ? box.x + box.width : box.x,

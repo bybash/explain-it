@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GraphNode } from "../../schema/graph.ts";
-import { buildScene } from "./scene.ts";
-import { labelLines, renderNames, renderScene } from "./svg.ts";
+import { buildScene, type Statuses } from "./scene.ts";
+import { renderNames, renderScene } from "./svg.ts";
+import { labelLines } from "./tag.ts";
 
 /** A width a character, as a monospace font would measure it. */
 const measure = (text: string) => text.length;
@@ -36,13 +37,14 @@ describe("renderScene", () => {
     });
   });
 
-  const stageOf = (nodes: readonly GraphNode[]) => {
+  const stageOf = (nodes: readonly GraphNode[], status: Statuses = {}) => {
     const view = { scale: 40, originX: 400, originY: 300 };
     const positions = Object.fromEntries(nodes.map(({ id }, i) => [id, { x: i * 5, y: 0 }]));
     const scene = buildScene(
       { version: 1, title: "Test", nodes: [...nodes], edges: [], zones: [] },
       positions,
       view,
+      status,
     );
     if (!scene.ok) throw new Error("no scene");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -126,5 +128,145 @@ describe("renderScene", () => {
     expect(tag("registry")?.querySelector(".tag-icon")).not.toBeNull();
     expect(tag("database")?.querySelector(".tag-icon")).toBeNull();
     expect(width("registry")).toBeGreaterThan(width("database") + 15);
+  });
+
+  it("says a node's status on its name tag, with room for both, and leaves the others as they were", () => {
+    const nodes = [
+      { id: "a", label: "Orders", kind: "database" },
+      { id: "b", label: "Orders", kind: "database", icon: "package" },
+      { id: "c", label: "Orders", kind: "database" },
+    ] as const;
+    const tags = (status: Statuses) => {
+      const { svg, scene } = stageOf(nodes, status);
+      renderNames(
+        svg,
+        scene,
+        scene.nodes.map((n) => n.outline),
+        { x: 0, y: 0, width: 1600, height: 900 },
+      );
+      return (id: string) => {
+        const tag = node(svg, id)?.querySelector(".node-name");
+        if (!tag) throw new Error(`no tag on ${id}`);
+        return tag;
+      };
+    };
+    const number = (el: Element | null, key: string) => Number(el?.getAttribute(key));
+    const plain = tags({});
+    const said = tags({ a: "changed", b: "proposed" });
+    expect(said("c").outerHTML).toBe(plain("c").outerHTML);
+    for (const [id, word] of [
+      ["a", "Changed"],
+      ["b", "Proposed"],
+    ] as const) {
+      const tag = said(id);
+      expect(tag.querySelector(".tag-status text")?.textContent).toBe(word);
+      expect(tag.querySelector(".label")?.textContent).toBe("Orders");
+      const box = tag.querySelector("rect");
+      const chip = tag.querySelector(".tag-status rect");
+      expect(number(box, "width")).toBeGreaterThan(
+        number(plain(id).querySelector("rect"), "width"),
+      );
+      // The word is inside the tag, and after the name.
+      const [left, right] = [number(box, "x"), number(box, "x") + number(box, "width")];
+      expect(number(chip, "x") + number(chip, "width")).toBeLessThan(right);
+      const nameEnds = number(tag.querySelector(".label"), "x") + ("Orders".length * 10) / 2;
+      expect(number(chip, "x")).toBeGreaterThan(nameEnds);
+      expect(nameEnds).toBeGreaterThan(left);
+    }
+  });
+
+  /** The boxes on a's name tag, and b's, as they are laid out between `walls`. */
+  const boxesOf = (
+    nodes: readonly GraphNode[],
+    status: Statuses,
+    walls: readonly (readonly [left: number, right: number])[] = [],
+  ) => {
+    const { svg, scene } = stageOf(nodes, status);
+    renderNames(
+      svg,
+      scene,
+      scene.nodes.map((n) => n.outline),
+      { x: 0, y: 0, width: 1600, height: 900 },
+      walls.map(([left, right]) => [
+        { x: left, y: 0 },
+        { x: right, y: 0 },
+        { x: right, y: 900 },
+        { x: left, y: 900 },
+      ]),
+    );
+    const box = (id: string, selector: string) => {
+      const el = node(svg, id)?.querySelector(`.node-name ${selector}`);
+      const at = (key: string) => Number(el?.getAttribute(key));
+      return {
+        left: at("x"),
+        right: at("x") + at("width"),
+        top: at("y"),
+        bottom: at("y") + at("height"),
+      };
+    };
+    const name = Number(node(svg, "a")?.querySelector(".label")?.getAttribute("y"));
+    const placed = node(svg, "a")?.querySelector(".tag-icon")?.getAttribute("transform");
+    const icon = Number(placed?.match(/,([-0-9.]+)\)/)?.[1]);
+    return {
+      a: box("a", "> rect"),
+      b: box("b", "> rect"),
+      chip: box("a", ".tag-status rect"),
+      name,
+      icon,
+    };
+  };
+  const email: GraphNode = { id: "a", label: "Email service", kind: "service" };
+
+  it("puts a status under the name where there is no room beside it", () => {
+    const wide = boxesOf([email], { a: "proposed" });
+    expect(wide.chip.top).toBeLessThan(wide.name);
+    // Room for the name alone, above the object and below it.
+    const tight = boxesOf([email], { a: "proposed" }, [
+      [0, 310],
+      [505, 1600],
+    ]);
+    expect(tight.a.left).toBeGreaterThan(310);
+    expect(tight.a.right).toBeLessThan(505);
+    expect(tight.chip.top).toBeGreaterThan(tight.name);
+    expect(tight.chip.bottom).toBeLessThan(tight.a.bottom);
+    expect(tight.chip.left).toBeGreaterThan(tight.a.left);
+    expect(tight.chip.right).toBeLessThan(tight.a.right);
+    // A tag's icon stays level with the name, not with the whole tag.
+    const level = (walls: readonly (readonly [number, number])[]) => {
+      const { name, icon } = boxesOf(
+        [{ ...email, kind: "database", icon: "package" }],
+        { a: "proposed" },
+        walls,
+      );
+      return icon - name;
+    };
+    expect(
+      level([
+        [0, 290],
+        [525, 1600],
+      ]),
+    ).toBeCloseTo(level([]), 6);
+  });
+
+  it("gives the names without a status their places first, whatever the graph's order", () => {
+    // Two on the same spot want the same place: the one without a status has it, as it would alone.
+    const pay: GraphNode = { id: "b", label: "Email service", kind: "service" };
+    const place = (status: Statuses) => {
+      const { svg, scene } = stageOf([email, pay], status);
+      const [first] = scene.nodes;
+      if (!first) throw new Error("no node");
+      renderNames(svg, scene, [first.outline, first.outline], {
+        x: 0,
+        y: 0,
+        width: 1600,
+        height: 900,
+      });
+      return (id: string) =>
+        Number(node(svg, id)?.querySelector(".node-name rect")?.getAttribute("y"));
+    };
+    const plain = place({});
+    const said = place({ a: "proposed" });
+    expect(plain("a")).not.toBe(plain("b"));
+    expect(said("b")).toBe(plain("a"));
   });
 });

@@ -38,6 +38,43 @@ describe("buildScene: nodes", () => {
     expect(app.object.y).toBeGreaterThan(middle.y - 10);
   });
 
+  it("lays bands from corner to corner on a proposed node's floor, at any angle, and on no other", () => {
+    const graph = graphOf([node("app")]);
+    const drawn = (status?: "new" | "proposed", elevation?: number) => {
+      const seen = elevation === undefined ? view : { ...view, elevation };
+      const scene = buildScene(graph, { app: { x: 0, y: 0 } }, seen, status ? { app: status } : {});
+      if (!scene.ok) throw new Error("no scene");
+      const [app] = scene.value.nodes;
+      if (!app) throw new Error("no node");
+      return app;
+    };
+    const plain = drawn();
+    expect(drawn("new").object).toEqual(plain.object);
+    expect(drawn("new").status).toBe("new");
+    const proposed = drawn("proposed");
+    // The checks and the names measure the same node.
+    expect(proposed.outline).toEqual(plain.outline);
+    expect(proposed.reach).toEqual(plain.reach);
+    for (const elevation of [undefined, 25, 50]) {
+      const more = drawn("proposed", elevation).object.base.length;
+      const bands = drawn("proposed", elevation).object.base.filter(
+        (m) => m.stroke === "none" && m.tag === "polygon",
+      );
+      expect(bands).toHaveLength(7);
+      expect(more).toBeGreaterThan(drawn(undefined, elevation).object.base.length);
+      const xs = bands.map(({ attributes }) =>
+        String(attributes.points)
+          .split(" ")
+          .map((p) => Number(p.split(",")[0])),
+      );
+      // Upright on screen: each has two sides, 7 floor units apart, and they lie the same to the left and right.
+      const sides = xs.map((x) => [Math.min(...x), Math.max(...x)] as const);
+      for (const [left, right] of sides)
+        expect(right - left).toBeCloseTo(7 * Math.SQRT1_2 * Math.sqrt(1.5), 1);
+      expect(sides.reduce((sum, [l, r]) => sum + l + r, 0)).toBeCloseTo(0, 6);
+    }
+  });
+
   it("gives each node the outline of what it draws, within its own room at the sides", () => {
     const graph = graphOf(NODE_KINDS.map((kind, i) => node(`n${i}`, kind)));
     const positions = Object.fromEntries(NODE_KINDS.map((_, i) => [`n${i}`, { x: i * 5, y: 0 }]));

@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { layoutWarnings } from "../checks/layout.ts";
+import { stillAt } from "../checks/sheet.ts";
 import { buildBeats } from "../engine/beats/build.ts";
 import type { Diagram } from "../engine/diagram/draw.ts";
 import { ICON_OBJECTS } from "../engine/iso/objects/select.ts";
@@ -10,9 +12,13 @@ import type { Shape } from "../schema/checks.ts";
 import { ANGLES, type Angle, DEFAULT_CONFIG } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import { type Graph, NODE_KINDS } from "../schema/graph.ts";
+import { type Notes, PART_STATUSES, type PartStatus, STATUS_NAMES } from "../schema/notes.ts";
+import { FORMATS } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
+import { EXAMPLES_DIR, exampleNames } from "./golden.ts";
+import { loadProject } from "./load.ts";
 import { buildRenderPage, type RenderPageBuild, serveRenderPage } from "./page.ts";
-import { launchBrowser, openPage } from "./render.ts";
+import { beatsOnPage, launchBrowser, openPage } from "./render.ts";
 
 /** Every object there is, and a node whose icon goes on its tag. */
 const graph: Graph = {
@@ -65,7 +71,7 @@ describe("the objects in Chrome", () => {
   }, 60_000);
 
   /** The render page with the project on it, seen from `angle`. */
-  const openWith = async (angle: Angle): Promise<Page> => {
+  const openWith = async (angle: Angle, notes?: Notes): Promise<Page> => {
     const layout = await layoutGraph(graph, {});
     if (!layout.ok) throw new Error(JSON.stringify(layout.errors));
     // A camera that follows the beats would crop what is measured.
@@ -76,12 +82,13 @@ describe("the objects in Chrome", () => {
       layout: layout.value,
       config,
       mode: "light",
+      ...(notes ? { notes } : {}),
     });
   };
 
   /** The whole graph drawn as the diagram, still on the page, and as its file. */
-  const diagramAt = async (angle: Angle): Promise<{ page: Page; svg: string }> => {
-    const page = await openWith(angle);
+  const diagramAt = async (angle: Angle, notes?: Notes): Promise<{ page: Page; svg: string }> => {
+    const page = await openWith(angle, notes);
     const { svg } = await page.evaluate(() =>
       (window as unknown as { __diagram: () => Diagram }).__diagram(),
     );
@@ -142,6 +149,108 @@ describe("the objects in Chrome", () => {
         expect(slack, `${id}: loose outline, in the object's units`).toBeLessThan(5);
       }
     },
+  );
+
+  it.each(ANGLES)(
+    "says every status on its tag, clear of the name, seen from %s",
+    async (angle) => {
+      // Every kind of object gets one, each status in its turn.
+      const status = Object.fromEntries(
+        graph.nodes.map(
+          (n, i) => [n.id, PART_STATUSES[i % PART_STATUSES.length] ?? "new"] as const,
+        ),
+      );
+      const { page, svg } = await diagramAt(angle, { version: 1, status });
+      const tags = await page.evaluate(() =>
+        [...document.querySelectorAll<SVGGElement>(".stage .node")].map((node) => {
+          const box = (selector: string) => {
+            const b = node.querySelector<SVGGraphicsElement>(selector)?.getBBox();
+            if (!b) throw new Error(`no ${selector}`);
+            return { left: b.x, right: b.x + b.width, top: b.y, bottom: b.y + b.height };
+          };
+          return {
+            id: node.dataset.id ?? "",
+            says: node.querySelector(".tag-status text")?.textContent,
+            tag: box(".node-name > rect"),
+            name: box(".label"),
+            chip: box(".tag-status rect"),
+            word: box(".tag-status text"),
+            platform: node.querySelectorAll(".node-base > polygon").length,
+          };
+        }),
+      );
+      await page.close();
+      expect(tags).toHaveLength(graph.nodes.length);
+      for (const { id, says, tag, name, chip, word, platform } of tags) {
+        expect(says, id).toBe(STATUS_NAMES[status[id] ?? "new"]);
+        expect(name.right, `${id}: its name runs into its status`).toBeLessThanOrEqual(chip.left);
+        expect(chip.right, id).toBeLessThan(tag.right);
+        expect(chip.top, id).toBeGreaterThan(tag.top);
+        expect(chip.bottom, id).toBeLessThan(tag.bottom);
+        expect(word.left, id).toBeGreaterThan(chip.left);
+        expect(word.right, id).toBeLessThan(chip.right);
+        // Three faces, and on a proposed node's floor seven bands and its edge again.
+        expect(platform, id).toBe(status[id] === "proposed" ? 11 : 3);
+      }
+      // The file that stands alone says it too.
+      for (const name of Object.values(STATUS_NAMES)) expect(svg).toContain(`>${name}<`);
+    },
+  );
+
+  // Every example, wide and upright, with each status on some node: a name grows, and must still find its own place.
+  it.each(exampleNames().flatMap((name) => FORMATS.map((format) => [name, format] as const)))(
+    "keeps the names in %s, %s, off each other when every node has a status",
+    async (name, format) => {
+      const loaded = await loadProject(join(EXAMPLES_DIR, name));
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.errors));
+      const project = loaded.value;
+      const config = { ...project.config, output: { ...project.config.output, format } };
+      const all = project.graph.nodes.map(({ id }) => id);
+      // The example's own, if it has any; then the longest word on each; then a different one on each.
+      const said: Record<string, PartStatus>[] = [
+        project.notes?.status ?? {},
+        Object.fromEntries(all.map((id) => [id, "proposed"] as const)),
+        Object.fromEntries(
+          all.map((id, i) => [id, PART_STATUSES[i % PART_STATUSES.length] ?? "new"] as const),
+        ),
+      ];
+      for (const status of said) {
+        const notes: Notes = { version: 1, status };
+        const page = await openPage(browser, server.url, {
+          ...project,
+          config,
+          notes,
+          mode: "light",
+        });
+        const beats = await beatsOnPage(page);
+        const found: string[] = [];
+        const seen = new Set<string>();
+        for (const beat of beats) {
+          const at = stillAt(beat);
+          const { shapes, marked } = await page.evaluate((t) => {
+            const on = window as unknown as {
+              __seek: (t: number) => void;
+              __shapes: () => Shape[];
+            };
+            on.__seek(t);
+            const tags = [
+              ...document.querySelectorAll<SVGElement>(".stage .node:has(.tag-status)"),
+            ];
+            return { shapes: on.__shapes(), marked: tags.map((el) => el.dataset.id ?? "") };
+          }, at);
+          for (const id of marked) seen.add(id);
+          const where = { scene: beat.scene, beat: beat.id, at };
+          found.push(
+            ...layoutWarnings(shapes, where, format).map((w) => `${beat.id}: ${w.message}`),
+          );
+        }
+        await page.close();
+        expect(found).toEqual([]);
+        // The video itself says them, not only the diagram.
+        expect([...seen].sort()).toEqual(Object.keys(status).sort());
+      }
+    },
+    60_000,
   );
 
   it("runs a pulse from the sender to the receiver, and leaves a still line that meets both platforms", async () => {

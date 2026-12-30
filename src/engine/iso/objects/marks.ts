@@ -118,3 +118,40 @@ export const block = (
     polygon(frame, lid, tints.top),
   ];
 };
+
+/** A proposed node's floor (decision 131): how wide its bands are, from one to the next, and their tint. */
+const BANDS = { width: 7, step: 17, tint: 38 };
+
+/**
+ * Bands over a square floor of `half` a side, parallel to the line between its
+ * near and far corners, so they stand upright on screen from every angle; the
+ * floor's edge is drawn again over their ends.
+ */
+export const bands = (frame: Frame, half: number, top: number): readonly Mark[] => {
+  /** Where the line along which x - y is `u` meets the floor's edge, near and far. */
+  const near = (u: number): LocalPoint => (u < 0 ? [half + u, half, top] : [half, half - u, top]);
+  const far = (u: number): LocalPoint => (u < 0 ? [-half, -half - u, top] : [u - half, -half, top]);
+  const each = Math.floor((2 * half - BANDS.width / 2) / BANDS.step);
+  const marks = Array.from({ length: 2 * each + 1 }, (_, i): Mark => {
+    const middle = (i - each) * BANDS.step;
+    const [from, to] = [middle - BANDS.width / 2, middle + BANDS.width / 2];
+    // The middle band takes in both corners.
+    const corners = from < 0 && to > 0;
+    const points: LocalPoint[] = [
+      near(from),
+      ...(corners ? [[half, half, top] as const] : []),
+      near(to),
+      far(to),
+      ...(corners ? [[-half, -half, top] as const] : []),
+      far(from),
+    ];
+    return { ...polygon(frame, points, BANDS.tint), stroke: "none" };
+  });
+  const edge: LocalPoint[] = [
+    [-half, -half, top],
+    [half, -half, top],
+    [half, half, top],
+    [-half, half, top],
+  ];
+  return [...marks, { ...polygon(frame, edge, 0), fill: "none" }];
+};

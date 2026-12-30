@@ -432,6 +432,10 @@ const flow = (
 
   it("styles the video: the preview follows the form, then it is saved and approved", async () => {
     exampleAt(projectsDir, "oauth-style", "style");
+    writeFileSync(
+      join(projectsDir, "oauth-style", "notes.json"),
+      JSON.stringify({ version: 1, status: { user: "changed" } }),
+    );
     await page.goto(`${server.url}/#/projects/oauth-style/style`);
     await page.click(EDIT_TAB);
     const preview = page.frameLocator("iframe[title='The video with this style']");
@@ -442,6 +446,10 @@ const flow = (
     // The stage's own styles are on the page: the frame is the video's size, scaled to fit.
     const stage = preview.getByRole("img", { name: "The video at this moment" });
     expect(await stage.evaluate((frame) => getComputedStyle(frame).width)).toBe("1920px");
+    // It draws the notes' statuses, as the render will.
+    await expect
+      .poll(() => preview.locator(".tag-status").first().textContent(), SOON)
+      .toBe("Changed");
     const background = () =>
       preview.locator("html").evaluate((html) => getComputedStyle(html).getPropertyValue("--bg"));
     const before = await background();

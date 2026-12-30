@@ -9,6 +9,7 @@ import { orThrow } from "../../schema/errors.ts";
 import { parseGraph } from "../../schema/graph.ts";
 import { parseLayout } from "../../schema/layout.ts";
 import { parseNarration } from "../../schema/narration.ts";
+import { notesToDraw } from "../../schema/notes.ts";
 import { parseStoryboard } from "../../schema/storyboard.ts";
 import { drawDiagram } from "../diagram/draw.ts";
 import { drawPicture, type PictureClip } from "../picture/draw.ts";
@@ -25,6 +26,8 @@ export type InjectedProject = {
   readonly logo?: unknown;
   /** Measured narration by beat, when the voice has been generated. */
   readonly narration?: unknown;
+  /** The notes on its parts, when it has any, for the status its nodes say. */
+  readonly notes?: unknown;
   readonly mode: ThemeMode;
 };
 
@@ -40,22 +43,25 @@ const start = async (): Promise<void> => {
     injected.narration === undefined
       ? undefined
       : orThrow(parseNarration(injected.narration), "narration");
+  const storyboard = orThrow(parseStoryboard(injected.storyboard, graph), "storyboard.json");
+  const notes = notesToDraw(injected.notes, graph, storyboard);
   const layout = orThrow(parseLayout(injected.layout, graph), "layout.json");
   const config = orThrow(parseConfig(injected.config), "config.json");
   const player = await mountPlayer(frame, {
     graph,
-    storyboard: orThrow(parseStoryboard(injected.storyboard, graph), "storyboard.json"),
+    storyboard,
     layout,
     config,
     mode: injected.mode,
     fonts: new URL("/assets/fonts/", location.href),
     ...(logo ? { logo } : {}),
     ...(narration ? { narration } : {}),
+    ...(notes ? { notes } : {}),
   });
   expose(player);
   Object.assign(window, {
     // The whole graph as one still, drawn over the video once its frames are taken (decision 057).
-    __diagram: () => drawDiagram(frame, { graph, layout, config }),
+    __diagram: () => drawDiagram(frame, { graph, layout, config, notes }),
     // A part of the video as an SVG that plays by itself (decision 113).
     __picture: (clip: PictureClip) => drawPicture(frame, player, clip),
   });

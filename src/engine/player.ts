@@ -4,6 +4,7 @@ import { orThrow } from "../schema/errors.ts";
 import type { Graph } from "../schema/graph.ts";
 import type { Layout } from "../schema/layout.ts";
 import type { Narration } from "../schema/narration.ts";
+import type { Notes } from "../schema/notes.ts";
 import {
   CARD_LINES,
   CARD_SIZES,
@@ -53,6 +54,8 @@ export type PlayerInput = {
   readonly logo?: LogoImages;
   /** Measured narration by beat; lines without it are estimated. */
   readonly narration?: Narration;
+  /** The notes on its parts, for the status a node's tag says (decision 131). */
+  readonly notes?: Pick<Notes, "status">;
   /**
    * Whether the layout keeps bands for the step and narration captions; true
    * unless the page shows them itself (the vertical interactive page,
@@ -142,6 +145,7 @@ export const mountPlayer = async (frame: HTMLElement, input: PlayerInput): Promi
         regions,
         cameras: config.camera ?? {},
         elevation,
+        statuses: input.notes?.status ?? {},
         ...(follow && (format === "vertical" || !config.camera?.[scene.id]) ? { follow } : {}),
       },
       scene,

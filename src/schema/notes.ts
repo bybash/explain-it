@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IdSchema, SchemaKeySchema } from "./common.ts";
-import { parseWith, type Validated, type ValidationError } from "./errors.ts";
+import { orThrow, parseWith, type Validated, type ValidationError } from "./errors.ts";
 import type { Graph } from "./graph.ts";
 import { fail, ok } from "./result.ts";
 import type { Storyboard } from "./storyboard.ts";
@@ -21,6 +21,14 @@ export const CODE_LIMITS = { functions: 3, class: 80, signature: 300 } as const;
 /** Whether what a node is exists yet: a node without one does, unchanged (decision 122). */
 export const PART_STATUSES = ["new", "changed", "removed", "proposed"] as const;
 export type PartStatus = (typeof PART_STATUSES)[number];
+
+/** Each status as a reader sees it: on the node's name tag, and in its details. */
+export const STATUS_NAMES: Readonly<Record<PartStatus, string>> = {
+  new: "New",
+  changed: "Changed",
+  removed: "Removed",
+  proposed: "Proposed",
+};
 
 const CodeSchema = z.strictObject({
   class: z
@@ -164,3 +172,13 @@ export const parseNotes = (
       : {}),
   });
 };
+
+/** The notes of a project to be drawn, stale ones left out; none when it has none. Throws on notes that do not read. */
+export const notesToDraw = (
+  data: unknown,
+  graph: Pick<Graph, "nodes" | "edges">,
+  storyboard: Pick<Storyboard, "scenes">,
+): Notes | undefined =>
+  data === undefined
+    ? undefined
+    : orThrow(parseNotes(data, graph, storyboard, { stale: "drop" }), "notes.json");

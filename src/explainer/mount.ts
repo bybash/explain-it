@@ -16,7 +16,7 @@ import type { ExplainerData } from "../schema/explainer.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { parseLayout } from "../schema/layout.ts";
 import { parseNarration } from "../schema/narration.ts";
-import { parseNotes } from "../schema/notes.ts";
+import { notesToDraw } from "../schema/notes.ts";
 import { type Format, stageOf } from "../schema/stage.ts";
 import { parseStoryboard } from "../schema/storyboard.ts";
 import {
@@ -125,10 +125,7 @@ export const mountExplainer = async (
     (data.logo === undefined ? undefined : orThrow(parseLogoImages(data.logo), "logo"));
   const narration =
     data.narration === undefined ? undefined : orThrow(parseNarration(data.narration), "narration");
-  const notes =
-    data.notes === undefined
-      ? undefined
-      : orThrow(parseNotes(data.notes, graph, storyboard, { stale: "drop" }), "notes.json");
+  const notes = notesToDraw(data.notes, graph, storyboard);
   if (place.page) document.title = graph.title;
 
   const main = element<HTMLElement>(".explainer");
@@ -173,6 +170,7 @@ export const mountExplainer = async (
       root: place.theme,
       ...(logo ? { logo } : {}),
       ...(narration ? { narration } : {}),
+      ...(notes ? { notes } : {}),
     });
   let player = await drawPlayer();
   placeSubtitle(element<HTMLElement>(".subtitle"), player.subtitle, stage);

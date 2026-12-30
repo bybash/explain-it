@@ -49,6 +49,7 @@ import { renderRoutes } from "./render-routes.ts";
 import { errorResponse, jsonBody, noProject } from "./responses.ts";
 import { sampleRoutes } from "./sample-routes.ts";
 import type { SettingsStore } from "./settings.ts";
+import { readNotes } from "./stories.ts";
 import { storyRoutes } from "./story-routes.ts";
 import { storyboardRoutes } from "./storyboard-routes.ts";
 import { isStyleSave, styleRoutes } from "./style-routes.ts";
@@ -339,7 +340,12 @@ export const createApp = ({
     const opened = await openProject(projectsDir, slug);
     if (!opened) return noProject(c, slug);
     if (!opened.ok) return errorResponse(c, 422, opened.errors);
-    return c.json(opened.value);
+    const notes = await readNotes(projectsDir, opened.value);
+    return c.json({
+      ...opened.value,
+      ...(notes.ok && notes.value ? { notes: notes.value } : {}),
+      ...(notes.ok ? {} : { problems: [...opened.value.problems, ...notes.errors] }),
+    });
   });
 
   // The key goes in and never comes back out: the page sees only its last characters.

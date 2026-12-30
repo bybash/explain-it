@@ -3,6 +3,7 @@ import { ANGLE_ELEVATIONS, type Config } from "../../schema/config.ts";
 import { orThrow } from "../../schema/errors.ts";
 import type { Graph } from "../../schema/graph.ts";
 import type { Layout } from "../../schema/layout.ts";
+import type { Notes } from "../../schema/notes.ts";
 import { type Size, stageOf } from "../../schema/stage.ts";
 import { edgeRoutes } from "../edges/fallback.ts";
 import { edgeTarget } from "../edges/flow.ts";
@@ -65,7 +66,12 @@ export type Diagram = { readonly svg: string; readonly box: Box };
  */
 export const drawDiagram = (
   frame: HTMLElement,
-  { graph, layout, config }: { graph: Graph; layout: Layout; config: Config },
+  {
+    graph,
+    layout,
+    config,
+    notes,
+  }: { graph: Graph; layout: Layout; config: Config; notes?: Pick<Notes, "status"> | undefined },
 ): Diagram => {
   frame.replaceChildren();
   const size = stageOf(config.output.format);
@@ -76,7 +82,8 @@ export const drawDiagram = (
 
   const elevation = ANGLE_ELEVATIONS[config.angle];
   const routes = edgeRoutes(graph, layout, elevation);
-  const shapeAt = (view: View) => orThrow(buildScene(graph, layout.positions, view), "diagram");
+  const shapeAt = (view: View) =>
+    orThrow(buildScene(graph, layout.positions, view, notes?.status), "diagram");
   const unitView: View = { scale: 1, originX: 0, originY: 0, elevation };
   const unit = shapeAt(unitView);
   const view = {
