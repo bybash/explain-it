@@ -1,0 +1,27 @@
+title: A cache hit
+start card: none
+camera: still
+
+Client: actor
+API: service
+Cache: database
+
+Client -> API: GET /profile
+  about: getProfile(userId: string) → Profile
+
+# Client Request for Profile
+- The client requests a profile.
+  "The client asks the server for a profile."
+  show Client, API
+  Client -> API: GET /profile
+- The server checks the cache.
+  "First, the server checks the cache."
+  show Cache
+  API -> Cache: Lookup
+- The cache has the profile.
+  "The cache already has a copy, so we can skip the database."
+  callout Cache: Cache hit | Return the saved profile.
+  Cache -> API: Profile
+- The client gets the profile.
+  "The server sends it back to the client."
+  API -> Client: Profile
