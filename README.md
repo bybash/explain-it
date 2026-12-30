@@ -34,7 +34,8 @@ Every render writes, in a light theme, a dark one or both:
   node or an edge (new in 0.7.0) says what it is, what it
   gets and sends (new in 0.9.0) and what it does in that step, with your agent's note on it. On a
   codebase it also shows the code behind a node or an arrow, and whether it is new, changed,
-  removed or only proposed (new in 0.10.0), and the picture marks which. The voice
+  removed or only proposed (new in 0.10.0; on arrows, and marked in the
+  picture, new in 0.13.0). The voice
   is in the file too, off until the reader turns it on. To present it in
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes
@@ -339,7 +340,7 @@ What happens in a step plays one line after another. End an arrow or a
 it. So can `show`, `callout`, `badge` and `dim all but` (new in 0.12.0), so
 three nodes come in at once, or an arrow brings its callout. Under a node,
 `code:` and `status:` lines (new in 0.10.0) say which function it is and whether it exists
-yet. They go under an arrow too, from the version after 0.12.0.
+yet. They go under an arrow too (new in 0.13.0).
 
 The same file can say how the video looks and sounds, in lines at its top.
 Each is optional; what you leave out comes from your default look:
@@ -377,8 +378,8 @@ A box you want somewhere else says where on its line, as in
 A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
 boxes become the graph's nodes, its arrows the edges, and its frames and the
 boxes around others the zones (`npx explain-it import system.excalidraw`, or
-`import_excalidraw` over MCP). Nothing has to be attached: text on a box
-names it, and an arrow that ends beside a box joins it. Write a kind after a
+`import_excalidraw` over MCP). Nothing has to be attached (new in 0.13.0): text
+on a box names it, and an arrow that ends beside a box joins it. Write a kind after a
 box's text, as in `Stock (database)`.
 
 ## Use it from your IDE
