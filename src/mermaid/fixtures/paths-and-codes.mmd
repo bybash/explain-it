@@ -1,0 +1,8 @@
+graph LR
+  %% Ids that are module paths, too long once joined, and labels with an arrow in them.
+  :app --> :features:shopping-basket:presentation
+  :features:shopping-basket:presentation --> :features:shopping-basket:repository
+  :features:shopping-basket:presentation --> :features:shopping-basket:repository
+  __start__([start]) --> :app
+  :app --> codes[OUT_OF_STOCK -> 409]
+  codes --> codes

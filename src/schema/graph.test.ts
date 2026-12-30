@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatErrors } from "./errors.ts";
-import { MAX_GRAPH_NODES, parseGraph } from "./graph.ts";
+import { fitLabel, MAX_GRAPH_NODES, parseGraph } from "./graph.ts";
 
 const validGraph = () => ({
   version: 1,
@@ -146,5 +146,18 @@ describe("parseGraph", () => {
     graph.edges[1] = { id: "e2", from: "app", to: "cache" };
     graph.title = "";
     expect(errorsFor(graph)).toEqual(["title: must not be empty"]);
+  });
+});
+
+describe("fitLabel", () => {
+  it("cuts at a word, and leaves nothing hanging at the end", () => {
+    expect(fitLabel("Fits as it is, really -")).toBe("Fits as it is, really -");
+    expect(fitLabel("Detection and adapter, and more")).toBe("Detection and adapter");
+    expect(fitLabel("Retries (with backoff and jitter)")).toBe("Retries");
+    expect(fitLabel("(everything that is in brackets)")).toBe("(everything that is in");
+    expect(fitLabel("KafkaExtensionConfigProvider")).toBe("KafkaExtensionConfigProv");
+    // The 24th unit is the first half of the emoji.
+    expect(fitLabel(`${"x".repeat(23)}🛒${"x".repeat(9)}`)).toBe("x".repeat(23));
+    expect(fitLabel("one two three", 8)).toBe("one two");
   });
 });

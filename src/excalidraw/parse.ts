@@ -9,10 +9,10 @@ import {
 } from "../schema/excalidraw.ts";
 import {
   edgeIdBase,
+  fitLabel,
   type Graph,
   type GraphEdge,
   type GraphNode,
-  MAX_NODE_LABEL,
   NODE_KINDS,
   type NodeKind,
   parseGraph,
@@ -33,14 +33,6 @@ const textIn = (elements: readonly Element[], containerId: string): string | und
   const bound = elements.find((e) => e.type === "text" && e.containerId === containerId);
   const text = bound?.originalText ?? bound?.text;
   return text === undefined ? undefined : oneLine(text) || undefined;
-};
-
-/** A label the schema takes: cut at a word to its limit. */
-const fitted = (label: string): string => {
-  if (label.length <= MAX_NODE_LABEL) return label;
-  const cut = label.slice(0, MAX_NODE_LABEL + 1);
-  const space = cut.lastIndexOf(" ");
-  return (space > 0 ? cut.slice(0, space) : label.slice(0, MAX_NODE_LABEL)).trim();
 };
 
 /**
@@ -71,7 +63,7 @@ export const excalidrawToGraph = (
   const zoneOf = new Map<string, string>();
   const zones = frames.map((frame, i) => {
     const name = frame.name?.trim();
-    const label = fitted(name || `Frame ${i + 1}`);
+    const label = fitLabel(name || `Frame ${i + 1}`);
     if (!name) notes.push(`frame "${frame.id}" has no name, so it is "${label}"`);
     else if (label !== name) notes.push(`frame "${name}": its name is cut to "${label}"`);
     const id = idFor(label);
@@ -91,7 +83,7 @@ export const excalidrawToGraph = (
     const name = (named?.[1] ?? text)?.trim();
     const written = name || `${shape.type} ${nodes.length + 1}`;
     if (!name) notes.push(`${shape.type} "${shape.id}" has no name, so it is "${written}"`);
-    const label = fitted(written);
+    const label = fitLabel(written);
     if (label !== written) notes.push(`${shape.type} "${written}": its label is cut to "${label}"`);
     const zone = shape.frameId ? zoneOf.get(shape.frameId) : undefined;
     const node = { id: idFor(label), label, kind, ...(zone !== undefined ? { zone } : {}) };
@@ -115,7 +107,7 @@ export const excalidrawToGraph = (
     const [from, to] = reversed ? [end, start] : [start, end];
     if (arrow.startArrowhead && arrow.endArrowhead)
       notes.push(`${named} points both ways; it is drawn from "${from.label}" to "${to.label}"`);
-    const label = text === undefined ? undefined : fitted(text);
+    const label = text === undefined ? undefined : fitLabel(text);
     if (label !== undefined && label !== text)
       notes.push(`${named}: its label is cut to "${label}"`);
     where.set(`edges[${edges.length}]`, named);

@@ -1374,6 +1374,15 @@ connect with `.mcp.json`, a server of type `http`. All are named
   naming its line in the text as written (Mermaid counts without the front
   matter and `%%{init}%%` directives, so its count is mapped back); a graph the schema refuses names the node or edge
   (decision 021).
+- A diagram is made to fit the graph before it is read (decision 128). An id
+  the schema refuses (`A`, `:app`, `End`) gets one made from it, as the
+  `explain` format makes ids; one it takes is never changed. A label or title
+  that is too long is cut (a label to its first line, at a word), with the
+  whole of it in a note. A node or group without a name takes its id, or
+  `Group 1`. A group that an arrow names gets a node of its own in its zone,
+  with its name, and a note. HTML in a label or title is left out but for
+  `<br>`, and a typed `->` becomes `→`. What still does not fit, such as more than 36 nodes,
+  is an error.
 - The web UI renders Mermaid on the client.
 - The graph gate is the diagram, with the code it is drawn from beside it, in
   CodeMirror. The code is read on the server as it is typed (after a short
@@ -1526,7 +1535,8 @@ Our shop: zone [id shop, colour c3]
   graph's order, then the scenes. It writes an id, a scene's nodes or an
   arrow's id only where the reader would not arrive at them by itself, so
   text → project → text gives the same text. A label that cannot name its
-  thing on a line (a comma, a colon, `|`, brackets or `->`) names it by its
+  thing on a line (a comma, a colon, `|`, brackets or `->`, or a start such as
+  `show`, which a step's line has) names it by its
   id. Exporting reads the block again and names each part that comes back
   different, or the line that does not read (CLI `export`). It writes `at`
   for each box placed by hand, and a project with no script yet as its

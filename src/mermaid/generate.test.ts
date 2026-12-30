@@ -77,6 +77,17 @@ describe("graphToMermaid", () => {
     expect(mermaid).toContain('a e@-->|"a#124;b"| b');
   });
 
+  it("writes an entity in a label as text, so it is not read as the character", () => {
+    const graph: Graph = {
+      version: 1,
+      title: "T",
+      nodes: [{ id: "a", label: "A &amp; B & C", kind: "service" }],
+      edges: [],
+      zones: [],
+    };
+    expect(graphToMermaid(graph)).toContain('a["A #amp;amp; B & C"]');
+  });
+
   it("keeps a line break or a backtick in a label inside the label", () => {
     const mermaid = graphToMermaid(
       graph({
