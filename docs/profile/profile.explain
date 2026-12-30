@@ -1,0 +1,32 @@
+title: A cache miss
+start card: none
+camera: still
+
+Client: actor
+API: service
+Cache: database
+DB: database
+
+Client -> API: GET /profile
+  about: getProfile(userId: string) → Profile
+
+# Client Request for Profile
+- The client requests a profile.
+  "The client asks the server for a profile."
+  show Client, API
+  Client -> API: GET /profile
+- The server checks the cache.
+  "First, the server checks the cache."
+  show Cache
+  API -> Cache: Lookup
+- The cache is empty.
+  "It's a miss, so the server queries the database."
+  show DB
+  callout Cache: Cache miss | No profile here. Ask the database.
+  API -> DB: Query
+- The database finds the profile.
+  "The database returns the profile."
+  DB -> API: Profile
+- The client gets the profile.
+  "The server sends it back to the client."
+  API -> Client: Profile

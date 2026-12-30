@@ -1,23 +1,46 @@
-# explAIn-it
+# Explain It
 
-Turn any flow into a short isometric explainer video, with captions, voice and
-music.
+**Stories you can play.** `.explain` is an open format for animated,
+interactive explanations. Write a few lines of text, start with a Mermaid
+flowchart or ask your coding agent to trace a request through your code.
+Readers can pause on any step and inspect a node or an arrow.
 
-Describe a flow in a chat, in your own words or as a Mermaid flowchart.
-explAIn-it drafts the graph for you to approve, writes a script, lets you pick
-a palette, font and voice, shows a live preview, and renders an MP4.
+**Does `GET /profile` reach the database?**
 
-- **Any flow**: a login, a CI pipeline, an order, a business process.
-- **Runs on your machine**: `npx -y @bybash/explain-it`, or Docker. Nothing is hosted.
-- **Your own LLM key**: OpenRouter or any OpenAI-compatible endpoint,
-  including local models.
-- **Open source**: MIT. The videos you make are yours.
+<a href="https://app.explain-it.dev/#/make?explain=fZJNTgMxDIX3OcUTLACpLftZIPUHUCWECuoF0tTtRJ1OWtsDqsSaA3BEToIyk-kPVCyTPL_Pfo56LShDH866nLD2IkbUssJZnmcoQ0nG2TWxzSDqi8KYYeGp1AzWaWDTn4wzCPGbd2SG0SXD3KqdWSEzGhwdUiG6d6iLHu-nuN1wWPiCDGBnodIMS9JJc3ddCfF4Hrnsy-UNvj-_kN6MuUSye6VtRaJYBN6_djHNCa4RcCMQWCRazwAXRworK4HmVM9BXFsdxBcGkDy8J2Andm-A_6Zp-MnN5eSSf51yTX_wLNo5hv6RHbjxaBA5EZdCfgphVW3aUev1eQGtN7qrCWO9iiPHlXYg4Ri1rYg9Nax2PQfcaGAAZ4siVNrChvvvgQ88hzYb5MTUQ19Wp16HZuMPeKmId6nRVoKFL-dNB7-XspcwacXlqSh2ORrsUz-78CXpeec0vlBEe8XMuhW0iaaprf3bnNM_bxk_">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/profile/scene-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/profile/scene-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/profile/scene-dark.svg">
+  <img alt="The API checks the cache, queries the database and sends the profile back to the client. Open the interactive example in Studio." src="docs/profile/scene-light.svg">
+</picture>
+</a>
 
-[![The checkout example playing: the shopper pays in the web app, which passes the order on](docs/screenshots/demo-checkout.gif)](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)
+[**Play the example in Studio**][demo] · [Get the .explain file](docs/profile/profile.explain) · [Try a cache hit](docs/profile/README.md)
 
-**[Watch the checkout example](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)** (64 s, with
-voice and music), one of the three in [`examples/`](examples/), made from
-the assistant's own draft.
+Click the `GET /profile` arrow in the player to see the function signature.
+Then choose **Make it mine** and change what the cache returns.
+
+## Try it
+
+The **local app and MCP server are open source** under the [MIT licence](#licence).
+Start both with [Node.js 24](https://nodejs.org).
+
+```sh
+npx -y @bybash/explain-it
+```
+
+1. Open [Connect](http://127.0.0.1:3975/#/connect) to add your agent.
+   The [IDE setup guide](#use-it-from-your-ide) also covers manual MCP setup.
+2. Ask your agent to **trace a request from a route handler to the database
+   and back, then use Explain It to show each step**.
+3. Check the arrows against your code. Share the interactive HTML or export
+   a video with voice, music and captions.
+
+The app’s built-in chat needs your own LLM key or a local model.
+Your connected coding agent can use MCP without an extra key for Explain It.
+
+[Docker and first run](#docker-and-first-run) · [Write a script](#write-it-as-text-new-in-080) · [Contribute](CONTRIBUTING.md) · [Website](https://explain-it.dev/)
 
 ## What you get
 
@@ -68,10 +91,9 @@ Every render writes, in a light theme, a dark one or both:
 
   `defer` lets the page show while the script (about 0.8 MB) downloads.
   Code can call `ExplainIt.mount(element, block)` instead, once the page
-  has loaded (`DOMContentLoaded`). The package is
-  not on npm yet, so the address above does not work today: in a checkout,
-  `npm run build:engine` writes the script to `dist/player/explain-player.js`,
-  to put beside your page.
+  has loaded (`DOMContentLoaded`). To host the player yourself, run
+  `npm run build:engine` in a checkout and put the resulting
+  `dist/player/explain-player.js` beside your page.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step
@@ -112,15 +134,17 @@ in the chat or in Settings, and it asks nothing. To see the graph and the
 script before anything is made, say "show me the script first" or tick it in
 Settings. In the app's own chat you approve both as you go.
 
-## Try it
+### Watch a narrated example
 
-One line installs explAIn-it and starts it. With [Node](https://nodejs.org) 24:
+[![The checkout example playing: the shopper pays in the web app, which passes the order on](docs/screenshots/demo-checkout.gif)](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)
 
-```sh
-npx -y @bybash/explain-it
-```
+**[Watch the checkout example](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)** (64 s, with
+voice and music), one of the three in [`examples/`](examples/), made from
+the assistant's own draft.
 
-Or with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
+## Docker and first run
+
+To run with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
 4 GB of memory), in the background and again after a restart:
 
 ```sh
@@ -532,3 +556,5 @@ npm test            # the tests; the Chrome and ffmpeg ones skip themselves with
 ## Licence
 
 [MIT](LICENSE), except the name and the logo ([`NOTICE.md`](NOTICE.md)).
+
+[demo]: https://app.explain-it.dev/#/make?explain=fZJNTgMxDIX3OcUTLACpLftZIPUHUCWECuoF0tTtRJ1OWtsDqsSaA3BEToIyk-kPVCyTPL_Pfo56LShDH866nLD2IkbUssJZnmcoQ0nG2TWxzSDqi8KYYeGp1AzWaWDTn4wzCPGbd2SG0SXD3KqdWSEzGhwdUiG6d6iLHu-nuN1wWPiCDGBnodIMS9JJc3ddCfF4Hrnsy-UNvj-_kN6MuUSye6VtRaJYBN6_djHNCa4RcCMQWCRazwAXRworK4HmVM9BXFsdxBcGkDy8J2Andm-A_6Zp-MnN5eSSf51yTX_wLNo5hv6RHbjxaBA5EZdCfgphVW3aUev1eQGtN7qrCWO9iiPHlXYg4Ri1rYg9Nax2PQfcaGAAZ4siVNrChvvvgQ88hzYb5MTUQ19Wp16HZuMPeKmId6nRVoKFL-dNB7-XspcwacXlqSh2ORrsUz-78CXpeec0vlBEe8XMuhW0iaaprf3bnNM_bxk_

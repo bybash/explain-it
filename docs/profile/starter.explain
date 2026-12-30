@@ -1,0 +1,12 @@
+title: A cache miss
+Client: actor
+API: service
+Cache: database
+# Client Request for Profile
+- The client requests a profile.
+  "The client asks the server for a profile."
+  Client -> API: GET /profile
+- The server checks the cache.
+  API -> Cache: Lookup
+- The cache is empty.
+  callout Cache: Cache miss | No profile here. Ask the database.
