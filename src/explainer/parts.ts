@@ -142,7 +142,7 @@ export const fillDetails = (
 };
 
 /**
- * The functions a node is in the code: each a line, trimmed, with a button
+ * The functions a part is in the code: each a line, trimmed, with a button
  * for the whole of it. The first one's class is in the heading, and
  * another's above it where the class changes. What is only proposed is said to be suggested. A step to the
  * same part writes nothing again, so what a reader opened stays open.

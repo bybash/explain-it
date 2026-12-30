@@ -114,7 +114,7 @@
       "additionalProperties": false
     },
     "code": {
-      "description": "By node id: the functions the node is in the code.",
+      "description": "By node or edge id: the functions it is in the code.",
       "type": "object",
       "propertyNames": {
         "type": "string",
@@ -151,7 +151,7 @@
       }
     },
     "status": {
-      "description": "By node id: whether it is new, changed, removed or only proposed.",
+      "description": "By node or edge id: whether it is new, changed, removed or only proposed.",
       "type": "object",
       "propertyNames": {
         "type": "string",

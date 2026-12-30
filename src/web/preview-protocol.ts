@@ -18,7 +18,7 @@ export const DrawMessageSchema = z.object({
   logo: z.unknown().optional(),
   /** Measured narration by beat, once the voice is made; lines without it are estimated. */
   narration: z.unknown().optional(),
-  /** The notes on its parts, for the status its nodes say. */
+  /** The notes on its parts, for the status its nodes and edges say. */
   notes: z.unknown().optional(),
   at: z.number().min(0),
 });

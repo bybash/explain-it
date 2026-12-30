@@ -747,13 +747,13 @@ describe("set_notes", () => {
     expect((await succeeds("set_notes", { slug, notes: fits })).notes).toEqual(fits);
   });
 
-  it("carry the code behind a node and its status, and are given back whole (decision 122)", async () => {
+  it("carry the code behind a part and its status, and are given back whole (decisions 122, 132)", async () => {
     const slug = await exampleProject();
     const signature = "authorize(client: string, scope: string[]): Promise<Code>";
     const notes = {
       ...NOTES,
-      code: { idp: [{ class: "IdentityProvider", signature }] },
-      status: { idp: "proposed" },
+      code: { idp: [{ class: "IdentityProvider", signature }], login: [{ signature }] },
+      status: { idp: "proposed", login: "new" },
     };
     expect((await succeeds("set_notes", { slug, notes })).notes).toEqual(notes);
     expect((await succeeds("get_project", { slug })).notes).toEqual(notes);

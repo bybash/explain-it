@@ -9,8 +9,8 @@ const CHECKS_VERSION = 2;
 
 /**
  * A key of what the checks look at: the graph, the script, the layout, the
- * style, how the brief has the narration told, and each node's status, which
- * widens its name (decision 131). The voice's measured lengths follow from the script and the
+ * style, how the brief has the narration told, and each part's status, which
+ * widens its name or its label (decisions 131 and 132). The voice's measured lengths follow from the script and the
  * voice settings, so they are left out, and a reader without the voice can
  * still tell whether a report is about the files as they are.
  */

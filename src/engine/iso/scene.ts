@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORY } from "../../schema/colours.ts";
-import { referenceErrors } from "../../schema/common.ts";
+import { byId, referenceErrors } from "../../schema/common.ts";
 import type { Validated, ValidationError } from "../../schema/errors.ts";
 import type { Graph, NodeKind } from "../../schema/graph.ts";
 import type { Notes, PartStatus } from "../../schema/notes.ts";
@@ -16,8 +16,17 @@ type Projector = (x: number, y: number, z: number) => ScreenPoint;
 /** Where each node's footprint starts, in grid units. Layout produces these. */
 export type Positions = Readonly<Record<string, { readonly x: number; readonly y: number }>>;
 
-/** Whether a node is new, changed, removed or only proposed, by its id (decision 131). */
+/** Whether a node or an edge is new, changed, removed or only proposed, by its id (decisions 131 and 132). */
 export type Statuses = Readonly<NonNullable<Notes["status"]>>;
+
+/** A part's status as its drawing takes it: nothing for one that has none. */
+export const statusOf = (
+  statuses: Statuses | undefined,
+  id: string,
+): { readonly status?: PartStatus } => {
+  const status = byId(statuses, id);
+  return status ? { status } : {};
+};
 
 export type Polygon = readonly ScreenPoint[];
 
@@ -88,10 +97,10 @@ export const buildScene = (
     if (!position) return [];
     const { kind } = node;
     const icon = node.icon ?? KIND_STYLES[kind].icon;
-    const status = Object.hasOwn(statuses, node.id) ? statuses[node.id] : undefined;
+    const said = statusOf(statuses, node.id);
     const object = nodeObject({ kind, icon, centre: centreOf(kind, position) }, view, {
       platform: true,
-      proposed: status === "proposed",
+      proposed: said.status === "proposed",
     });
     return [
       {
@@ -101,7 +110,7 @@ export const buildScene = (
         category: node.category ?? KIND_STYLES[kind].category,
         icon,
         ...(showsIcon(kind, icon) ? {} : { tagIcon: icon }),
-        ...(status ? { status } : {}),
+        ...said,
         footprint: footprintOf(kind, position),
         object,
         outline: object.outline,

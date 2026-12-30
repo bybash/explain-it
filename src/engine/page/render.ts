@@ -26,7 +26,7 @@ export type InjectedProject = {
   readonly logo?: unknown;
   /** Measured narration by beat, when the voice has been generated. */
   readonly narration?: unknown;
-  /** The notes on its parts, when it has any, for the status its nodes say. */
+  /** The notes on its parts, when it has any, for the status its nodes and edges say. */
   readonly notes?: unknown;
   readonly mode: ThemeMode;
 };

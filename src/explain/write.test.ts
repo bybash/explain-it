@@ -249,7 +249,7 @@ describe("writeExplain", () => {
     expect(read(text)).toEqual(project);
   });
 
-  it("round-trips any signature, class and status under a node (decision 122)", () => {
+  it("round-trips any signature, class and status under a node and under an arrow (decisions 122, 132)", () => {
     const signature = fc
       .oneof(
         fc.string({ minLength: 1, maxLength: 60 }),
@@ -275,11 +275,17 @@ describe("writeExplain", () => {
         fc.constantFrom("new", "changed", "removed", "proposed"),
         (code, status) => {
           const base = read("A: actor\nA -> B");
-          const project = {
-            ...base,
-            notes: { version: 1 as const, code: { a: code }, status: { b: status } },
-          };
-          expect(read(writeExplain(project))).toEqual(project);
+          for (const [one, other] of [
+            ["a", "b"],
+            ["b", "a_to_b"],
+            ["a_to_b", "a_to_b"],
+          ] as const) {
+            const project = {
+              ...base,
+              notes: { version: 1 as const, code: { [one]: code }, status: { [other]: status } },
+            };
+            expect(read(writeExplain(project))).toEqual(project);
+          }
         },
       ),
     );

@@ -156,8 +156,10 @@ const edge = (el: Element, pen: Pen): string => {
       geometry,
       moments,
       rest: pen.rest,
+      dashed: el.querySelector(".edge-dashed") !== null,
       looks: {
-        line: looked("edge-line").look,
+        // How a dashed one is dashed is worked out for every moment.
+        line: looked("edge-line", "stroke-dasharray").look,
         arrows: looked("edge-arrows").look,
         // Its strokes each have a width of their own.
         glow: looked("edge-pulse-glow", "stroke-width").look,

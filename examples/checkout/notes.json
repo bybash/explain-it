@@ -22,5 +22,10 @@
     ],
     "email_service": [{ "signature": "sendReceipt(order: Order, to: EmailAddress): Promise<void>" }]
   },
-  "status": { "stock": "changed", "email_service": "proposed" }
+  "status": {
+    "stock": "changed",
+    "email_service": "proposed",
+    "confirm_order": "proposed",
+    "confirmation_email": "proposed"
+  }
 }

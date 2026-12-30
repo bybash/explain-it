@@ -44,11 +44,26 @@ describe("the code behind a node, and its status (decision 122)", () => {
     expect(paths({ status: { filler: "deleted" } })).toEqual(["status.filler"]);
   });
 
-  it("refuses code and a status on a node that is not there, and leaves a stale one out of a read", () => {
+  it("reads both on an edge too, by its id (decision 132)", () => {
+    const notes = { code: { fill: [fill] }, status: { fill: "proposed", filler: "new" } };
+    expect(read(notes)).toEqual({ ok: true, value: { version: 1, ...notes } });
+    expect(paths({ code: { fill: [fill, fill, fill, fill] } })).toEqual(["code.fill"]);
+  });
+
+  it("refuses code and a status on a part that is not there, and leaves a stale one out of a read", () => {
     const data = { code: { gone: [fill], filler: [fill] }, status: { gone: "new", fill: "new" } };
-    expect(paths(data)).toEqual(["code.gone", "status.gone", "status.fill"]);
+    expect(read(data)).toEqual({
+      ok: false,
+      errors: ["code.gone", "status.gone"].map((path) => ({
+        path,
+        message: "no such node or edge",
+      })),
+    });
     const kept = read(data, "drop");
-    expect(kept).toEqual({ ok: true, value: { version: 1, code: { filler: [fill] }, status: {} } });
+    expect(kept).toEqual({
+      ok: true,
+      value: { version: 1, code: { filler: [fill] }, status: { fill: "new" } },
+    });
   });
 
   it("lets an agent write both with its notes", () => {

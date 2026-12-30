@@ -197,15 +197,44 @@ describe("the objects in Chrome", () => {
     },
   );
 
-  // Every example, wide and upright, with each status on some node: a name grows, and must still find its own place.
+  it("says an edge's status in the diagram, and dashes a proposed line (decision 132)", async () => {
+    const drawn = async (status: PartStatus) => {
+      const { page, svg } = await diagramAt("isometric", { version: 1, status: { e: status } });
+      const words = await page.locator(".stage .edge-label text").allTextContents();
+      await page.close();
+      return { words, svg };
+    };
+    // How the file that stands alone writes a proposed line: its dashes, and no round ends to close their gaps.
+    const dashed = /<polyline[^>]*stroke-dasharray[^>]*>/g;
+    const proposed = await drawn("proposed");
+    expect(proposed.words).toEqual(["asks", "Proposed"]);
+    expect(proposed.svg).toContain(">Proposed<");
+    const lines = proposed.svg.match(dashed) ?? [];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/18(px)?,? 10/);
+    expect(lines[0]).not.toMatch(/stroke-linecap[=:]\s*"?round/);
+    const changed = await drawn("changed");
+    expect(changed.words).toEqual(["asks", "Changed"]);
+    expect(changed.svg.match(dashed)).toBeNull();
+  });
+
+  // Every example, wide and upright, with each status on some node and edge: names and labels grow, and must still find their own places.
   it.each(exampleNames().flatMap((name) => FORMATS.map((format) => [name, format] as const)))(
-    "keeps the names in %s, %s, off each other when every node has a status",
+    "keeps the names and labels in %s, %s, off each other when every node and edge has a status",
     async (name, format) => {
       const loaded = await loadProject(join(EXAMPLES_DIR, name));
       if (!loaded.ok) throw new Error(JSON.stringify(loaded.errors));
       const project = loaded.value;
       const config = { ...project.config, output: { ...project.config.output, format } };
-      const all = project.graph.nodes.map(({ id }) => id);
+      const flowed = new Set(
+        project.storyboard.scenes.flatMap((s) =>
+          s.beats.flatMap((b) => b.actions.flatMap((a) => (a.type === "flow" ? [a.edge] : []))),
+        ),
+      );
+      const all = [
+        ...project.graph.nodes,
+        ...project.graph.edges.filter((e) => flowed.has(e.id)),
+      ].map(({ id }) => id);
       // The example's own, if it has any; then the longest word on each; then a different one on each.
       const said: Record<string, PartStatus>[] = [
         project.notes?.status ?? {},
@@ -234,9 +263,13 @@ describe("the objects in Chrome", () => {
             };
             on.__seek(t);
             const tags = [
-              ...document.querySelectorAll<SVGElement>(".stage .node:has(.tag-status)"),
+              ...document.querySelectorAll<SVGElement>(
+                ".stage .node:has(.tag-status), .stage .edge-label:has(.tag-status)",
+              ),
             ];
-            return { shapes: on.__shapes(), marked: tags.map((el) => el.dataset.id ?? "") };
+            // An edge's id is scoped by its scene.
+            const idOf = (el: SVGElement) => (el.dataset.id ?? "").split("/").at(-1) ?? "";
+            return { shapes: on.__shapes(), marked: tags.map(idOf) };
           }, at);
           for (const id of marked) seen.add(id);
           const where = { scene: beat.scene, beat: beat.id, at };

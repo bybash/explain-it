@@ -183,8 +183,8 @@ const readLine = (line: Line, { inStory, inBeat, underPart }: Place): Read => {
     if (!inBeat) return { error: "notes belong to a step: put them under a `- ` line" };
     return { at: line, type: "notes", text: value };
   }
-  const ofNode = readOfNode(line, { inBeat, underPart });
-  if (ofNode) return ofNode;
+  const inCode = readInCode(line, { inBeat, underPart });
+  if (inCode) return inCode;
   const header = HEADER.exec(text);
   if (header && !isDeclaration(splitOptions(line).body)) {
     const key = HEADER_KEYS.find(
@@ -246,7 +246,7 @@ const readLine = (line: Line, { inStory, inBeat, underPart }: Place): Read => {
  * always were. The first colon with a space after it ends a class's name,
  * as `std::vector` has colons of its own.
  */
-const readOfNode = (
+const readInCode = (
   line: Line,
   { inBeat, underPart }: Pick<Place, "inBeat" | "underPart">,
 ): Read | undefined => {
@@ -259,7 +259,7 @@ const readOfNode = (
   const key = status ?? "code";
   if (inBeat)
     return {
-      error: `${key}: describes a node: put it under the node's declaration, before the steps`,
+      error: `${key}: describes a part: put it under the part's declaration or arrow, before the steps`,
     };
   if (status) return { at: line, type: "status", status: value.trim() };
   return { at: line, type: "code", ...(name ? { class: name } : {}), signature: value.trim() };

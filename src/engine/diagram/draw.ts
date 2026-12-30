@@ -13,7 +13,7 @@ import { fitView } from "../iso/frame.ts";
 import { framingPoints } from "../iso/framing.ts";
 import { nameRegion } from "../iso/names.ts";
 import type { View } from "../iso/project.ts";
-import { buildScene } from "../iso/scene.ts";
+import { buildScene, statusOf } from "../iso/scene.ts";
 import { renderNames, renderScene } from "../iso/svg.ts";
 import { nodeTarget, zoneTarget } from "../iso/tweens.ts";
 import type { State } from "../timeline.ts";
@@ -117,6 +117,7 @@ export const drawDiagram = (
       id: edge.id,
       geometry: edgeGeometry(routes[edge.id] ?? [], view, occluders),
       ...(edge.label === undefined ? {} : { label: edge.label }),
+      ...statusOf(notes?.status, edge.id),
       category: edge.category ?? DEFAULT_CATEGORY,
     })),
     obstacles,

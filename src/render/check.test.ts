@@ -333,6 +333,7 @@ describe("checkProjectFolder, with only the checks that need no tools", () => {
     const noted = (notes: object) =>
       checkedFilesKey({ ...project, notes: { version: 1, ...notes } });
     expect(noted({ status: { user: "proposed" } })).not.toBe(key);
+    expect(noted({ status: { authorize: "proposed" } })).not.toBe(key);
     expect(noted({ nodes: { user: "Who signs in." } })).toBe(key);
     expect(
       checkedFilesKey({

@@ -20,9 +20,9 @@ export type PartAbout = PartRef & {
   readonly note?: string;
   /** Where to read more about it. */
   readonly link?: string;
-  /** The functions a node is in the code (decision 122). */
+  /** The functions it is in the code (decisions 122 and 132). */
   readonly code?: readonly PartCode[];
-  /** Whether a node is new, changed, removed or only proposed; without one it exists as it is. */
+  /** Whether it is new, changed, removed or only proposed; without one it exists as it is. */
   readonly status?: PartStatus;
   /** The author's note on it for the beat on screen, where its role there differs. */
   readonly now?: string;
@@ -88,8 +88,8 @@ export const aboutPart = (
     byId(ref.kind === "node" ? part?.nodes : part?.edges, ref.id);
   const note = noteOn(notes);
   const link = noteOn(notes?.links);
-  const code = node && byId(notes?.code, node.id);
-  const status = node && byId(notes?.status, node.id);
+  const code = byId(notes?.code, ref.id);
+  const status = byId(notes?.status, ref.id);
   const now = beat === undefined ? undefined : noteOn(byId(notes?.beats, beat));
   return {
     ...ref,

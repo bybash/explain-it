@@ -1,7 +1,8 @@
 # 122. The code behind a box, and whether it exists yet
 
 Partly superseded by [131](131-a-status-on-the-picture.md): the picture shows
-a node's status too.
+a node's status too; and by [132](132-code-and-a-status-on-an-arrow.md): an
+arrow can have both fields.
 
 ## Context
 

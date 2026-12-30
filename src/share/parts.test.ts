@@ -79,6 +79,19 @@ describe("aboutPart", () => {
     expect(app).not.toHaveProperty("status");
   });
 
+  it("adds the code an edge is, and whether it exists yet (decision 132)", () => {
+    const code = [{ signature: "GET /login" }];
+    const notes = {
+      version: 1 as const,
+      code: { login: code },
+      status: { login: "removed" as const },
+    };
+    const login = aboutPart({ kind: "edge", id: "login" }, { graph, notes });
+    expect(login).toMatchObject({ code, status: "removed" });
+    const app = aboutPart({ kind: "node", id: "app" }, { graph, notes });
+    expect(app).not.toHaveProperty("status");
+  });
+
   it("says nothing of a node called constructor that nobody wrote of", () => {
     const node = { id: "constructor", kind: "service" as const, label: "Constructor" };
     const notes = {

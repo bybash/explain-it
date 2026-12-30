@@ -71,8 +71,13 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
           { signature: "verify(token: string): Claims" },
         ],
         browser: [{ signature: "<img src=x onerror=alert(1)>" }],
+        authorize: [{ class: "OAuthClient", signature: long }],
       },
-      status: { idp: "proposed" as const, browser: "changed" as const },
+      status: {
+        idp: "proposed" as const,
+        browser: "changed" as const,
+        authorize: "proposed" as const,
+      },
     };
     writeFileSync(coded, explainerHtml(page, await explainerData({ ...project, notes }, "light")));
     browser = await launchBrowser();
@@ -442,6 +447,29 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
       await at("app").dispatchEvent("click");
       expect(await status(page).isVisible()).toBe(false);
       expect(await code(page).isVisible()).toBe(false);
+      expect(errors).toEqual([]);
+      await page.close();
+    }, 60_000);
+
+    it("says the same of an arrow, in its details and on its label (decision 132)", async () => {
+      const page = await open(1300, 900, 4, coded);
+      const arrow = page.locator('.scene-layer[data-scene="sign_in"] .edge[data-id$="/authorize"]');
+      await arrow.dispatchEvent("click");
+      expect(await details(page).locator(".part-what").textContent()).toMatch(/^From /);
+      expect(await status(page).textContent()).toBe("Proposed");
+      expect(await code(page).locator("h3").textContent()).toBe("Suggested code OAuthClient");
+      expect(await more(page).count()).toBe(1);
+      const label = page.locator(
+        '.scene-layer[data-scene="sign_in"] .edge-label[data-id$="/authorize"]',
+      );
+      expect(await label.locator(".tag-status").textContent()).toBe("Proposed");
+      // Round ends would close the gaps.
+      const line = arrow.locator(".edge-dashed");
+      expect(await line.evaluate((el) => getComputedStyle(el).strokeLinecap)).toBe("butt");
+      // Another arrow has neither.
+      expect(await page.locator(".edge-dashed").count()).toBe(
+        await page.locator('.edge[data-id$="/authorize"]').count(),
+      );
       expect(errors).toEqual([]);
       await page.close();
     }, 60_000);

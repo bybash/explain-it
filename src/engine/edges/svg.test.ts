@@ -4,7 +4,7 @@ import type { FloorPoint } from "../../schema/layout.ts";
 import type { View } from "../iso/project.ts";
 import { edgeTarget } from "./flow.ts";
 import { edgeGeometry, pointList } from "./geometry.ts";
-import { renderEdges } from "./svg.ts";
+import { type EdgeDrawing, renderEdges } from "./svg.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const view: View = { scale: 10, originX: 100, originY: 50 };
@@ -15,6 +15,10 @@ beforeAll(() => {
     configurable: true,
     value: () => ({ x: 0, y: 0, width: 60, height: 14 }),
   });
+  Object.defineProperty(window.SVGElement.prototype, "getComputedTextLength", {
+    configurable: true,
+    value: () => 40,
+  });
 });
 
 /** One labelled edge, drawn into a fresh stage; returns its markup and the function that poses it. */
@@ -24,15 +28,14 @@ const stage = (
     { x: 20, y: 0 },
     { x: 20, y: 10 },
   ],
+  said: Pick<EdgeDrawing, "label" | "status"> = { label: "GET /login" },
 ) => {
   const svg = document.createElementNS(SVG_NS, "svg");
   const lines = document.createElementNS(SVG_NS, "g") as SVGGElement;
   const labels = document.createElementNS(SVG_NS, "g") as SVGGElement;
   svg.append(lines, labels);
   const geometry = edgeGeometry(route, view, []);
-  const pose = renderEdges({ lines, labels }, [
-    { id: "login", geometry, label: "GET /login", category: "c1" },
-  ]);
+  const pose = renderEdges({ lines, labels }, [{ id: "login", geometry, category: "c1", ...said }]);
   return { pose, geometry, svg, markup: () => svg.innerHTML };
 };
 
@@ -165,6 +168,107 @@ describe("renderEdges", () => {
       pose({ [target]: { draw: 1, flow } });
       expect(arrowsOf(svg).length, `flow ${flow}`).toBeGreaterThan(0);
     }
+  });
+
+  it("leaves its arrow out where a very short line has a corner in both of its places", () => {
+    // Corners a half and three quarters of the way along.
+    const { pose, svg } = stage([
+      { x: 0, y: 0 },
+      { x: 2.4, y: 0 },
+      { x: 2.4, y: 1.2 },
+      { x: 3.6, y: 1.2 },
+    ]);
+    pose({ [target]: { draw: 1 } });
+    expect(attribute(svg, ".edge-arrows", "d")).toBe("");
+  });
+
+  describe("with a status (decision 132)", () => {
+    const LINE = [
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+    ];
+    /** Where each dash is, from its start to its end, in pixels along a line of `length`. */
+    const dashesOf = (svg: Element, length: number) => {
+      const [solid = 0, gap = 0] = (attribute(svg, ".edge-line", "stroke-dasharray") ?? "")
+        .split(" ")
+        .map(Number);
+      const from = -Number(attribute(svg, ".edge-line", "stroke-dashoffset"));
+      const dashes: [number, number][] = [];
+      for (let at = from; at < length; at += solid + gap) dashes.push([at, at + solid]);
+      return dashes;
+    };
+
+    it.each([
+      ["a long line", LINE],
+      [
+        "a short one",
+        [
+          { x: 0, y: 0 },
+          { x: 3, y: 0 },
+        ],
+      ],
+      [
+        "a short one with a corner in its middle",
+        [
+          { x: 0, y: 0 },
+          { x: 1.2, y: 0 },
+          { x: 1.2, y: 1.2 },
+        ],
+      ],
+    ])("keeps every arrow on a dash of a proposed line, however far it flows: %s", (_, route) => {
+      const { pose, svg, geometry } = stage(route, { status: "proposed" });
+      const [start] = geometry.points;
+      for (let flow = 0; flow < 90; flow += 3.5) {
+        pose({ [target]: { draw: 1, flow } });
+        const dashes = dashesOf(svg, geometry.length);
+        const arrows = arrowsOf(svg);
+        expect(arrows.length).toBeGreaterThan(0);
+        for (const [back, tip] of arrows) {
+          if (!back || !tip || !start) throw new Error("an arrow has three points");
+          // Along the line, which for these is straight up to its corner.
+          const corner = geometry.points[1] ?? start;
+          const before = tip.x <= corner.x + 0.01 && tip.y <= corner.y + 0.01;
+          const along = before
+            ? Math.hypot(tip.x - start.x, tip.y - start.y)
+            : Math.hypot(corner.x - start.x, corner.y - start.y) +
+              Math.hypot(tip.x - corner.x, tip.y - corner.y);
+          expect(
+            dashes.some(([from, to]) => from < along - 4 && along < to),
+            `flow ${flow}: an arrow at ${along} is in a gap`,
+          ).toBe(true);
+        }
+      }
+    });
+
+    it("draws the line of any other status whole", () => {
+      for (const status of ["new", "changed", "removed"] as const) {
+        const { pose, svg } = stage(LINE, { status });
+        pose({ [target]: { draw: 1 } });
+        expect(attribute(svg, ".edge-line", "stroke-dasharray")).toBeNull();
+      }
+    });
+
+    it("says it after the label, inside the pill, and alone where there is no label", () => {
+      const { svg } = stage(LINE, { label: "GET /login", status: "changed" });
+      const number = (selector: string, name: string) => Number(attribute(svg, selector, name));
+      expect([...svg.querySelectorAll(".edge-label text")].map((el) => el.textContent)).toEqual([
+        "GET /login",
+        "Changed",
+      ]);
+      const chip = number(".tag-status rect", "x");
+      const end = chip + number(".tag-status rect", "width");
+      // The label is 60 wide in jsdom, set by its middle.
+      expect(number(".edge-label > text", "x") + 30).toBeLessThan(chip);
+      expect(end).toBeLessThan(
+        number(".edge-label > rect", "x") + number(".edge-label > rect", "width"),
+      );
+      const alone = stage(LINE, { status: "new" }).svg;
+      expect([...alone.querySelectorAll(".edge-label text")].map((el) => el.textContent)).toEqual([
+        "New",
+      ]);
+      expect(alone.querySelector(".edge-label > rect")).toBeNull();
+      expect(stage(LINE, {}).svg.querySelector(".edge-label")).toBeNull();
+    });
   });
 
   it("puts arrows only on the part of the line already drawn", () => {

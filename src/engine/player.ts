@@ -54,7 +54,7 @@ export type PlayerInput = {
   readonly logo?: LogoImages;
   /** Measured narration by beat; lines without it are estimated. */
   readonly narration?: Narration;
-  /** The notes on its parts, for the status a node's tag says (decision 131). */
+  /** The notes on its parts, for the status a node's tag and an edge's label say (decision 131). */
   readonly notes?: Pick<Notes, "status">;
   /**
    * Whether the layout keeps bands for the step and narration captions; true

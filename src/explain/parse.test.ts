@@ -270,15 +270,18 @@ describe("parseExplain, a small block", () => {
   });
 
   it("names a code: or status: that is misplaced, a second status, a fourth function and an unknown status", () => {
-    expect(errorsOf("title: T\n  code: f()\nA: actor\nB: actor\nA -> B\n  status: new")).toEqual([
+    expect(errorsOf("title: T\n  code: f()\nZ: zone\n  status: new\nA -> B")).toEqual([
       {
         path: "line 2, column 3",
-        message: "code: describes a node: put it under a node's declaration",
+        message: "code: describes a part: put it under a node's declaration or an arrow",
       },
       {
-        path: "line 6, column 3",
-        message: "status: describes a node: put it under a node's declaration",
+        path: "line 4, column 3",
+        message: "status: describes a part: put it under a node's declaration or an arrow",
       },
+    ]);
+    expect(errorsOf("A -> B: call\n  status: new\n  status: changed")).toEqual([
+      { path: "line 3, column 3", message: '"call" has one status: line' },
     ]);
     expect(errorsOf("A: actor\n  status: new\n  status: changed\nA -> B")).toEqual([
       { path: "line 3, column 3", message: '"A" has one status: line' },
@@ -292,9 +295,38 @@ describe("parseExplain, a small block", () => {
     expect(errorsOf("A: actor\n# S\n- One.\n  show A\n  code: f()\n- Two.\n- Three.")).toEqual([
       {
         path: "line 5, column 3",
-        message: "code: describes a node: put it under the node's declaration, before the steps",
+        message:
+          "code: describes a part: put it under the part's declaration or arrow, before the steps",
       },
     ]);
+  });
+
+  it("reads code: and status: under an arrow, with its about: (decision 132)", () => {
+    const result = parseExplain(
+      [
+        "Shop: service",
+        "  status: changed",
+        "Shop -> Mail: Order confirmed",
+        "  about: One event an order.",
+        "  code Events: publish(event: OrderConfirmed): void",
+        "  code: retry(times: int)",
+        "  status: proposed",
+        "Mail -> Shop",
+        "  status: removed",
+      ].join("\n"),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    expect(result.value.notes).toEqual({
+      version: 1,
+      edges: { order_confirmed: "One event an order." },
+      code: {
+        order_confirmed: [
+          { class: "Events", signature: "publish(event: OrderConfirmed): void" },
+          { signature: "retry(times: int)" },
+        ],
+      },
+      status: { shop: "changed", order_confirmed: "proposed", mail_to_shop: "removed" },
+    });
   });
 
   it("reads `About: document` as a node, as it does `Notes: document`, even after another part", () => {

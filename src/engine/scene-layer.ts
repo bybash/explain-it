@@ -15,7 +15,7 @@ import { fitView, withCamera } from "./iso/frame.ts";
 import { framingPoints } from "./iso/framing.ts";
 import { nameRegion, rectangle } from "./iso/names.ts";
 import type { View } from "./iso/project.ts";
-import { buildScene, type Scene, type Statuses } from "./iso/scene.ts";
+import { buildScene, type Scene, type Statuses, statusOf } from "./iso/scene.ts";
 import { renderNames, renderScene } from "./iso/svg.ts";
 import { nodeTarget, zoneTarget } from "./iso/tweens.ts";
 import { type CaptionWriter, captionWriter } from "./overlays/caption.ts";
@@ -36,7 +36,7 @@ export type Drawing = {
   readonly cameras: Readonly<Record<string, Camera>>;
   /** The degrees the scenes are seen from, for an angle other than isometric (decision 047). */
   readonly elevation: number | undefined;
-  /** What each node's tag says of whether it is there yet, by node id (decision 131). */
+  /** What each node's tag and edge's label says of whether it is there yet, by id (decisions 131 and 132). */
   readonly statuses: Statuses;
   /** What a camera that follows the beats looks at, when there is one (decision 069). */
   readonly follow?: Follow;
@@ -154,6 +154,7 @@ export const drawScene = (
       id: scoped(scene.id, edge.id),
       geometry: edgeGeometry(drawing.routes[edge.id] ?? [], view, occluders),
       ...(label === undefined ? {} : { label }),
+      ...statusOf(drawing.statuses, edge.id),
       category: edge.category ?? DEFAULT_CATEGORY,
     };
   });

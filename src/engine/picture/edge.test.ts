@@ -19,10 +19,13 @@ const geometry = edgeGeometry(
 );
 const REST: EdgeMoment = { draw: 1, flow: 0, sent: 0, land: 0 };
 
-const drawn = (moments: readonly EdgeMoment[], rest = 0, of = geometry) => {
+const drawn = (moments: readonly EdgeMoment[], rest = 0, of = geometry, dashed = false) => {
   const sheet = motionSheet({ fps: FPS, seconds: moments.length / FPS + 1 });
   const defs = newDefs();
-  const markup = edgePicture({ geometry: of, moments, rest, looks: LOOKS }, { sheet, defs });
+  const markup = edgePicture(
+    { geometry: of, moments, rest, looks: LOOKS, dashed },
+    { sheet, defs },
+  );
   const root = document.createElement("div");
   root.innerHTML = `<svg><defs>${defs.markup()}</defs>${markup}</svg>`;
   const all = (selector: string) => [...root.querySelectorAll(selector)];
@@ -124,6 +127,32 @@ describe("an edge in the picture", () => {
       `url(#${growing.all("mask")[0]?.id})`,
     );
     expect(drawn([REST]).all("mask")).toHaveLength(0);
+  });
+
+  it("moves a proposed line's dashes with its arrows, and uncovers them as it is drawn (decision 132)", () => {
+    const moments = Array.from({ length: 61 }, (_, i) => ({ ...REST, flow: i * 1.2 }));
+    const { all, css } = drawn(moments, 10, geometry, true);
+    const line = all("[data-part=line]")[0];
+    expect(line?.getAttribute("stroke-dasharray")).toBe("18 10");
+    // Its dashes' middles are where the engine has its arrows: every 28 pixels from 14, moved on by the flow.
+    const middle = 9 - number(line, "stroke-dashoffset");
+    expect((((middle - 14 - 12) % 28) + 28.2) % 28).toBeLessThan(0.5);
+    // A steady flow needs two keyframes here as well, and Safari no offset below zero.
+    const offsets = [...css.matchAll(/stroke-dashoffset:(-?[\d.]+)/g)].map(([, at]) => Number(at));
+    expect(offsets).toHaveLength(2);
+    expect((offsets[0] ?? 0) - (offsets[1] ?? 0)).toBeCloseTo(72, 0);
+    expect(Math.min(...offsets)).toBeGreaterThanOrEqual(0);
+    expect(all("mask")).toHaveLength(0);
+
+    const growing = drawn(
+      [0, 0.5, 1].map((draw) => ({ ...REST, draw })),
+      1,
+      geometry,
+      true,
+    );
+    const mask = growing.all("[data-part=line]")[0]?.getAttribute("mask") ?? "";
+    const uncovers = growing.all(`${mask.slice(4, -1)} polyline`)[0] as Element;
+    expect(covered(uncovers)[1]).toBeCloseTo(geometry.length / 2, 0);
   });
 
   it("gives a short line its one still arrow, once it is drawn", () => {
