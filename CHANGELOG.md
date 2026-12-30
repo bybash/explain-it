@@ -3,6 +3,18 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.13.0](https://github.com/bybash/explain-it/compare/v0.12.0...v0.13.0) (2026-12-30)
+
+
+### Features
+
+* **excalidraw:** colours and kinds for a drawing [12.16] ([#267](https://github.com/bybash/explain-it/issues/267)) ([44110de](https://github.com/bybash/explain-it/commit/44110dea1da627dadc24e892d6a59cdea52086e4))
+* **excalidraw:** Excalidraw from real life [12.15] ([#266](https://github.com/bybash/explain-it/issues/266)) ([910c396](https://github.com/bybash/explain-it/commit/910c396d32ee03c334f4c7ccb1f89f32d8ef4d6d))
+* **iso:** a status on the picture [7.6j] ([#268](https://github.com/bybash/explain-it/issues/268)) ([40649ca](https://github.com/bybash/explain-it/commit/40649ca30c5a666bd763ae1d07a907d02431fc36))
+* **iso:** code and a status on an arrow [7.6k] ([#270](https://github.com/bybash/explain-it/issues/270)) ([c6337ff](https://github.com/bybash/explain-it/commit/c6337ff5eba74234338b122e2015c7c736e77afc))
+* **mermaid:** Mermaid from real docs [12.13] ([#263](https://github.com/bybash/explain-it/issues/263)) ([49f9689](https://github.com/bybash/explain-it/commit/49f96898fc49af7b6106404c82626211de064535))
+* **mermaid:** the colours of a new diagram [12.14] ([#264](https://github.com/bybash/explain-it/issues/264)) ([74da1c1](https://github.com/bybash/explain-it/commit/74da1c1d30a50c8eafe8943178284789b869b362))
+
 ## [0.12.0](https://github.com/bybash/explain-it/compare/v0.11.0...v0.12.0) (2026-12-29)
 
 
