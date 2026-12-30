@@ -375,9 +375,11 @@ A box you want somewhere else says where on its line, as in
 `Stock: database [at 6 2]`; a block with no scenes is a graph alone.
 
 A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
-boxes become the graph's nodes, its arrows the edges and its frames the
-zones (`npx explain-it import system.excalidraw`, or `import_excalidraw`
-over MCP). Write a kind after a box's text, as in `Stock (database)`.
+boxes become the graph's nodes, its arrows the edges, and its frames and the
+boxes around others the zones (`npx explain-it import system.excalidraw`, or
+`import_excalidraw` over MCP). Nothing has to be attached: text on a box
+names it, and an arrow that ends beside a box joins it. Write a kind after a
+box's text, as in `Stock (database)`.
 
 ## Use it from your IDE
 

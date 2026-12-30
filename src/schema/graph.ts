@@ -49,6 +49,11 @@ const DiagramIdSchema = IdSchema.refine(
   { error: (issue) => `"${String(issue.input)}" is a Mermaid keyword; use another id` },
 );
 
+/** Whether a node or zone can have this id. */
+export const isDiagramId = (id: string): boolean => DiagramIdSchema.safeParse(id).success;
+/** Whether an edge can have this id. */
+export const isEdgeId = (id: string): boolean => EdgeIdSchema.safeParse(id).success;
+
 import { parseWith, type Validated } from "./errors.ts";
 import { lucideIcon } from "./icons.ts";
 import { fail } from "./result.ts";
@@ -56,6 +61,20 @@ import { fail } from "./result.ts";
 export const MAX_GRAPH_NODES = 36;
 export const MAX_NODE_LABEL = 24;
 export const MAX_TITLE = 80;
+
+/**
+ * A label (or, with its limit, a title) the schema takes: cut at a word,
+ * without the punctuation or the opened bracket a cut leaves at the end.
+ */
+export const fitLabel = (label: string, max: number = MAX_NODE_LABEL): string => {
+  if (label.length <= max) return label;
+  const start = label.slice(0, max + 1);
+  const space = start.lastIndexOf(" ");
+  const cut = space > 0 ? start.slice(0, space) : label.slice(0, max);
+  // Half of a character outside the basic plane, such as an emoji, is not one.
+  const whole = cut.replace(/[\uD800-\uDBFF]$/, "").trim();
+  return whole.replace(/(?<=\S)\s*\([^()]*$/, "").replace(/[\s,;:/&·–—-]+$/, "") || whole;
+};
 
 export const NODE_KINDS = [
   "actor",

@@ -651,8 +651,51 @@ an author who had just written it, looked at a picture without it.
 |---|---|---|
 | ✅ 12.11 | **A step at rest keeps its words** (decision 126): the interactive page keeps a step's caption and callouts on screen where it rests, and fades them as it plays on; the video is unchanged | A link to a step with a callout opens with the callout on screen, and so does playing to it; the golden stills are the same |
 | ✅ 12.12 | **Anything can start together** (decision 127): `[together]` also ends a `show`, a `callout`, a `badge` or a `dim all but`, in groups of any size; the checks advise against more than four at once | A node, an arrow, a callout and a badge of one step come up at the same moment in a browser; every script without the mark plays as before |
+| ✅ 12.13 | **Mermaid from real docs** (decision 128): ids in capitals, long labels, HTML in labels and arrows to whole groups read, with notes, where they were refused | Fixtures in the shapes real diagrams have read, write back and read the same; the 37 public flowcharts that all failed are tried again |
+| ✅ 12.14 | **The colours of a new diagram** (decision 129): an imported Mermaid diagram is coloured by its groups, else by its author's fills, and a box named for a database or a person is one | Real diagrams with groups or colours come in with more than one colour, and a graph that exists does not change |
+| ✅ 12.15 | **Excalidraw from real life** (decision 130): a drawing is read by where things are: text on a shape names it, an arrow joins the nearest shape, and a shape around others is a group | Drawings from public repositories come in with their own names, arrows and groups, and what is attached still wins |
+| ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 12.15
+
+- **A name under an icon**, or beside a drawn cylinder, does not name it.
+- **An arrow that ends more than 20 pixels short** is left out, and so is the
+  text that lies along an arrow without being attached to it.
+- **The numbers of the steps** are left out; they could give the script its
+  order.
+- **A drawing over 36 nodes** is refused.
+- **A new cloud test** with `fixtures/by-position.excalidraw`, with the next pin.
+
+### From 12.14
+
+- **The hosted app reads Mermaid's database with a copy of its own**: with the
+  next core it calls `readMermaidDb`, and passes `fillsKept` to
+  `ignoredLines`.
+- **An author's red** is not matched to a red in the palette: categories are
+  given in order. `red` and `#f00` count as two colours.
+
+### From 12.13
+
+Found by bringing in 48 Mermaid diagrams and 19 Excalidraw drawings from
+public repositories:
+
+- **The same note or error for many parts** should be one line. A diagram with
+  a style on each node has a note for each.
+- **Sequence diagrams** (and state, class and entity ones) are refused. A
+  sequence diagram's messages are already in order.
+- **A shape newer than the first ones** (`cyl`) is a service, though it means
+  a database, and an icon in a label (`fa:fa-user`) stays as text.
+- **Two long paths can be cut to the same name**
+  (`:features:basket-page:ui` and `:features:basket-page:data`): their ends
+  would tell them apart.
+- **Diagrams over 36 nodes** are refused, also when the nodes that stand for
+  groups take one past it; the error does not say that they count.
+- **The first script** says "X to Y" for each arrow.
+- **A Markdown file** with a diagram in it cannot be opened.
+- **A name that starts with `# `, `- `, `//` or three backticks** does not
+  read back from an `explain` block.
 
 ### From 5.10
 
@@ -854,7 +897,7 @@ an author who had just written it, looked at a picture without it.
   from the reader's own. A project the format cannot carry as it is
   shows no button; quoting labels would let it. Very long projects
   (past 256 KiB as a block) would need an upload, for the hosted app.
-- **An Excalidraw drawing's positions, colours and icons** are not used:
+- **An Excalidraw drawing's positions, colours and icons** are not kept:
   the layout is made from the graph, as for Mermaid, and ids come from the
   labels (decision 092). A drawing of the checkout example reads to its
   labels, kinds, zone and edges, with its own ids.

@@ -145,7 +145,7 @@ ${
 
 Optionally \`${T.setCard}\` for the TL;DR card every video render draws, a headline and up to three points (made from the script otherwise).
 
-Every tool result carries a preview link to the project in the web app, and says what to do next (\`nextStep\`). When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before. When the user gives you an \`explain\` block, plain text that holds the graph and the script at once (\`- Caption\` steps, quoted spoken lines, \`A -> B: label\` arrows), \`${T.importExplain}\` makes the project from it in one call; its errors name the block's line and column. For an Excalidraw drawing, \`${T.importExcalidraw}\` makes the graph from its shapes and arrows; tell the user what its notes say it skipped.
+Every tool result carries a preview link to the project in the web app, and says what to do next (\`nextStep\`). When a tool returns errors, each one names its place (\`graph.nodes[2].kind: …\`): fix those and call it again. Use \`${T.listProjects}\` and \`${T.getProject}\` to pick up a project you made before. When the user gives you an \`explain\` block, plain text that holds the graph and the script at once (\`- Caption\` steps, quoted spoken lines, \`A -> B: label\` arrows), \`${T.importExplain}\` makes the project from it in one call; its errors name the block's line and column. For an Excalidraw drawing, \`${T.importExcalidraw}\` makes the graph from its shapes and arrows; tell the user what its notes say it left out or guessed.
 
 ${FIELDS_RULE}`;
 
