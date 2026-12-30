@@ -3,6 +3,13 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.13.1](https://github.com/bybash/explain-it/compare/v0.13.0...v0.13.1) (2026-12-30)
+
+
+### Fixes
+
+* **explainer:** room for what a part is in its details ([#273](https://github.com/bybash/explain-it/issues/273)) ([9eb5b96](https://github.com/bybash/explain-it/commit/9eb5b9688b451d48a816a9f870da3d241fbb9a5a))
+
 ## [0.13.0](https://github.com/bybash/explain-it/compare/v0.12.0...v0.13.0) (2026-12-30)
 
 - **See in the picture what is new, and what is only planned.** A box can say
