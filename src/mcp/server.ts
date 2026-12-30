@@ -102,7 +102,7 @@ const TOOLS = [
     name: TOOL_NAMES.importExcalidraw,
     schema: ImportExcalidrawArgsSchema,
     run: importExcalidrawTool,
-    description: `Creates a project from an Excalidraw drawing (the .excalidraw file's JSON): shapes become nodes named by their text (a kind in brackets, \`Stock (database)\`, sets the kind; else ${shapeKindsInWords()}), arrows joined to shapes at both ends become edges labelled by their text, and frames become zones. Returns the slug, the graph as Mermaid, the next step, a preview link and \`notes\` naming what was skipped or cut. The project has no script yet. Tell the user what the notes say was skipped, and go on as \`nextStep\` says.`,
+    description: `Creates a project from an Excalidraw drawing (the .excalidraw file's JSON): shapes become nodes named by the text on them (a kind in brackets, \`Stock (database)\`, sets the kind, and so does a database's or a person's name; else ${shapeKindsInWords()}), arrows between them become edges labelled by their text, and frames and shapes around others become zones. Returns the slug, the graph as Mermaid, the next step, a preview link and \`notes\` saying what was left out, guessed or cut. The project has no script yet. Tell the user what the notes say, and go on as \`nextStep\` says.`,
   },
   {
     name: TOOL_NAMES.updateGraph,

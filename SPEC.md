@@ -1380,6 +1380,23 @@ connect with `.mcp.json`, a server of type `http`. All are named
   naming its line in the text as written (Mermaid counts without the front
   matter and `%%{init}%%` directives, so its count is mapped back); a graph the schema refuses names the node or edge
   (decision 021).
+- A diagram is made to fit the graph before it is read (decision 128). An id
+  the schema refuses (`A`, `:app`, `End`) gets one made from it, as the
+  `explain` format makes ids; one it takes is never changed. A label or title
+  that is too long is cut (a label to its first line, at a word), with the
+  whole of it in a note. A node or group without a name takes its id, or
+  `Group 1`. A group that an arrow names gets a node of its own in its zone,
+  with its name, and a note. HTML in a label or title is left out but for
+  `<br>`, and a typed `->` becomes `→`. What still does not fit, such as more than 36 nodes,
+  is an error.
+- A diagram read with no graph before it is coloured in palette categories
+  (decision 129): by its groups when two or more hold nodes, each group and
+  its nodes sharing one; else by the fills its author gave (`style`,
+  `classDef`), and a line whose fill is used is then not in the notes.
+  Categories no other node has by its kind are given first. Edges stay in the
+  accent. A plain box whose whole name is a database's or a person's (`Redis`,
+  `User`) takes that kind; an emoji before the name, a number after it, and a
+  database's tag or "DB" (`redis:7-alpine`) do not count.
 - The web UI renders Mermaid on the client.
 - The graph gate is the diagram, with the code it is drawn from beside it, in
   CodeMirror. The code is read on the server as it is typed (after a short
@@ -1532,7 +1549,8 @@ Our shop: zone [id shop, colour c3]
   graph's order, then the scenes. It writes an id, a scene's nodes or an
   arrow's id only where the reader would not arrive at them by itself, so
   text → project → text gives the same text. A label that cannot name its
-  thing on a line (a comma, a colon, `|`, brackets or `->`) names it by its
+  thing on a line (a comma, a colon, `|`, brackets or `->`, or a start such as
+  `show`, which a step's line has) names it by its
   id. Exporting reads the block again and names each part that comes back
   different, or the line that does not read (CLI `export`). It writes `at`
   for each box placed by hand, and a project with no script yet as its
@@ -1645,14 +1663,28 @@ copies to the clipboard) and keeps only what a graph can hold:
 | In the drawing | In the graph |
 |---|---|
 | A rectangle, ellipse or diamond | A node named by its text: a service, an actor or a decision, unless the text ends with a kind in brackets (`Stock (database)`) |
-| An arrow (or line) joined to two such shapes | An edge labelled by its text; a head only at the start points it the other way |
+| An arrow between two such shapes | An edge labelled by its text; a head only at the start points it the other way |
+| A line attached to two such shapes | The same |
 | A frame | A zone named by the frame's name (`Frame 1` when it has none); the shapes in it are in the zone |
-| Anything else (free text, pictures, freehand, a loose arrow) | Skipped |
+| A shape around others | A zone, as a frame is (`Group 1` when it has no name) |
+| Text that stands alone, with an arrow to it | A node |
+| Anything else (other text, pictures, freehand, a loose arrow, a shape with no name and no arrow, a step's number: one or two digits, when other shapes have words) | Left out |
+
+What the author attached comes first: a text to its shape, an arrow to what it
+joins. The rest is read by where it is (decision 130, `readPlaces`): text on a
+shape names it; an arrow joins the nearest shape within 20 pixels of its end, else text
+that stands alone there, while there is room for it as a node;
+a node is in the innermost shape around it; and a group's name is above or
+below all that is in it. Two shapes, one in the other, with one name between
+them are one node. An arrow to a group joins a node that stands for it.
+Groups are coloured, and names say a kind, as in a new Mermaid diagram
+(decision 129), but for a diamond, which is a decision.
 
 Ids are made from the labels, as the `explain` format makes them. A label
-longer than the schema takes is cut at a word. Each skipped element, cut
-label, unnamed shape and two-headed arrow is a note that names it, which
-the CLI prints and the MCP result returns. The project has no storyboard:
+longer than the schema takes is cut at a word. What is left out, made up or guessed is in the notes, one for all that
+are alike, and a cut label has its own; the CLI prints them and the MCP
+result returns them. A drawing where no shape has a name or an arrow is an
+error. The project has no storyboard:
 it starts at its graph gate, and the script is written as for any graph.
 
 ## App and stack
@@ -1924,6 +1956,7 @@ src/
   mermaid/     parse and generate
   explain/     the `explain` format: read and write
   excalidraw/  an Excalidraw drawing as a graph
+  imported/    what the readers of diagrams share: colours by group, kinds by name
   guidance/    authoring guidance shared by the MCP prompt and the LLM prompts
   llm/         client, calls, repair loop, prompts/, fixtures
   mcp/         MCP endpoint and tools

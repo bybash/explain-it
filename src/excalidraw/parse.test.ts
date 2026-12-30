@@ -83,6 +83,43 @@ describe("excalidrawToGraph", () => {
     ]);
   });
 
+  it("knows a database and a person by the whole of the name, but for a diamond or a kind in brackets", () => {
+    const { graph } = read(
+      small([
+        ["a", "rectangle", "PostgreSQL"],
+        ["b", "ellipse", "Redis"],
+        ["c", "rectangle", "Users"],
+        ["d", "rectangle", "Users (service)"],
+        ["e", "diamond", "Admin"],
+        ["f", "rectangle", "User service"],
+        ["g", "ellipse", "Orders"],
+      ]),
+    );
+    expect(graph.nodes.map((n) => n.kind)).toEqual([
+      "database",
+      "database",
+      "actor",
+      "service",
+      "decision",
+      "service",
+      "actor",
+    ]);
+  });
+
+  it("reads a kind in brackets on text that is a node too", () => {
+    const { graph } = read(
+      small(
+        [["a", "rectangle", "API"]],
+        [bound("a", "t")],
+        [{ id: "t", type: "text", text: "Jobs (queue)" }],
+      ),
+    );
+    expect(graph.nodes.map((n) => [n.label, n.kind])).toEqual([
+      ["API", "service"],
+      ["Jobs", "queue"],
+    ]);
+  });
+
   it("points an arrow drawn with its head at the start the other way, and notes a two-headed one", () => {
     const { graph, notes } = read(
       small(
@@ -100,10 +137,10 @@ describe("excalidrawToGraph", () => {
       ["b", "a"],
       ["a", "b"],
     ]);
-    expect(notes).toEqual(['arrow "arrow1" points both ways; it is drawn from "A" to "B"']);
+    expect(notes).toEqual(['1 arrow points both ways, so it is drawn one way: "A → B"']);
   });
 
-  it("skips what is not a node, an edge or a zone, naming each", () => {
+  it("leaves out what is not a node, an edge or a zone, and says so", () => {
     const { graph, notes } = read(
       small(
         [
@@ -118,12 +155,12 @@ describe("excalidrawToGraph", () => {
         ],
       ),
     );
-    expect(graph.nodes.map((n) => n.label)).toEqual(["A", "rectangle 2"]);
+    expect(graph.nodes.map((n) => n.label)).toEqual(["A"]);
     expect(notes).toEqual([
-      'rectangle "b" has no name, so it is "rectangle 2"',
-      'arrow "arrow0" is skipped: it is not joined to a shape at both ends',
-      'text "A note on the side" is skipped: it is not on a shape or an arrow',
-      'freedraw "pen" is skipped: only rectangles, ellipses, diamonds, arrows, lines, frames are read',
+      "1 shape is left out, as it has no name and no arrow",
+      "1 arrow is left out, as it is not joined to a shape at both ends",
+      '1 text is left out, as it is not on a shape or an arrow: "A note on the side"',
+      "1 freedraw is left out, as only rectangles, ellipses, diamonds, arrows, lines and frames are read",
     ]);
   });
 
@@ -143,11 +180,10 @@ describe("excalidrawToGraph", () => {
     expect(graph.nodes).toEqual([{ id: "rectangle_1", label: "rectangle 1", kind: "database" }]);
     expect(graph.zones).toEqual([{ id: "frame_1", label: "Frame 1" }]);
     expect(notes).toEqual([
-      'frame "f" has no name, so it is "Frame 1"',
-      'rectangle "a" has no name, so it is "rectangle 1"',
-      expect.stringMatching(/^image "img" is skipped/),
-      'text "A caption" is skipped: it is not on a shape or an arrow',
-      'text "Orphan" is skipped: it is not on a shape or an arrow',
+      '1 frame has no name, so it is "Frame 1"',
+      '1 shape has no name, so it is "rectangle 1"',
+      expect.stringMatching(/^1 image is left out/),
+      '2 texts are left out, as they are not on a shape or an arrow: "A caption", "Orphan"',
     ]);
   });
 
@@ -166,6 +202,39 @@ describe("excalidrawToGraph", () => {
     expect(notADrawing.ok ? [] : notADrawing.errors.map((e) => e.path)).toEqual(["type"]);
     const empty = excalidrawToGraph(small([]), { title: "T" });
     expect(empty.ok ? [] : empty.errors).toEqual([{ path: "nodes", message: expect.any(String) }]);
+  });
+
+  it("reads a drawing with nothing attached: text on shapes, arrows beside them, boxes round boxes", () => {
+    const { graph, notes } = read(
+      JSON.parse(
+        readFileSync(new URL("./fixtures/by-position.excalidraw", import.meta.url), "utf8"),
+      ),
+    );
+    expect(byLabels(graph)).toEqual({
+      nodes: [
+        { label: "Shopper", kind: "actor", zone: undefined },
+        { label: "Web app", kind: "service", zone: "Shop" },
+        { label: "Orders", kind: "service", zone: "Shop" },
+        { label: "Redis", kind: "database", zone: "Data" },
+        { label: "Archive", kind: "database", zone: "Data" },
+      ],
+      edges: [
+        { from: "Shopper", to: "Web app", label: undefined },
+        { from: "Web app", to: "Orders", label: undefined },
+        { from: "Orders", to: "Redis", label: undefined },
+        { from: "Orders", to: "Archive", label: undefined },
+      ],
+      zones: ["Shop", "Data"],
+    });
+    // The shopper is an actor, c1, so the groups take the next two.
+    expect(graph.zones.map((z) => z.category)).toEqual(["c2", "c3"]);
+    expect(graph.nodes.map((n) => n.category)).toEqual([undefined, "c2", "c2", "c3", "c3"]);
+    expect(notes).toEqual([
+      "2 shapes are left out, as they have no name and no arrow",
+      "1 step number is left out",
+      "4 arrows are joined to the nearest shape, as they are not attached to one",
+      '1 text is left out, as it is not on a shape or an arrow: "How an order is kept"',
+    ]);
   });
 
   it("reads the clipboard's form too", () => {

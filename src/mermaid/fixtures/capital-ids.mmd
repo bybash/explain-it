@@ -1,0 +1,12 @@
+graph TD
+    %% Ids in capitals, and labels with a line break and a second line: how most READMEs draw it.
+    A[OrderSubmissionStartup<br/>Reads the settings] --> B[InventoryReservationProviderFactory]
+    B --> C{Is it in stock?}
+    C -->|the item is available in the warehouse| D[(Stock DB)]
+    C -->|No| End["<b>Refused</b><br/>Tell the shopper"]
+    subgraph Backend [Order handling and stock keeping]
+        B
+        D
+    end
+    style A fill:#e1f5fe
+    style Backend stroke:#333
