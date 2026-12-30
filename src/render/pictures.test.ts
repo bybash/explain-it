@@ -289,13 +289,31 @@ describe.skipIf(!hasChrome)("the pictures for GitHub (Chrome)", () => {
     ]);
   }, 60_000);
 
-  it("says a node's status, as the video does", async () => {
+  it("says a node's and an edge's status, as the video does, and dashes a proposed line", async () => {
     const project = await example("checkout");
     const status = Object.fromEntries(
       project.graph.nodes.map(({ id }) => [id, "proposed"] as const),
     );
     const { moving, still } = await drawn({ ...project, notes: { version: 1, status } });
-    for (const svg of [moving, still]) expect(svg).toContain(">Proposed</text>");
+    for (const svg of [moving, still]) {
+      expect(svg).toContain(">Proposed</text>");
+      expect(svg).not.toContain('stroke-dasharray="18 10"');
+    }
+    const edges = Object.fromEntries(
+      project.graph.edges.map(({ id }) => [id, "proposed"] as const),
+    );
+    const lines = await drawn({ ...project, notes: { version: 1, status: edges } });
+    for (const svg of [lines.moving, lines.still]) {
+      expect(svg).toContain(">Proposed</text>");
+      // Each line says once how it is dashed.
+      const dashed = [...svg.matchAll(/<polyline data-part="line"[^>]*>/g)].map(([line]) => line);
+      expect(dashed.length).toBeGreaterThan(0);
+      for (const line of dashed) {
+        expect(line).toContain('stroke-dasharray="18 10"');
+        expect(line.match(/stroke-dasharray/g)).toHaveLength(1);
+        expect(line).not.toContain("stroke-linecap");
+      }
+    }
   }, 60_000);
 
   it("is signed with the mark, also when the video and the page are not", async () => {

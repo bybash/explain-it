@@ -135,3 +135,4 @@ later record supersedes an earlier one and says so.
 | [129](129-colours-of-a-new-diagram.md) | The colours of a new diagram |
 | [130](130-excalidraw-by-position.md) | An Excalidraw drawing read by where things are |
 | [131](131-a-status-on-the-picture.md) | A status on the picture |
+| [132](132-code-and-a-status-on-an-arrow.md) | Code and a status on an arrow |

@@ -42,7 +42,9 @@ Order service -> Stock: Reserve stock [colour c2]
 Order service -> Payment provider: Take payment [colour c5]
 Payment provider -> Order service: Payment taken [colour c5]
 Order service -> Email service: Order confirmed [id confirm_order]
+  status: proposed
 Email service -> Shopper: Confirmation email
+  status: proposed
 
 # Checkout
 - The shopper clicks pay in the web app. [id start]

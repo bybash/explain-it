@@ -64,6 +64,9 @@ describe("authoringGuide", () => {
     expect(steps).toMatch(/no file (names|paths)/);
     expect(steps).toMatch(/"proposed"/);
     expect(CHANGE_GUIDE).toContain("`status`");
+    // An arrow can have both (decision 132).
+    expect(steps).toMatch(/edge can have `code`/);
+    expect(steps).toMatch(/"proposed" to each node and edge/);
     const example = /`(\{ "version": 1, "nodes".*?\})`/.exec(steps)?.[1] ?? "";
     expect(NewNotesSchema.safeParse(JSON.parse(example)).error).toBeUndefined();
   });

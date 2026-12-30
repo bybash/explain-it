@@ -1,5 +1,8 @@
 # 131. A status on the picture
 
+Extended by [132](132-code-and-a-status-on-an-arrow.md): an arrow has a status
+too.
+
 ## Context
 
 A node can say it is new, changed, removed or only proposed (decision 122),

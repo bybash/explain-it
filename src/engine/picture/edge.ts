@@ -1,4 +1,13 @@
-import { ARROW, FIRST_ARROW, flatArrow, isShort, stillArrow, TIP } from "../edges/arrows.ts";
+import {
+  ARROW,
+  DASHES,
+  dashOffset,
+  FIRST_ARROW,
+  flatArrow,
+  isShort,
+  stillArrow,
+  TIP,
+} from "../edges/arrows.ts";
 import type { EdgeGeometry } from "../edges/geometry.ts";
 import { type PulseStroke, pulseStrokes, waveAt } from "../edges/pulse.ts";
 import type { MotionSheet } from "./keyframes.ts";
@@ -33,10 +42,14 @@ type EdgeDrawing = {
   /** The frame the picture rests at: what its attributes show without the animation. */
   readonly rest: number;
   readonly looks: EdgeLooks;
+  /** Whether its line is dashed: an edge that is only proposed (decision 132). */
+  readonly dashed: boolean;
 };
 
 /** Wide enough to show all of an arrow through a mask or a clip, in pixels. */
 const ARROW_ROOM = 12;
+/** Wide enough to uncover all of a dashed line. */
+const LINE_ROOM = 16;
 /** An arrow's round tip, past the end of its shape. */
 const CAP = 1;
 
@@ -45,7 +58,8 @@ const CAP = 1;
  * and pulse anew at every moment; here each is drawn once, whole, and moved
  * with what every browser animates inside an image. The line and each stroke
  * of the pulse are one long dash that slides along the route, and the arrows
- * are a row that slides through a window on each straight stretch.
+ * are a row that slides through a window on each straight stretch. A dashed
+ * line's dashes slide with them, so a mask uncovers it instead.
  */
 export const edgePicture = (edge: EdgeDrawing, parts: PictureParts): string => {
   if (edge.moments.every(({ draw }) => draw <= 0)) return "";
@@ -91,7 +105,26 @@ const uncovered = (edge: EdgeDrawing, parts: PictureParts, reach: readonly numbe
 const linePicture = (edge: EdgeDrawing, parts: PictureParts): string => {
   const { geometry, moments, looks } = edge;
   const reach = moments.map(({ draw }) => draw * geometry.length);
+  if (edge.dashed)
+    return `<polyline data-part="line" points="${routeOf(geometry)}"${looks.line}${marching(edge, parts)}${uncovering(edge, parts, reach, LINE_ROOM)}/>`;
   return `<polyline data-part="line" points="${routeOf(geometry)}"${looks.line}${uncovered(edge, parts, reach)}/>`;
+};
+
+/** A dashed line's dashes, each moving on with the arrow it carries, as attributes. */
+const marching = ({ geometry, moments, rest }: EdgeDrawing, { sheet }: PictureParts): string => {
+  const offsets = moments.map(({ flow }) => dashOffset(geometry, flow));
+  // Whole dashes on, so that none is below zero, which Safari has drawn wrong.
+  const on = Math.ceil(Math.max(0, -Math.min(...offsets)) / ARROW.every) * ARROW.every;
+  const track = sheet.track(
+    offsets.map((offset) => [offset + on]),
+    {
+      // As the arrows' own, so the two never part.
+      tolerance: [0.6],
+      css: ([offset = 0]) => `stroke-dashoffset:${round(offset)}`,
+      jump: ARROW.every / 4,
+    },
+  );
+  return `${classed(sheet.classes([track]))} stroke-dasharray="${DASHES}" stroke-dashoffset="${round((offsets[rest] ?? 0) + on)}"`;
 };
 
 /** A part that shows at some frames only, as attributes; it comes and goes at once. */
@@ -160,21 +193,30 @@ const stretches = ({ points }: EdgeGeometry) => {
   });
 };
 
-/** A mask that uncovers the arrows a little behind the end of a line being drawn; nothing for one that is drawn. */
+/** The arrows are uncovered a little behind the end of a line being drawn, inside its round tip. */
 const growing = (edge: EdgeDrawing, parts: PictureParts): string => {
-  const { geometry, moments } = edge;
-  const reach = moments.map(({ draw }) =>
-    draw >= 1 ? geometry.length : draw * geometry.length - TIP,
-  );
+  const { length } = edge.geometry;
+  const reach = edge.moments.map(({ draw }) => (draw >= 1 ? length : draw * length - TIP));
+  return uncovering(edge, parts, reach, ARROW_ROOM);
+};
+
+/** A mask that uncovers what is on the route up to `reach` pixels at each frame, `room` wide; nothing when all of it always is. */
+const uncovering = (
+  edge: EdgeDrawing,
+  parts: PictureParts,
+  reach: readonly number[],
+  room: number,
+): string => {
+  const { geometry } = edge;
   const window = uncovered(edge, parts, reach);
   if (!window) return "";
   const [xs, ys] = [geometry.points.map((p) => p.x), geometry.points.map((p) => p.y)];
-  const [x, y] = [Math.min(...xs) - ARROW_ROOM, Math.min(...ys) - ARROW_ROOM].map(Math.floor);
-  const [right, bottom] = [Math.max(...xs) + ARROW_ROOM, Math.max(...ys) + ARROW_ROOM];
+  const [x, y] = [Math.min(...xs) - room, Math.min(...ys) - room].map(Math.floor);
+  const [right, bottom] = [Math.max(...xs) + room, Math.max(...ys) + room];
   const box = `x="${x}" y="${y}" width="${Math.ceil(right - (x ?? 0))}" height="${Math.ceil(bottom - (y ?? 0))}"`;
   const id = parts.defs.add(
     (name) =>
-      `<mask id="${name}" maskUnits="userSpaceOnUse" ${box}><polyline points="${routeOf(geometry)}" fill="none" stroke="#fff" stroke-width="${ARROW_ROOM}"${window}/></mask>`,
+      `<mask id="${name}" maskUnits="userSpaceOnUse" ${box}><polyline points="${routeOf(geometry)}" fill="none" stroke="#fff" stroke-width="${room}"${window}/></mask>`,
   );
   return ` mask="url(#${id})"`;
 };

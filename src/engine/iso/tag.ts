@@ -25,11 +25,11 @@ const TAG_ENDS = 7;
 /** The icon before a name on its tag, and the space between them, in pixels. */
 const TAG_ICON = { size: 22, gap: 8 };
 
-/** The status after a name on its tag, on a chip of its own: the space beside its word, before it, to the tag's end and above it when it is under the name, in pixels. */
-const TAG_STATUS = { height: 24, padding: 7, gap: 8, end: 7, below: 4 };
+/** The status after a name on its tag, or an edge's words on their pill, on a chip of its own: the space beside its word, before it, to the tag's end and above it when it is under the name, in pixels. */
+export const TAG_STATUS = { height: 24, padding: 7, gap: 8, end: 7, below: 4 };
 
 /** Draws a status's chip, `width` wide, its left edge at x and its middle at y. */
-const statusChip = (parent: Element, status: PartStatus) => {
+export const statusChip = (parent: Element, status: PartStatus) => {
   const g = element("g", { class: "tag-status" }, parent);
   const { height, padding } = TAG_STATUS;
   const box = element("rect", { rx: 6, height }, g);

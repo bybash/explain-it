@@ -115,16 +115,13 @@ export const buildGraph = (statements: readonly Statement[], places: Places) => 
 
   for (const s of statements) {
     if (isDescribing(s)) {
-      const ofNode = s.type === "code" || s.type === "status";
       const twice =
         s.type !== "code" &&
         descriptions.some((d) => d.part === described?.part && d.said.type === s.type);
-      if (!described || (ofNode && described.kind === "edge"))
+      if (!described)
         errors.push({
           path: at(s.at.line, s.at.column),
-          message: ofNode
-            ? `${s.type}: describes a node: put it under a node's declaration`
-            : `${s.type}: describes a part: put it under a node's declaration or an arrow`,
+          message: `${s.type}: describes a part: put it under a node's declaration or an arrow`,
         });
       else if (twice)
         errors.push({

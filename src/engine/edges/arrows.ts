@@ -53,6 +53,31 @@ export const flatArrow = (x: number): string => {
   return `M${Number((x - length / 2).toFixed(1))} ${-half}l${length} ${half}l${-length} ${half}`;
 };
 
-/** The one arrow of a short line, which keeps its place: in its middle, or off the corner there. */
-export const stillArrow = (geometry: EdgeGeometry): string =>
-  [1 / 2, 3 / 4].map((share) => arrowAt(geometry, share * geometry.length)).find((d) => d) ?? "";
+/** Where the one arrow of a short line keeps its place, in pixels along it: in its middle, or off the corner there. */
+const stillPlace = (geometry: EdgeGeometry): number | undefined =>
+  [1 / 2, 3 / 4].map((share) => share * geometry.length).find((at) => arrowAt(geometry, at));
+
+/** The one arrow of a short line, in its place; none where a corner is in both. */
+export const stillArrow = (geometry: EdgeGeometry): string => {
+  const at = stillPlace(geometry);
+  return at === undefined ? "" : arrowAt(geometry, at);
+};
+
+/** The dashes of a line that is only proposed (decision 132): one for each arrow, longer than it, and a gap. */
+const DASH = 18;
+export const DASHES = `${DASH} ${ARROW.every - DASH}`;
+
+/**
+ * The `stroke-dashoffset` that has an arrow in the middle of every dash once
+ * they have moved on by `flow`: one less for each pixel, so the caller brings
+ * it back above 0. A short line's one arrow keeps its place, and so do its
+ * dashes.
+ */
+export const dashOffset = (geometry: EdgeGeometry, flow: number): number => {
+  const at = isShort(geometry) ? (stillPlace(geometry) ?? 0) : FIRST_ARROW + flow;
+  return DASH / 2 - at;
+};
+
+/** The same offset between 0 and a dash and its gap, where Safari draws it right. */
+export const wrapped = (offset: number): number =>
+  ((offset % ARROW.every) + ARROW.every) % ARROW.every;

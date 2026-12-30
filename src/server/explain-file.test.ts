@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeTts } from "../audio/fake-tts.testing.ts";
+import { readFileText } from "../explain/file.ts";
 import { parseGraph } from "../schema/graph.ts";
 import { createApp } from "./app.ts";
 import { EXPLAIN_FILE } from "./explain-file.ts";
@@ -106,6 +107,19 @@ describe("a project made before its explain file", () => {
 });
 
 describe("the explain file as the source", () => {
+  it("takes code and a status typed under an arrow (decision 132)", async () => {
+    await open();
+    const arrow = /^Browser -> Identity provider: .*$/m.exec(text())?.[0];
+    if (!arrow) throw new Error("no arrow to type under");
+    typeIn(text().replace(arrow, `${arrow}\n  code: redirect(to: URL)\n  status: proposed`));
+    expect((await open()).problems).toEqual([]);
+    const notes = JSON.parse(readFileSync(file("notes.json"), "utf8"));
+    expect(notes).toMatchObject({
+      code: { authorize: [{ signature: "redirect(to: URL)" }] },
+      status: { authorize: "proposed" },
+    });
+  });
+
   it("takes a change made in a panel, keeping what was typed around it", async () => {
     await open();
     typeIn(`// Our sign-in, as the team tells it\n${text()}`);
@@ -210,6 +224,13 @@ describe("the examples' explain files", () => {
       const response = await app.request(`/api/projects/${name}`);
       expect((await response.json()).problems).toEqual([]);
       expect(files.map((f) => readFileSync(join(projectsDir, name, f), "utf8"))).toEqual(before);
+      // Its notes are said twice too: a change to one alone would be lost when the file is next read in.
+      const said = readFileText(readFileSync(join(folder, EXPLAIN_FILE), "utf8"));
+      const notes = join(folder, "notes.json");
+      const { $schema: _, ...kept } = existsSync(notes)
+        ? JSON.parse(readFileSync(notes, "utf8"))
+        : {};
+      expect(said.ok && (said.value.notes ?? {})).toEqual(kept);
     },
   );
 });

@@ -77,7 +77,7 @@ body {
   stroke-linejoin: round;
 }
 
-/* A node's status, on a chip after its name (decision 131): the same on a tinted tag and a filled one. */
+/* A status, on a chip after a node's name or an edge's words (decisions 131 and 132): the same on a tinted tag and a filled one. */
 .tag-status rect {
   fill: var(--surface);
   stroke: var(--cat);
@@ -96,6 +96,11 @@ body {
   stroke-width: 12;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Only proposed (decision 132): each arrow rides on a dash, whose flat ends keep the gaps open. */
+.edge-dashed {
+  stroke-linecap: butt;
 }
 
 .edge-arrows {
@@ -129,13 +134,13 @@ body {
   stroke-width: 4;
 }
 
-.edge-label rect {
+.edge-label > rect {
   fill: var(--surface);
   stroke: var(--cat);
   stroke-width: 2;
 }
 
-.edge-label text {
+.edge-label > text {
   fill: var(--text);
   font-size: 16px;
   font-weight: 500;

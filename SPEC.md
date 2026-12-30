@@ -269,15 +269,15 @@ result's next step say (decision 118); `get_project` gives the notes back,
 so the next agent keeps what still holds. A note it writes is at most 140
 characters; a file or a block may hold up to 280, as notes once did.
 
-By node id it also holds the code behind a box (decision 122): `code`, one
+By node or edge id it also holds the code behind a part (decisions 122 and 132): `code`, one
 to three functions, each a `signature` of at most 300 characters on one
 line, its name first, and its `class` if it has one (at most 80, no
 spaces); and `status`, `new`, `changed`, `removed` or `proposed`, with none
 for what exists as it is. An agent is told to copy what it read, to make
 up nothing but what it marks as proposed, and to leave out file names,
 modifiers and default values. Both are in an `explain` block too (`code:`
-and `status:`). The picture shows the status wherever it is drawn (decision
-131); Mermaid text does not. The code is only in the details.
+and `status:`). The picture shows the status wherever it is drawn (decisions
+131 and 132); Mermaid text does not. The code is only in the details.
 
 ```ts
 type Notes = {
@@ -286,8 +286,8 @@ type Notes = {
   edges?: Record<string, string>;   // by edge id
   beats?: Record<string, { nodes?: Record<string, string>; edges?: Record<string, string> }>;
   links?: { nodes?: Record<string, string>; edges?: Record<string, string> };   // http or https
-  code?: Record<string, { class?: string; signature: string }[]>;   // by node id, 1 to 3 each
-  status?: Record<string, "new" | "changed" | "removed" | "proposed">;   // by node id
+  code?: Record<string, { class?: string; signature: string }[]>;   // by node or edge id, 1 to 3 each
+  status?: Record<string, "new" | "changed" | "removed" | "proposed">;   // by node or edge id
 };
 ```
 
@@ -366,7 +366,7 @@ projects/<slug>/
   storyboard.json
   brief.json          the story brief
   card.json           the TL;DR card (optional)
-  notes.json          notes on the parts, and each node's status (optional)
+  notes.json          notes on the parts, and each one's status (optional)
   config.json
   assets/             the logo, referred to from config.json
   cache/tts/          <hash of model + voice + speed + text>.wav (decisions 012, 073)
@@ -489,7 +489,9 @@ for frame capture, so what the user approves is what gets rendered.
   bright inside a glow of the line's colour. It lands as the receiver is
   pressed down: its tail runs in and one wave spreads over the floor, in the
   same 0.3 s. The label sits on the longest visible segment, in a pill drawn
-  above the nodes. A run of a saved route that
+  above the nodes, with the edge's status on a chip after its words, or the
+  chip alone where there are none (decision 132). The line of a proposed edge
+  is dashed, a dash for each small arrow, and the two move together. A run of a saved route that
   an object hides is drawn past what it hides, or in front of it, where
   there is room; the runs that end on a platform stay. Layout
   straightens jogs shorter than a grid step that snapping leaves in a route.
@@ -999,9 +1001,9 @@ Decision 018 says why.
     part's name, a short line on what kind of thing it is (a node's kind
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
-    shown, and a Read more link, each only when there is one; for a node, its
+    shown, and a Read more link, each only when there is one; its
     status as a word beside its kind, and its functions, under "Code", or
-    "Suggested code" when it is only proposed (decision 122): each is
+    "Suggested code" when it is only proposed (decisions 122 and 132): each is
     trimmed to a line, and a click on it or its button shows it whole; a part with
     none shows its name and kind, and a node what it gets and sends, which
     it always lists from the graph's own edges: each one's label and the
@@ -1499,10 +1501,10 @@ Our shop: zone [id shop, colour c3]
   is a service. Indented under a node's declaration or an arrow outside a
   step, `about: …` says what the part is and `link: https://…` where to read
   more (decision 095); they become `notes.json`'s note and link for it,
-  one of each a part, and the writer puts them back under it. Under a
-  node's declaration, `code Checkout: placeOrder(basket: Basket): Order`
+  one of each a part, and the writer puts them back under it. In the
+  same place, `code Checkout: placeOrder(basket: Basket): Order`
   names a function it is in the code, with or without a class, up to three,
-  and `status: proposed` says it is not there yet (decision 122). These two
+  and `status: proposed` says it is not there yet (decisions 122 and 132). These two
   are read in lower case only, so a node named `Code` or `Status` still is one.
 - **Options** go in a trailing `[key value, …]`: `id`, `icon`, `in <zone>`,
   `colour` and `at` on a node; `id` and `colour` on a zone or an edge; `id`

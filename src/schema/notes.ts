@@ -13,16 +13,16 @@ import type { Storyboard } from "./storyboard.ts";
 export const NOTE_LIMITS = { note: 140, read: 280 } as const;
 
 /**
- * How much code a node's details hold (decision 122): this many functions,
+ * How much code a part's details hold (decision 122): this many functions,
  * and the length of a class's name and of a signature.
  */
 export const CODE_LIMITS = { functions: 3, class: 80, signature: 300 } as const;
 
-/** Whether what a node is exists yet: a node without one does, unchanged (decision 122). */
+/** Whether what a node or an edge is exists yet: one without a status does, unchanged (decisions 122, 132). */
 export const PART_STATUSES = ["new", "changed", "removed", "proposed"] as const;
 export type PartStatus = (typeof PART_STATUSES)[number];
 
-/** Each status as a reader sees it: on the node's name tag, and in its details. */
+/** Each status as a reader sees it: on the node's name tag or the edge's label, and in its details. */
 export const STATUS_NAMES: Readonly<Record<PartStatus, string>> = {
   new: "New",
   changed: "Changed",
@@ -88,11 +88,11 @@ export const NotesSchema = z
     code: z
       .record(IdSchema, z.array(CodeSchema).min(1).max(CODE_LIMITS.functions))
       .optional()
-      .describe("By node id: the functions the node is in the code."),
+      .describe("By node or edge id: the functions it is in the code."),
     status: z
       .record(IdSchema, z.enum(PART_STATUSES))
       .optional()
-      .describe("By node id: whether it is new, changed, removed or only proposed."),
+      .describe("By node or edge id: whether it is new, changed, removed or only proposed."),
   })
   .describe("Notes on the graph's parts, for the interactive page's details.");
 
@@ -103,7 +103,7 @@ export const NewNotesSchema = NotesSchema.extend({
 });
 
 export type Notes = z.output<typeof NotesSchema>;
-/** One function a node is in the code. */
+/** One function a node or an edge is in the code. */
 export type PartCode = z.output<typeof CodeSchema>;
 /** Notes by node and by edge id: the whole project's, or one beat's. */
 export type PartNotes = z.output<typeof PartNotesSchema>;
@@ -129,6 +129,8 @@ export const parseNotes = (
   if (!parsed.ok) return parsed;
   const nodes = new Set(graph.nodes.map((n) => n.id));
   const edges = new Set(graph.edges.map((e) => e.id));
+  // An id is one part's alone in a graph, so these two need not say which kind it is.
+  const parts = new Set([...nodes, ...edges]);
   const beats = new Set(storyboard.scenes.flatMap((s) => s.beats.map((b) => b.id)));
   const errors: ValidationError[] = [];
   const known = (
@@ -144,7 +146,7 @@ export const parseNotes = (
   if (parsed.value.links) known("links.", parsed.value.links);
   for (const field of ["code", "status"] as const)
     for (const id of Object.keys(parsed.value[field] ?? {}))
-      if (!nodes.has(id)) errors.push({ path: `${field}.${id}`, message: "no such node" });
+      if (!parts.has(id)) errors.push({ path: `${field}.${id}`, message: "no such node or edge" });
   for (const [id, notes] of Object.entries(parsed.value.beats ?? {})) {
     if (!beats.has(id)) errors.push({ path: `beats.${id}`, message: "no such beat" });
     else known(`beats.${id}.`, notes);
@@ -153,22 +155,24 @@ export const parseNotes = (
   if (stale === "fail") return fail(errors);
   const keep = <T>(record: Readonly<Record<string, T>> | undefined, known: ReadonlySet<string>) =>
     record && Object.fromEntries(Object.entries(record).filter(([id]) => known.has(id)));
-  const parts = <P extends PartNotes | NonNullable<Notes["links"]>>(notes: P): P => {
+  const keepParts = <P extends PartNotes | NonNullable<Notes["links"]>>(notes: P): P => {
     const kept = { nodes: keep(notes.nodes, nodes), edges: keep(notes.edges, edges) };
     return Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined)) as P;
   };
   const { beats: beatNotes, links, code, status, ...rest } = parsed.value;
   const keptBeats = keep(beatNotes, beats);
-  const keptCode = keep(code, nodes);
-  const keptStatus = keep(status, nodes);
+  const keptCode = keep(code, parts);
+  const keptStatus = keep(status, parts);
   return ok({
     ...rest,
-    ...parts(rest),
-    ...(links ? { links: parts(links) } : {}),
+    ...keepParts(rest),
+    ...(links ? { links: keepParts(links) } : {}),
     ...(keptCode ? { code: keptCode } : {}),
     ...(keptStatus ? { status: keptStatus } : {}),
     ...(keptBeats
-      ? { beats: Object.fromEntries(Object.entries(keptBeats).map(([id, n]) => [id, parts(n)])) }
+      ? {
+          beats: Object.fromEntries(Object.entries(keptBeats).map(([id, n]) => [id, keepParts(n)])),
+        }
       : {}),
   });
 };

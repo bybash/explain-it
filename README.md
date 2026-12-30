@@ -33,7 +33,7 @@ Every render writes, in a light theme, a dark one or both:
   step, and a link can open on one (`explainer.html#step=4`). Clicking a
   node or an edge (new in 0.7.0) says what it is, what it
   gets and sends (new in 0.9.0) and what it does in that step, with your agent's note on it. On a
-  codebase it also shows the code behind a node, and whether it is new, changed,
+  codebase it also shows the code behind a node or an arrow, and whether it is new, changed,
   removed or only proposed (new in 0.10.0), and the picture marks which. The voice
   is in the file too, off until the reader turns it on. To present it in
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
@@ -337,9 +337,9 @@ Agents over MCP can send a block with `import_explain`.
 What happens in a step plays one line after another. End an arrow or a
 `highlight` with `[together]` (new in 0.10.0) and it starts with the line above
 it. So can `show`, `callout`, `badge` and `dim all but` (new in 0.12.0), so
-three nodes come in at once, or an arrow brings its callout. Under a part,
+three nodes come in at once, or an arrow brings its callout. Under a node,
 `code:` and `status:` lines (new in 0.10.0) say which function it is and whether it exists
-yet.
+yet. They go under an arrow too, from the version after 0.12.0.
 
 The same file can say how the video looks and sounds, in lines at its top.
 Each is optional; what you leave out comes from your default look:
