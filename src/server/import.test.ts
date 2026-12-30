@@ -206,7 +206,7 @@ describe("importExcalidraw", () => {
     });
     expect(read(slug, "graph.json").nodes).toEqual([{ id: "api", label: "API", kind: "service" }]);
     expect(existsSync(join(projectsDir, slug, "storyboard.json"))).toBe(false);
-    expect(notes).toEqual([expect.stringMatching(/^freedraw "pen" is skipped/)]);
+    expect(notes).toEqual([expect.stringMatching(/^1 freedraw is left out/)]);
   });
 
   it("refuses what is not a drawing, making nothing", async () => {

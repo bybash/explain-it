@@ -149,10 +149,17 @@ describe("explain-it export and import", () => {
     const drawing = join(dir, "Sketch.EXCALIDRAW");
     writeFileSync(
       drawing,
-      JSON.stringify({ type: "excalidraw", elements: [{ id: "a", type: "rectangle" }] }),
+      JSON.stringify({
+        type: "excalidraw",
+        elements: [
+          { id: "a", type: "rectangle" },
+          { id: "t", type: "text", text: "API", containerId: "a" },
+          { id: "b", type: "rectangle" },
+        ],
+      }),
     );
     expect(await importCommand([drawing], io())).toBe(0);
-    expect(errors).toEqual(['note: rectangle "a" has no name, so it is "rectangle 1"']);
+    expect(errors).toEqual(["note: 1 shape is left out, as it has no name and no arrow"]);
     const empty = join(dir, "empty.excalidraw");
     writeFileSync(empty, "");
     expect(await importCommand([empty], io())).toBe(1);
