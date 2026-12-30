@@ -403,4 +403,28 @@ describe("ignoredLines", () => {
       "line 8: linkStyle is not kept; colours come from the palette",
     ]);
   });
+
+  it("does not name the fills that are kept, only the styling that is not", () => {
+    const lines = [
+      ["  a --> b:::hot", null],
+      ["  b --> c:::thick", ":::class"],
+      ["  style a fill:#f00,stroke:#000", null],
+      ["  style b stroke:#000", "style"],
+      ["  style c fill:#fff !important", "style"],
+      ["  style group fill:#f00", "style"],
+      ["  classDef hot fill:#f00", null],
+      ["  classDef thick stroke-width:4px", "classDef"],
+      ["  classDef default fill:#eee", "classDef"],
+      ["  class a,c hot", null],
+      ["  class a thick", "class"],
+      ["  class group hot", "class"],
+      ["  linkStyle 0 stroke:red", "linkStyle"],
+    ] as const;
+    const text = lines.map(([line]) => line).join("\n");
+    expect(ignoredLines(text, new Set(["a", "b"]))).toEqual(
+      lines.flatMap(([, name], i) =>
+        name ? [`line ${i + 1}: ${name} is not kept; colours come from the palette`] : [],
+      ),
+    );
+  });
 });

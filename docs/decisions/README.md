@@ -132,3 +132,4 @@ later record supersedes an earlier one and says so.
 | [126](126-a-step-at-rest-keeps-its-words.md) | A step at rest keeps its words |
 | [127](127-anything-can-start-together.md) | Anything can start together |
 | [128](128-mermaid-from-real-docs.md) | Mermaid from real docs |
+| [129](129-colours-of-a-new-diagram.md) | The colours of a new diagram |

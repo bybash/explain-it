@@ -11,6 +11,8 @@ export type Diagram = {
     readonly label: string;
     /** Mermaid's name for the node's shape; null when the diagram names it without brackets. */
     readonly shape: string | null;
+    /** The colour the author filled it with, as written; none for white or no fill. */
+    readonly fill?: string;
   }[];
   readonly edges: readonly DiagramEdge[];
   readonly subgraphs: readonly {

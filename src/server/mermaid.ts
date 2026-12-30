@@ -135,5 +135,9 @@ export const mermaidToGraph = async (
     declaredAt: declarationLine(text),
   });
   if (!graph.ok) return graph;
-  return ok({ graph: graph.value.graph, notes: [...ignoredLines(text), ...graph.value.notes] });
+  const { notes, fillsKept } = graph.value;
+  return ok({
+    graph: graph.value.graph,
+    notes: [...ignoredLines(text, fillsKept), ...notes],
+  });
 };

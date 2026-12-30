@@ -1383,6 +1383,14 @@ connect with `.mcp.json`, a server of type `http`. All are named
   with its name, and a note. HTML in a label or title is left out but for
   `<br>`, and a typed `->` becomes `→`. What still does not fit, such as more than 36 nodes,
   is an error.
+- A diagram read with no graph before it is coloured in palette categories
+  (decision 129): by its groups when two or more hold nodes, each group and
+  its nodes sharing one; else by the fills its author gave (`style`,
+  `classDef`), and a line whose fill is used is then not in the notes.
+  Categories no other node has by its kind are given first. Edges stay in the
+  accent. A plain box whose whole name is a database's or a person's (`Redis`,
+  `User`) takes that kind; an emoji before the name, a number after it, and a
+  database's tag or "DB" (`redis:7-alpine`) do not count.
 - The web UI renders Mermaid on the client.
 - The graph gate is the diagram, with the code it is drawn from beside it, in
   CodeMirror. The code is read on the server as it is typed (after a short

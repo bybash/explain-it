@@ -12,9 +12,11 @@ describe("fromMermaidDb", () => {
             id: "a",
             text: "x ﬂ°quot¶ßyﬂ°quot¶ß ﬂ°lt¶ßbﬂ°gt¶ß ﬂ°°124¶ß ﬂ°°96¶ß ﬂ°°35¶ß ﬂ°amp¶ß z<br>w",
             type: "stadium",
+            styles: [],
+            classes: [],
           },
-          { id: "b", text: "B", type: "square" },
-          { id: "c", text: "c", type: null },
+          { id: "b", text: "B", type: "square", styles: [], classes: [] },
+          { id: "c", text: "c", type: null, styles: [], classes: [] },
         ],
         edges: [
           {
@@ -37,6 +39,7 @@ describe("fromMermaidDb", () => {
           },
         ],
         subgraphs: [{ id: "zone", title: "Zone", nodes: ["b"] }],
+        classes: [],
       }),
     ).toEqual({
       type: "flowchart",
@@ -57,9 +60,10 @@ describe("fromMermaidDb", () => {
     const label = (text: string) =>
       fromMermaidDb({
         type: "flowchart-v2",
-        vertices: [{ id: "a", text, type: "square" }],
+        vertices: [{ id: "a", text, type: "square", styles: [], classes: [] }],
         edges: [],
         subgraphs: [],
+        classes: [],
       }).nodes[0]?.label;
     expect(label("<b>Bold</b><br><span style='color:red'>x</span> &amp; y")).toBe("Bold\nx & y");
     // Mermaid gives an arrow as written, or as HTML when the label has a tag.
@@ -87,6 +91,7 @@ describe("fromMermaidDb", () => {
           type: "flowchart-v2",
           vertices: [],
           subgraphs: [],
+          classes: [],
           edges: [
             { id: "x", start: "a", end: "b", text: "", type, stroke, isUserDefinedId: false },
           ],
@@ -105,7 +110,7 @@ describe("fromMermaidDb", () => {
   });
 
   it("keeps the diagram title, and names other diagram types plainly", () => {
-    const empty = { vertices: [], edges: [], subgraphs: [] };
+    const empty = { vertices: [], edges: [], subgraphs: [], classes: [] };
     expect(fromMermaidDb({ type: "flowchart-v2", title: "OAuth", ...empty }).title).toBe("OAuth");
     expect(fromMermaidDb({ type: "sequence", ...empty }).type).toBe("sequence");
   });
