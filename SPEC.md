@@ -1002,7 +1002,7 @@ Decision 018 says why.
     and zone, an edge's ends), and only what its author wrote of it
     (decision 095): its note from `notes.json`, the note for the step
     shown, and a Read more link, each only when there is one; its
-    status as a word beside its kind, and its functions, under "Code", or
+    status as a word beside its name, and its functions, under "Code", or
     "Suggested code" when it is only proposed (decisions 122 and 132): each is
     trimmed to a line, and a click on it or its button shows it whole; a part with
     none shows its name and kind, and a node what it gets and sends, which

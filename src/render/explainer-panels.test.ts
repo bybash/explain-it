@@ -475,6 +475,34 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     }, 60_000);
 
     it.each([
+      ["an arrow", "at it", 1300, 900, '.edge[data-id$="/authorize"]'],
+      ["an arrow", "on a small stage", 1000, 700, '.edge[data-id$="/authorize"]'],
+      ["an arrow", "on a phone", 390, 800, '.edge[data-id$="/authorize"]'],
+      ["a box", "at it", 1300, 900, '.node[data-id="idp"]'],
+      ["a box", "on a small stage", 1000, 700, '.node[data-id="idp"]'],
+    ])(
+      "says what %s is on a line of its own, clear of its name and status, %s",
+      async (_, _where, width, height, part) => {
+        const page = await open(width, height, 4, coded);
+        await page.locator(`.scene-layer[data-scene="sign_in"] ${part}`).dispatchEvent("click");
+        const header = (at: string) => boxOf(details(page).locator(at));
+        const name = await header("h2");
+        const what = await header(".part-what");
+        const beside = [await header(".part-status"), await header(".close-part")];
+        expect(what.y).toBeGreaterThanOrEqual(name.y + name.height);
+        // One line, not a word on each.
+        expect(what.height).toBeLessThan(24);
+        for (const other of beside) {
+          expect(meets(what, other)).toBe(false);
+          expect(other.y).toBeLessThan(name.y + name.height);
+        }
+        expect(errors).toEqual([]);
+        await page.close();
+      },
+      60_000,
+    );
+
+    it.each([
       ["at the box", 1300, 900],
       ["on a phone", 390, 800],
     ])(
