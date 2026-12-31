@@ -460,7 +460,7 @@ voice, video and the gates.
 |---|---|---|
 | 20.1 ✅ | **One name for the block**: `explain-it` after a Markdown fence, and `text/vnd.explain-it` on a page's `<script>` (decision 133) | The player plays a block under the new type, and every documented block reads |
 | 20.2 ✅ | **The format on one page**: `docs/format.md` with the grammar, a version, an example, the security notes, a prompt for any chatbot (from 11.3) and files that must pass or fail | Every example and test file runs in CI |
-| 20.3 | **`check`, `play` and `link`** in the launcher, for a `.explain` file, with no app installed; `play --watch` shows each change | From an empty folder, a file becomes a playing page without the app |
+| 20.3 ✅ | **`check`, `play` and `link`** in the launcher, for a `.explain` file, with no app installed; `play --watch` shows each change | From an empty folder, a file becomes a playing page without the app |
 | 20.4 | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `explain-it init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
 
 ## Feedback (2026-11-24)
@@ -671,6 +671,16 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 20.3
+
+- **`play` with a logo or another font**: the page has neither; put their files
+  in it as data, as `explainer.html` does.
+- **`play --watch` goes back to the first step** at each change; stay on the step.
+- **Advice in `check`**: the story checks (a hook, one thing a step) need only the core, so `check`
+  could give them for a file too.
+- **A smaller player**: `play` puts 2.4 MB in each page.
+- **`play --watch` on Windows** was not tried.
 
 ### From 12.15
 

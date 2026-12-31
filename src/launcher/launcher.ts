@@ -12,6 +12,15 @@ export const APP_PACKAGE = "@bybash/explain-it-app";
 /** The app's command, inside its package. */
 export const APP_MAIN = "src/cli/main.js";
 
+/** The Node the app needs, as package.json's `engines` says; a `.explain` file's commands need less. */
+export const APP_NODE = 24;
+
+/** What to say when this Node cannot run the app, or nothing when it can. */
+export const tooOldForApp = (node: string): string | undefined =>
+  Number.parseInt(node, 10) >= APP_NODE
+    ? undefined
+    : `The app needs Node ${APP_NODE} or newer, and this is Node ${node}. With this one you can still check, play and link a .explain file: explain-it --help`;
+
 type Env = Readonly<Record<string, string | undefined>>;
 
 /**

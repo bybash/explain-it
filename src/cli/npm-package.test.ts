@@ -69,7 +69,7 @@ describe("the launcher's npm package", () => {
       version: "1.2.3",
       bin: { "explain-it": "src/launcher/main.js" },
       type: "module",
-      engines: { node: ">=24" },
+      engines: { node: ">=20.12" },
     });
     expect(manifest).not.toHaveProperty("dependencies");
     expect(manifest).not.toHaveProperty("optionalDependencies");

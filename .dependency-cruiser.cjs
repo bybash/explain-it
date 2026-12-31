@@ -2,7 +2,8 @@
 const CORE =
   "^src/(schema|layout|engine|mermaid|excalidraw|imported|explain|guidance|checks|share)/";
 // checks/ holds the pure rules; the browser measures shapes in engine/shapes.ts and render/check.ts.
-const SHELL = "^src/(server|mcp|render|audio|llm|cli|launcher|web|explainer|look-picker|player)/";
+const SHELL =
+  "^src/(server|mcp|render|audio|llm|cli|launcher|light|web|explainer|look-picker|player)/";
 const TEST = "\\.test\\.ts$";
 const TEST_SUPPORT = "\\.(test|testing)\\.ts$";
 
@@ -42,6 +43,14 @@ module.exports = {
       comment: "Only src/llm talks to an LLM.",
       from: { pathNot: "^src/llm/" },
       to: { path: "node_modules/(ai|@ai-sdk/[^/]+|@openrouter/[^/]+)/" },
+    },
+    {
+      name: "light-stays-light",
+      severity: "error",
+      comment:
+        "The commands for a .explain file ship inside the launcher, so they carry only the core.",
+      from: { path: "^src/light/", pathNot: TEST },
+      to: { path: "^src/(server|mcp|render|audio|llm|cli|web|explainer|look-picker|player)/" },
     },
     {
       name: "no-dev-dependencies-in-production-code",

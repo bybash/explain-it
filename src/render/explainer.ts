@@ -10,6 +10,7 @@ import {
   ExplainerDataSchema,
   VOICE_PREFIX,
 } from "../schema/explainer.ts";
+import { inJson, inScript } from "../share/html.ts";
 import type { ProjectFiles } from "./load.ts";
 import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
@@ -89,15 +90,6 @@ export const dataInPage = (html: string): unknown => {
   const text = html.slice(start + open.length, end).trim();
   return text ? JSON.parse(text) : undefined;
 };
-
-/**
- * JSON that can sit inside a script element: no `<` can end it early, and
- * the JSON reads the same, since `<` is `<`.
- */
-const inJson = (data: unknown): string => JSON.stringify(data).replaceAll("<", "\\u003c");
-
-/** Script text that cannot end its element early: `<\/script` reads as `</script` in JavaScript. */
-const inScript = (script: string): string => script.replace(/<\/(script)/gi, "<\\/$1");
 
 /** A stylesheet that cannot end its element early: `<\/style` is the same in CSS. */
 const inStyle = (style: string): string => style.replace(/<\/(style)/gi, "<\\/$1");

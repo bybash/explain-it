@@ -20,6 +20,9 @@ on:
       - scripts/npm/**
       - src/cli/**
       - src/launcher/**
+      - src/light/**
+      - src/player/**
+      - vite.light.config.ts
       - src/render/browser.ts
       - src/render/headless-shell.ts
       - src/server/main.ts
@@ -163,6 +166,23 @@ jobs:
           npm run package
           mkdir -p "$RUNNER_TEMP/packs"
           npm pack ./package-build/app ./package-build/launcher ./package-build/player --pack-destination "$RUNNER_TEMP/packs"
+      # Out of the packed launcher, on this Node and the oldest one it says it runs on
+      # (decision 135). An app folder in the cache would mean something was installed.
+      - name: A .explain file is checked, played and linked with no app
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir light && cd light
+          tar -xzf "$RUNNER_TEMP"/packs/bybash-explain-it-[0-9]*.tgz
+          cp "$GITHUB_WORKSPACE/docs/format/valid/declared.explain" story.explain
+          export CACHE_DIR="$PWD/cache"
+          for node in "node" "npx -y node@20.12.2"; do
+            $node --version
+            $node package/src/launcher/main.js check story.explain
+            $node package/src/launcher/main.js play story.explain --no-open --out page.html
+            grep -q 'ExplainIt.mount' page.html
+            $node package/src/launcher/main.js link story.explain | grep -q '/watch#/make?explain='
+          done
+          [ ! -e "$CACHE_DIR/app" ] || { echo "the app was installed"; exit 1; }
       # A CDN serves these by name (decision 104). player.test.ts plays the script itself.
       - name: The player's package has its script and a font beside it
         run: |

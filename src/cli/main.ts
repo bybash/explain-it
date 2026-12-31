@@ -4,7 +4,11 @@ import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { voiceProvider } from "../audio/voice-provider.ts";
+import { LIGHT_USAGE } from "../light/commands.ts";
+import { isLight } from "../light/is-light.ts";
+import { runLight } from "../light/run.ts";
 import { cacheDir } from "../render/cache-dir.ts";
 import { checkProjectFolder, skippedChecks } from "../render/check.ts";
 import { CHECK_REPORT } from "../render/check-files.ts";
@@ -19,6 +23,7 @@ import { formatErrors } from "../schema/errors.ts";
 //   explain-it --help             this usage
 //   explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
 //   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
+//   explain-it check | play | link <file.explain>   without the app's parts (src/light, decision 135)
 //   explain-it import <file> | export <project>   a project from or as an explain block (SPEC, The `explain` format)
 //   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
@@ -38,6 +43,7 @@ const USAGE = `usage:
   explain-it --help
   explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
   explain-it check  <project>
+${LIGHT_USAGE}
 ${EXPLAIN_USAGE}
 ${VOICE_USAGE}
 ${SERVICE_USAGE.replace(/^/gm, "  ")}`;
@@ -192,6 +198,11 @@ const [command, ...rest] = process.argv.slice(2);
 try {
   if (command === "help" || command === "--help" || command === "-h") console.log(USAGE);
   else if (command === undefined || command === "start") await start();
+  else if (isLight([command, ...rest]))
+    process.exitCode = await runLight([command, ...rest], {
+      cacheDir: cacheDir(),
+      playerScript: fileURLToPath(new URL("../../dist/player/explain-player.js", import.meta.url)),
+    });
   else if (command === "render") await render(rest);
   else if (command === "check") await check(rest);
   else if (command === "import" || command === "export") {

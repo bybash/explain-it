@@ -69,6 +69,12 @@ export const appManifest = ({
 export const LAUNCHER_PACKAGE = "@bybash/explain-it";
 
 /**
+ * The oldest Node the commands for a `.explain` file run on (20.3): the
+ * first 20 whose streams make the links' `deflate-raw`. The launcher checks the app's own itself.
+ */
+export const LIGHT_NODE = ">=20.12";
+
+/**
  * The `package.json` of the launcher `npx -y @bybash/explain-it` runs
  * (decision 066): the app's version, and no dependencies, so that
  * npx installs it at once and no install script runs before the launcher
@@ -89,6 +95,8 @@ export const launcherManifest = ({
     name: LAUNCHER_PACKAGE,
     version: app.version,
     ...about(app),
+    description: "Write a .explain file and play it as an animated walkthrough.",
+    engines: { node: LIGHT_NODE },
     bin: { "explain-it": "src/launcher/main.js" },
   };
 };

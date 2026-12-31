@@ -143,4 +143,6 @@ the golden stills, in the Docker image, where Chromium and ffmpeg are.
   `npm run golden` and look at the difference.
 - A new gate panel or chat behaviour: `src/web/` and its API in
   `src/server/`.
+- A command for a `.explain` file, which needs no app: `src/light/`, which may
+  import only the core.
 - A new MCP tool: `src/mcp/tools.ts` and `src/schema/mcp.ts`.

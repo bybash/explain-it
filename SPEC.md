@@ -1793,6 +1793,19 @@ One line installs and starts the app with only Node:
 `explain-it` (npm refuses the plain name; decision 074); the app is
 `@bybash/explain-it-app` (decision 066).
 
+- **A `.explain` file needs no app** (20.3, decision 135). `check`, `play` and
+  `link` with a `.explain` file run in the launcher itself, from Node 20.12, and install
+  nothing: the package carries them as one script, with the player's.
+  `check` names mistakes by line and column and exits 1 when there are any.
+  `play` writes one page that holds the player and the story, into the cache
+  folder's `pages/` or where `--out` says (never over a file it did not make),
+  and opens it; `--no-open` only prints its address. `play --watch` serves the
+  page on 127.0.0.1 alone, at a free port, and shows each saved change, or what
+  is wrong with it. `link` prints an address of the hosted app (or
+  `EXPLAIN_IT_APP_URL`'s) with the file after its `#`, so nothing is uploaded. A file over 256 KB is
+  refused. A header's logo, and any font but the default, are not in the page;
+  the command says so. `--help` lists these and the app's commands, with no
+  install. `check` on a project folder is still the app's.
 - **The launcher** has no dependencies, so npx installs it at once. On its
   first run it installs the app of its own version with npm into
   `<cache>/app/<version>`, then runs the app's command with the same
@@ -1956,6 +1969,7 @@ src/
   render/      capture, encode, outputs, job queue
   share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
   explainer/   the interactive page (browser), written into each render
+  light/       check, play and link for a `.explain` file, with only the core: the launcher carries them (20.3)
   player/      the player package (browser): the interactive page in an element of any page (12.1)
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
