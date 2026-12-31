@@ -15,6 +15,7 @@ import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { projectBeats } from "../engine/beats/build.ts";
 import { themeFor } from "../engine/theme/theme.ts";
+import { EXPLAIN_MEDIA_TYPE } from "../explain/syntax.ts";
 import { hasChrome } from "../render/chrome.testing.ts";
 import { explainerData } from "../render/explainer.ts";
 import { loadProject } from "../render/load.ts";
@@ -66,7 +67,7 @@ const plainPage = (
 ${Object.entries(blocks)
   .map(
     ([id, text]) =>
-      `<explain-it-player id="${id}">\n<script type="text/explain">\n${text}\n</script>\n</explain-it-player>`,
+      `<explain-it-player id="${id}">\nThis story needs JavaScript.\n<script type="${EXPLAIN_MEDIA_TYPE}">\n${text}\n</script>\n</explain-it-player>`,
   )
   .join("\n<p>Some text between them.</p>\n")}
 ${Object.keys(projects)

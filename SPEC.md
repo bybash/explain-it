@@ -1463,10 +1463,12 @@ One block of plain text that holds a graph, the story told over it and,
 in its header, the look and sound, easy to write by hand or with any
 chatbot (decisions 091 and 099). It is read in the core (`src/explain/`),
 into the graph, the storyboard and the config, and written back from them;
-the same schemas check it, so its limits are theirs.
+the same schemas check it, so its limits are theirs. A file ends in
+`.explain`. In Markdown the block's fence is named `explain-it`, and in a
+page it is a `<script type="text/vnd.explain-it">` (decision 133).
 
 ````text
-```explain
+```explain-it
 title: Checkout in our shop
 
 Shopper: actor
@@ -1568,7 +1570,7 @@ Lines at the top, before the first scene, say the project's `config.json`
 (decision 099). Each is optional, and may be given once, in any order:
 
 ````text
-```explain
+```explain-it
 title: Checkout in our shop
 palette: sunset, light
 font: manrope
@@ -1860,7 +1862,7 @@ it, it still works:
 ```html
 <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
 <explain-it-player>
-  <script type="text/explain">
+  <script type="text/vnd.explain-it">
     title: Checkout
     ...
   </script>

@@ -7,6 +7,7 @@
 import stageStyle from "../engine/stage.css?inline";
 import { type FontFiles, loadFont } from "../engine/theme/apply.ts";
 import { fontFor } from "../engine/theme/fonts.ts";
+import { EXPLAIN_MEDIA_TYPE } from "../explain/syntax.ts";
 import pageStyle from "../explainer/explainer.css?inline";
 import pageHtml from "../explainer/explainer.html?raw";
 import { type MountFiles, mountExplainer, type Place, showFailure } from "../explainer/mount.ts";
@@ -228,7 +229,7 @@ const dataOf = async (
 
 /**
  * `<explain-it-player>`: shows the `explain` block inside it, written in a
- * `<script type="text/explain">` so the page's HTML leaves its `<` and `>`
+ * `<script type="text/vnd.explain-it">` so the page's HTML leaves its `<` and `>`
  * alone, or as the element's own text. Its `app` attribute names where
  * "Make your own from this" opens. One with no block and no text waits for
  * `mount`.
@@ -243,7 +244,7 @@ export class ExplainItPlayer extends HTMLElement {
 
   #start(): void {
     if (HOSTS.has(this)) return;
-    const script = this.querySelector('script[type="text/explain"]');
+    const script = this.querySelector(`script[type="${EXPLAIN_MEDIA_TYPE}"]`);
     const block = (script ? script.textContent : this.textContent) ?? "";
     // With neither a block nor text it waits for `mount`; an empty block says it is empty.
     if (!script && !block.trim()) return;

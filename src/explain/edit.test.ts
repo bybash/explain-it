@@ -61,8 +61,10 @@ describe("changing the look in a text", () => {
       `title: T\nfont: barlow\n${STORY}`,
     );
     expect(
-      changed("```explain\n// mine\nA -> B\n# S\n- 1\n  show A\n- 2\n- 3\n```\n", { mark: false }),
-    ).toBe("```explain\n// mine\nmark: off\nA -> B\n# S\n- 1\n  show A\n- 2\n- 3\n```\n");
+      changed("```explain-it\n// mine\nA -> B\n# S\n- 1\n  show A\n- 2\n- 3\n```\n", {
+        mark: false,
+      }),
+    ).toBe("```explain-it\n// mine\nmark: off\nA -> B\n# S\n- 1\n  show A\n- 2\n- 3\n```\n");
   });
 
   it("writes a card, a logo or a palette whole, and takes out the lines it no longer has", () => {
