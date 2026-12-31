@@ -3,6 +3,21 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.14.0](https://github.com/openexplain/explain-it/compare/v0.13.1...v0.14.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **npm:** the packages and the command have new names, with no alias.
+* **player:** one name for the block, explain-it [20.1] ([#275](https://github.com/openexplain/explain-it/issues/275))
+
+### Features
+
+* **cli:** check, play and link a .explain file with no app installed [20.3] ([#277](https://github.com/openexplain/explain-it/issues/277)) ([4814e12](https://github.com/openexplain/explain-it/commit/4814e12c352a130383c97ef77c2c7d40117821cc))
+* **npm:** published as openexplain, not bybash [20.5] ([#280](https://github.com/openexplain/explain-it/issues/280)) ([c12bedb](https://github.com/openexplain/explain-it/commit/c12bedb24dbb41d4caa1253130cb3500b0db0c80))
+* **player:** one name for the block, explain-it [20.1] ([#275](https://github.com/openexplain/explain-it/issues/275)) ([e6edb75](https://github.com/openexplain/explain-it/commit/e6edb75d049a166680a9c107e938d1fc23504bad))
+* **plugin:** the skill writes a file, checks it and plays it, with no app running [20.4] ([#278](https://github.com/openexplain/explain-it/issues/278)) ([988b629](https://github.com/openexplain/explain-it/commit/988b62923cfe635f32129d18cd018fd58e5f56e2))
+
 ## [0.13.1](https://github.com/bybash/explain-it/compare/v0.13.0...v0.13.1) (2026-12-30)
 
 - **The details of a box or an arrow are easy to read again.** On the
