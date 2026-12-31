@@ -3,11 +3,11 @@ import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 
 /**
- * The app's npm package, which the `explain-it` launcher installs and starts
- * (decision 066). `explain-it` itself has no dependencies, so npx installs it
+ * The app's npm package, which the `openexplain` launcher installs and starts
+ * (decision 066). `openexplain` itself has no dependencies, so npx installs it
  * at once and nothing of the app's runs an install script under npx's eyes.
  */
-export const APP_PACKAGE = "@bybash/explain-it-app";
+export const APP_PACKAGE = "@openexplain/app";
 
 /** The app's command, inside its package. */
 export const APP_MAIN = "src/cli/main.js";
@@ -19,7 +19,7 @@ export const APP_NODE = 24;
 export const tooOldForApp = (node: string): string | undefined =>
   Number.parseInt(node, 10) >= APP_NODE
     ? undefined
-    : `The app needs Node ${APP_NODE} or newer, and this is Node ${node}. With this one you can still check, play and link a .explain file: explain-it --help`;
+    : `The app needs Node ${APP_NODE} or newer, and this is Node ${node}. With this one you can still check, play and link a .explain file: openexplain --help`;
 
 type Env = Readonly<Record<string, string | undefined>>;
 

@@ -20,7 +20,7 @@ const at = (gate: string) =>
   );
 
 describe("reachRender", () => {
-  it("moves a project folder anywhere to Render, as `explain-it render <folder>` does after its render", async () => {
+  it("moves a project folder anywhere to Render, as `openexplain render <folder>` does after its render", async () => {
     at("style");
     expect(await reachRender(dirname(dir), basename(dir), new Date())).toBe(true);
     expect(gateIn()).toBe("render");

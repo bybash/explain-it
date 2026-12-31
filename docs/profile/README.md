@@ -38,8 +38,8 @@ Download [profile.explain](profile.explain) with GitHub’s **Download raw file*
 button. In the folder where you saved it, run these commands with Node 24.
 
 ```sh
-npx -y @bybash/explain-it import profile.explain
-npx -y @bybash/explain-it
+npx -y openexplain import profile.explain
+npx -y openexplain
 ```
 
 Open [the local app](http://127.0.0.1:3975) to see your project.

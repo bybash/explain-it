@@ -35,7 +35,7 @@ describe("the Node the app needs", () => {
 
 describe("what the launcher installs", () => {
   it("is the app of its own version", () => {
-    expect(appSpecs({ version: "1.2.3", env: {} })).toEqual(["@bybash/explain-it-app@1.2.3"]);
+    expect(appSpecs({ version: "1.2.3", env: {} })).toEqual(["@openexplain/app@1.2.3"]);
   });
 
   it("is what EXPLAIN_IT_APP lists instead, such as packed tarballs", () => {

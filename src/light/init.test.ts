@@ -11,7 +11,7 @@ beforeEach(() => {
 const run = (answer: boolean | undefined, yes = false) =>
   init(file, { yes }, { log: () => {}, error: () => {}, ask: async () => answer });
 
-describe("explain-it init", () => {
+describe("openexplain init", () => {
   it("adds one line after a yes, and leaves what is there", async () => {
     writeFileSync(file, "# Rules\n\n- Be kind.");
     expect(await run(true)).toBe(0);
@@ -25,7 +25,7 @@ describe("explain-it init", () => {
   });
 
   it("is not put off by the name of another of our packages", async () => {
-    writeFileSync(file, "- The docs use @bybash/explain-it-player.\n");
+    writeFileSync(file, "- The docs use @openexplain/player.\n");
     await run(true);
     expect(readFileSync(file, "utf8")).toContain(AGENTS_LINE);
   });

@@ -50,7 +50,7 @@ shell (input and output, behind small interfaces)
   audio/     Kokoro TTS and voice models from Hugging Face, generated music, the mix and loudness
   llm/       the LLM client, structured calls with a repair loop, prompts, fixtures
   web/       the React app
-  cli/       `explain-it render` and `explain-it check`
+  cli/       `openexplain render` and `openexplain check`
 ```
 
 The shell calls the core; the core never calls the shell. dependency-cruiser

@@ -1,10 +1,10 @@
-# @bybash/explain-it-player
+# @openexplain/player
 
-Play an [explAIn-it](https://github.com/bybash/explain-it) explainer on any
+Play an [explAIn-it](https://github.com/openexplain/explain-it) explainer on any
 page: one script, in the reader's browser, with no server.
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@openexplain/player@0/explain-player.js"></script>
 
 <explain-it-player>
   <script type="text/vnd.explain-it">
@@ -52,6 +52,6 @@ its address as above.
   play it offline, from a file too.
 
 MIT licence, except the name and the logo
-([`NOTICE.md`](https://github.com/bybash/explain-it/blob/main/NOTICE.md)). The script bundles other packages under their own licences,
+([`NOTICE.md`](https://github.com/openexplain/explain-it/blob/main/NOTICE.md)). The script bundles other packages under their own licences,
 listed in `LICENSES.md`, and the fonts under the SIL Open Font License,
 each with its own in `fonts/<font>/OFL.txt`.

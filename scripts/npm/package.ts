@@ -1,14 +1,14 @@
 // Makes explAIn-it's two npm packages in package-build/.
-// package-build/app, the app (@bybash/explain-it-app, decision 065): src/ as
+// package-build/app, the app (@openexplain/app, decision 065): src/ as
 // JavaScript in the same layout (Node strips no types under node_modules), the
 // pages built into dist/, and the files the app reads (assets, examples,
 // prompts), each as git has it, so nothing made locally goes in. Its
 // package.json depends on what the JavaScript imports, and on the ffmpeg
 // packages (decision 064).
-// package-build/launcher, `@bybash/explain-it` (decisions 066, 074): the launcher's
+// package-build/launcher, `openexplain` (decisions 066, 137): the launcher's
 // JavaScript, with no dependencies: the commands for a `.explain` file as one
 // script, and the player they put in a page (decision 135).
-// package-build/player, `@bybash/explain-it-player` (12.1, decision 103): the
+// package-build/player, `@openexplain/player` (12.1, decision 103): the
 // player's one script for any page, with the licences of what it bundles.
 // Usage: npm run build && npm run build:engine && npm run package
 // Then: npm pack ./package-build/app ./package-build/launcher ./package-build/player, or npm publish each.

@@ -19,7 +19,7 @@ const SCHEMAS = {
   notes: NotesSchema,
 } as const;
 
-const SCHEMA_BASE_URL = "https://raw.githubusercontent.com/bybash/explain-it/main/schemas/";
+const SCHEMA_BASE_URL = "https://raw.githubusercontent.com/openexplain/explain-it/main/schemas/";
 
 /**
  * The published JSON Schemas, as file name → file content. Derived from the

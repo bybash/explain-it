@@ -32,7 +32,7 @@ const about = (app: AppPackage) => ({
 
 /**
  * The `package.json` of the app as the launcher installs it
- * (`@bybash/explain-it-app`, decisions 065 and 066): its command, the dependencies its server and command line
+ * (`@openexplain/app`, decisions 065 and 066): its command, the dependencies its server and command line
  * import (the web app's are built into `dist/web` already), and ffmpeg for
  * each machine as an optional dependency of the same version, so npm
  * installs the one that fits. An import the app does not depend on is a
@@ -55,8 +55,8 @@ export const appManifest = ({
     name: APP_PACKAGE,
     version: app.version,
     ...about(app),
-    // Not `explain-it`, which is the launcher's: the two can be installed side by side.
-    bin: { "explain-it-app": APP_MAIN },
+    // Not `openexplain`, which is the launcher's: the two can be installed side by side.
+    bin: { "openexplain-app": APP_MAIN },
     dependencies: Object.fromEntries(needed.map((name) => [name, app.dependencies[name]])),
     optionalDependencies: Object.fromEntries(ffmpegPackages.map((name) => [name, app.version])),
   };
@@ -69,7 +69,7 @@ export const appManifest = ({
 export const LIGHT_NODE = ">=20.12";
 
 /**
- * The `package.json` of the launcher `npx -y @bybash/explain-it` runs
+ * The `package.json` of the launcher `npx -y openexplain` runs
  * (decision 066): the app's version, and no dependencies, so that
  * npx installs it at once and no install script runs before the launcher
  * can set the voice engine's. Any import of a package is a mistake, so it
@@ -91,11 +91,11 @@ export const launcherManifest = ({
     ...about(app),
     description: "Write a .explain file and play it as an animated walkthrough.",
     engines: { node: LIGHT_NODE },
-    bin: { "explain-it": "src/launcher/main.js" },
+    bin: { [LAUNCHER_PACKAGE]: "src/launcher/main.js" },
   };
 };
 
-export const PLAYER_PACKAGE = "@bybash/explain-it-player";
+export const PLAYER_PACKAGE = "@openexplain/player";
 /** The player's one script (12.1), as `vite.player.config.ts` names it. */
 export const PLAYER_SCRIPT = "explain-player.js";
 

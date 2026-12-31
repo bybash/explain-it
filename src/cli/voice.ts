@@ -3,8 +3,8 @@ import { installVoiceModel, listVoiceModels } from "../audio/voice-models.ts";
 import { formatErrors } from "../schema/errors.ts";
 import type { InstalledVoiceModel } from "../schema/voice-model.ts";
 
-export const VOICE_USAGE = `  explain-it voice add  <owner/name>[@revision]   install a voice model from Hugging Face
-  explain-it voice list                            the installed voice models`;
+export const VOICE_USAGE = `  openexplain voice add  <owner/name>[@revision]   install a voice model from Hugging Face
+  openexplain voice list                            the installed voice models`;
 
 /** One installed model, as a line of `voice list`. */
 const describe = (m: InstalledVoiceModel): string =>
@@ -36,7 +36,7 @@ const configSnippet = (m: InstalledVoiceModel): string =>
   );
 
 /**
- * `explain-it voice`: installs and lists voice models (decision 073).
+ * `openexplain voice`: installs and lists voice models (decision 073).
  * Returns the exit code: 0, 1 when an install fails, 2 for bad usage.
  */
 export const voiceCommand = async (

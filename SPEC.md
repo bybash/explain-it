@@ -649,7 +649,7 @@ for frame capture, so what the user approves is what gets rendered.
 - **Voice models.** `config.voice.model` names a voice model from Hugging
   Face, pinned to a commit, that speaks instead of Kokoro: a Supertonic
   model, through transformers.js (Supertonic 3 speaks 31 languages, in ten
-  voices). The user installs it first with `explain-it voice add`, into
+  voices). The user installs it first with `openexplain voice add`, into
   `cache/voices/`: only the files its family needs, each checked against
   the size and hash the Hub lists while it downloads, at most
   `MAX_VOICE_MODEL_BYTES` (2 GB) in all. Speaking never downloads, and a
@@ -699,7 +699,7 @@ for frame capture, so what the user approves is what gets rendered.
 
 Checks run on the server against the preview page before rendering, and write
 a JSON report, `checks.json` in the project's folder, that the Preview gate
-shows as warnings linked to beats. `explain-it check` and the MCP `check`
+shows as warnings linked to beats. `openexplain check` and the MCP `check`
 tool run them, timed by the voice. The page seeks each beat's midpoint and
 reports what it draws (`__shapes()`): every node's outline, every zone's platform
 and label, every edge as drawn so far, and every overlay (scene title,
@@ -717,7 +717,7 @@ built from it, so narration fit guards that rule. Title cards, end cards
 and scene titles hold their text long enough by design and are not
 reading-checked. A check that cannot run (no Chrome for the layout, no
 ffmpeg for loudness, no voice for narration fit and loudness) is listed in
-the report as skipped, with the reason; the others still run. `explain-it check` exits 1 when it finds problems (the story
+the report as skipped, with the reason; the others still run. `openexplain check` exits 1 when it finds problems (the story
 checks are advice, and do not count) and 2 when it cannot check. Layout warnings do not stop a render; the layout engine keeps
 routes out from behind objects and places edge labels and badges clear of objects and
 of each other. Decision 016 says why.
@@ -833,7 +833,7 @@ Decision 018 says why.
   allows. The GIF's sizes name the frame's longer side, so a vertical GIF
   is 406×720, the area of a landscape one.
 - Which ffmpeg runs: the one `FFMPEG` names; else explAIn-it's own for this
-  machine, when its npm package is installed (`@bybash/explain-it-ffmpeg-<platform>-<arch>`,
+  machine, when its npm package is installed (`@openexplain/ffmpeg-<platform>-<arch>`,
   for macOS and Linux on Intel and Arm); else `ffmpeg` on the PATH. Its own
   is FFmpeg with x264 and zlib, built from pinned sources with only what the
   app uses (`scripts/ffmpeg/`: the same options and checks as the Docker
@@ -1663,7 +1663,7 @@ Shopper: actor
 ## Excalidraw
 
 A drawing made in Excalidraw imports as a graph (decision 092), with
-`explain-it import drawing.excalidraw` or the MCP tool
+`openexplain import drawing.excalidraw` or the MCP tool
 `import_excalidraw`. The core reads the file's JSON (or what Excalidraw
 copies to the clipboard) and keeps only what a graph can hold:
 
@@ -1774,26 +1774,25 @@ it starts at its graph gate, and the script is written as for any graph.
 ### CLI
 
 ```text
-explain-it [start]
-explain-it --help
-explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 720p]
-explain-it check  <project>
-explain-it import <file> [--name <name>]   a project from an explain block or a .excalidraw drawing, at its graph gate
-explain-it export <project> [--out <file>] a project as an explain block; what it cannot say goes to stderr
-explain-it voice add <owner/name>[@revision]   install a voice model (decision 073)
-explain-it voice list
+openexplain [start]
+openexplain --help
+openexplain render <project> [--make page|video] [--theme light|dark|both] [--resolution 720p]
+openexplain check  <project>
+openexplain import <file> [--name <name>]   a project from an explain block or a .excalidraw drawing, at its graph gate
+openexplain export <project> [--out <file>] a project as an explain block; what it cannot say goes to stderr
+openexplain voice add <owner/name>[@revision]   install a voice model (decision 073)
+openexplain voice list
 ```
 
 Creating and editing projects happens in the web UI, or from an
-`explain` block with `import`. `explain-it` alone
+`explain` block with `import`. `openexplain` alone
 starts the app, as `npm start` does.
 
 ### npm
 
 One line installs and starts the app with only Node:
-`npx -y @bybash/explain-it` (decision 065). It is a launcher, whose command is
-`explain-it` (npm refuses the plain name; decision 074); the app is
-`@bybash/explain-it-app` (decision 066).
+`npx -y openexplain` (decision 065). It is a launcher, and its command has
+the same name (decision 137); the app is `@openexplain/app` (decision 066).
 
 - **A `.explain` file needs no app** (20.3, decision 135). `check`, `play` and
   `link` with a `.explain` file run in the launcher itself, from Node 20.12, and install
@@ -1849,13 +1848,13 @@ One line installs and starts the app with only Node:
   those the app needs (`onnxruntime-node`, `sharp`, `protobufjs`; decision
   081). The deprecated `boolean` npm still warns about comes with the voice
   engine's installer (`global-agent`, through `roarr`), and cannot go.
-- `explain-it service install` starts the app at login, and now: a launchd
+- `openexplain service install` starts the app at login, and now: a launchd
   agent on macOS, its output in `~/Library/Logs/explain-it.log`; a systemd
   user unit on Linux, which starts at login (at boot only with
-  `loginctl enable-linger`). It runs `npx -y @bybash/explain-it` with the
+  `loginctl enable-linger`). It runs `npx -y openexplain` with the
   node and npx that ran `service install`, so each login takes the newest
   version, and a start that fails (offline, the port taken) tries again a
-  minute later. Installing again restarts it. `explain-it service
+  minute later. Installing again restarts it. `openexplain service
   uninstall` stops it and removes the file. Windows keeps it running with
   Docker.
 - CI packs the app, the launcher and the machine's ffmpeg, runs
@@ -1873,14 +1872,14 @@ One line installs and starts the app with only Node:
 ### The player package
 
 Any page can show an explainer with one script, `explain-player.js`, the
-npm package `@bybash/explain-it-player` (12.1, decision 103), which CDNs
+npm package `@openexplain/player` (12.1, decision 103), which CDNs
 serve. Its address names the file, so the script finds the folder beside
 it (decision 104). It is a classic script, so a page opened as a file
 plays it offline. `defer` lets the page show while it downloads; without
 it, it still works:
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@openexplain/player@0/explain-player.js"></script>
 <explain-it-player>
   <script type="text/vnd.explain-it">
     title: Checkout
@@ -1936,7 +1935,7 @@ GHCR from CI when a release is tagged (decisions 041 and 055). The headless
 shell is the Chromium the app's `playwright-core` pins, so the image draws
 with the browser the tests use; text is not hinted (`--font-render-hinting=none`). The voice model is not in the image: it downloads into the cache
 volume the first time a voice is generated. Nor are voice models from
-Hugging Face: `docker run … ghcr.io/bybash/explain-it explain-it voice add
+Hugging Face: `docker run … ghcr.io/openexplain/explain-it openexplain voice add
 <owner/name>`, with the same cache volume, installs one there.
 
 The install is this one line, then the Connect page (decision 063). It runs
@@ -1944,7 +1943,7 @@ in the background, starts again with Docker, keeps the projects in
 `~/explain-it` and the cache and the settings in named volumes:
 
 ```sh
-docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/openexplain/explain-it
 ```
 
 - Inside the container the app listens on every interface (`HOST=0.0.0.0`);
@@ -1956,8 +1955,8 @@ docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 
   from the host and owned by another user need `--user "$(id -u):$(id -g)"`.
 - The image carries GPL and LGPL parts; `NOTICE.md`, copied into it, says
   which and where their source is.
-- The CLI is in the image: `docker run … ghcr.io/bybash/explain-it
-  explain-it render projects/<name>`.
+- The CLI is in the image: `docker run … ghcr.io/openexplain/explain-it
+  openexplain render projects/<name>`.
 
 Supported: macOS and Linux natively; Windows through Docker.
 
@@ -2048,7 +2047,7 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
   own licences; none ships with explAIn-it. Supertonic 3's weights are
   under the OpenRAIL-M licence, which allows commercial use but forbids
   some uses, and those restrictions pass on to whoever uses its speech.
-  `explain-it voice add` does not judge a licence: before it downloads, it
+  `openexplain voice add` does not judge a licence: before it downloads, it
   prints the licence the model card names, or says it names none and that
   the user must find out the terms, and `voice list` shows it again. It
   installs a model with a restrictive licence or none all the same; using

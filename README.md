@@ -23,14 +23,17 @@ Then choose **Make it mine** and change what the cache returns.
 
 ## Try it
 
+Explain It is the app and the player; `openexplain` is its home on GitHub and npm,
+and the command you type (before 0.14.0: `@bybash/explain-it`).
+
 **Play a file in seconds** (new in 0.14.0), with Node 20.12 or newer and nothing
 big to install. Save the [starter](docs/profile/starter.explain) as
 `story.explain`, then:
 
 ```sh
-npx -y @bybash/explain-it check story.explain          # what is wrong, by line
-npx -y @bybash/explain-it play story.explain --watch   # plays it, and each change you save
-npx -y @bybash/explain-it link story.explain           # a link that holds the whole file
+npx -y openexplain check story.explain          # what is wrong, by line
+npx -y openexplain play story.explain --watch   # plays it, and each change you save
+npx -y openexplain link story.explain           # a link that holds the whole file
 ```
 
 `play` without `--watch` makes one page that works offline; `--out page.html`
@@ -39,14 +42,14 @@ too, so share it as you would the file. [The format on one page](docs/format.md)
 teaches the rest.
 
 To have every coding agent in a repository know the format, run
-`npx -y @bybash/explain-it init` in it: it offers one line for `AGENTS.md`, and adds it
+`npx -y openexplain init` in it: it offers one line for `AGENTS.md`, and adds it
 only after your yes.
 
 **For voice, video and the visual editor**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
 Start both with [Node.js 24](https://nodejs.org).
 
 ```sh
-npx -y @bybash/explain-it
+npx -y openexplain
 ```
 
 1. Open [Connect](http://127.0.0.1:3975/#/connect) to add your agent.
@@ -99,7 +102,7 @@ Every render writes, in a light theme, a dark one or both:
   look, and the page's styles never reach them:
 
   ```html
-  <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@openexplain/player@0/explain-player.js"></script>
   <explain-it-player>
     <script type="text/vnd.explain-it">
       title: Checkout
@@ -155,9 +158,9 @@ Settings. In the app's own chat you approve both as you go.
 
 ### Watch a narrated example
 
-[![The checkout example playing: the shopper pays in the web app, which passes the order on](docs/screenshots/demo-checkout.gif)](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)
+[![The checkout example playing: the shopper pays in the web app, which passes the order on](docs/screenshots/demo-checkout.gif)](https://github.com/openexplain/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)
 
-**[Watch the checkout example](https://github.com/bybash/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)** (64 s, with
+**[Watch the checkout example](https://github.com/openexplain/explain-it/releases/download/v0.1.0/6.4-demo-checkout.mp4)** (64 s, with
 voice and music), one of the three in [`examples/`](examples/), made from
 the assistant's own draft.
 
@@ -167,7 +170,7 @@ To run with [Docker](https://docs.docker.com/get-started/get-docker/) (at least
 4 GB of memory), in the background and again after a restart:
 
 ```sh
-docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/bybash/explain-it
+docker run -d --name explain-it --restart unless-stopped -p 127.0.0.1:3975:3975 -v "$HOME/explain-it:/app/projects" -e HOST_PROJECTS_DIR="$HOME/explain-it" -v explain-it-cache:/app/cache -v explain-it-config:/app/config ghcr.io/openexplain/explain-it
 ```
 
 Then open <http://127.0.0.1:3975/#/connect> and add it to your coding
@@ -192,16 +195,17 @@ needs none.
   with its dependencies, the voice engine among them, about 740 MB. It runs
   while the terminal is open, which says what it is doing: an agent
   connecting, a project made, a gate approved, a render and its folder.
-  `npx -y @bybash/explain-it` again starts it, or
-  `npx -y @bybash/explain-it service install` (new in 0.6.0) starts it now and at every
+  `npx -y openexplain` again starts it, or
+  `npx -y openexplain service install` (new in 0.6.0) starts it now and at every
   login from then on, on macOS and Linux. It then runs without a terminal;
   on macOS its lines go to `~/Library/Logs/explain-it.log`. Run
   `service install` again to restart it, and `service uninstall` to stop
-  it. On Windows, use Docker.
+  it. If a version before 0.14.0 starts at login, stop that one first:
+  `npx -y @bybash/explain-it service uninstall`. On Windows, use Docker.
 - **With Docker**, on Linux, run `mkdir ~/explain-it` first, so the folder
   is yours and not root's. More on Docker, `npm` and your IDE below.
 
-Found a problem, or have an idea? [Open an issue](https://github.com/bybash/explain-it/issues/new/choose):
+Found a problem, or have an idea? [Open an issue](https://github.com/openexplain/explain-it/issues/new/choose):
 what you did, what you expected, and what happened. A screenshot, the
 project folder or `checks.json` helps.
 
@@ -234,7 +238,7 @@ To run explAIn-it from this repository, rather than with `npx` or Docker:
 ## Start the app
 
 ```sh
-git clone https://github.com/bybash/explain-it.git
+git clone https://github.com/openexplain/explain-it.git
 cd explain-it
 npm install
 npm run build
@@ -270,7 +274,7 @@ Or render one straight from the terminal; the video goes to
 `examples/checkout/out/`:
 
 ```sh
-npx explain-it render examples/checkout
+npx openexplain render examples/checkout
 ```
 
 ## More on Docker
@@ -294,7 +298,7 @@ key saved in Settings is kept in the config volume; or pass it with
 `-e OPENROUTER_API_KEY=...`. The image runs as uid 1000: on Linux, if
 `id -u` says otherwise, add `--user "$(id -u):$(id -g)"`. Render from the
 command line with
-`docker run --rm -v "$HOME/explain-it:/app/projects" -v explain-it-cache:/app/cache ghcr.io/bybash/explain-it explain-it render projects/<name>`.
+`docker run --rm -v "$HOME/explain-it:/app/projects" -v explain-it-cache:/app/cache ghcr.io/openexplain/explain-it openexplain render projects/<name>`.
 To reach an LLM on your own machine (Ollama, LM Studio), use
 `http://host.docker.internal:<port>` as its base URL (on Linux, also pass
 `--add-host=host.docker.internal:host-gateway`).
@@ -329,11 +333,11 @@ Hugging Face and name it in a project's `config.json`. Supertonic models
 for transformers.js work; Supertonic 3 speaks 31 languages in ten voices.
 
 ```sh
-npx -y @bybash/explain-it voice add open-world-group/Supertonic-3-ONNX
-npx -y @bybash/explain-it voice list
+npx -y openexplain voice add open-world-group/Supertonic-3-ONNX
+npx -y openexplain voice list
 ```
 
-From this repository, `npx explain-it voice add …` does the same.
+From this repository, `npx openexplain voice add …` does the same.
 
 `voice add` downloads only the files the model needs into `cache/voices/`,
 pinned to the model's current commit and checked against the hashes
@@ -348,7 +352,7 @@ and `language` (such as `tr`). Speaking never downloads: a project that
 names a model that is not installed says what to run. Each model has its
 own licence, shown by `voice add`; check it before you publish what it
 says. In Docker, run it as
-`docker run --rm -v ./cache:/app/cache ghcr.io/bybash/explain-it:0.2.0 explain-it voice add <owner/name>`.
+`docker run --rm -v ./cache:/app/cache ghcr.io/openexplain/explain-it openexplain voice add <owner/name>`.
 
 ## Write it as text (new in 0.8.0)
 
@@ -373,8 +377,8 @@ limits and a prompt to copy into any chatbot.
 ````
 
 ```sh
-npx explain-it import paying.explain       # a new project, at its Graph gate in the app
-npx explain-it export projects/paying      # any project back as a block
+npx openexplain import paying.explain       # a new project, at its Graph gate in the app
+npx openexplain export projects/paying      # any project back as a block
 ```
 
 Agents over MCP can send a block with `import_explain`.
@@ -408,7 +412,7 @@ end link: https://example.com/docs/orders
 ```
 ````
 
-Keep the logo's file beside the block. `npx explain-it export
+Keep the logo's file beside the block. `npx openexplain export
 projects/paying --out paying.explain` writes every line and copies the logo
 there, so someone else who imports it gets the same video. The SPEC has
 every line (The look and sound).
@@ -421,7 +425,7 @@ A box you want somewhere else says where on its line, as in
 
 A drawing made in [Excalidraw](https://excalidraw.com) imports too: its
 boxes become the graph's nodes, its arrows the edges, and its frames and the
-boxes around others the zones (`npx explain-it import system.excalidraw`, or
+boxes around others the zones (`npx openexplain import system.excalidraw`, or
 `import_excalidraw` over MCP). Nothing has to be attached (new in 0.13.0): text
 on a box names it, and an arrow that ends beside a box joins it. Write a kind after a
 box's text, as in `Stock (database)`.
@@ -486,7 +490,7 @@ twice.
 **Claude Code:**
 
 ```text
-/plugin marketplace add bybash/explain-it
+/plugin marketplace add openexplain/explain-it
 /plugin install explain-it@explain-it
 ```
 
@@ -496,13 +500,13 @@ Cursor's agent on the command line, then pick explAIn-it in `/plugin`'s
 Marketplace tab:
 
 ```sh
-cursor-agent plugin marketplace add https://github.com/bybash/explain-it
+cursor-agent plugin marketplace add https://github.com/openexplain/explain-it
 ```
 
 Or copy the folder in by hand, then reload Cursor's window:
 
 ```sh
-git clone --depth 1 https://github.com/bybash/explain-it /tmp/explain-it-src
+git clone --depth 1 https://github.com/openexplain/explain-it /tmp/explain-it-src
 cp -R /tmp/explain-it-src/plugin ~/.cursor/plugins/local/explain-it
 ```
 
@@ -560,7 +564,7 @@ The video, its captions (`.srt`) and a poster are in
 in the browser at any point. To render again from a terminal:
 
 ```sh
-npx explain-it render projects/<project> --theme both
+npx openexplain render projects/<project> --theme both
 ```
 
 ## Develop

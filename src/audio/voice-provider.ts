@@ -25,7 +25,7 @@ export const voiceProvider = ({ cacheDir }: { readonly cacheDir: string }): TtsP
       const installed = await readVoiceModel(cacheDir, model);
       if (!installed)
         throw new Error(
-          `the voice model ${key} is not installed in ${voicesDir(cacheDir)}; run \`explain-it voice add ${key}\``,
+          `the voice model ${key} is not installed in ${voicesDir(cacheDir)}; run \`openexplain voice add ${key}\``,
         );
       const ready = await VOICE_FAMILIES[installed.family].load({
         voicesDir: voicesDir(cacheDir),

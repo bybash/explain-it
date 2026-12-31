@@ -39,7 +39,7 @@ const untilStopped = <T>(signal: AbortSignal, promise: Promise<T>): Promise<T> =
 /**
  * The checks from the Preview gate (SPEC, Checks): they wait for the
  * preview's sound, so they are timed by its voice and measure its
- * soundtrack, then run as `explain-it check` does and write `checks.json`
+ * soundtrack, then run as `openexplain check` does and write `checks.json`
  * and the contact sheet. Each step is told as a `preview-checks` event. A
  * newer run for a project stops the older, and starts once it has ended, so
  * two never write the report at once.

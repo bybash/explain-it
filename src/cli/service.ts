@@ -1,10 +1,10 @@
 import { dirname, join } from "node:path";
+import { LAUNCHER_PACKAGE } from "../schema/address.ts";
 import type { Validated } from "../schema/errors.ts";
 import { fail, ok } from "../schema/result.ts";
 
 /** What starts explAIn-it at login (6.16, decision 081): the launcher, as `npx` runs it. */
-const LAUNCHER = "@bybash/explain-it";
-const LABEL = "com.bybash.explain-it";
+const LABEL = "dev.explain-it";
 const UNIT = "explain-it.service";
 /**
  * How long a start that failed waits before trying again: offline at login,
@@ -46,12 +46,12 @@ const pathFor = (node: string) => `${dirname(node)}:/usr/bin:/bin`;
 
 /**
  * How this machine starts explAIn-it at login: a launchd agent on macOS, a
- * systemd user unit on Linux. Each runs `npx -y @bybash/explain-it` with the
+ * systemd user unit on Linux. Each runs `npx -y openexplain` with the
  * node and npx this command ran with, so a new version is taken at login.
  */
 export const serviceFor = (machine: ServiceMachine): Validated<Service> => {
   const { platform, home, uid, node, npx } = machine;
-  const args = [node, npx, "-y", LAUNCHER];
+  const args = [node, npx, "-y", LAUNCHER_PACKAGE];
   if (platform === "darwin") {
     const file = join(home, "Library", "LaunchAgents", `${LABEL}.plist`);
     const log = join(home, "Library", "Logs", "explain-it.log");
@@ -102,7 +102,7 @@ ${args.map((arg) => `    <string>${xml(arg)}</string>`).join("\n")}
 Description=explAIn-it, the explainer video app
 
 [Service]
-ExecStart=${quoted(node)} ${quoted(npx)} -y ${LAUNCHER}
+ExecStart=${quoted(node)} ${quoted(npx)} -y ${LAUNCHER_PACKAGE}
 Environment=${quoted(`PATH=${pathFor(node)}`)}
 Restart=on-failure
 RestartSec=${RETRY_SECONDS}
@@ -129,7 +129,7 @@ WantedBy=default.target
   ]);
 };
 
-/** What `explain-it service` works with: the machine, and the file and process work it does. */
+/** What `openexplain service` works with: the machine, and the file and process work it does. */
 export type ServiceDeps = ServiceMachine & {
   readonly write: (file: string, contents: string) => Promise<void>;
   readonly remove: (file: string) => Promise<void>;
@@ -140,10 +140,10 @@ export type ServiceDeps = ServiceMachine & {
   readonly error: (line: string) => void;
 };
 
-export const SERVICE_USAGE = `explain-it service install     start explAIn-it at login, and now
-explain-it service uninstall   stop starting it at login, and stop it now`;
+export const SERVICE_USAGE = `openexplain service install     start explAIn-it at login, and now
+openexplain service uninstall   stop starting it at login, and stop it now`;
 
-/** `explain-it service install|uninstall`; the exit code. */
+/** `openexplain service install|uninstall`; the exit code. */
 export const serviceCommand = async (
   args: readonly string[],
   deps: ServiceDeps,
@@ -182,7 +182,7 @@ export const serviceCommand = async (
       return 1;
     }
   deps.log(`explAIn-it now starts at login, and is starting: ${file}`);
-  deps.log("It takes the newest version each time. To stop that: explain-it service uninstall");
+  deps.log("It takes the newest version each time. To stop that: openexplain service uninstall");
   return 0;
 };
 

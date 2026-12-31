@@ -42,7 +42,7 @@ const json = (file: string) => {
   return rest;
 };
 
-describe("explain-it export and import", () => {
+describe("openexplain export and import", () => {
   it.each(["checkout", "ci-pipeline", "oauth-login"])(
     "exports the %s example, and imports it again to the same graph, storyboard and look",
     async (name) => {

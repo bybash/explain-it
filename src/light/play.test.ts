@@ -66,7 +66,7 @@ describe("watching a file that is a link to another", () => {
   }, 20_000);
 });
 
-describe.skipIf(!hasChrome)("explain-it play in a browser (Chrome)", () => {
+describe.skipIf(!hasChrome)("openexplain play in a browser (Chrome)", () => {
   const playerScript = join(dir, "explain-player.js");
   let browser: Browser;
   beforeAll(async () => {

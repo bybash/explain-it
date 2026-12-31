@@ -113,8 +113,8 @@ and its tag would publish nothing. A maintainer sets it up once:
    private key it makes as the repository secret `RELEASE_APP_PRIVATE_KEY`:
 
    ```sh
-   gh variable set RELEASE_APP_ID --repo bybash/explain-it --body <app id>
-   gh secret set RELEASE_APP_PRIVATE_KEY --repo bybash/explain-it < key.pem
+   gh variable set RELEASE_APP_ID --repo openexplain/explain-it --body <app id>
+   gh secret set RELEASE_APP_PRIVATE_KEY --repo openexplain/explain-it < key.pem
    ```
 
 Without them, the workflow warns and does nothing. GitHub Actions'

@@ -7,7 +7,7 @@ import { RESOLUTIONS, type Resolution } from "../schema/stage.ts";
 /** A theme the command can be asked for: one mode, or both. */
 type ThemeChoice = Config["theme"]["mode"];
 
-/** `explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]` */
+/** `openexplain render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]` */
 export type RenderArgs = {
   readonly project: string;
   /** The interactive page alone, or the video with every file (the default). */

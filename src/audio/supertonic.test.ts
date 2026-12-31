@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listVoiceModels } from "./voice-models.ts";
 import { voiceProvider } from "./voice-provider.ts";
 
-// Real lines need an installed model. They run where `explain-it voice add`
+// Real lines need an installed model. They run where `openexplain voice add`
 // has put one in the cache, and are skipped elsewhere, CI included. A model
 // loads with `local_files_only`, so transformers.js refuses to download.
 const found = (await listVoiceModels(resolve(process.env.CACHE_DIR ?? "cache"))).find(

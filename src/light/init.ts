@@ -6,8 +6,8 @@ export const AGENTS_FILE = "AGENTS.md";
 /** The one line that tells every coding agent in a repository about the format. */
 export const AGENTS_LINE = `- To explain a flow or a code change, write a \`.explain\` file, then run \`npx -y ${LAUNCHER_PACKAGE} check <file>\` and \`npx -y ${LAUNCHER_PACKAGE} play <file>\`. The format: ${FORMAT_URL}`;
 
-/** The launcher's own name, not one that goes on, such as the player's. */
-const NAMES_IT = new RegExp(`${LAUNCHER_PACKAGE}(?![\\w-])`);
+/** The launcher's own name, not part of another, such as the player's or the repository's. */
+const NAMES_IT = new RegExp(`(?<![\\w@/-])${LAUNCHER_PACKAGE}(?![\\w/-])`);
 
 type InitIo = {
   readonly log: (line: string) => void;
@@ -17,7 +17,7 @@ type InitIo = {
 };
 
 /**
- * `explain-it init`: offers to add the line to the repository's AGENTS.md,
+ * `openexplain init`: offers to add the line to the repository's AGENTS.md,
  * and adds it only after a yes, asked here or given as `--yes`. Returns the exit code.
  */
 export const init = async (
@@ -41,7 +41,7 @@ export const init = async (
   const agreed = yes || (await io.ask(`Add it to ${file}? [y/N] `));
   if (agreed === undefined) {
     io.log(
-      `Nothing changed. To add it, run explain-it init --yes, or paste it into ${AGENTS_FILE}.`,
+      `Nothing changed. To add it, run openexplain init --yes, or paste it into ${AGENTS_FILE}.`,
     );
     return 0;
   }
