@@ -287,7 +287,7 @@ player, the docs plugins and the app all read. Mermaid draws the
 diagram; explain-it tells the story.
 
 ````text
-```explain
+```explain-it
 # Paying
 - The shopper pays in the web app.
   "The shopper pays in the web app."
@@ -449,6 +449,19 @@ served as someone explaining a checkout.
 | 19.3 | **Charts**: a bar or line chart drawn beat by beat | An example scene; its golden still |
 | 19.4 | **A timeline**: a scene whose steps lie along time | An example scene; its golden still |
 | 19.5 | **Questions in the interactive page**: the player stops at a question and shows the answer on Next | A browser test answers one by keyboard; the video leaves questions out |
+
+## Milestone 20: write it and play it, without the app
+
+The goal: a person or a coding agent writes one `.explain` file, checks it
+and plays it in seconds, with nothing big to install. The app stays for
+voice, video and the gates.
+
+| ID | Slice | Done when |
+|---|---|---|
+| 20.1 ✅ | **One name for the block**: `explain-it` after a Markdown fence, and `text/vnd.explain-it` on a page's `<script>` (decision 133) | The player plays a block under the new type, and every documented block reads |
+| 20.2 | **The format on one page**: `docs/format.md` with the grammar, a version, an example, the security notes, a prompt for any chatbot (from 11.3) and files that must pass or fail | Every example and test file runs in CI |
+| 20.3 | **`check`, `play` and `link`** in the launcher, for a `.explain` file, with no app installed; `play --watch` shows each change | From an empty folder, a file becomes a playing page without the app |
+| 20.4 | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `explain-it init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
 
 ## Feedback (2026-11-24)
 

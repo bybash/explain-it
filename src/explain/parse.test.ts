@@ -34,7 +34,7 @@ describe("parseExplain, a small block", () => {
   it("reads the arrows, the steps and the spoken lines, inside a code fence", () => {
     const result = parseExplain(
       [
-        "```explain",
+        "```explain-it",
         "# Paying",
         "- The shopper pays.",
         "  show Shopper, Web app",
@@ -383,11 +383,11 @@ describe("the documented examples", () => {
   const blocks = (file: string) =>
     [
       ...readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").matchAll(
-        /```explain\n([\s\S]*?)```/g,
+        /```explain-it\n([\s\S]*?)```/g,
       ),
     ].map((m) => m[1] ?? "");
 
-  it.each(["SPEC.md", "ROADMAP.md", "README.md"])("every explain block in %s reads", (file) => {
+  it.each(["SPEC.md", "ROADMAP.md", "README.md"])("every explain-it block in %s reads", (file) => {
     const found = blocks(file);
     expect(found.length).toBeGreaterThan(0);
     for (const block of found) expect(errorsOf(block)).toEqual([]);

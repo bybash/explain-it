@@ -7,7 +7,7 @@ page: one script, in the reader's browser, with no server.
 <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
 
 <explain-it-player>
-  <script type="text/explain">
+  <script type="text/vnd.explain-it">
     title: Checkout
 
     Shopper: actor

@@ -9,6 +9,9 @@ export type Line = {
   readonly text: string;
 };
 
+/** The type of a `<script>` that holds a block in a page (decision 133). */
+export const EXPLAIN_MEDIA_TYPE = "text/vnd.explain-it";
+
 /** Where a problem is, said the way an editor shows it. */
 export const at = (line: number, column: number): string => `line ${line}, column ${column}`;
 

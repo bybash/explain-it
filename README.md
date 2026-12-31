@@ -82,7 +82,7 @@ Every render writes, in a light theme, a dark one or both:
   ```html
   <script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
   <explain-it-player>
-    <script type="text/explain">
+    <script type="text/vnd.explain-it">
       title: Checkout
       ...
     </script>
@@ -338,7 +338,7 @@ One block of plain text can hold the diagram and the script: a step per
 for what flows. The SPEC (The `explain` format) has the whole grammar.
 
 ````text
-```explain
+```explain-it
 # Paying
 - The shopper pays in the web app.
   "The shopper pays in the web app."
@@ -370,7 +370,7 @@ The same file can say how the video looks and sounds, in lines at its top.
 Each is optional; what you leave out comes from your default look:
 
 ````text
-```explain
+```explain-it
 title: Paying
 palette: sunset, light
 font: manrope
