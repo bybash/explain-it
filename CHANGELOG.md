@@ -5,18 +5,45 @@ reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions
 
 ## [0.14.0](https://github.com/openexplain/explain-it/compare/v0.13.1...v0.14.0) (2026-12-31)
 
+- **Play a `.explain` file in seconds, with nothing big to install.** Until now
+  you needed the whole app, about 740 MB, to see one file. Now one small command does it, on
+  Node 20.12 or newer:
+  - `npx -y openexplain check story.explain` says what is wrong, by line and
+    column.
+  - `npx -y openexplain play story.explain` makes one page that works offline
+    and opens it. Add `--watch` to see each change as you save it.
+  - `npx -y openexplain link story.explain` prints a link that plays the file.
+    Nothing is uploaded: the file is in the link itself, comments too, so
+    share it as you would the file.
+- **Your agent writes a file and plays it, without the app.** The plugin's skill used to
+  stop when the app was not running. Now it writes a `.explain` file, checks it and plays it.
+  It turns to the app only for a voice, a video or a pull request's pack.
+- **The whole format on one page.** [`docs/format.md`](docs/format.md) has every line
+  you can write, the limits, a prompt to copy into any chatbot, and files to
+  test a reader of your own with.
+- **New files say how to play them**, in a comment at the top. Delete it and it stays
+  out.
+- **Tell every agent in a repository about the format.** `npx -y openexplain init` offers one line for
+  `AGENTS.md`, and adds it only after your yes.
 
-### ⚠ BREAKING CHANGES
+**What you need to change.** The project moved from a personal account to its own home,
+`openexplain`, on GitHub and npm. The app is still Explain It, and your
+projects and files stay where they are.
 
-* **npm:** the packages and the command have new names, with no alias.
-* **player:** one name for the block, explain-it [20.1] ([#275](https://github.com/openexplain/explain-it/issues/275))
+| Before | Now |
+|---|---|
+| `npx -y @bybash/explain-it` | `npx -y openexplain` |
+| `explain-it render`, and the other commands | `openexplain render` |
+| `@bybash/explain-it-player` | `@openexplain/player` |
+| `ghcr.io/bybash/explain-it` | `ghcr.io/openexplain/explain-it` |
 
-### Features
-
-* **cli:** check, play and link a .explain file with no app installed [20.3] ([#277](https://github.com/openexplain/explain-it/issues/277)) ([4814e12](https://github.com/openexplain/explain-it/commit/4814e12c352a130383c97ef77c2c7d40117821cc))
-* **npm:** published as openexplain, not bybash [20.5] ([#280](https://github.com/openexplain/explain-it/issues/280)) ([c12bedb](https://github.com/openexplain/explain-it/commit/c12bedb24dbb41d4caa1253130cb3500b0db0c80))
-* **player:** one name for the block, explain-it [20.1] ([#275](https://github.com/openexplain/explain-it/issues/275)) ([e6edb75](https://github.com/openexplain/explain-it/commit/e6edb75d049a166680a9c107e938d1fc23504bad))
-* **plugin:** the skill writes a file, checks it and plays it, with no app running [20.4] ([#278](https://github.com/openexplain/explain-it/issues/278)) ([988b629](https://github.com/openexplain/explain-it/commit/988b62923cfe635f32129d18cd018fd58e5f56e2))
+- **If the app starts when you log in**, run `npx -y @bybash/explain-it service uninstall`
+  first, then `npx -y openexplain service install`. Otherwise both versions start.
+- **If a page of yours plays a block**, change the script's address to the new player and
+  `<script type="text/explain">` to `<script type="text/vnd.explain-it">`,
+  together. Until you do, the page keeps the old player, which stays at 0.13.1.
+- **In Markdown**, a block's fence is now named `explain-it`, not `explain`.
+- Old links to the repository still work.
 
 ## [0.13.1](https://github.com/bybash/explain-it/compare/v0.13.0...v0.13.1) (2026-12-30)
 
