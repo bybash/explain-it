@@ -1,0 +1,11 @@
+```explain-it
+// How to play: this line is a comment.
+
+# Paying
+- The shopper pays.
+  Shopper -> Shop: pays
+- The shop charges the card.
+  Shop -> Bank: charge
+- The card is charged.
+  badge Shop: Paid
+```

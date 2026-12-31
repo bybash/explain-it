@@ -1,0 +1,123 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Checkout",
+    "nodes": [
+      {
+        "id": "shopper",
+        "label": "Shopper",
+        "kind": "actor"
+      },
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service",
+        "icon": "store",
+        "zone": "ours",
+        "category": "c2"
+      },
+      {
+        "id": "order_file",
+        "label": "Order file",
+        "kind": "document"
+      },
+      {
+        "id": "paid",
+        "label": "Paid?",
+        "kind": "decision"
+      },
+      {
+        "id": "orders",
+        "label": "Orders",
+        "kind": "queue"
+      },
+      {
+        "id": "stock",
+        "label": "Stock",
+        "kind": "database"
+      },
+      {
+        "id": "the_bank",
+        "label": "Bank",
+        "kind": "external"
+      }
+    ],
+    "edges": [
+      {
+        "id": "pays",
+        "from": "shopper",
+        "to": "shop",
+        "label": "pays"
+      },
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "the_bank",
+        "label": "charge",
+        "category": "c4"
+      }
+    ],
+    "zones": [
+      {
+        "id": "ours",
+        "label": "Our side",
+        "category": "c3"
+      }
+    ]
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "paying",
+        "title": "Paying",
+        "nodes": [
+          "shopper",
+          "shop",
+          "the_bank",
+          "stock"
+        ],
+        "beats": [
+          {
+            "id": "the_shopper_pays",
+            "caption": "The shopper pays.",
+            "actions": [
+              {
+                "type": "appear",
+                "node": "shopper"
+              },
+              {
+                "type": "appear",
+                "node": "shop"
+              },
+              {
+                "type": "flow",
+                "edge": "pays"
+              }
+            ]
+          },
+          {
+            "id": "the_shop_charges_the_card",
+            "caption": "The shop charges the card.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "charge"
+              }
+            ]
+          },
+          {
+            "id": "the_card_is_charged",
+            "caption": "The card is charged.",
+            "actions": [
+              {
+                "type": "highlight",
+                "node": "shop"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

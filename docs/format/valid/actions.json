@@ -1,0 +1,140 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Paying",
+    "nodes": [
+      {
+        "id": "shopper",
+        "label": "Shopper",
+        "kind": "actor"
+      },
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      },
+      {
+        "id": "bank",
+        "label": "Bank",
+        "kind": "external"
+      },
+      {
+        "id": "stock",
+        "label": "Stock",
+        "kind": "database"
+      }
+    ],
+    "edges": [
+      {
+        "id": "pay",
+        "from": "shopper",
+        "to": "shop",
+        "label": "Pay"
+      },
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "bank",
+        "label": "Charge"
+      },
+      {
+        "id": "reserve",
+        "from": "shop",
+        "to": "stock",
+        "label": "Reserve"
+      }
+    ],
+    "zones": []
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "paying",
+        "title": "Paying",
+        "nodes": [
+          "shopper",
+          "shop",
+          "bank",
+          "stock"
+        ],
+        "beats": [
+          {
+            "id": "the_shopper_pays",
+            "caption": "The shopper pays.",
+            "say": "What happens when you press Pay? Two things at once.",
+            "actions": [
+              {
+                "type": "appear",
+                "node": "shopper"
+              },
+              {
+                "type": "appear",
+                "node": "shop"
+              },
+              {
+                "type": "flow",
+                "edge": "pay",
+                "label": "20 euros"
+              }
+            ],
+            "notes": "Pause here."
+          },
+          {
+            "id": "the_shop_asks_both",
+            "caption": "The shop asks both.",
+            "actions": [
+              {
+                "type": "appear",
+                "node": "bank"
+              },
+              {
+                "type": "appear",
+                "node": "stock"
+              },
+              {
+                "type": "flow",
+                "edge": "charge"
+              },
+              {
+                "type": "flow",
+                "edge": "reserve",
+                "together": true
+              }
+            ]
+          },
+          {
+            "id": "the_order_is_placed",
+            "caption": "The order is placed.",
+            "actions": [
+              {
+                "type": "callout",
+                "node": "shop",
+                "title": "Paid",
+                "text": "The money is in."
+              },
+              {
+                "type": "callout",
+                "node": "stock",
+                "text": "One left."
+              },
+              {
+                "type": "badge",
+                "node": "shop",
+                "text": "Paid",
+                "tone": "ok"
+              },
+              {
+                "type": "dim",
+                "except": [
+                  "shop",
+                  "bank"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

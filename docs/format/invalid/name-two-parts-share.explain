@@ -1,0 +1,8 @@
+Shop: service [id one]
+Shop: service [id two]
+
+# Paying
+- One.
+  show Shop
+- Two.
+- Three.

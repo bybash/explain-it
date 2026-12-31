@@ -1,0 +1,4 @@
+Shop: service [at 0 0]
+Bank: external [at 6 2]
+
+Shop -> Bank: charge

@@ -1,0 +1,84 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Reading",
+    "nodes": [
+      {
+        "id": "notes",
+        "label": "Notes",
+        "kind": "document"
+      },
+      {
+        "id": "voice",
+        "label": "Voice",
+        "kind": "service"
+      },
+      {
+        "id": "link",
+        "label": "Link",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "id": "read",
+        "from": "voice",
+        "to": "notes",
+        "label": "read"
+      },
+      {
+        "id": "open",
+        "from": "voice",
+        "to": "link",
+        "label": "open"
+      }
+    ],
+    "zones": []
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "reading",
+        "title": "Reading",
+        "nodes": [
+          "voice",
+          "notes",
+          "link"
+        ],
+        "beats": [
+          {
+            "id": "the_voice_opens",
+            "caption": "The voice opens.",
+            "actions": [
+              {
+                "type": "appear",
+                "node": "voice"
+              }
+            ]
+          },
+          {
+            "id": "it_reads_the_notes",
+            "caption": "It reads the notes.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "read"
+              }
+            ]
+          },
+          {
+            "id": "it_follows_the_link",
+            "caption": "It follows the link.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "open"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

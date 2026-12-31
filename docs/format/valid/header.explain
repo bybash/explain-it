@@ -1,0 +1,22 @@
+title: Checkout
+palette: sunset, dark
+font: manrope
+format: vertical
+pace: relaxed
+voice: off
+music: calm, -12 dB
+mark: off
+end card: See how it works
+end link: https://example.com/docs
+
+Shopper: actor
+Shop: service
+Bank: external
+
+# Paying [zoom 1.2, move 0.1 0]
+- The shopper pays.
+  Shopper -> Shop: pays
+- The shop charges the card.
+  Shop -> Bank: charge
+- The card is charged.
+  badge Shop: Paid

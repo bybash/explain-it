@@ -1,0 +1,132 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "The stock",
+    "nodes": [
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      },
+      {
+        "id": "bank",
+        "label": "Bank",
+        "kind": "service"
+      },
+      {
+        "id": "stock",
+        "label": "Stock",
+        "kind": "database"
+      }
+    ],
+    "edges": [
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "bank",
+        "label": "Charge"
+      },
+      {
+        "id": "refund",
+        "from": "shop",
+        "to": "bank",
+        "label": "Refund",
+        "category": "c4"
+      }
+    ],
+    "zones": []
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "the_stock",
+        "title": "The stock",
+        "nodes": [
+          "shop",
+          "bank"
+        ],
+        "beats": [
+          {
+            "id": "the_shop_takes_the_money",
+            "caption": "The shop takes the money.",
+            "say": "The shop asks for the money. The bank says yes.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "charge"
+              },
+              {
+                "type": "badge",
+                "node": "bank",
+                "text": "Paid",
+                "tone": "info"
+              }
+            ]
+          },
+          {
+            "id": "the_shop_gives_it_back",
+            "caption": "The shop gives it back.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "refund"
+              }
+            ],
+            "notes": "Pause here.\nThen go on."
+          },
+          {
+            "id": "the_money_is_back",
+            "caption": "The money is back.",
+            "actions": []
+          }
+        ]
+      },
+      {
+        "id": "stock_scene",
+        "title": "The stock",
+        "nodes": [
+          "shop",
+          "stock"
+        ],
+        "beats": [
+          {
+            "id": "look",
+            "caption": "The shop looks.",
+            "actions": [
+              {
+                "type": "highlight",
+                "node": "stock"
+              }
+            ]
+          },
+          {
+            "id": "it_is_there",
+            "caption": "It is there.",
+            "actions": []
+          },
+          {
+            "id": "it_is_sent",
+            "caption": "It is sent.",
+            "actions": []
+          }
+        ]
+      }
+    ]
+  },
+  "look": {
+    "camera": {
+      "stock_scene": {
+        "zoom": 1.2,
+        "x": 0.1,
+        "y": 0
+      }
+    }
+  },
+  "notes": {
+    "version": 1,
+    "edges": {
+      "refund": "Gives the money back."
+    }
+  }
+}

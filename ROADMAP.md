@@ -309,7 +309,7 @@ name). The grammar is in the SPEC (The `explain` format) and decision 091.
 |---|---|---|
 | 11.1 ✅ | **The grammar and its parser**: nodes, edges and their labels, a step per line, its narration, scenes, and the few options a step needs (a callout, a badge, a failure edge); parsed in the core into the graph and the storyboard, with errors that name the line and column; the grammar in the SPEC, its limits from the zod schemas | Test first: the three examples written in the format parse to graphs and storyboards that validate and render; a broken line gets an error naming it; a property test round-trips format → project → format |
 | 11.2 ✅ | **The format out**: a project written back as the format, where it can be (and what cannot, said); `explain-it import <file>` and an MCP tool that take it | The examples export, and import again to the same project |
-| 11.3 | **The format in the authoring guide**: the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
+| 11.3 | **The format in the authoring guide** (the prompt for any chatbot is in 20.2; the app's guide and its recordings are left): the guide (and so the in-app assistant and MCP agents) can write it; a "copy the prompt" text for any chatbot, made from the guide, that asks for the format back | A chatbot given the prompt and a description returns a block that parses; the LLM fixtures are recorded again |
 | 11.4 ✅ | **Excalidraw in**: an Excalidraw file as a graph, in the core beside Mermaid: shapes as nodes, arrows bound at both ends as edges, the others skipped with a warning naming each; in the app's chat, MCP and `explain-it import` | An Excalidraw drawing of the checkout example imports to its graph |
 | 11.5 ✅ | **Arrows that play together** (decision 121): an arrow or a highlight that ends in `[together]` starts with the line above it; the story check counts such arrows as one thing; the guide tells the agents when to use it | In a browser, four arrows of one step are drawn at the same moments, their labels clear of each other, in the time of one; the examples' golden stills do not change |
 
@@ -459,7 +459,7 @@ voice, video and the gates.
 | ID | Slice | Done when |
 |---|---|---|
 | 20.1 ✅ | **One name for the block**: `explain-it` after a Markdown fence, and `text/vnd.explain-it` on a page's `<script>` (decision 133) | The player plays a block under the new type, and every documented block reads |
-| 20.2 | **The format on one page**: `docs/format.md` with the grammar, a version, an example, the security notes, a prompt for any chatbot (from 11.3) and files that must pass or fail | Every example and test file runs in CI |
+| 20.2 ✅ | **The format on one page**: `docs/format.md` with the grammar, a version, an example, the security notes, a prompt for any chatbot (from 11.3) and files that must pass or fail | Every example and test file runs in CI |
 | 20.3 | **`check`, `play` and `link`** in the launcher, for a `.explain` file, with no app installed; `play --watch` shows each change | From an empty folder, a file becomes a playing page without the app |
 | 20.4 | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `explain-it init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
 

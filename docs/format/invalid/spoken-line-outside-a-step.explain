@@ -1,0 +1,8 @@
+"Hello."
+# Paying
+- The shopper pays.
+  Shopper -> Shop: pays
+- The shop charges the card.
+  Shop -> Bank: charge
+- The card is charged.
+  badge Shop: Paid

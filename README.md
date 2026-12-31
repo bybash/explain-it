@@ -335,7 +335,8 @@ says. In Docker, run it as
 
 One block of plain text can hold the diagram and the script: a step per
 `- ` line with its caption, the spoken line in quotes under it, and arrows
-for what flows. The SPEC (The `explain` format) has the whole grammar.
+for what flows. [The format on one page](docs/format.md) has the grammar, the
+limits and a prompt to copy into any chatbot.
 
 ````text
 ```explain-it

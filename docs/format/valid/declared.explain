@@ -1,0 +1,23 @@
+title: Checkout
+
+Shopper: actor
+Shop: service [icon store, in Our side, colour c2]
+Order file: document
+Paid?: decision
+Orders: queue
+Stock: database
+Bank: external [id the_bank]
+Our side: zone [id ours, colour c3]
+
+Shopper -> Shop: pays
+Shop -> the_bank: charge [colour c4]
+
+# Paying
+nodes: Shopper, Shop, the_bank, Stock
+- The shopper pays.
+  show Shopper, Shop
+  Shopper -> Shop: pays
+- The shop charges the card.
+  Shop -> the_bank: charge
+- The card is charged.
+  highlight Shop

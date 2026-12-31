@@ -1,0 +1,5 @@
+Shop: service
+  link: javascript:alert(1)
+Bank: external
+
+Shop -> Bank: charge

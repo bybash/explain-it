@@ -1,0 +1,97 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Paying",
+    "nodes": [
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      },
+      {
+        "id": "bank",
+        "label": "Bank",
+        "kind": "external"
+      }
+    ],
+    "edges": [
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "bank",
+        "label": "charge"
+      }
+    ],
+    "zones": []
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "paying",
+        "title": "Paying",
+        "nodes": [
+          "shop",
+          "bank"
+        ],
+        "beats": [
+          {
+            "id": "the_shop_opens",
+            "caption": "The shop opens.",
+            "actions": [
+              {
+                "type": "appear",
+                "node": "shop"
+              }
+            ]
+          },
+          {
+            "id": "it_charges_the_card",
+            "caption": "It charges the card.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "charge"
+              }
+            ]
+          },
+          {
+            "id": "it_is_paid",
+            "caption": "It is paid.",
+            "actions": [
+              {
+                "type": "highlight",
+                "node": "shop"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "notes": {
+    "version": 1,
+    "nodes": {
+      "shop": "Takes the order."
+    },
+    "edges": {
+      "charge": "Over HTTPS."
+    },
+    "links": {
+      "nodes": {
+        "shop": "https://example.com/shop"
+      }
+    },
+    "code": {
+      "shop": [
+        {
+          "class": "Checkout",
+          "signature": "placeOrder(basket: Basket): Order"
+        }
+      ]
+    },
+    "status": {
+      "shop": "new"
+    }
+  }
+}
