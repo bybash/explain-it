@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { exportExplain } from "../explain/export.ts";
+import { saysHowToPlay, withHowToPlay } from "../explain/how-to-play.ts";
 import { wholeLook } from "../explain/write.ts";
 import { inFile, readJson } from "../render/load.ts";
 import { type Config, DEFAULT_CONFIG, LOGO_MODES, parseConfig } from "../schema/config.ts";
@@ -10,6 +11,7 @@ import { parseLayout } from "../schema/layout.ts";
 import { type Notes, parseNotes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import { parseStoryboard, type Storyboard } from "../schema/storyboard.ts";
+import { EXPLAIN_FILE } from "../server/explain-file.ts";
 import { type Imported, importExcalidraw, importExplain } from "../server/import.ts";
 import { checkLogo } from "../server/logo.ts";
 import { syncFolder } from "../server/projects-sync.ts";
@@ -161,13 +163,16 @@ export const exportCommand = async (argv: readonly string[], io: Io): Promise<nu
     layout && !layout.ok
       ? ["the places of boxes put by hand: layout.json does not read, so none come along"]
       : [];
-  const { text, notes } = exportExplain({
+  // A project whose own file had the comment taken out exports without it.
+  const own = await readFile(join(dir, EXPLAIN_FILE), "utf8").catch(() => undefined);
+  const { text: written, notes } = exportExplain({
     graph: graph.value,
     ...(storyboard ? { storyboard: storyboard.value } : {}),
     ...(Object.keys(placed).length > 0 ? { placed } : {}),
     ...(partNotes ? { notes: partNotes } : {}),
     ...(settings ? { look: wholeLook({ ...settings, logo: logo.logo }) } : {}),
   });
+  const text = own === undefined || saysHowToPlay(own) ? withHowToPlay(written) : written;
   if (out === undefined) {
     io.log(text.trimEnd());
     if (settings?.logo)

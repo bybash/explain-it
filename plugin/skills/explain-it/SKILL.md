@@ -1,97 +1,124 @@
 ---
 name: explain-it
-description: Make a short isometric explainer, an interactive page or a video, of how something in the user's code works, or of a code change, with explAIn-it, and show its interactive page. Use when the user asks to explain a flow, a feature, a request path or a pull request as a video, a GIF, a diagram or a storyboard, or to show or share an explainer.
+description: Explain how something in the user's code works, or what a code change does, as an animated walkthrough they can play, pause and step through. Write one small .explain text file, check it and play it, with nothing big to install. Use when the user asks to explain, visualise, diagram, animate or walk through a flow, a feature, a request path or a pull request, asks for a video, a GIF or a storyboard of one, or has a .explain file to play, change or share.
 ---
 
-# explAIn-it
+# explain-it
 
-explAIn-it turns a flow into a short isometric video with captions, voice
-and music, and an interactive page readers step through. It runs on the
-user's machine; this plugin connects you to its MCP server at
-`http://127.0.0.1:3975/mcp` (in Claude Code, on the port in
-`EXPLAIN_IT_PORT` when the user set one).
+Write a `.explain` file, check it, play it. It needs Node 20.12 or newer and
+no running app.
 
-## Before you start
+## The three steps
 
-- **The app must be running.** If the explain-it tools are missing or the
-  server can't be reached, tell the user to start it, and stop:
-  - `npx -y @bybash/explain-it` (macOS and Linux, needs only Node), or
-  - the Docker line in the README (<https://github.com/bybash/explain-it>).
-- **Read the guide first.** Call `get_guide` once per session. It holds the
-  limits and the storytelling rules that every draft must meet.
+1. **Read the code the flow runs through.** Follow the calls in the source; never
+   guess an arrow. Then write `<name>.explain` where the user keeps docs, or in
+   the current folder.
+2. **Check it**, and fix what it names by line, until it says `ok`:
 
-## When to make a video
+   ```sh
+   npx -y @bybash/explain-it check <name>.explain
+   ```
 
-- The user asks how something works ("explain how sign-in works", "make a
-  video of the checkout flow"): go on as below. The server's `explain_flow`
-  prompt says the same, for a user who starts from it.
-- The user asks to explain a change (a pull request, a diff, a branch): the
-  server's `explain_change` prompt has the steps, and only the user can
-  start a prompt. Ask them to start it (in Claude Code, type
-  `/mcp__explain-it__explain_change`), or, if they'd rather not, make the
-  video in three parts: before, after, and what to review. Then call the
-  `explain_change` tool for a summary to post with it.
-- Don't offer a video for a one-line answer. A flow worth a video has
-  three or more parts talking to each other.
+3. **Play it** for the user. It writes one page that works offline, opens it in the
+   browser and prints its path, in a cache folder unless you add `--out <page.html>`:
 
-## How it goes
+   ```sh
+   npx -y @bybash/explain-it play <name>.explain
+   ```
 
-Ask little and make it quickly. The user sees the result and asks for changes
-there, so never stop to show the graph or the script, unless the guide says
-this user wants to review them.
+   Add `--no-open` where there is no screen. While the user asks for changes,
+   run it in the background with `--watch`: each save shows at once.
 
-1. **Settle what to make, once.** The guide's first step says what the user's
-   defaults already answer, and which of three questions are left: a page or
-   a video, the sound, and the voice. Skip what the request answers. Ask the
-   rest together, with your question tool if you have one. With defaults set,
-   ask nothing: say "Using your defaults" and start.
-2. Read the code the flow runs through. Choose the audience, the takeaway and
-   the shape of the story yourself.
-3. `create_project` (or `update_graph` on an existing project; find it with
-   `list_projects` and `get_project`), `set_brief`, then `set_storyboard`.
-4. `render` with `make`, `sound` and `voice` as the user said them. If it
-   returns `questions`, ask those and call it again. Follow it with
-   `render_status`; `cancel_render` stops it. Before a video, run `check` and
-   fix what it lists yourself.
-5. Give the user the `open` link and the preview link, in a line or two.
-6. After their first explainer the result says to offer keeping the choices:
-   ask once, and `set_defaults` keeps them. Call it again whenever they want
-   to change them ("always make a video", "use a British man", "show me the
-   script first", "forget my defaults").
+Then tell the user in a line or two what the story shows, where the file is, and any
+arrow you are not sure of. Ask nothing before the first version: choose the
+story yourself and let them ask for changes.
 
-Change the look only when asked: `set_style` takes it in words, and
-`show_look_picker` shows a picker, only where the chat draws MCP Apps and
-only when they ask to choose by eye.
+## Start every file with these two lines
 
-A page alone is one file, `explainer.html`, and takes little more than
-its voice. A video
-render writes, in each theme's folder: the video with and without
-captions, the captions, a GIF of one scene, a TL;DR card, a storyboard
-strip (the video in a few captioned stills, one image), the diagram, and
-`explainer.html`, the interactive page. Beside the themes, `github/` holds
-one scene as animated pictures that play in a README, and `scene.md`, the
-Markdown to paste; the four pictures go in the README's folder. When the
-user says where `explainer.html` will be on the web, `set_style` with
-`explainerUrl` before the render makes a click on the picture open it.
+They tell the next person, or agent, what the file is. Leave them out if the user asks.
 
-## Showing the interactive page
+```text
+// Play this file: npx -y @bybash/explain-it play <this file>
+// The format: https://github.com/bybash/explain-it/blob/main/docs/format.md
+```
 
-- **Where the chat draws MCP Apps** (Cursor, VS Code, Claude Desktop):
-  call `show_explainer`. Before a render it steps through the script, with
-  its voice once the preview has made every line (silent until then); after
-  one, it shows the newest render's page.
-- **In Claude Code**, the terminal draws no MCP Apps. Give the user the path
-  of the render's `explainer.html`, which opens in any browser, offline.
-- **Publishing the page from Claude Code.** When the user asks to share the
-  page or see it in a browser tab, publish that `explainer.html` as a
-  claude.ai artifact with your Artifact tool. The page is one self-contained
-  file: its player, its font and its voice are inside, and it fetches
-  nothing. An artifact starts private; give the user the link and let them
-  choose whom to share it with. Publish only when they ask.
+## How to write it
 
-## Posting
+Use one statement per line. Tell one story from the first action to its outcome. Keep to the facts you were given and leave out guesses.
 
-Never post a video, a summary or a link anywhere (a pull request, a chat, a
-ticket) unless the user asks. For a pull request, `explain_change` returns
-the summary and the paths of the GIF, the card, the strip and the interactive
-page to attach.
+Name the whole on the first line: title: Checkout. Then declare each part once as Name: kind. Kinds: actor, service, database, queue, document, decision, external.
+Use short, distinct names made of words and spaces. Spell them the same way throughout.
+Save square brackets and the vertical bar for syntax. Keep them out of names, captions and labels.
+Avoid starting a name with show, highlight, callout, badge or dim all but, even with capital letters. These start actions. Use Card Reader instead of Badge Reader so its arrow sends a flow.
+Start each scene with # Heading. Write 1 to 3 scenes, each with 3 to 10 steps and at most 12 of the parts.
+Start each step with - Caption. Under it, indent a spoken sentence in double quotes, then the actions, one per line:
+  show A, B        bring parts into view, again in each scene they are in
+  A -> B: label    send something from A to B
+  highlight A      draw attention to A
+  badge A: text    mark a result on A
+Replace A and B with the declared names. Leave out the explanations on the right.
+Character limits: part names and arrow labels 24, headings and captions 60, spoken lines 300, badges 16.
+
+Example:
+```explain-it
+title: Checkout
+
+Shopper: actor
+Web app: service
+Payments: external
+
+# Paying
+- The shopper places an order.
+  "What happens when you press Pay?"
+  show Shopper, Web app
+  Shopper -> Web app: Order
+- The app requests payment.
+  "The shop sends the amount to its payment provider."
+  show Payments
+  Web app -> Payments: Charge
+- The shop confirms the order.
+  "Once the payment clears, the shop confirms your order."
+  Payments -> Web app: Paid
+  badge Web app: Confirmed
+```
+
+The first step is a hook: ask the question the story answers. Say one thing a
+step, in plain words, and name the part it is about. End on the outcome. To explain a
+change, show the path before, then after, and what to look at in review.
+
+The whole format, with looks, notes on parts and code:
+<https://github.com/bybash/explain-it/blob/main/docs/format.md>
+
+## Sharing
+
+- `npx -y @bybash/explain-it link <name>.explain` prints a link that plays the file.
+  The link holds the whole file, so anyone who has it can read it. Make one only
+  when the user asks to share.
+- In a page or a site's Markdown, the format's page shows the script and the
+  `explain-it` block.
+- Never post a file, a link or a summary anywhere (a pull request, a chat, a
+  ticket) unless the user asks.
+
+## When the user wants a voice, a video or a pull request's pack
+
+Only these need the app: a spoken voice, music, an MP4 or a GIF, or the
+summary and pictures to post on a pull request. It runs on the user's machine, and this plugin
+connects you to its MCP server at `http://127.0.0.1:3975/mcp` (in Claude Code,
+on the port in `EXPLAIN_IT_PORT` when the user set one).
+
+- **If its tools are missing**, say the app takes about 740 MB and Node 24, and
+  let the user start it: `npx -y @bybash/explain-it`. Never install it
+  unasked, and offer the `.explain` file meanwhile.
+- **Read the guide first**: call `get_guide` once per session. It holds the
+  steps, the limits and what to ask.
+- **From a file you already wrote**: `import_explain` makes a project of it.
+  Otherwise `create_project`, `set_brief`, then `set_storyboard`.
+- **Make it**: run `check` and fix what it lists, then `render` with `make`, `sound` and
+  `voice` as the user said them, and follow it with `render_status`. Give the
+  user the `open` link and the preview link.
+- **For a pull request**, `explain_change` returns a summary and the paths of
+  the GIF, the card and the pages to attach.
+- **To show the page**: `show_explainer` where the chat draws MCP Apps (Cursor,
+  VS Code, Claude Desktop). In Claude Code give the path of the render's
+  `explainer.html`, one file that opens offline; when the user asks to share it, publish it as a claude.ai
+  artifact with your Artifact tool.

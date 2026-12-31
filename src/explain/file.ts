@@ -8,6 +8,7 @@ import type { Notes } from "../schema/notes.ts";
 import { fail, ok } from "../schema/result.ts";
 import type { Storyboard } from "../schema/storyboard.ts";
 import { changeLook } from "./edit.ts";
+import { withHowToPlay } from "./how-to-play.ts";
 import { parseExplain } from "./parse.ts";
 import { readStatements } from "./statements.ts";
 import { meaningfulLines } from "./syntax.ts";
@@ -46,16 +47,18 @@ export const readFileText = (text: string): Validated<InFile> => {
  * when the rest is the same (comments and spacing kept); else the graph and
  * the story written again under the header as typed. A new file, or one that
  * does not read, is written whole, with every look line, so it says the
- * whole project over anyone's default look.
+ * whole project over anyone's default look, under the comment that says how to
+ * play it.
  */
 export const fileText = (previous: string | undefined, project: InFile): string => {
-  const fresh = writeExplain({
+  const written = writeExplain({
     graph: project.graph,
     ...(project.storyboard ? { storyboard: project.storyboard } : {}),
     ...(project.notes ? { notes: project.notes } : {}),
     ...(project.placed ? { placed: project.placed } : {}),
     look: wholeLook(project.config),
   });
+  const fresh = withHowToPlay(written);
   if (previous === undefined) return fresh;
   const before = readFileText(previous);
   if (!before.ok) return fresh;
@@ -153,8 +156,15 @@ const headerOf = (text: string, title: string): string[] => {
     (s) => s.type === "title",
   );
   if (titled) header[titled.at.line - 1] = `title: ${title}`;
-  else header.unshift(`title: ${title}`);
+  // Under the comments at the top, where the one on playing it is.
+  else header.splice(leadingComments(header), 0, `title: ${title}`);
   return header;
+};
+
+/** How many rows at the top are comments. */
+const leadingComments = (rows: readonly string[]): number => {
+  const first = rows.findIndex((row) => !row.trim().startsWith("//"));
+  return first < 0 ? rows.length : first;
 };
 
 /** A written text from its graph on. */

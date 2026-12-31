@@ -139,3 +139,4 @@ later record supersedes an earlier one and says so.
 | [133](133-one-name-for-the-block.md) | One name for the block |
 | [134](134-the-format-on-one-page.md) | The format on one page |
 | [135](135-a-file-needs-no-app.md) | A file needs no app |
+| [136](136-the-skill-writes-a-file.md) | The skill writes a file |

@@ -38,6 +38,10 @@ says where. A link uploads nothing: the file is in the link itself, comments
 too, so share it as you would the file. [The format on one page](docs/format.md)
 teaches the rest.
 
+To have every coding agent in a repository know the format, run
+`npx -y @bybash/explain-it init` in it: it offers one line for `AGENTS.md`, and adds it
+only after your yes.
+
 **For voice, video and the visual editor**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
 Start both with [Node.js 24](https://nodejs.org).
 
@@ -469,10 +473,12 @@ place of `mcpServers`.
 
 ### The plugin for Claude Code and Cursor (new in 0.5.0)
 
-The plugin connects explAIn-it and adds a skill that tells the agent when
-to make a video, what to ask you, and how to show the page. In
-Claude Code it can also publish the page as a claude.ai artifact when you
-ask. Start the app first; the plugin doesn't start it. The plugin connects
+The plugin adds a skill: your agent writes a `.explain` file, checks it and
+plays it (new in 0.14.0), with no app running. It also connects the app, for
+a voice, a video or a pull request's pack: start the app when you want one
+of those; the plugin doesn't start it. In
+Claude Code it can also publish a rendered page as a claude.ai artifact when you
+ask. The plugin connects
 explAIn-it itself, so if you added it before (`claude mcp add`, or this
 repository's `.mcp.json`), remove that one, or the agent sees its tools
 twice.

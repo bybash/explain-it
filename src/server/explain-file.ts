@@ -3,6 +3,7 @@ import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exportExplain } from "../explain/export.ts";
 import { changedParts, fileText, type InFile, readFileText } from "../explain/file.ts";
+import { HOW_TO_PLAY } from "../explain/how-to-play.ts";
 import { wholeLook } from "../explain/write.ts";
 import { inFile } from "../render/load.ts";
 import type { OpenedProject } from "../schema/api.ts";
@@ -133,7 +134,11 @@ const moveOver = async (dir: string, { state }: OnDisk): Promise<string | undefi
   const said = notes.map((note) => `// - ${note}`);
   const text =
     said.length > 0
-      ? `// Moved over from the project's other files; this file says these differently now:\n${said.join("\n")}\n${written}`
+      ? written.replace(
+          HOW_TO_PLAY,
+          () =>
+            `${HOW_TO_PLAY}// Moved over from the project's other files; this file says these differently now:\n${said.join("\n")}\n`,
+        )
       : written;
   return (await writeText(dir, text)) ? text : undefined;
 };

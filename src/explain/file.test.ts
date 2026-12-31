@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { type Config, DEFAULT_CONFIG, parseConfig } from "../schema/config.ts";
 import { merged } from "../schema/merge-patch.ts";
 import { changedParts, fileText, type InFile, readFileText, whatItSays } from "./file.ts";
+import { HOW_TO_PLAY, saysHowToPlay } from "./how-to-play.ts";
 import { configs } from "./look.testing.ts";
 
 const fixture = (name: string) =>
@@ -62,6 +63,24 @@ describe("fileText", () => {
     expect(text).toMatch(/^voice: /m);
     expect(text).toMatch(/^logo: none$/m);
     expect(whatItSays(read(text))).toBe(whatItSays(state));
+  });
+
+  it("says how to play a new file at its very top, and leaves the comment out of one that dropped it", () => {
+    const state = read(TYPED);
+    const text = fileText(undefined, state);
+    expect(text.startsWith(HOW_TO_PLAY)).toBe(true);
+    const retitled = { ...state, graph: { ...state.graph, title: "Paying" } };
+    expect(fileText(text, retitled).startsWith(HOW_TO_PLAY)).toBe(true);
+    expect(fileText(text, retitled).split(HOW_TO_PLAY)).toHaveLength(2);
+    expect(fileText(TYPED, retitled)).not.toContain(HOW_TO_PLAY);
+    // A file with no title line keeps its comment above the title it is given.
+    const renamed = { ...state, graph: { ...state.graph, title: "Renamed" } };
+    const untitled = fileText(text.replace(/^title:.*\n/m, ""), renamed);
+    expect(untitled.startsWith(`${HOW_TO_PLAY}title: Renamed\n`)).toBe(true);
+  });
+
+  it("knows the comment in a file with Windows line endings", () => {
+    expect(saysHowToPlay(HOW_TO_PLAY.replaceAll("\n", "\r\n"))).toBe(true);
   });
 
   it("leaves the text as typed when it already says the project", () => {
