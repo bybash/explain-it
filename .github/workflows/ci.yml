@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
       # A change to docs alone runs nothing: the check passes, which main's branch rule
       # asks for, as the image's job does (6.7). README.md is not docs here: a test reads
-      # its IDE setup. Anything else, or no base to compare with, runs it all.
+      # its IDE setup; nor is the format's page, whose blocks and files the tests read (20.2). Anything else, or no base to compare with, runs it all.
       - name: What changed
         id: changes
         env:
@@ -30,7 +30,7 @@ jobs:
         run: |
           files=$(git diff --name-only "$BASE" HEAD 2>/dev/null) || files=""
           echo "$files"
-          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|[^/]+\.md$|LICENSE$)' && ! echo "$files" | grep -qx 'README.md'; then
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|[^/]+\.md$|LICENSE$)' && ! echo "$files" | grep -qE '^(README\.md$|docs/format)'; then
             echo "Docs only: lint, typecheck and the tests are skipped."
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi

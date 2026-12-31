@@ -1,0 +1,121 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Checkout",
+    "nodes": [
+      {
+        "id": "shopper",
+        "label": "Shopper",
+        "kind": "actor"
+      },
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      },
+      {
+        "id": "bank",
+        "label": "Bank",
+        "kind": "external"
+      }
+    ],
+    "edges": [
+      {
+        "id": "pays",
+        "from": "shopper",
+        "to": "shop",
+        "label": "pays"
+      },
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "bank",
+        "label": "charge"
+      }
+    ],
+    "zones": []
+  },
+  "storyboard": {
+    "version": 1,
+    "scenes": [
+      {
+        "id": "paying",
+        "title": "Paying",
+        "nodes": [
+          "shopper",
+          "shop",
+          "bank"
+        ],
+        "beats": [
+          {
+            "id": "the_shopper_pays",
+            "caption": "The shopper pays.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "pays"
+              }
+            ]
+          },
+          {
+            "id": "the_shop_charges_the_card",
+            "caption": "The shop charges the card.",
+            "actions": [
+              {
+                "type": "flow",
+                "edge": "charge"
+              }
+            ]
+          },
+          {
+            "id": "the_card_is_charged",
+            "caption": "The card is charged.",
+            "actions": [
+              {
+                "type": "badge",
+                "node": "shop",
+                "text": "Paid",
+                "tone": "info"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "look": {
+    "theme": {
+      "palette": "sunset",
+      "mode": "dark"
+    },
+    "font": "manrope",
+    "output": {
+      "format": "vertical"
+    },
+    "pacing": "relaxed",
+    "voice": {
+      "enabled": false
+    },
+    "music": {
+      "enabled": true,
+      "mood": "calm",
+      "volumeDb": -12
+    },
+    "mark": false,
+    "cards": {
+      "end": {
+        "headline": "See how it works",
+        "link": "https://example.com/docs",
+        "where": null,
+        "credit": null
+      }
+    },
+    "camera": {
+      "paying": {
+        "zoom": 1.2,
+        "x": 0.1,
+        "y": 0
+      }
+    }
+  }
+}

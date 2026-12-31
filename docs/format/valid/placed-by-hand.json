@@ -1,0 +1,37 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Untitled",
+    "nodes": [
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      },
+      {
+        "id": "bank",
+        "label": "Bank",
+        "kind": "external"
+      }
+    ],
+    "edges": [
+      {
+        "id": "charge",
+        "from": "shop",
+        "to": "bank",
+        "label": "charge"
+      }
+    ],
+    "zones": []
+  },
+  "placed": {
+    "shop": {
+      "x": 0,
+      "y": 0
+    },
+    "bank": {
+      "x": 6,
+      "y": 2
+    }
+  }
+}

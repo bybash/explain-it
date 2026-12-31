@@ -1,0 +1,27 @@
+{
+  "graph": {
+    "version": 1,
+    "title": "Untitled",
+    "nodes": [
+      {
+        "id": "shopper",
+        "label": "Shopper",
+        "kind": "actor"
+      },
+      {
+        "id": "shop",
+        "label": "Shop",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "id": "order",
+        "from": "shopper",
+        "to": "shop",
+        "label": "Order"
+      }
+    ],
+    "zones": []
+  }
+}

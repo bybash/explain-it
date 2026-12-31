@@ -1,0 +1,21 @@
+Shopper: actor
+Shop: service
+Bank: external
+Stock: database
+
+# Paying
+- The shopper pays.
+  "What happens when you press Pay?"
+  "Two things at once."
+  notes: Pause here.
+  show Shopper, Shop
+  Shopper -> Shop: Pay | 20 euros
+- The shop asks both.
+  show Bank, Stock
+  Shop -> Bank: Charge
+  Shop -> Stock: Reserve [together]
+- The order is placed.
+  callout Shop: Paid | The money is in.
+  callout Stock: One left.
+  badge Shop: Paid [tone ok]
+  dim all but Shop, Bank

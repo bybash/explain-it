@@ -1,0 +1,11 @@
+Notes: document
+Voice: service
+Link: service
+
+# Reading
+- The voice opens.
+  show Voice
+- It reads the notes.
+  Voice -> Notes: read
+- It follows the link.
+  Voice -> Link: open

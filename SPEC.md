@@ -1466,6 +1466,9 @@ into the graph, the storyboard and the config, and written back from them;
 the same schemas check it, so its limits are theirs. A file ends in
 `.explain`. In Markdown the block's fence is named `explain-it`, and in a
 page it is a `<script type="text/vnd.explain-it">` (decision 133).
+[`docs/format.md`](docs/format.md) teaches it on one page, as version 1, with
+a prompt for any chatbot and the files another reader must read or refuse
+(decision 134).
 
 ````text
 ```explain-it

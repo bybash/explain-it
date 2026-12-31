@@ -91,8 +91,10 @@ const HEADER = new RegExp(
   "i",
 );
 const ARROW = /^(.+?)\s*->\s*(.+?)(?:\s*:\s*(.*))?$/;
+/** What a step's line can start with to say what it does. */
+export const EXPLAIN_ACTIONS = ["show", "highlight", "callout", "badge", "dim all but"] as const;
 /** A step's line that starts with what it does; a node's name at the start of a line cannot. */
-export const ACTION = /^(show|highlight|callout|badge|dim all but)\s+(.*)$/i;
+export const ACTION = new RegExp(`^(${EXPLAIN_ACTIONS.join("|")})\\s+(.*)$`, "i");
 
 /** The mark at the end of a line with no other options, whose names or words may end in brackets of their own. */
 const TOGETHER = /^(.*\S)\s*\[\s*together\s*\]$/i;

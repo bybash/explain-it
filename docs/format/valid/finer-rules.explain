@@ -1,0 +1,22 @@
+Shop -> Bank: Charge
+Shop -> Bank: Refund [id refund, color c4]
+about: Gives the money back.
+Stock: database
+
+- The shop takes the money.
+  "The shop asks for the money."
+  "The bank says yes."
+  Shop -> Bank: Charge
+  badge Bank: Paid
+- The shop gives it back.
+  Shop -> Bank [id refund]
+  notes: Pause here.
+  notes: Then go on.
+- The money is back.
+
+# The stock [id stock_scene, zoom 1.2, move 0.1 0]
+nodes: Shop, Stock
+- The shop looks. [id look]
+  highlight Stock
+- It is there.
+- It is sent.

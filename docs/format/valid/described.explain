@@ -1,0 +1,17 @@
+Shop: service
+  about: Takes the order.
+  link: https://example.com/shop
+  code Checkout: placeOrder(basket: Basket): Order
+  status: new
+Bank: external
+
+Shop -> Bank: charge
+  about: Over HTTPS.
+
+# Paying
+- The shop opens.
+  show Shop
+- It charges the card.
+  Shop -> Bank: charge
+- It is paid.
+  highlight Shop

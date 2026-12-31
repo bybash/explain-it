@@ -1,0 +1,14 @@
+{
+  "arrow-that-could-be-two": 6,
+  "arrow-to-nothing": 3,
+  "caption-too-long": 2,
+  "link-that-is-not-web": 2,
+  "look-line-after-a-scene": 8,
+  "name-two-parts-share": 6,
+  "spoken-line-outside-a-step": 1,
+  "title-in-a-step": 3,
+  "too-few-steps": 1,
+  "unknown-kind": 1,
+  "unknown-line": 4,
+  "unknown-option": 1
+}

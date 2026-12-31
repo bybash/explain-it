@@ -1,0 +1,4 @@
+Shopper: actor
+Shop: service
+
+Shopper -> Shop: Order
