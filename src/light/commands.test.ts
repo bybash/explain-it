@@ -64,7 +64,7 @@ describe("which commands need no app", () => {
   });
 });
 
-describe("explain-it check <file.explain>", () => {
+describe("openexplain check <file.explain>", () => {
   it("says what a good file holds", async () => {
     const good = file("pay.explain", STORY);
     expect(await run(["check", good])).toBe(0);
@@ -86,7 +86,7 @@ describe("explain-it check <file.explain>", () => {
 
   it("answers --help with the usage", async () => {
     expect(await run(["check", "--help"])).toBe(0);
-    expect(out[0]).toContain("explain-it play");
+    expect(out[0]).toContain("openexplain play");
   });
 
   it.each([
@@ -106,7 +106,7 @@ describe("explain-it check <file.explain>", () => {
   });
 });
 
-describe("explain-it play <file.explain>", () => {
+describe("openexplain play <file.explain>", () => {
   const page = () => readFileSync(out.at(-1) ?? "", "utf8");
 
   it("writes one page that holds the player and the story, and opens it", async () => {
@@ -175,7 +175,7 @@ describe("opening the browser", () => {
   );
 });
 
-describe("explain-it link <file.explain>", () => {
+describe("openexplain link <file.explain>", () => {
   it("prints only a link that carries the whole file, and says who can read it", async () => {
     expect(await run(["link", file("pay.explain", STORY)])).toBe(0);
     const [address = "", payload = ""] = (out[0] ?? "").split("#/make?explain=");

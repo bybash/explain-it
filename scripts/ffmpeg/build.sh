@@ -59,7 +59,7 @@ printf '%s\n' \
   "FFmpeg $FFMPEG_VERSION ($FFMPEG_URL, SHA-256 $FFMPEG_SHA256)," \
   "with x264 $X264_VERSION ($X264_URL, SHA-256 $X264_SHA256)" \
   "and zlib $ZLIB_VERSION ($ZLIB_URL, SHA-256 $ZLIB_SHA256)," \
-  "built for $(uname -s) $(uname -m) by scripts/ffmpeg/build.sh at https://github.com/bybash/explain-it." \
+  "built for $(uname -s) $(uname -m) by scripts/ffmpeg/build.sh at https://github.com/openexplain/explain-it." \
   "Its build options: ffmpeg -buildconf. The source offer: NOTICE.md in that repository." \
   > "$out/SOURCE"
 "$out/bin/ffmpeg" -hide_banner -version | head -n 1

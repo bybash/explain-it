@@ -42,7 +42,7 @@ A page that plays a story needs one script:
 <!doctype html>
 <meta charset="utf-8">
 <title>Checkout</title>
-<script defer src="https://cdn.jsdelivr.net/npm/@bybash/explain-it-player@0/explain-player.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@openexplain/player@0/explain-player.js"></script>
 <explain-it-player>
   <script type="text/vnd.explain-it">
     title: Checkout

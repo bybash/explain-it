@@ -16,8 +16,8 @@ import { type Imported, importExcalidraw, importExplain } from "../server/import
 import { checkLogo } from "../server/logo.ts";
 import { syncFolder } from "../server/projects-sync.ts";
 
-export const EXPLAIN_USAGE = `  explain-it import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
-  explain-it export <project> [--out <file>]         a project as an explain block, to the terminal or a file`;
+export const EXPLAIN_USAGE = `  openexplain import <file> [--name <name>]           a project from an explain block, or a .excalidraw drawing's graph, into the projects folder
+  openexplain export <project> [--out <file>]         a project as an explain block, to the terminal or a file`;
 
 type Io = {
   readonly projectsDir: string;
@@ -40,7 +40,7 @@ const parseArgs = (
 };
 
 /**
- * `explain-it import`: an `explain` block, or an Excalidraw drawing's
+ * `openexplain import`: an `explain` block, or an Excalidraw drawing's
  * graph (a `.excalidraw` file), as a new project at its graph gate; what the
  * drawing could not say goes to the error stream. Returns the exit code: 0, 1 when the file does not read,
  * 2 for bad usage.
@@ -98,7 +98,7 @@ const readJsonText = (text: string): unknown => {
 };
 
 /**
- * `explain-it export`: a project folder's graph, storyboard and look as an
+ * `openexplain export`: a project folder's graph, storyboard and look as an
  * `explain` block, with its logo's files beside it, and on the error
  * stream, what the block cannot say as it is. A config.json that does not
  * read costs the look, not the export. Returns the exit code: 0, 1 when

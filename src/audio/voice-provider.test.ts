@@ -17,7 +17,7 @@ describe("voiceProvider", () => {
   it("says how to install a model that is not installed, and downloads nothing", async () => {
     const tts = voiceProvider({ cacheDir });
     await expect(tts.generate("Merhaba.", { voice: "af_heart", speed: 1, model })).rejects.toThrow(
-      `run \`explain-it voice add owner/voice@${"0".repeat(40)}\``,
+      `run \`openexplain voice add owner/voice@${"0".repeat(40)}\``,
     );
   });
 });

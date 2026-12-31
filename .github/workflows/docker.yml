@@ -1,7 +1,7 @@
 name: Docker
 
 # A release tag publishes the image to GHCR, for Intel and Arm machines:
-# v0.1.0 becomes ghcr.io/bybash/explain-it:0.1.0, :0.1 and :latest.
+# v0.1.0 becomes ghcr.io/openexplain/explain-it:0.1.0, :0.1 and :latest.
 # Each platform builds on a runner of its own kind, Arm on GitHub's Arm
 # runner rather than emulated on an Intel one, which took many times as
 # long (6.6); a last job joins the two into one tag.

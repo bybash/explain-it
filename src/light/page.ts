@@ -12,7 +12,7 @@ export type StoryPage = {
 };
 
 /** Says that a page is ours, so `play --out` may write over it. */
-export const PAGE_MARK = '<meta name="generator" content="explain-it play">';
+export const PAGE_MARK = '<meta name="generator" content="openexplain play">';
 
 const RELOAD = 'new EventSource("changes").onmessage = () => location.reload();';
 

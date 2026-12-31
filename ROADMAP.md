@@ -254,7 +254,7 @@ and to stay in TypeScript (decided with the user, 2026-12-08); its size
 | ID | Slice | Done when |
 |---|---|---|
 | 10.1 | **The icon and its state**: an Electron tray app that shows running, stopped or rendering (with progress), from the app's API on its port (`EXPLAIN_IT_PORT`); a menu with Open explAIn-it, Connect your agent, the version and Quit | On macOS the icon follows the app being started, stopped and rendering, and Open shows the app in the browser |
-| 10.2 | **Start, stop and at login**: Start runs the app as the launcher does (`npx -y @bybash/explain-it`, its own node and npx), Stop ends it, and Start at login is `service install` and `uninstall` (6.16) | After a restart the icon is there and the app running; Stop and Start work from the menu |
+| 10.2 | **Start, stop and at login**: Start runs the app as the launcher does (`npx -y openexplain`, its own node and npx), Stop ends it, and Start at login is `service install` and `uninstall` (6.16) | After a restart the icon is there and the app running; Stop and Start work from the menu |
 | 10.3 | **Signed, notarized and released**: built for macOS (Intel and Arm), Windows and Linux in CI on a release tag; signed and notarized for macOS (an Apple Developer account), signed for Windows where possible; attached to the GitHub release; updates from the releases | A fresh Mac downloads it, opens it without a warning, and is told of the next release |
 | 10.4 | **Windows and Linux trays**: the same menu in the Windows notification area and a Linux tray (AppIndicator), where each system allows | On Windows and on a Linux desktop the icon shows the app's state and starts it |
 
@@ -461,7 +461,8 @@ voice, video and the gates.
 | 20.1 ✅ | **One name for the block**: `explain-it` after a Markdown fence, and `text/vnd.explain-it` on a page's `<script>` (decision 133) | The player plays a block under the new type, and every documented block reads |
 | 20.2 ✅ | **The format on one page**: `docs/format.md` with the grammar, a version, an example, the security notes, a prompt for any chatbot (from 11.3) and files that must pass or fail | Every example and test file runs in CI |
 | 20.3 ✅ | **`check`, `play` and `link`** in the launcher, for a `.explain` file, with no app installed; `play --watch` shows each change | From an empty folder, a file becomes a playing page without the app |
-| 20.4 ✅ | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `explain-it init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
+| 20.4 ✅ | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `openexplain init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
+| 20.5 ✅ | **Published as openexplain**: the repository, the packages and the command, in place of `bybash` (decision 137) | Nothing we ship or tell people to run names the old packages, but for a note that they moved |
 
 ## Feedback (2026-11-24)
 
@@ -671,6 +672,12 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 20.5
+
+- **Two descriptions still say `explain-it voice add`**, in
+  `src/schema/voice-model.ts`: the assistant's recorded answers are keyed by
+  their words. Change them with the next recording.
 
 ### From 20.4
 
@@ -1004,8 +1011,8 @@ public repositories:
 
 - **Nothing runs the published packages.** CI runs the launcher on the
   packed tarballs (`EXPLAIN_IT_APP`), never its default install of
-  `@bybash/explain-it-app@<version>` from the registry; a job after the
-  release, running plain `npx -y @bybash/explain-it --help`, would. The ffmpeg
+  `@openexplain/app@<version>` from the registry; a job after the
+  release, running plain `npx -y openexplain --help`, would. The ffmpeg
   packages are also packed again from the build at publish time, not taken
   from the tested tarballs (as since 6.11).
 - **Removing older versions** does not check whether one is still running
@@ -1013,7 +1020,7 @@ public repositories:
 - **The first run's install is npm's own output**, about a minute, with no
   progress of ours beyond one line; an install that fails names npm's error
   and the command to try by hand.
-- **An app update needs a new launcher**: `npx -y @bybash/explain-it` takes the
+- **An app update needs a new launcher**: `npx -y openexplain` takes the
   latest launcher, which installs the app of its version; there is no
   separate check for updates.
 

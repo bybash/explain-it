@@ -29,7 +29,7 @@ import {
 export const VOICE_MODEL_LINES = "voice-model-1";
 
 const HUB = "https://huggingface.co";
-/** What `explain-it voice add` writes last, beside a model's files. */
+/** What `openexplain voice add` writes last, beside a model's files. */
 const MANIFEST = "explain-it-voice.json";
 
 /** Where installed voice models are kept: `<cacheDir>/voices/<owner>/<name>/<revision>/`. */

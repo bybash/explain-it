@@ -32,7 +32,7 @@ Which Debian source FFmpeg was built from is in the image, in
 `/usr/local/share/doc/ffmpeg/SOURCE`; its build options are printed by
 `ffmpeg -buildconf` and set in `scripts/ffmpeg/options.txt`. The other Debian packages'
 exact versions are listed by
-`docker run --rm --entrypoint dpkg ghcr.io/bybash/explain-it -l`, and
+`docker run --rm --entrypoint dpkg ghcr.io/openexplain/explain-it -l`, and
 <https://snapshot.debian.org> keeps every version's source. The npm
 packages' exact versions are in the image's `/app/package-lock.json`.
 Nothing in the image changes any of these parts.
@@ -40,7 +40,7 @@ Nothing in the image changes any of these parts.
 ## The ffmpeg packages on npm
 
 explAIn-it's own ffmpeg is published as one npm package per machine,
-`@bybash/explain-it-ffmpeg-<platform>-<arch>`. Each carries FFmpeg (GPL-2.0-or-later),
+`@openexplain/ffmpeg-<platform>-<arch>`. Each carries FFmpeg (GPL-2.0-or-later),
 linked with x264 (GPL-2.0-or-later) and zlib (zlib licence), with their
 licences beside it. Its `SOURCE` file names the exact source archives and
 their SHA-256, and `scripts/ffmpeg/` in this repository builds it from them;
@@ -58,4 +58,4 @@ can get the complete corresponding source code of that version's GPL and
 LGPL software from us, with the scripts that build it. We send it as a download
 link, or on a medium customarily used for software interchange, for no more
 than what sending it costs us. To ask, open an issue at
-<https://github.com/bybash/explain-it/issues>, naming the image tag or digest, or the package and its version.
+<https://github.com/openexplain/explain-it/issues>, naming the image tag or digest, or the package and its version.

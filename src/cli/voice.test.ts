@@ -23,7 +23,7 @@ const run = (...argv: string[]) =>
     error: (line) => errors.push(line),
   });
 
-describe("explain-it voice", () => {
+describe("openexplain voice", () => {
   it("lists no models in an empty cache", async () => {
     expect(await run("list")).toBe(0);
     expect(out).toEqual(["No voice models are installed."]);
@@ -33,7 +33,7 @@ describe("explain-it voice", () => {
     for (const argv of [[], ["add"], ["remove", "owner/voice"], ["add", "a/b", "c/d"]]) {
       errors = [];
       expect(await run(...argv)).toBe(2);
-      expect(errors.join("\n")).toContain("explain-it voice add");
+      expect(errors.join("\n")).toContain("openexplain voice add");
     }
   });
 

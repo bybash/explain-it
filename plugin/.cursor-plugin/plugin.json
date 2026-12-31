@@ -6,8 +6,8 @@
   "author": {
     "name": "explAIn-it"
   },
-  "homepage": "https://github.com/bybash/explain-it",
-  "repository": "https://github.com/bybash/explain-it",
+  "homepage": "https://github.com/openexplain/explain-it",
+  "repository": "https://github.com/openexplain/explain-it",
   "license": "MIT",
   "logo": "assets/logo.svg",
   "keywords": [

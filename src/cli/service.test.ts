@@ -20,10 +20,10 @@ describe("serviceFor", () => {
     const service = serviceFor({ ...mac, npx: NPX });
     if (!service.ok) throw new Error(service.errors[0]?.message);
     const { file, contents, prepare, start, stop } = service.value;
-    expect(file).toBe("/Users/me/Library/LaunchAgents/com.bybash.explain-it.plist");
+    expect(file).toBe("/Users/me/Library/LaunchAgents/dev.explain-it.plist");
     expect(contents).toContain("<string>/opt/node/bin/node</string>");
     expect(contents).toContain(`<string>${NPX}</string>`);
-    expect(contents).toContain("<string>@bybash/explain-it</string>");
+    expect(contents).toContain("<string>openexplain</string>");
     expect(contents).toContain("<key>RunAtLoad</key>");
     expect(contents).toContain("/Users/me/Library/Logs/explain-it.log");
     expect(contents).toContain("<string>/opt/node/bin:/usr/bin:/bin</string>");
@@ -42,7 +42,7 @@ describe("serviceFor", () => {
     const { file, contents, start, stop } = service.value;
     expect(file).toBe("/home/me/.config/systemd/user/explain-it.service");
     expect(contents).toContain(
-      'ExecStart="/usr/local/bin/node" "/usr/local/lib/node_modules/npm/bin/npx-cli.js" -y @bybash/explain-it',
+      'ExecStart="/usr/local/bin/node" "/usr/local/lib/node_modules/npm/bin/npx-cli.js" -y openexplain',
     );
     expect(contents).toContain("WantedBy=default.target");
     expect(contents).toContain("RestartSec=60");
@@ -88,11 +88,11 @@ describe("serviceCommand", () => {
   it("installs: writes the file, starts it, and says how to undo it", async () => {
     const { done, deps } = fakes();
     expect(await serviceCommand(["install"], deps)).toBe(0);
-    expect(done[0]).toMatch(/^write .*com\.bybash\.explain-it\.plist$/);
+    expect(done[0]).toMatch(/^write .*dev\.explain-it\.plist$/);
     expect(done).toContain(
-      `launchctl bootstrap gui/501 ${mac.home}/Library/LaunchAgents/com.bybash.explain-it.plist`,
+      `launchctl bootstrap gui/501 ${mac.home}/Library/LaunchAgents/dev.explain-it.plist`,
     );
-    expect(done.at(-1)).toContain("explain-it service uninstall");
+    expect(done.at(-1)).toContain("openexplain service uninstall");
   });
 
   it("uninstalls: stops it and removes the file", async () => {

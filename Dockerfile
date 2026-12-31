@@ -31,7 +31,7 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.s
   && printf '%s\n' \
     "FFmpeg $u, built from Debian's source package ffmpeg $v." \
     "Its source: https://snapshot.debian.org/package/ffmpeg/ keeps every version." \
-    "Its build options: ffmpeg -buildconf, and the Dockerfile at https://github.com/bybash/explain-it." \
+    "Its build options: ffmpeg -buildconf, and the Dockerfile at https://github.com/openexplain/explain-it." \
     "The source offer: /app/NOTICE.md." \
     > /opt/ffmpeg/SOURCE
 
@@ -83,7 +83,7 @@ COPY src ./src
 COPY assets ./assets
 COPY examples ./examples
 COPY LICENSE NOTICE.md ./
-RUN ln -s /app/src/cli/main.ts /usr/local/bin/explain-it \
+RUN ln -s /app/src/cli/main.ts /usr/local/bin/openexplain \
   && mkdir projects cache config \
   && chown node:node projects cache config
 # Listens on every interface inside the container; `docker run -p 127.0.0.1:…`
@@ -98,7 +98,7 @@ ENV NODE_ENV=production \
 USER node
 EXPOSE 3975
 VOLUME ["/app/projects", "/app/cache", "/app/config"]
-LABEL org.opencontainers.image.source="https://github.com/bybash/explain-it" \
+LABEL org.opencontainers.image.source="https://github.com/openexplain/explain-it" \
   org.opencontainers.image.description="Turn any flow into an isometric explainer video." \
   org.opencontainers.image.licenses="MIT AND GPL-3.0-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later"
 ENTRYPOINT ["/usr/bin/tini", "--"]

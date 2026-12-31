@@ -1,4 +1,4 @@
-// Builds the render page into dist/render, which `explain-it render` serves
+// Builds the render page into dist/render, which `openexplain render` serves
 // to headless Chromium. Fonts are served from assets/ next to it.
 import { defineConfig } from "vite";
 

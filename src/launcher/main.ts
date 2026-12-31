@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The `explain-it` command as npm installs it (decision 066): installs the
-// app (@bybash/explain-it-app) of its own version into the cache on the first
+// The `openexplain` command as npm installs it (decision 066): installs the
+// app (@openexplain/app) of its own version into the cache on the first
 // run, then runs it with the same arguments. In a checkout, run the app's own
 // command (src/cli/main.ts) instead. The commands for a `.explain` file run
 // here, from a script the launcher carries, and install nothing (decision 135).

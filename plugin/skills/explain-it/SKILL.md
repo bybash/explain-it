@@ -16,14 +16,14 @@ no running app.
 2. **Check it**, and fix what it names by line, until it says `ok`:
 
    ```sh
-   npx -y @bybash/explain-it check <name>.explain
+   npx -y openexplain check <name>.explain
    ```
 
 3. **Play it** for the user. It writes one page that works offline, opens it in the
    browser and prints its path, in a cache folder unless you add `--out <page.html>`:
 
    ```sh
-   npx -y @bybash/explain-it play <name>.explain
+   npx -y openexplain play <name>.explain
    ```
 
    Add `--no-open` where there is no screen. While the user asks for changes,
@@ -38,8 +38,8 @@ story yourself and let them ask for changes.
 They tell the next person, or agent, what the file is. Leave them out if the user asks.
 
 ```text
-// Play this file: npx -y @bybash/explain-it play <this file>
-// The format: https://github.com/bybash/explain-it/blob/main/docs/format.md
+// Play this file: npx -y openexplain play <this file>
+// The format: https://github.com/openexplain/explain-it/blob/main/docs/format.md
 ```
 
 ## How to write it
@@ -87,11 +87,11 @@ step, in plain words, and name the part it is about. End on the outcome. To expl
 change, show the path before, then after, and what to look at in review.
 
 The whole format, with looks, notes on parts and code:
-<https://github.com/bybash/explain-it/blob/main/docs/format.md>
+<https://github.com/openexplain/explain-it/blob/main/docs/format.md>
 
 ## Sharing
 
-- `npx -y @bybash/explain-it link <name>.explain` prints a link that plays the file.
+- `npx -y openexplain link <name>.explain` prints a link that plays the file.
   The link holds the whole file, so anyone who has it can read it. Make one only
   when the user asks to share.
 - In a page or a site's Markdown, the format's page shows the script and the
@@ -107,7 +107,7 @@ connects you to its MCP server at `http://127.0.0.1:3975/mcp` (in Claude Code,
 on the port in `EXPLAIN_IT_PORT` when the user set one).
 
 - **If its tools are missing**, say the app takes about 740 MB and Node 24, and
-  let the user start it: `npx -y @bybash/explain-it`. Never install it
+  let the user start it: `npx -y openexplain`. Never install it
   unasked, and offer the `.explain` file meanwhile.
 - **Read the guide first**: call `get_guide` once per session. It holds the
   steps, the limits and what to ask.

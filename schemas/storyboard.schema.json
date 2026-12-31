@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/bybash/explain-it/main/schemas/storyboard.schema.json",
+  "$id": "https://raw.githubusercontent.com/openexplain/explain-it/main/schemas/storyboard.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

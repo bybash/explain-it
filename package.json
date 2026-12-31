@@ -5,9 +5,9 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "repository": "github:bybash/explain-it",
+  "repository": "github:openexplain/explain-it",
   "bin": {
-    "explain-it": "src/cli/main.ts"
+    "openexplain": "src/cli/main.ts"
   },
   "engines": {
     "node": ">=24"
@@ -33,7 +33,7 @@
     "shots:compare": "node scripts/compare-shots.ts",
     "layout": "node scripts/layout.ts",
     "music": "node scripts/music.ts",
-    "explain-it": "node src/cli/main.ts",
+    "openexplain": "node src/cli/main.ts",
     "package": "node scripts/npm/package.ts",
     "golden": "docker build --platform linux/amd64 --target test -t explain-it:test . && docker run --rm --platform linux/amd64 -v \"$PWD/golden:/app/golden\" explain-it:test node scripts/golden.ts",
     "golden:check": "docker build --platform linux/amd64 --target test -t explain-it:test . && docker run --rm --platform linux/amd64 -e GOLDEN_STILLS=1 -v \"$PWD/golden-out:/app/golden-out\" explain-it:test npx vitest run src/render/golden.test.ts"

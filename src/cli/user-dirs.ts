@@ -8,7 +8,7 @@ export type UserDirs = {
 };
 
 /**
- * Where the app keeps things when it is started as a command (`explain-it`,
+ * Where the app keeps things when it is started as a command (`openexplain`,
  * as `npx` runs it), wherever that is run from (decision 065): the projects
  * in `~/explain-it`, as the Docker line keeps them; the cache (the voice
  * model, Chrome's headless shell) and the settings (`.env`) where the system

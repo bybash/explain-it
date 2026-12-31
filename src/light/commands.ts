@@ -17,19 +17,19 @@ import { PAGE_MARK, storyPage } from "./page.ts";
 import { lookNotes, readStory, readText, summary } from "./story-file.ts";
 import { servePage } from "./watch.ts";
 
-export const LIGHT_USAGE = `  explain-it check <file.explain>...                 what is wrong with a file, by line and column
-  explain-it play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
-  explain-it link  <file.explain>                    a link that carries the file and plays it for anyone who has it
-  explain-it init  [--yes]                           offers one line for this folder's AGENTS.md, so coding agents know the format`;
+export const LIGHT_USAGE = `  openexplain check <file.explain>...                 what is wrong with a file, by line and column
+  openexplain play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
+  openexplain link  <file.explain>                    a link that carries the file and plays it for anyone who has it
+  openexplain init  [--yes]                           offers one line for this folder's AGENTS.md, so coding agents know the format`;
 
-const HELP = `usage, for a .explain file (the format: https://github.com/bybash/explain-it/blob/main/docs/format.md):
+const HELP = `usage, for a .explain file (the format: https://github.com/openexplain/explain-it/blob/main/docs/format.md):
 ${LIGHT_USAGE}
 
 with the app, which is installed on first use (about 740 MB, Node 24):
-  explain-it [start]                                 the app, for voice, video and the visual editor
-  explain-it render | check | export <project>
-  explain-it import <file>
-  explain-it voice | service`;
+  openexplain [start]                                 the app, for voice, video and the visual editor
+  openexplain render | check | export <project>
+  openexplain import <file>
+  openexplain voice | service`;
 
 export type LightIo = {
   readonly env: Readonly<Record<string, string | undefined>>;

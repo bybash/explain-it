@@ -24,10 +24,7 @@ describe("the app's npm package", () => {
   const manifest = appManifest({
     app,
     imported: ["hono", "zod", "mermaid", "node:fs"],
-    ffmpegPackages: [
-      "@bybash/explain-it-ffmpeg-darwin-arm64",
-      "@bybash/explain-it-ffmpeg-linux-x64",
-    ],
+    ffmpegPackages: ["@openexplain/ffmpeg-darwin-arm64", "@openexplain/ffmpeg-linux-x64"],
   });
 
   it("depends only on what its server and command line import", () => {
@@ -36,16 +33,16 @@ describe("the app's npm package", () => {
 
   it("takes ffmpeg for this machine, of its own version, when there is one", () => {
     expect(manifest.optionalDependencies).toEqual({
-      "@bybash/explain-it-ffmpeg-darwin-arm64": "1.2.3",
-      "@bybash/explain-it-ffmpeg-linux-x64": "1.2.3",
+      "@openexplain/ffmpeg-darwin-arm64": "1.2.3",
+      "@openexplain/ffmpeg-linux-x64": "1.2.3",
     });
   });
 
   it("is the app the launcher installs, public, of the app's version", () => {
     expect(manifest).toMatchObject({
-      name: "@bybash/explain-it-app",
+      name: "@openexplain/app",
       version: "1.2.3",
-      bin: { "explain-it-app": "src/cli/main.js" },
+      bin: { "openexplain-app": "src/cli/main.js" },
       type: "module",
       engines: { node: ">=24" },
     });
@@ -63,11 +60,11 @@ describe("the app's npm package", () => {
 describe("the launcher's npm package", () => {
   const manifest = launcherManifest({ app, imported: ["node:fs", "node:child_process"] });
 
-  it("is `@bybash/explain-it`, whose command is `explain-it`, of the app's version, with no dependencies", () => {
+  it("is `openexplain`, and so is its command, of the app's version, with no dependencies", () => {
     expect(manifest).toMatchObject({
-      name: "@bybash/explain-it",
+      name: "openexplain",
       version: "1.2.3",
-      bin: { "explain-it": "src/launcher/main.js" },
+      bin: { openexplain: "src/launcher/main.js" },
       type: "module",
       engines: { node: ">=20.12" },
     });
@@ -83,9 +80,9 @@ describe("the launcher's npm package", () => {
 describe("the player's npm package (12.1)", () => {
   const manifest = playerManifest(app);
 
-  it("is `@bybash/explain-it-player`, of the app's version, its one script what a CDN serves", () => {
+  it("is `@openexplain/player`, of the app's version, its one script what a CDN serves", () => {
     expect(manifest).toMatchObject({
-      name: "@bybash/explain-it-player",
+      name: "@openexplain/player",
       version: "1.2.3",
       license: "MIT",
       browser: PLAYER_SCRIPT,

@@ -26,13 +26,10 @@ export const LOCAL_APP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 export const HOSTED_APP_URL = "https://app.explain-it.dev";
 
 /** The project's home: its repository, until it has a website of its own. */
-export const PROJECT_URL = "https://github.com/bybash/explain-it";
+export const PROJECT_URL = "https://github.com/openexplain/explain-it";
 
 /** The page that teaches the `explain` format (20.2). */
 export const FORMAT_URL = `${PROJECT_URL}/blob/main/docs/format.md`;
 
-/**
- * The launcher's npm name (decision 074). npm refuses the plain
- * `explain-it` as too like another package's; its command is still `explain-it`.
- */
-export const LAUNCHER_PACKAGE = "@bybash/explain-it";
+/** The launcher's npm name, and the command it gives (decision 137). */
+export const LAUNCHER_PACKAGE = "openexplain";

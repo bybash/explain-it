@@ -55,7 +55,7 @@ writeFileSync(
       description: `The ffmpeg explAIn-it runs on ${os} ${cpu}: only what it uses, with x264.`,
       license: "GPL-2.0-or-later",
       // In full: npm's provenance checks it against the repository that built it.
-      repository: { type: "git", url: "git+https://github.com/bybash/explain-it.git" },
+      repository: { type: "git", url: "git+https://github.com/openexplain/explain-it.git" },
       os: [os],
       cpu: [cpu],
       // Linked against glibc: on musl (Alpine) the app takes ffmpeg from the PATH.
@@ -74,7 +74,7 @@ writeFileSync(
   [
     `# ${name}`,
     "",
-    `The ffmpeg that [explAIn-it](https://github.com/bybash/explain-it) runs on ${os} ${cpu}:`,
+    `The ffmpeg that [explAIn-it](https://github.com/openexplain/explain-it) runs on ${os} ${cpu}:`,
     "FFmpeg with x264 and zlib, built with only what explAIn-it uses.",
     "explAIn-it installs it for you; there is no need to install it yourself.",
     "",

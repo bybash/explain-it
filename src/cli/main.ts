@@ -18,14 +18,14 @@ import { renderProjectFolder, withNarration } from "../render/run.ts";
 import { renderSettings } from "../render/settings.ts";
 import { STORY_CHECKS } from "../schema/checks.ts";
 import { formatErrors } from "../schema/errors.ts";
-// The explain-it command line. Usage:
-//   explain-it [start]            the app: the web app and MCP on http://127.0.0.1:3975 (see src/server/main.ts)
-//   explain-it --help             this usage
-//   explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
-//   explain-it check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
-//   explain-it check | play | link <file.explain>   without the app's parts (src/light, decision 135)
-//   explain-it import <file> | export <project>   a project from or as an explain block (SPEC, The `explain` format)
-//   explain-it voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
+// The openexplain command line. Usage:
+//   openexplain [start]            the app: the web app and MCP on http://127.0.0.1:3975 (see src/server/main.ts)
+//   openexplain --help             this usage
+//   openexplain render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
+//   openexplain check  <project>   every check into <project>/checks.json; exits 1 on problems, 2 when it cannot check
+//   openexplain check | play | link <file.explain>   without the app's parts (src/light, decision 135)
+//   openexplain import <file> | export <project>   a project from or as an explain block (SPEC, The `explain` format)
+//   openexplain voice add <owner/name>[@revision] | voice list   voice models from Hugging Face (decision 073)
 //   CACHE_DIR   the cache folder, for the voice models and Chrome's headless shell; ./cache by
 //               default in a checkout, the system's cache folder once installed (user-dirs.ts)
 import { reachRender } from "../server/gates.ts";
@@ -39,10 +39,10 @@ import { userDirs } from "./user-dirs.ts";
 import { VOICE_USAGE, voiceCommand } from "./voice.ts";
 
 const USAGE = `usage:
-  explain-it [start]
-  explain-it --help
-  explain-it render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
-  explain-it check  <project>
+  openexplain [start]
+  openexplain --help
+  openexplain render <project> [--make page|video] [--theme light|dark|both] [--resolution 1080p|720p]
+  openexplain check  <project>
 ${LIGHT_USAGE}
 ${EXPLAIN_USAGE}
 ${VOICE_USAGE}

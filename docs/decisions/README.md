@@ -140,3 +140,4 @@ later record supersedes an earlier one and says so.
 | [134](134-the-format-on-one-page.md) | The format on one page |
 | [135](135-a-file-needs-no-app.md) | A file needs no app |
 | [136](136-the-skill-writes-a-file.md) | The skill writes a file |
+| [137](137-published-as-openexplain.md) | Published as openexplain |

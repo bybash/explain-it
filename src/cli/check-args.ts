@@ -1,7 +1,7 @@
 import type { Validated, ValidationError } from "../schema/errors.ts";
 import { fail, ok } from "../schema/result.ts";
 
-/** `explain-it check <project>` */
+/** `openexplain check <project>` */
 export type CheckArgs = { readonly project: string };
 
 /** Reads the check command's arguments; every problem names the argument it is about. */

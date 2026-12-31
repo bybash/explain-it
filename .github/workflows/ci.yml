@@ -116,7 +116,7 @@ jobs:
           docker run -d --name explain-it -p 127.0.0.1:3975:3975 explain-it:ci
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3975/ && break; sleep 1; done
           curl -sf http://127.0.0.1:3975/api/projects
-          docker exec explain-it explain-it --help | grep -q usage
+          docker exec explain-it openexplain --help | grep -q usage
           # Which source ffmpeg was built from, for the GPL's source offer (NOTICE.md).
           docker exec explain-it grep -qE "^FFmpeg [0-9.]+, built from Debian's source package ffmpeg [0-9]" /usr/local/share/doc/ffmpeg/SOURCE
           # The server's Mermaid worker loads Mermaid's parser (what scripts/prune-image.sh keeps).
@@ -131,4 +131,4 @@ jobs:
         run: |
           docker image inspect explain-it:ci --format 'image size: {{.Size}} bytes'
           docker run --rm explain-it:ci sh -c \
-            'cp -R examples/checkout /tmp/checkout && explain-it render /tmp/checkout --theme light --resolution 720p && ls /tmp/checkout/out/*/light'
+            'cp -R examples/checkout /tmp/checkout && openexplain render /tmp/checkout --theme light --resolution 720p && ls /tmp/checkout/out/*/light'

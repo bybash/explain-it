@@ -8,7 +8,7 @@ const REVISION_PATTERN = /^[0-9a-f]{40}$/;
 const VOICE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 /** A language code as model cards give it, such as tr. */
 const LANGUAGE_PATTERN = /^[a-z]{2,3}$/;
-/** What `explain-it voice add` takes after the `@`: a branch, tag or commit. */
+/** What `openexplain voice add` takes after the `@`: a branch, tag or commit. */
 const REVISION_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,100}$/;
 
 /** The most one voice model may download (decision 073). */
@@ -27,7 +27,7 @@ export const VoiceModelRevisionSchema = z
 export const VoiceNameSchema = z
   .string()
   .regex(VOICE_NAME_PATTERN, { error: "must be a voice name such as F1" });
-/** The revision `explain-it voice add` is given, resolved to a commit by the Hub. */
+/** The revision `openexplain voice add` is given, resolved to a commit by the Hub. */
 export const RevisionNameSchema = z
   .string()
   .regex(REVISION_NAME_PATTERN, { error: "must be a branch, tag or commit" });
@@ -64,7 +64,7 @@ export const ModelFileSchema = z
   });
 
 /**
- * What `explain-it voice add` wrote about an installed model, beside its
+ * What `openexplain voice add` wrote about an installed model, beside its
  * files in `cache/voices/<owner>/<name>/<revision>/`. Written last, so a
  * model without it is not installed.
  */
