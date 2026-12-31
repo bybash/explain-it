@@ -1,7 +1,20 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { lightCommand } from "./commands.ts";
 import { opener } from "./opener.ts";
+
+/** A yes-or-no question in the terminal; nobody is there to answer when it is not one. */
+const ask = async (question: string): Promise<boolean | undefined> => {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return undefined;
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  // Ctrl-C or Ctrl-D closes the terminal with the question unanswered, which is a no.
+  const closed = new Promise<string>((done) => terminal.once("close", () => done("")));
+  const answered = terminal.question(question).catch(() => "");
+  const answer = await Promise.race([answered, closed]);
+  terminal.close();
+  return /^y(es)?$/i.test(answer.trim());
+};
 
 /** Runs a light command (20.3) in this terminal, with this machine's browser. Returns its exit code. */
 export const runLight = (
@@ -16,6 +29,8 @@ export const runLight = (
     env: process.env,
     pagesDir: join(cacheDir, "pages"),
     playerScript,
+    cwd: process.cwd(),
+    ask,
     log: (line) => console.log(line),
     error: (line) => console.error(line),
     open: (target) => {

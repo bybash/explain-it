@@ -6,6 +6,7 @@
 export const isLight = ([command, ...rest]: readonly string[]): boolean =>
   command === "play" ||
   command === "link" ||
+  command === "init" ||
   command === "help" ||
   command === "--help" ||
   command === "-h" ||

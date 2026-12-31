@@ -83,6 +83,8 @@ describe.skipIf(!hasChrome)("explain-it play in a browser (Chrome)", () => {
     env: {},
     pagesDir: join(dir, "pages"),
     playerScript,
+    cwd: dir,
+    ask: async () => undefined,
     log: () => {},
     error: () => {},
     open: (target: string) => opened.push(target),

@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_HOST, DEFAULT_PORT } from "../schema/address.ts";
+import { HOW_TO_PLAY } from "../explain/how-to-play.ts";
+import { EXPLAIN_GUIDE } from "../guidance/explain.ts";
+import { DEFAULT_HOST, DEFAULT_PORT, FORMAT_URL, LAUNCHER_PACKAGE } from "../schema/address.ts";
 import { MCP_PATH, MCP_SERVER_NAME, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
 import { PORT_VARIABLE } from "./listen.ts";
@@ -80,6 +82,15 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
     const front = /^---\n([\s\S]*?)\n---\n/.exec(skill)?.[1] ?? "";
     expect(front).toMatch(new RegExp(`^name: ${MCP_SERVER_NAME}$`, "m"));
     expect(front).toMatch(/^description: \S.{40,}$/m);
+  });
+
+  it("teaches the format with the guide's own words, and starts a file as the writer does (20.4)", () => {
+    expect(skill).toContain(EXPLAIN_GUIDE);
+    expect(skill).toContain(HOW_TO_PLAY);
+    expect(skill).toContain(FORMAT_URL);
+    const commands = [...skill.matchAll(/npx -y (\S+) (check|play|link) /g)];
+    expect(new Set(commands.map((m) => m[2]))).toEqual(new Set(["check", "play", "link"]));
+    expect(new Set(commands.map((m) => m[1]))).toEqual(new Set([LAUNCHER_PACKAGE]));
   });
 
   it("gives the app's own address and the page's file name", () => {

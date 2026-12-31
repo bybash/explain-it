@@ -11,6 +11,7 @@ import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { formatErrors, type ValidationError } from "../schema/errors.ts";
 import { blockProject } from "../share/block.ts";
 import { hostedLink, linkPayload, makeOwnLink } from "../share/link.ts";
+import { AGENTS_FILE, init } from "./init.ts";
 import { asksHelp } from "./is-light.ts";
 import { PAGE_MARK, storyPage } from "./page.ts";
 import { lookNotes, readStory, readText, summary } from "./story-file.ts";
@@ -18,7 +19,8 @@ import { servePage } from "./watch.ts";
 
 export const LIGHT_USAGE = `  explain-it check <file.explain>...                 what is wrong with a file, by line and column
   explain-it play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
-  explain-it link  <file.explain>                    a link that carries the file and plays it for anyone who has it`;
+  explain-it link  <file.explain>                    a link that carries the file and plays it for anyone who has it
+  explain-it init  [--yes]                           offers one line for this folder's AGENTS.md, so coding agents know the format`;
 
 const HELP = `usage, for a .explain file (the format: https://github.com/bybash/explain-it/blob/main/docs/format.md):
 ${LIGHT_USAGE}
@@ -37,6 +39,10 @@ export type LightIo = {
   readonly playerScript: string;
   readonly log: (line: string) => void;
   readonly error: (line: string) => void;
+  /** The folder the command runs in. */
+  readonly cwd: string;
+  /** Asks a yes-or-no question; undefined where nobody can answer. */
+  readonly ask: (question: string) => Promise<boolean | undefined>;
   /** Opens a page or an address in the browser. */
   readonly open: (target: string) => void;
   /** Ends `play --watch`. */
@@ -50,6 +56,10 @@ export const lightCommand = async (argv: readonly string[], io: LightIo): Promis
     io.error(`${problem}; usage:\n${LIGHT_USAGE}`);
     return 2;
   };
+  if (command === "init") {
+    if (rest.some((argument) => argument !== "--yes")) return misused("init takes only --yes");
+    return init(join(io.cwd, AGENTS_FILE), { yes: rest.length > 0 }, io);
+  }
   if (asksHelp(rest) || (command !== "check" && command !== "play" && command !== "link")) {
     io.log(HELP);
     return 0;

@@ -10,9 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { HOW_TO_PLAY } from "../explain/how-to-play.ts";
 import { parseConfig } from "../schema/config.ts";
 import { parseGraph } from "../schema/graph.ts";
-import { laidOut } from "../server/graphs.ts";
+import { laidOut, saveGraph } from "../server/graphs.ts";
+import { readProject } from "../server/projects.ts";
+import { withProjectLock } from "../server/projects-sync.ts";
 import { exportCommand, importCommand } from "./explain.ts";
 
 let dir: string;
@@ -68,6 +71,34 @@ describe("explain-it export and import", () => {
         );
     },
   );
+
+  it("keeps how to play the file at its top through import, an edit and export, once (20.4)", async () => {
+    const block = join(dir, "pay.explain");
+    const lines = "# Paying\n- One.\n  Shopper -> Shop: pays\n- Two.\n- Three.\n";
+    writeFileSync(block, `${HOW_TO_PLAY}title: Paying\n${lines}`);
+    expect(await importCommand([block, "--name", "pay"], io())).toBe(0);
+    const project = join(projectsDir, "pay");
+    const own = join(project, "project.explain");
+    const exported = async () => {
+      expect(await exportCommand([project, "--out", block], io())).toBe(0);
+      return readFileSync(block, "utf8");
+    };
+    await exported();
+    expect(readFileSync(own, "utf8").startsWith(HOW_TO_PLAY)).toBe(true);
+    // An edit as the app makes one: it saves the graph, and the project's file then says it.
+    await withProjectLock(projectsDir, "pay", async () => {
+      const opened = await readProject(projectsDir, "pay");
+      if (!opened?.ok || !opened.value.graph) throw new Error("the project does not open");
+      const graph = { ...opened.value.graph, title: "Paid" };
+      await saveGraph(projectsDir, "pay", opened.value, graph, io().now());
+    });
+    const after = await exported();
+    expect(after.startsWith(`${HOW_TO_PLAY}title: Paid\n`)).toBe(true);
+    expect(after.split(HOW_TO_PLAY)).toHaveLength(2);
+    // Taken out of the project's file, it stays out of what is exported.
+    writeFileSync(own, readFileSync(own, "utf8").replace(HOW_TO_PLAY, ""));
+    expect(await exported()).not.toContain(HOW_TO_PLAY);
+  });
 
   it("carries a box placed by hand: the block says `at`, and importing it gives the same layout", async () => {
     const project = join(dir, "placed");

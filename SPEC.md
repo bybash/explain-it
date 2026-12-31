@@ -1345,17 +1345,18 @@ default address. A stdio shim that starts the app when it is not running
 comes later.
 
 **The plugin** (decision 076). `plugin/` is one plugin for Cursor and
-Claude Code. It carries the MCP server's address and a skill: when to make a
-video, what to ask, when to show the page with `show_explainer`, and in
-Claude Code, publishing `explainer.html` as a claude.ai artifact when the
-user asks. It has three manifests side by side: the open Agent Plugins
+Claude Code. It carries the MCP server's address and a skill: write a `.explain`
+file, check it and play it, with no app (decision 136). The app is for a
+voice, a video or a pull request's pack; for those the skill says when to show the page with
+`show_explainer`, and in Claude Code, publishing `explainer.html` as a claude.ai
+artifact when the user asks. It has three manifests side by side: the open Agent Plugins
 format (`plugin.json`, `mcp.json`); Claude Code's (`.claude-plugin/plugin.json`);
 and Cursor's (`.cursor-plugin/plugin.json`, with a logo), which is what
 Cursor reads, as its own plugins show (7.8b). Claude Code and Cursor both
 connect with `.mcp.json`, a server of type `http`. All are named
 `explain-it` and carry the app's version. The repository is a marketplace for each:
 `.claude-plugin/marketplace.json` and `.cursor-plugin/marketplace.json` list
-`plugin/`. The plugin starts nothing: the app must already be running.
+`plugin/`. The plugin starts nothing: for the parts that need it, the app must already be running.
 
 ## Mermaid
 
@@ -1468,7 +1469,8 @@ the same schemas check it, so its limits are theirs. A file ends in
 page it is a `<script type="text/vnd.explain-it">` (decision 133).
 [`docs/format.md`](docs/format.md) teaches it on one page, as version 1, with
 a prompt for any chatbot and the files another reader must read or refuse
-(decision 134).
+(decision 134). A file the project writes new, or exports, starts with a comment that
+says how to play it; one taken out of a project's file stays out (decision 136).
 
 ````text
 ```explain-it
@@ -1806,6 +1808,8 @@ One line installs and starts the app with only Node:
   refused. A header's logo, and any font but the default, are not in the page;
   the command says so. `--help` lists these and the app's commands, with no
   install. `check` on a project folder is still the app's.
+  `init` offers one line on the format for the folder's `AGENTS.md`, and adds
+  it, once, only after a yes in the terminal or as `--yes` (20.4).
 - **The launcher** has no dependencies, so npx installs it at once. On its
   first run it installs the app of its own version with npm into
   `<cache>/app/<version>`, then runs the app's command with the same

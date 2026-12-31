@@ -1,6 +1,6 @@
 import { FONTS } from "../engine/theme/fonts.ts";
 import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
-import { PROJECT_URL } from "../schema/address.ts";
+import { LAUNCHER_PACKAGE, PROJECT_URL } from "../schema/address.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 
 /** What the app's npm package needs from the repository's package.json. */
@@ -61,12 +61,6 @@ export const appManifest = ({
     optionalDependencies: Object.fromEntries(ffmpegPackages.map((name) => [name, app.version])),
   };
 };
-
-/**
- * The launcher's npm name (decision 074). npm refuses the plain
- * `explain-it` as too like another package's; its command is still `explain-it`.
- */
-export const LAUNCHER_PACKAGE = "@bybash/explain-it";
 
 /**
  * The oldest Node the commands for a `.explain` file run on (20.3): the
