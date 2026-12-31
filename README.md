@@ -23,7 +23,22 @@ Then choose **Make it mine** and change what the cache returns.
 
 ## Try it
 
-The **local app and MCP server are open source** under the [MIT licence](#licence).
+**Play a file in seconds** (new in 0.14.0), with Node 20.12 or newer and nothing
+big to install. Save the [starter](docs/profile/starter.explain) as
+`story.explain`, then:
+
+```sh
+npx -y @bybash/explain-it check story.explain          # what is wrong, by line
+npx -y @bybash/explain-it play story.explain --watch   # plays it, and each change you save
+npx -y @bybash/explain-it link story.explain           # a link that holds the whole file
+```
+
+`play` without `--watch` makes one page that works offline; `--out page.html`
+says where. A link uploads nothing: the file is in the link itself, comments
+too, so share it as you would the file. [The format on one page](docs/format.md)
+teaches the rest.
+
+**For voice, video and the visual editor**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
 Start both with [Node.js 24](https://nodejs.org).
 
 ```sh

@@ -1,9 +1,17 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   APP_MAIN,
+  APP_NODE,
   APP_PACKAGE,
   appSpecs,
   ensureApp,
@@ -11,7 +19,19 @@ import {
   installEnv,
   installManifest,
   npmCommand,
+  tooOldForApp,
 } from "./launcher.ts";
+
+describe("the Node the app needs", () => {
+  it("is the one package.json asks for, and an older one is told what it can still do", () => {
+    const { engines } = JSON.parse(
+      readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+    );
+    expect(engines.node).toBe(`>=${APP_NODE}`);
+    expect(tooOldForApp(`${APP_NODE}.0.0`)).toBeUndefined();
+    expect(tooOldForApp("22.22.0")).toMatch(/Node 24[\s\S]*22\.22\.0[\s\S]*--help/);
+  });
+});
 
 describe("what the launcher installs", () => {
   it("is the app of its own version", () => {

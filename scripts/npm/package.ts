@@ -6,7 +6,8 @@
 // package.json depends on what the JavaScript imports, and on the ffmpeg
 // packages (decision 064).
 // package-build/launcher, `@bybash/explain-it` (decisions 066, 074): the launcher's
-// JavaScript alone, with no dependencies.
+// JavaScript, with no dependencies: the commands for a `.explain` file as one
+// script, and the player they put in a page (decision 135).
 // package-build/player, `@bybash/explain-it-player` (12.1, decision 103): the
 // player's one script for any page, with the licences of what it bundles.
 // Usage: npm run build && npm run build:engine && npm run package
@@ -40,14 +41,21 @@ const launcher = join(build, "launcher");
 const player = join(build, "player");
 // The launcher's own files, as tsc writes them into the app's folder. A relative
 // import missing here breaks only the launcher: CI's npx run of it catches that.
-const LAUNCHER = ["src/launcher/main.js", "src/launcher/launcher.js", "src/cli/user-dirs.js"];
+const LAUNCHER = [
+  "src/launcher/main.js",
+  "src/launcher/launcher.js",
+  "src/cli/user-dirs.js",
+  "src/light/is-light.js",
+];
 const BUILT = ["dist/web", "dist/render", "dist/explainer", "dist/look-picker"];
 /** The player's build (12.1): its script, and what it bundles under which licences. */
 const PLAYER_BUILT = "dist/player";
+/** The commands for a `.explain` file (20.3) as one script, with the licences of what it bundles. */
+const LIGHT_BUILT = "dist/light";
 // What the app reads from disk besides its code: fonts, music, the examples, the LLM's prompts.
 const TRACKED = ["assets", "examples", "src/llm/prompts", "LICENSE", "NOTICE.md", "README.md"];
 
-const missing = [...BUILT, PLAYER_BUILT].filter((dir) => !existsSync(join(root, dir)));
+const missing = [...BUILT, PLAYER_BUILT, LIGHT_BUILT].filter((dir) => !existsSync(join(root, dir)));
 if (missing.length > 0) {
   console.error(`not built: ${missing.join(", ")}; run npm run build and npm run build:engine`);
   process.exit(2);
@@ -99,6 +107,13 @@ for (const file of [...LAUNCHER, "LICENSE", "README.md"]) {
   mkdirSync(dirname(join(launcher, file)), { recursive: true });
   cpSync(join(out, file), join(launcher, file));
 }
+// The one script in place of the module it is made from, and the player that `play` puts in a page.
+cpSync(join(root, LIGHT_BUILT, "run.js"), join(launcher, "src/light/run.js"));
+cpSync(join(root, PLAYER_BUILT, PLAYER_SCRIPT), join(launcher, PLAYER_BUILT, PLAYER_SCRIPT));
+const licences = [LIGHT_BUILT, PLAYER_BUILT].map((dir) =>
+  readFileSync(join(root, dir, "LICENSES.md"), "utf8"),
+);
+writeFileSync(join(launcher, "LICENSES.md"), licences.join("\n"));
 const launcherJson = launcherManifest({ app, imported: importsIn(join(launcher, "src")) });
 writeFileSync(join(launcher, "package.json"), `${JSON.stringify(launcherJson, null, 2)}\n`);
 console.log(`${launcherJson.name}@${launcherJson.version}: ${launcher}`);

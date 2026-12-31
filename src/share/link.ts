@@ -1,3 +1,4 @@
+import { HOSTED_APP_URL } from "../schema/address.ts";
 import type { Validated } from "../schema/errors.ts";
 import { fail, ok } from "../schema/result.ts";
 
@@ -85,3 +86,7 @@ export const textFromPayload = async (payload: string): Promise<Validated<string
 /** The link that opens the app's make page with `payload`. */
 export const makeOwnLink = (app: string, payload: string): string =>
   `${app.replace(/\/+$/, "")}/${MAKE_ROUTE}${payload}`;
+
+/** The link that plays `payload` in the hosted app, for anyone who has it. */
+export const hostedLink = (payload: string): string =>
+  `${HOSTED_APP_URL}/watch${MAKE_ROUTE}${payload}`;

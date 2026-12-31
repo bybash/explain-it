@@ -1,0 +1,208 @@
+// The commands for a `.explain` file (20.3, decision 135): check it, play it
+// and link to it, with no app installed. The launcher carries them as one
+// bundled script (vite.light.config.ts), so nothing here may import the
+// app's server, renderer, voice or LLM.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { HOSTED_APP_URL } from "../schema/address.ts";
+import { DEFAULT_CONFIG } from "../schema/config.ts";
+import { formatErrors, type ValidationError } from "../schema/errors.ts";
+import { blockProject } from "../share/block.ts";
+import { hostedLink, linkPayload, makeOwnLink } from "../share/link.ts";
+import { asksHelp } from "./is-light.ts";
+import { PAGE_MARK, storyPage } from "./page.ts";
+import { lookNotes, readStory, readText, summary } from "./story-file.ts";
+import { servePage } from "./watch.ts";
+
+export const LIGHT_USAGE = `  explain-it check <file.explain>...                 what is wrong with a file, by line and column
+  explain-it play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
+  explain-it link  <file.explain>                    a link that carries the file and plays it for anyone who has it`;
+
+const HELP = `usage, for a .explain file (the format: https://github.com/bybash/explain-it/blob/main/docs/format.md):
+${LIGHT_USAGE}
+
+with the app, which is installed on first use (about 740 MB, Node 24):
+  explain-it [start]                                 the app, for voice, video and the visual editor
+  explain-it render | check | export <project>
+  explain-it import <file>
+  explain-it voice | service`;
+
+export type LightIo = {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  /** Where pages go when `--out` does not say. */
+  readonly pagesDir: string;
+  /** The player package's script. */
+  readonly playerScript: string;
+  readonly log: (line: string) => void;
+  readonly error: (line: string) => void;
+  /** Opens a page or an address in the browser. */
+  readonly open: (target: string) => void;
+  /** Ends `play --watch`. */
+  readonly signal?: AbortSignal;
+};
+
+/** Runs one of them. Returns the exit code: 0, 1 when a file does not read, 2 for bad usage. */
+export const lightCommand = async (argv: readonly string[], io: LightIo): Promise<number> => {
+  const [command, ...rest] = argv;
+  const misused = (problem: string) => {
+    io.error(`${problem}; usage:\n${LIGHT_USAGE}`);
+    return 2;
+  };
+  if (asksHelp(rest) || (command !== "check" && command !== "play" && command !== "link")) {
+    io.log(HELP);
+    return 0;
+  }
+  let parsed: ReturnType<typeof parsePlay>;
+  try {
+    parsed = command === "play" ? parsePlay(rest) : { ...parseFiles(rest), values: {} };
+  } catch (error) {
+    return misused(error instanceof Error ? error.message : String(error));
+  }
+  const { positionals: files, values } = parsed;
+  const [file] = files;
+  if (file === undefined) return misused("a .explain file first");
+  if (command === "check") return check(files, io);
+  if (files.length > 1) return misused(`${command} takes one file`);
+  return command === "play" ? play(resolve(file), values, io, misused) : link(resolve(file), io);
+};
+
+const parseFiles = (args: string[]) => parseArgs({ args, allowPositionals: true, options: {} });
+const parsePlay = (args: string[]) =>
+  parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      out: { type: "string" },
+      watch: { type: "boolean" },
+      "no-open": { type: "boolean" },
+    },
+  });
+
+const report = (file: string, errors: readonly ValidationError[], io: LightIo) => {
+  for (const line of formatErrors(errors)) io.error(`${file}: ${line}`);
+};
+
+const check = async (files: readonly string[], io: LightIo): Promise<number> => {
+  let code = 0;
+  for (const file of files) {
+    const text = await readText(resolve(file));
+    const held = text.ok ? await summary(text.value) : text;
+    if (held.ok) io.log(`${file}: ok (${held.value})`);
+    else {
+      report(file, held.errors, io);
+      code = 1;
+    }
+  }
+  return code;
+};
+
+/** A file's own page in the cache: the same each time, and never another file's of the same name. */
+const pageFor = (file: string, dir: string) =>
+  join(
+    dir,
+    `${basename(file, extname(file))}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}.html`,
+  );
+
+const play = async (
+  file: string,
+  values: { readonly out?: string; readonly watch?: boolean; readonly "no-open"?: boolean },
+  io: LightIo,
+  misused: (problem: string) => number,
+): Promise<number> => {
+  if (values.watch && values.out !== undefined) return misused("--watch writes no page for --out");
+  const player = await readFile(io.playerScript, "utf8").catch(() => undefined);
+  if (player === undefined) {
+    io.error(
+      `${io.playerScript}: the player is not built; in a checkout, run npm run build:engine`,
+    );
+    return 1;
+  }
+  const app = io.env.EXPLAIN_IT_APP_URL || HOSTED_APP_URL;
+  const show = (target: string) => {
+    io.log(target);
+    if (!values["no-open"]) io.open(target);
+  };
+  if (values.watch) return watch(file, { player, app }, show, io);
+
+  const read = await readStory(file);
+  if (!read.ok) {
+    report(file, read.errors, io);
+    return 1;
+  }
+  const { text, story } = read.value;
+  if (values.out === "") return misused("--out needs a file");
+  const out = values.out === undefined ? pageFor(file, io.pagesDir) : resolve(values.out);
+  const there = await readFile(out, "utf8").catch(() => undefined);
+  if (there !== undefined && !there.includes(PAGE_MARK))
+    return misused(`${out} is there already, and not a page this made`);
+  const page = storyPage({ title: story.graph.title, text, player, app });
+  try {
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, page);
+  } catch {
+    io.error(`${out}: cannot be written`);
+    return 1;
+  }
+  for (const note of lookNotes(story.config, DEFAULT_CONFIG.font)) io.error(`note: ${note}`);
+  show(out);
+  return 0;
+};
+
+/** Plays the file from this machine, and again on each change, until stopped. */
+const watch = async (
+  file: string,
+  { player, app }: { readonly player: string; readonly app: string },
+  show: (target: string) => void,
+  io: LightIo,
+): Promise<number> => {
+  const text = await readText(file);
+  if (!text.ok) {
+    report(file, text.errors, io);
+    return 1;
+  }
+  const say = async () => {
+    const read = await readStory(file);
+    if (read.ok) io.error(`${basename(file)}: ok`);
+    else report(basename(file), read.errors, io);
+  };
+  const page = async () => {
+    const now = await readText(file);
+    const read = now.ok ? await blockProject(now.value) : now;
+    // One that does not read is shown all the same: the player says where it is wrong.
+    return storyPage({
+      title: read.ok ? read.value.graph.title : basename(file),
+      text: now.ok ? now.value : "",
+      player,
+      app,
+      live: true,
+    });
+  };
+  const served = await servePage({ file, page, onChange: () => void say() });
+  await say();
+  show(served.url);
+  io.error("Playing each change. Press Ctrl-C to stop.");
+  await new Promise<void>((done) => {
+    if (io.signal?.aborted) done();
+    else io.signal?.addEventListener("abort", () => done(), { once: true });
+  });
+  await served.close();
+  return 0;
+};
+
+const link = async (file: string, io: LightIo): Promise<number> => {
+  const read = await readStory(file);
+  if (!read.ok) {
+    report(file, read.errors, io);
+    return 1;
+  }
+  const payload = await linkPayload(read.value.text);
+  const own = io.env.EXPLAIN_IT_APP_URL;
+  io.log(own ? makeOwnLink(own, payload) : hostedLink(payload));
+  const logo = read.value.story.config.logo ? " The logo is not in it." : "";
+  io.error(
+    `Nothing was uploaded: the link itself holds the whole file, comments too, and anyone who has it can read it.${logo}`,
+  );
+  return 0;
+};
