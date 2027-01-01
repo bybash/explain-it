@@ -5,10 +5,11 @@ reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions
 
 ## [0.14.1](https://github.com/openexplain/explain-it/compare/v0.14.0...v0.14.1) (2027-01-01)
 
+- **`play --watch` no longer misses a quick save.** When you saved a file while
+  its page was still loading, the page kept showing the old version until you
+  saved again. Now it always ends up on your last save.
 
-### Fixes
-
-* **cli:** play --watch shows a file saved while the page was loading ([#282](https://github.com/openexplain/explain-it/issues/282)) ([0141370](https://github.com/openexplain/explain-it/commit/0141370ac365b2beaf2e2dfbd239b39ead5bfe57))
+Projects and `.explain` files are the same as in 0.14.0.
 
 ## [0.14.0](https://github.com/openexplain/explain-it/compare/v0.13.1...v0.14.0) (2026-12-31)
 
