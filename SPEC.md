@@ -1813,6 +1813,9 @@ the same name (decision 137); the app is `@openexplain/app` (decision 066).
   `#/edit?explain=<payload>&file=<name>` of the hosted app (or `EXPLAIN_IT_APP_URL`), through a
   page in the cache that goes on to it. It prints the address, and `--no-open` does
   only that. The file itself is never written; one with a mistake opens too.
+- **`mcp` serves an agent with no app** (20.8, decision 139), on its input and output:
+  `explain_format`, `check_story` and `show_story`, which take a story's text and only read.
+  `show_story` draws the player in the chat as an MCP App. The app's own server, at `/mcp`, is another.
 - **The launcher** has no dependencies, so npx installs it at once. On its
   first run it installs the app of its own version with npm into
   `<cache>/app/<version>`, then runs the app's command with the same

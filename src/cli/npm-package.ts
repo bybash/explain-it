@@ -2,6 +2,7 @@ import { FONTS } from "../engine/theme/fonts.ts";
 import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
 import { LAUNCHER_PACKAGE, PROJECT_URL } from "../schema/address.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
+import { STORY_REGISTRY_NAME } from "../schema/story-mcp.ts";
 
 /** What the app's npm package needs from the repository's package.json. */
 export type AppPackage = {
@@ -34,6 +35,7 @@ const KEYWORDS = [
   "code-review",
   "coding-agent",
   "mermaid",
+  "mcp",
 ];
 
 /** What each package says of itself, unless it has its own: the project's description, keywords, licence and home. */
@@ -110,6 +112,8 @@ export const launcherManifest = ({
     ...about(app),
     engines: { node: LIGHT_NODE },
     bin: { [LAUNCHER_PACKAGE]: "src/launcher/main.js" },
+    // Shows the MCP Registry that the server it lists, in server.json, is this package's.
+    mcpName: STORY_REGISTRY_NAME,
   };
 };
 

@@ -465,6 +465,7 @@ voice, video and the gates.
 | 20.5 ✅ | **Published as openexplain**: the repository, the packages and the command, in place of `bybash` (decision 137) | Nothing we ship or tell people to run names the old packages, but for a note that they moved |
 | 20.6 ✅ | **Said by what it does**: the npm packages, the agent plugin and the image describe writing and playing a `.explain` file, not making a video, and the npm packages have keywords | A search for a diagram or a walkthrough can find the packages, and each one says what it is |
 | 20.7 ✅ | **`edit`**: a `.explain` file opens as a copy in the online editor, under its own name, and comes back with Save as .explain (decision 138) | From a file, one command opens it in the editor, a long one and one with a mistake too |
+| 20.8 ✅ | **`openexplain mcp`**: the format, a check and the player in the chat, as an MCP server an agent starts itself, with no app (decision 139) | The built package's server plays a story in a chat's frame, under the chat's own policy |
 
 ## Feedback (2026-11-24)
 
@@ -674,6 +675,13 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 20.8
+
+- **The plugin still connects to the running app.** Add `openexplain mcp` to it once a release has it.
+- **The MCP Registry**: `server.json` is ready; its owner signs in and publishes it after that release.
+- **Tried by hand in the real chats** (Cursor, VS Code, Claude Desktop): a test chat stands in for them.
+- **A lighter player**: the page a chat loads is 2.4 MB.
 
 ### From 20.7
 
