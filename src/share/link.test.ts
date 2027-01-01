@@ -1,6 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { linkPayload, MAKE_ROUTE, MAX_BLOCK_BYTES, makeOwnLink, textFromPayload } from "./link.ts";
+import {
+  editLink,
+  linkPayload,
+  MAKE_ROUTE,
+  MAX_BLOCK_BYTES,
+  makeOwnLink,
+  textFromPayload,
+} from "./link.ts";
 
 describe("the make-your-own link", () => {
   it("carries any text and gives it back", async () => {
@@ -25,6 +32,12 @@ describe("the make-your-own link", () => {
       `http://127.0.0.1:3975/${MAKE_ROUTE}abc`,
     );
     expect(makeOwnLink("https://app.example/", "abc")).toBe(`https://app.example/${MAKE_ROUTE}abc`);
+  });
+
+  it("opens a file in the editor under its own name, whatever is in it", () => {
+    expect(editLink("https://app.example/", "abc", "log in & out.explain")).toBe(
+      "https://app.example/#/edit?explain=abc&file=log%20in%20%26%20out.explain",
+    );
   });
 
   it("says when a payload is not one it made", async () => {

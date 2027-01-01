@@ -34,11 +34,13 @@ big to install. Save the [starter](docs/profile/starter.explain) as
 npx -y openexplain check story.explain          # what is wrong, by line
 npx -y openexplain play story.explain --watch   # plays it, and each change you save
 npx -y openexplain link story.explain           # a link that holds the whole file
+npx -y openexplain edit story.explain           # a copy in the online editor (new in 0.15.0)
 ```
 
 `play` without `--watch` makes one page that works offline; `--out page.html`
 says where. A link uploads nothing: the file is in the link itself, comments
-too, so share it as you would the file. [The format on one page](docs/format.md)
+too, so share it as you would the file. `edit` uploads nothing either: your browser
+keeps the copy, and **Save as .explain** in the editor gives you the file back. [The format on one page](docs/format.md)
 teaches the rest.
 
 To have every coding agent in a repository know the format, run

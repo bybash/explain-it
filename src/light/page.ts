@@ -14,6 +14,26 @@ export type StoryPage = {
 /** Says that a page is ours, so `play --out` may write over it. */
 export const PAGE_MARK = '<meta name="generator" content="openexplain play">';
 
+/**
+ * A page that goes on to `address` at once. A program that opens a browser
+ * may cut a long address (Windows does at about 2,000 characters) and shows
+ * it to everyone on the machine in its list of running programs; a file's
+ * path has neither trouble.
+ */
+export const forwardPage = (address: string): string => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Opening the editor</title>
+</head>
+<body>
+<p>Opening the editor…</p>
+<script>location.replace(${inJson(address)});</script>
+</body>
+</html>
+`;
+
 const reloadOn = (listenAt: string) =>
   `new EventSource(${inJson(listenAt)}).onmessage = () => location.reload();`;
 

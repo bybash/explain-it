@@ -94,6 +94,9 @@ The whole format, with looks, notes on parts and code:
 - `npx -y openexplain link <name>.explain` prints a link that plays the file.
   The link holds the whole file, so anyone who has it can read it. Make one only
   when the user asks to share.
+- `npx -y openexplain edit <name>.explain` opens a copy in the online editor, when the
+  user wants to change it by eye. Nothing is uploaded, and the file changes only once they
+  save the copy and put it in its place. Until then, don't change the file yourself.
 - In a page or a site's Markdown, the format's page shows the script and the
   `explain-it` block.
 - Never post a file, a link or a summary anywhere (a pull request, a chat, a

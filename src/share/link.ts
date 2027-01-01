@@ -87,6 +87,13 @@ export const textFromPayload = async (payload: string): Promise<Validated<string
 export const makeOwnLink = (app: string, payload: string): string =>
   `${app.replace(/\/+$/, "")}/${MAKE_ROUTE}${payload}`;
 
+/** The hosted editor's page that opens a file at once, before the payload (decision 138). */
+export const EDIT_ROUTE = "#/edit?explain=";
+
+/** The link that opens `payload` straight in the editor at `app`, which keeps it under the file's own name. */
+export const editLink = (app: string, payload: string, file: string): string =>
+  `${app.replace(/\/+$/, "")}/${EDIT_ROUTE}${payload}&file=${encodeURIComponent(file)}`;
+
 /** The link that plays `payload` in the hosted app, for anyone who has it. */
 export const hostedLink = (payload: string): string =>
   `${HOSTED_APP_URL}/watch${MAKE_ROUTE}${payload}`;

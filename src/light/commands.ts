@@ -10,16 +10,17 @@ import { HOSTED_APP_URL } from "../schema/address.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { formatErrors, type ValidationError } from "../schema/errors.ts";
 import { blockProject } from "../share/block.ts";
-import { hostedLink, linkPayload, makeOwnLink } from "../share/link.ts";
+import { editLink, hostedLink, linkPayload, makeOwnLink } from "../share/link.ts";
 import { AGENTS_FILE, init } from "./init.ts";
 import { asksHelp } from "./is-light.ts";
-import { PAGE_MARK, storyPage } from "./page.ts";
+import { forwardPage, PAGE_MARK, storyPage } from "./page.ts";
 import { lookNotes, readStory, readText, summary } from "./story-file.ts";
 import { servePage } from "./watch.ts";
 
 export const LIGHT_USAGE = `  openexplain check <file.explain>...                 what is wrong with a file, by line and column
   openexplain play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
   openexplain link  <file.explain>                    a link that carries the file and plays it for anyone who has it
+  openexplain edit  <file.explain> [--no-open]        opens a copy in the online editor; Save as .explain there brings it back
   openexplain init  [--yes]                           offers one line for this folder's AGENTS.md, so coding agents know the format`;
 
 const HELP = `usage, for a .explain file (the format: https://github.com/openexplain/explain-it/blob/main/docs/format.md):
@@ -60,13 +61,21 @@ export const lightCommand = async (argv: readonly string[], io: LightIo): Promis
     if (rest.some((argument) => argument !== "--yes")) return misused("init takes only --yes");
     return init(join(io.cwd, AGENTS_FILE), { yes: rest.length > 0 }, io);
   }
-  if (asksHelp(rest) || (command !== "check" && command !== "play" && command !== "link")) {
+  if (
+    asksHelp(rest) ||
+    (command !== "check" && command !== "play" && command !== "link" && command !== "edit")
+  ) {
     io.log(HELP);
     return 0;
   }
   let parsed: ReturnType<typeof parsePlay>;
   try {
-    parsed = command === "play" ? parsePlay(rest) : { ...parseFiles(rest), values: {} };
+    parsed =
+      command === "play"
+        ? parsePlay(rest)
+        : command === "edit"
+          ? parseEdit(rest)
+          : { ...parseFiles(rest), values: {} };
   } catch (error) {
     return misused(error instanceof Error ? error.message : String(error));
   }
@@ -75,10 +84,13 @@ export const lightCommand = async (argv: readonly string[], io: LightIo): Promis
   if (file === undefined) return misused("a .explain file first");
   if (command === "check") return check(files, io);
   if (files.length > 1) return misused(`${command} takes one file`);
+  if (command === "edit") return edit(resolve(file), values, io);
   return command === "play" ? play(resolve(file), values, io, misused) : link(resolve(file), io);
 };
 
 const parseFiles = (args: string[]) => parseArgs({ args, allowPositionals: true, options: {} });
+const parseEdit = (args: string[]) =>
+  parseArgs({ args, allowPositionals: true, options: { "no-open": { type: "boolean" } } });
 const parsePlay = (args: string[]) =>
   parseArgs({
     args,
@@ -109,10 +121,10 @@ const check = async (files: readonly string[], io: LightIo): Promise<number> => 
 };
 
 /** A file's own page in the cache: the same each time, and never another file's of the same name. */
-const pageFor = (file: string, dir: string) =>
+const pageFor = (file: string, dir: string, ending = ".html") =>
   join(
     dir,
-    `${basename(file, extname(file))}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}.html`,
+    `${basename(file, extname(file))}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}${ending}`,
   );
 
 const play = async (
@@ -213,6 +225,41 @@ const link = async (file: string, io: LightIo): Promise<number> => {
   const logo = read.value.story.config.logo ? " The logo is not in it." : "";
   io.error(
     `Nothing was uploaded: the link itself holds the whole file, comments too, and anyone who has it can read it.${logo}`,
+  );
+  return 0;
+};
+
+/** Opens a copy of a file in the online editor: one with a mistake in it too, as the editor is where it is put right. */
+const edit = async (
+  file: string,
+  values: { readonly "no-open"?: boolean },
+  io: LightIo,
+): Promise<number> => {
+  const text = await readText(file);
+  if (!text.ok) {
+    report(file, text.errors, io);
+    return 1;
+  }
+  const app = io.env.EXPLAIN_IT_APP_URL || HOSTED_APP_URL;
+  const address = editLink(app, await linkPayload(text.value), basename(file));
+  const read = await blockProject(text.value);
+  if (!read.ok) report(file, read.errors, io);
+  io.log(address);
+  if (!values["no-open"]) {
+    const page = pageFor(file, io.pagesDir, ".edit.html");
+    try {
+      await mkdir(dirname(page), { recursive: true });
+      await writeFile(page, forwardPage(address));
+    } catch {
+      io.error(`${page}: cannot be written`);
+      return 1;
+    }
+    io.open(page);
+  }
+  const logo =
+    read.ok && read.value.config.logo ? " The logo's picture is not in it: add it there." : "";
+  io.error(
+    `The editor has a copy, kept in your browser; nothing was uploaded, and ${basename(file)} stays as it is. To bring your changes back: Publish, Save as .explain, and put that file in its place.${logo}`,
   );
   return 0;
 };
