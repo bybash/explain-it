@@ -10,10 +10,14 @@ export type Watching = { readonly url: string; readonly close: () => Promise<voi
 /** Editors save in several steps: wait this long for the last one. */
 const SETTLE_MS = 60;
 
+const CHANGED = "data: changed\n\n";
+
 /**
  * Serves a file's page on this machine alone, and tells the pages that show
  * it when the file changes. It watches the folder, as many editors save by
- * putting a new file in the old one's place.
+ * putting a new file in the old one's place. Each page is given the address to
+ * listen at, which says how many changes it has seen: one that was still
+ * loading when the file changed is told once it listens.
  */
 export const servePage = async ({
   file,
@@ -21,22 +25,24 @@ export const servePage = async ({
   onChange,
 }: {
   readonly file: string;
-  readonly page: () => Promise<string>;
+  readonly page: (listenAt: string) => Promise<string>;
   readonly onChange: () => void;
 }): Promise<Watching> => {
   // Where the file really is, as its folder spells it: a link to it, or its name in another case, never changes.
   const real = await realpath(file);
   const listening = new Set<ServerResponse>();
   let host = "";
+  let changes = 0;
   const server = createServer((request, response) => {
     // Another site's name made to point here must not read the file.
     if (request.headers.host !== host) {
       response.writeHead(403).end();
       return;
     }
-    if (request.url === "/changes") {
+    if (request.url?.startsWith("/changes?seen=")) {
       response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
       response.flushHeaders();
+      if (request.url !== `/changes?seen=${changes}`) response.write(CHANGED);
       listening.add(response);
       response.on("close", () => listening.delete(response));
       return;
@@ -45,7 +51,7 @@ export const servePage = async ({
       response.writeHead(404).end();
       return;
     }
-    page().then(
+    page(`changes?seen=${changes}`).then(
       (html) =>
         response
           .writeHead(200, {
@@ -66,8 +72,9 @@ export const servePage = async ({
     if (name !== null && name !== basename(real)) return;
     clearTimeout(settle);
     settle = setTimeout(() => {
+      changes += 1;
       onChange();
-      for (const response of listening) response.write("data: changed\n\n");
+      for (const response of listening) response.write(CHANGED);
     }, SETTLE_MS);
   });
   return {

@@ -177,7 +177,7 @@ const watch = async (
     if (read.ok) io.error(`${basename(file)}: ok`);
     else report(basename(file), read.errors, io);
   };
-  const page = async () => {
+  const page = async (listenAt: string) => {
     const now = await readText(file);
     const read = now.ok ? await blockProject(now.value) : now;
     // One that does not read is shown all the same: the player says where it is wrong.
@@ -186,7 +186,7 @@ const watch = async (
       text: now.ok ? now.value : "",
       player,
       app,
-      live: true,
+      listenAt,
     });
   };
   const served = await servePage({ file, page, onChange: () => void say() });

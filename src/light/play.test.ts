@@ -29,6 +29,22 @@ const statusFor = (url: string, host: string): Promise<number | undefined> =>
       .end();
   });
 
+/** What a page that listens here is told in its first half second. */
+const firstNews = async (url: URL): Promise<string> => {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 500);
+  try {
+    const { body } = await fetch(url, { signal: stop.signal });
+    const { value } = (await body?.getReader().read()) ?? {};
+    return new TextDecoder().decode(value);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+    stop.abort();
+  }
+};
+
 describe("the page of a file being watched", () => {
   it("answers this machine's address alone, so no other site can read the file", async () => {
     const file = join(dir, "host.explain");
@@ -43,6 +59,33 @@ describe("the page of a file being watched", () => {
       await served.close();
     }
   });
+});
+
+describe("a page that is still loading when its file changes", () => {
+  it("is told as soon as it listens", async () => {
+    const file = join(dir, "loading.explain");
+    writeFileSync(file, story("Before"));
+    let changes = 0;
+    const served = await servePage({
+      file,
+      page: async (listenAt) => listenAt,
+      onChange: () => changes++,
+    });
+    try {
+      // macOS tells of the files made just now a little late.
+      await new Promise((done) => setTimeout(done, 500));
+      const listenAt = await (await fetch(served.url)).text();
+      const before = changes;
+      writeFileSync(file, story("After"));
+      await expect.poll(() => changes, { timeout: 5_000 }).toBeGreaterThan(before);
+      expect(await firstNews(new URL(listenAt, served.url))).toContain("data: changed");
+      // The page as it is now has nothing to be told.
+      const now = await (await fetch(served.url)).text();
+      expect(await firstNews(new URL(now, served.url))).toBe("");
+    } finally {
+      await served.close();
+    }
+  }, 20_000);
 });
 
 describe("watching a file that is a link to another", () => {
