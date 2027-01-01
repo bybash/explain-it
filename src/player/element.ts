@@ -10,7 +10,13 @@ import { fontFor } from "../engine/theme/fonts.ts";
 import { EXPLAIN_MEDIA_TYPE } from "../explain/syntax.ts";
 import pageStyle from "../explainer/explainer.css?inline";
 import pageHtml from "../explainer/explainer.html?raw";
-import { type MountFiles, mountExplainer, type Place, showFailure } from "../explainer/mount.ts";
+import {
+  type Mounted,
+  type MountFiles,
+  mountExplainer,
+  type Place,
+  showFailure,
+} from "../explainer/mount.ts";
 import { type Config, DEFAULT_CONFIG, type LogoImages, parseConfig } from "../schema/config.ts";
 import { formatErrors, orThrow, parseWith } from "../schema/errors.ts";
 import { type ExplainerData, ExplainerDataSchema } from "../schema/explainer.ts";
@@ -55,15 +61,19 @@ export type Source = string | (Omit<ExplainerData, "fonts" | "mode"> & Partial<E
 const HOSTS = new WeakSet<HTMLElement>();
 /** The shadow roots the player made, so a try after a failure draws in its own again. */
 const SHADOWS = new WeakMap<HTMLElement, ShadowRoot>();
+/** The players that are ready, by their element. */
+const PLAYERS = new WeakMap<HTMLElement, Mounted>();
 
 /**
  * Shows `source` in `host`: an element of the page, which the player fills
  * through a shadow root. Resolves once it is ready; a block or project that
  * does not open shows why in the player and rejects, and may be tried again
  * with another. `app` names where "Make your own from this" opens it
- * (12.4); the local app when none is.
+ * (12.4); the local app when none is. Before the page takes `host` away it
+ * calls `leave` on what this resolves to, and `comeBack` once it is back; an
+ * `<explain-it-player>` does both itself.
  */
-export const mount = async (host: HTMLElement, source: Source, app?: string): Promise<void> => {
+export const mount = async (host: HTMLElement, source: Source, app?: string): Promise<Mounted> => {
   if (HOSTS.has(host)) throw new Error("this element already shows an explainer");
   HOSTS.add(host);
   delete host.dataset.error;
@@ -71,7 +81,11 @@ export const mount = async (host: HTMLElement, source: Source, app?: string): Pr
     const place = placeIn(host);
     try {
       const { data, files } = await dataOf(source, app);
-      await mountExplainer(place, data, files);
+      const player = await mountExplainer(place, data, files);
+      PLAYERS.set(host, player);
+      // Taken off the page while it was opening.
+      if (host instanceof ExplainItPlayer && !host.isConnected) player.leave();
+      return player;
     } catch (error) {
       showFailure(place, error);
       throw error;
@@ -236,10 +250,18 @@ const dataOf = async (
  */
 export class ExplainItPlayer extends HTMLElement {
   connectedCallback(): void {
+    PLAYERS.get(this)?.comeBack();
     // Its block is parsed after the element itself: read it once the page has been.
     if (document.readyState === "loading")
       document.addEventListener("DOMContentLoaded", () => this.#start(), { once: true });
     else this.#start();
+  }
+
+  disconnectedCallback(): void {
+    // Moved, not taken away, when it is back on the page at once.
+    queueMicrotask(() => {
+      if (!this.isConnected) PLAYERS.get(this)?.leave();
+    });
   }
 
   #start(): void {

@@ -44,6 +44,10 @@ its address as above.
 - From code: `ExplainIt.mount(element, blockText)` resolves when the player
   is ready. With a deferred script, call it once the page has loaded:
   `document.addEventListener("DOMContentLoaded", () => ExplainIt.mount(…))`.
+- Take an `<explain-it-player>` off the page, as a site that changes pages without
+  loading does, and it stops and leaves nothing behind; put back, it is at its step.
+  With `mount` in any other element, call `leave()` on what it resolves to first,
+  and `comeBack()` if you put it back.
 - A header's logo (`logo: logo.svg`) is a file beside your page, as an
   image on it would be.
 - A font or logo that does not load is named on the console: the font

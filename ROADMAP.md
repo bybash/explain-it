@@ -466,6 +466,7 @@ voice, video and the gates.
 | 20.6 ✅ | **Said by what it does**: the npm packages, the agent plugin and the image describe writing and playing a `.explain` file, not making a video, and the npm packages have keywords | A search for a diagram or a walkthrough can find the packages, and each one says what it is |
 | 20.7 ✅ | **`edit`**: a `.explain` file opens as a copy in the online editor, under its own name, and comes back with Save as .explain (decision 138) | From a file, one command opens it in the editor, a long one and one with a mistake too |
 | 20.8 ✅ | **`openexplain mcp`**: the format, a check and the player in the chat, as an MCP server an agent starts itself, with no app (decision 139) | The built package's server plays a story in a chat's frame, under the chat's own policy |
+| 20.9 ✅ | **A player that leaves its page leaves nothing behind**: it stops, and lets go of the window, so a site that changes pages without loading keeps none (decision 140) | A player removed while it plays is swept from the browser's memory |
 
 ## Feedback (2026-11-24)
 
