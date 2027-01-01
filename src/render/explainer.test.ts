@@ -1321,11 +1321,16 @@ describe.skipIf(!hasChrome)(
       await page.goto(pathToFileURL(file).href);
       await page.waitForSelector("body[data-ready]");
       await page.locator(".controls .next").click();
-      await expect.poll(() => page.locator(".count").textContent()).toMatch(/^2 \//);
+      // The Intel Mac runner can take more than a second, poll's own limit, to answer a click.
+      await expect
+        .poll(() => page.locator(".count").textContent(), { timeout: 10_000 })
+        .toMatch(/^2 \//);
       expect(await page.locator("body[data-playing]").count()).toBe(1);
       expect(await page.locator(".part-tip").isVisible()).toBe(false);
       await page.locator(".controls .play").click();
-      await expect.poll(() => page.locator(".part-tip").isVisible()).toBe(true);
+      await expect
+        .poll(() => page.locator(".part-tip").isVisible(), { timeout: 10_000 })
+        .toBe(true);
       await page.close();
     }, 60_000);
 
