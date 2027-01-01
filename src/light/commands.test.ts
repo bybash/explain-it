@@ -237,6 +237,20 @@ describe("openexplain edit <file.explain>", () => {
     expect(await run(["edit", file("pay.explain", STORY), "--no-open"], env)).toBe(0);
     expect(out[0]).toMatch(/^http:\/\/127\.0\.0\.1:5180\/#\/edit\?/);
     expect(opened).toEqual([]);
+    // Nothing has a copy yet, so it does not say so.
+    expect(err.join(" ")).toMatch(/^Opened, the address puts a copy/);
+  });
+
+  it("keeps any name a file may have, and opens it, however long", async () => {
+    for (const name of [
+      "a&b #1.explain",
+      "“giriş” <script>.explain",
+      `${"流".repeat(79)}.explain`,
+    ]) {
+      await run(["edit", file(name, STORY)]);
+      expect((await carried(out.at(-1))).file).toBe(name);
+      expect(readFileSync(opened.at(-1) ?? "", "utf8")).toContain("location.replace(");
+    }
   });
 
   it("opens a file with a mistake too, and names its line", async () => {
