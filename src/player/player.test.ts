@@ -550,6 +550,15 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     // It hears the window again: a full screen shows on its button.
     await live.locator(".full").click();
     await expect.poll(() => live.locator(".full").getAttribute("aria-pressed")).toBe("true");
+    // Taken away while it is full, which ends that.
+    await tab.evaluate(async () => {
+      const player = document.querySelector("#live");
+      if (!player) throw new Error("no player");
+      player.remove();
+      await new Promise((done) => setTimeout(done, 300));
+      document.body.append(player);
+    });
+    expect(await live.locator(".full").getAttribute("aria-pressed")).toBe("false");
     await tab.close();
   }, 60_000);
 

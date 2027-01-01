@@ -528,6 +528,8 @@ export const mountExplainer = async (
     document.addEventListener("fullscreenchange", showFull, { signal });
     // A window can grow taller and leave the stage as it is, with room under it now.
     window.addEventListener("resize", placePanels, { signal });
+    // What it missed while it was away.
+    showFull();
     if (!place.page) return;
     window.addEventListener("pagehide", () => notesWindow?.close(), { signal });
     window.addEventListener("hashchange", followAddress, { signal });
@@ -536,6 +538,8 @@ export const mountExplainer = async (
     heard?.abort();
     heard = undefined;
     if (state.playing) go({ type: "pause" });
+    // With less motion, a step stands still while its voice speaks.
+    voice.say(undefined);
   };
   comeBack();
 
