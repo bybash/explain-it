@@ -292,12 +292,12 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       expect(await paused()).toBe(true);
       await page.getByRole("button", { name: "Voice" }).click();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(0.3);
+      await expect.poll(time).toBeGreaterThan(0.3);
       await page.getByRole("button", { name: "Pause", exact: true }).click();
       expect(await paused()).toBe(true);
       const at = await time();
       await page.getByRole("button", { name: "Play", exact: true }).click();
-      await expect.poll(time, SLOW_RUNNER).toBeGreaterThan(at + 0.2);
+      await expect.poll(time).toBeGreaterThan(at + 0.2);
       await page.getByRole("button", { name: "Voice" }).click();
       expect(await paused()).toBe(true);
 
@@ -307,10 +307,10 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       await page.getByRole("button", { name: "Voice" }).click();
       const step = page.locator(".progress span").nth(1);
       await step.click();
-      await expect.poll(paused, SLOW_RUNNER).toBe(false);
+      await expect.poll(paused).toBe(false);
       await expect.poll(paused, { timeout: 20_000 }).toBe(true);
       await step.click();
-      await expect.poll(paused, SLOW_RUNNER).toBe(false);
+      await expect.poll(paused).toBe(false);
       expect(await text(page, ".count")).toBe(`2 / ${steps().length}`);
       expect(await page.locator(".play").getAttribute("aria-label")).toBe("Play");
       expect(network).toEqual([]);
@@ -836,8 +836,8 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     const playing = () => page.evaluate(() => document.body.dataset.playing !== undefined);
     expect(await playing()).toBe(false);
     await page.locator(".play").click();
-    await expect.poll(fill, SLOW_RUNNER).toBeLessThan(100);
-    await expect.poll(fill, SLOW_RUNNER).toBeGreaterThan(0);
+    await expect.poll(fill).toBeLessThan(100);
+    await expect.poll(fill).toBeGreaterThan(0);
     expect(await playing()).toBe(true);
     await page.locator(".play").click();
     await expect.poll(playing).toBe(false);
@@ -1056,9 +1056,6 @@ window.addEventListener("message", (event) => {
 frame.srcdoc = ${asScript(app)};
 </script>
 </body>`;
-
-/** After Play, a step's segment stays full through the move to the next step, which takes over a second on slow CI runners. */
-const SLOW_RUNNER = { timeout: 10_000 };
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 
