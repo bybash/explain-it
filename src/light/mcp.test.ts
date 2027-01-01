@@ -79,11 +79,17 @@ describe("the launcher's MCP server", () => {
   });
 
   it("keeps the last 20 stories it showed", async () => {
-    for (let i = 0; i < 21; i += 1) await call(STORY_TOOLS.show, { story: STORY });
-    await expect(client.readResource({ uri: `${STORY_APP.storyUri}1` })).rejects.toThrow(
-      "show it again",
-    );
-    await expect(client.readResource({ uri: `${STORY_APP.storyUri}2` })).resolves.toBeDefined();
+    const ids: string[] = [];
+    for (let i = 0; i < 21; i += 1) {
+      const shown = await call(STORY_TOOLS.show, { story: `${STORY}// ${i}\n` });
+      ids.push(JSON.parse(shown.said).id);
+    }
+    const read = (id = "") => client.readResource({ uri: `${STORY_APP.storyUri}${id}` });
+    await expect(read(ids[0])).rejects.toThrow("show it again");
+    await expect(read(ids[1])).resolves.toBeDefined();
+    // The same story is the same one, whichever server showed it.
+    const again = await call(STORY_TOOLS.show, { story: `${STORY}// 20\n` });
+    expect(JSON.parse(again.said).id).toBe(ids[20]);
   });
 
   it.each([

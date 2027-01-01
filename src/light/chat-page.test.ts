@@ -163,6 +163,30 @@ process.exitCode = await runLight(process.argv.slice(2), ${JSON.stringify({
     await page.close();
   }, 30_000);
 
+  it("says so when the story is cancelled, or does not read", async () => {
+    const cancelled = await open([{ method: "ui/notifications/tool-cancelled", params: {} }]);
+    await cancelled.frame.getByText("This was cancelled.").waitFor();
+    await cancelled.page.close();
+    const mistaken = await open([resultNote({ isError: true, content: result.content })]);
+    await mistaken.frame.getByText("The story does not read yet.").waitFor();
+    // The story, once it comes, takes the words' place.
+    await mistaken.page.evaluate((story) => {
+      document
+        .querySelector("iframe")
+        ?.contentWindow?.postMessage(
+          {
+            jsonrpc: "2.0",
+            method: "ui/notifications/tool-input",
+            params: { arguments: { story } },
+          },
+          "*",
+        );
+    }, STORY);
+    await mistaken.frame.locator("explain-it-player[data-ready]").waitFor();
+    expect(await mistaken.frame.locator("body > p").isVisible()).toBe(false);
+    await mistaken.page.close();
+  }, 30_000);
+
   it("ends when the agent closes its input", async () => {
     const child = spawn(process.execPath, [join(dir, "start.js"), "mcp"], {
       stdio: ["pipe", "pipe", "ignore"],

@@ -9,6 +9,9 @@ import { MCP_APPS } from "./mcp-apps.ts";
  */
 export const STORY_SERVER_NAME = LAUNCHER_PACKAGE;
 
+/** What a chat shows a person as the server's name. */
+export const STORY_TITLE = "Explain It";
+
 /** Its name in the MCP Registry, which the npm package repeats as `mcpName` to show they are one. */
 export const STORY_REGISTRY_NAME = `io.github.openexplain/${LAUNCHER_PACKAGE}`;
 

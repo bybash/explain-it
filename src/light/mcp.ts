@@ -1,8 +1,15 @@
+import { createHash } from "node:crypto";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { EXPLAIN_GUIDE } from "../guidance/explain.ts";
 import { FORMAT_URL, LAUNCHER_PACKAGE } from "../schema/address.ts";
 import { formatErrors } from "../schema/errors.ts";
-import { STORY_APP, STORY_SERVER_NAME, STORY_TOOLS, StoryArgsSchema } from "../schema/story-mcp.ts";
+import {
+  STORY_APP,
+  STORY_SERVER_NAME,
+  STORY_TITLE,
+  STORY_TOOLS,
+  StoryArgsSchema,
+} from "../schema/story-mcp.ts";
 import { VERSION } from "../version.ts";
 import { titledStory } from "./story-file.ts";
 
@@ -24,15 +31,18 @@ const text = (said: string) => ({ content: [{ type: "text" as const, text: said 
  */
 export const createStoryServer = ({ page }: { readonly page: string }): McpServer => {
   const server = new McpServer(
-    { name: STORY_SERVER_NAME, title: "Explain It", version: VERSION },
+    { name: STORY_SERVER_NAME, title: STORY_TITLE, version: VERSION },
     { instructions: INSTRUCTIONS },
   );
   const shown = new Map<string, string>();
-  let count = 0;
-  /** Keeps a story for the page that may ask for it, and gives its id. */
+  /**
+   * Keeps a story for the page that may ask for it, and gives its id: made of
+   * the text, so a chat opened again never gets another story from a server
+   * started since.
+   */
   const keep = (story: string): string => {
-    count += 1;
-    const id = String(count);
+    const id = createHash("sha256").update(story).digest("hex").slice(0, 16);
+    shown.delete(id);
     shown.set(id, story);
     for (const old of [...shown.keys()].slice(0, -KEPT)) shown.delete(old);
     return id;

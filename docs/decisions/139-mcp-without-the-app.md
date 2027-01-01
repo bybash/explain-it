@@ -16,7 +16,7 @@ nothing, and one with a shell shows the story in another window.
 - **`show_story` is an MCP App** (decision 062): the page is the player's script and a few lines
   that greet the chat. The story comes from the tool's arguments, else the result's `_meta`, else a
   resource by the id in the result's text, as chats differ in what they pass on.
-  The server keeps the last 20 for that.
+  The server keeps the last 20 for that, by an id made of the text, so an old chat never plays another story.
 - **A video, a voice or the editor is the app's.** The server says what that takes and leaves the
   install to the user. It never starts it.
 - **`server.json`** names the package for the MCP Registry, and the package names it back (`mcpName`).
