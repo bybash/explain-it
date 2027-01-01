@@ -20,9 +20,26 @@ const packageOf = (specifier: string) =>
     .slice(0, specifier.startsWith("@") ? 2 : 1)
     .join("/");
 
-/** What both packages say of themselves: the app's description, licence and home. */
+/** What someone searching npm types for what this does. */
+const KEYWORDS = [
+  "explain-it",
+  "explainer",
+  "walkthrough",
+  "diagram",
+  "diagram-as-code",
+  "animation",
+  "architecture",
+  "flowchart",
+  "documentation",
+  "code-review",
+  "coding-agent",
+  "mermaid",
+];
+
+/** What each package says of itself, unless it has its own: the project's description, keywords, licence and home. */
 const about = (app: AppPackage) => ({
   description: app.description,
+  keywords: KEYWORDS,
   license: app.license,
   repository: { type: "git", url: `git+${PROJECT_URL}.git` },
   homepage: `${PROJECT_URL}#readme`,
@@ -55,6 +72,8 @@ export const appManifest = ({
     name: APP_PACKAGE,
     version: app.version,
     ...about(app),
+    description:
+      "The Explain It app, for voice, video and the visual editor. Start with the openexplain package.",
     // Not `openexplain`, which is the launcher's: the two can be installed side by side.
     bin: { "openexplain-app": APP_MAIN },
     dependencies: Object.fromEntries(needed.map((name) => [name, app.dependencies[name]])),
@@ -89,7 +108,6 @@ export const launcherManifest = ({
     name: LAUNCHER_PACKAGE,
     version: app.version,
     ...about(app),
-    description: "Write a .explain file and play it as an animated walkthrough.",
     engines: { node: LIGHT_NODE },
     bin: { [LAUNCHER_PACKAGE]: "src/launcher/main.js" },
   };
@@ -111,7 +129,7 @@ export const playerManifest = (app: AppPackage) => {
     version: app.version,
     ...shared,
     description:
-      "Play an explAIn-it explainer, or an explain block, on any page: one script, no server.",
+      "Play a .explain story on any web page: an animated walkthrough readers step through, from one script.",
     browser: PLAYER_SCRIPT,
     jsdelivr: PLAYER_SCRIPT,
     unpkg: PLAYER_SCRIPT,
