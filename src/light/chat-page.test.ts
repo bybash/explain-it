@@ -171,16 +171,14 @@ process.exitCode = await runLight(process.argv.slice(2), ${JSON.stringify({
     await mistaken.frame.getByText("The story does not read yet.").waitFor();
     // The story, once it comes, takes the words' place.
     await mistaken.page.evaluate((story) => {
-      document
-        .querySelector("iframe")
-        ?.contentWindow?.postMessage(
-          {
-            jsonrpc: "2.0",
-            method: "ui/notifications/tool-input",
-            params: { arguments: { story } },
-          },
-          "*",
-        );
+      document.querySelector("iframe")?.contentWindow?.postMessage(
+        {
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-input",
+          params: { arguments: { story } },
+        },
+        "*",
+      );
     }, STORY);
     await mistaken.frame.locator("explain-it-player[data-ready]").waitFor();
     expect(await mistaken.frame.locator("body > p").isVisible()).toBe(false);
