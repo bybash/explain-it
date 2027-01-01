@@ -7,21 +7,28 @@ export type StoryPage = {
   readonly player: string;
   /** Where "Make your own from this" opens. */
   readonly app: string;
-  /** Whether the page loads itself again when its file changes (`play --watch`). */
-  readonly live?: boolean;
+  /** Where the page hears that its file changed, to load itself again (`play --watch`). */
+  readonly listenAt?: string;
 };
 
 /** Says that a page is ours, so `play --out` may write over it. */
 export const PAGE_MARK = '<meta name="generator" content="openexplain play">';
 
-const RELOAD = 'new EventSource("changes").onmessage = () => location.reload();';
+const reloadOn = (listenAt: string) =>
+  `new EventSource(${inJson(listenAt)}).onmessage = () => location.reload();`;
 
 /**
  * A story as one HTML file that holds the player: it opens from a file,
  * offline, and fetches nothing. The text goes in as a string, not as HTML,
  * so whatever it says stays text; one that does not read says why in the player.
  */
-export const storyPage = ({ title, text, player, app, live }: StoryPage): string => `<!doctype html>
+export const storyPage = ({
+  title,
+  text,
+  player,
+  app,
+  listenAt,
+}: StoryPage): string => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -38,7 +45,7 @@ explain-it-player { display: block; max-width: 1280px; margin: 0 auto; padding: 
 <script>${inScript(player)}</script>
 <script>
 ExplainIt.mount(document.querySelector("explain-it-player"), ${inJson(text)}, ${inJson(app)}).catch(() => {});
-${live ? RELOAD : ""}
+${listenAt === undefined ? "" : reloadOn(listenAt)}
 </script>
 </body>
 </html>
