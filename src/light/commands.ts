@@ -121,11 +121,14 @@ const check = async (files: readonly string[], io: LightIo): Promise<number> => 
 };
 
 /** A file's own page in the cache: the same each time, and never another file's of the same name. */
-const pageFor = (file: string, dir: string, ending = ".html") =>
-  join(
+const pageFor = (file: string, dir: string, ending = ".html") => {
+  // Cut, as a disk refuses a name longer than 255 bytes.
+  const name = [...basename(file, extname(file))].slice(0, 50).join("");
+  return join(
     dir,
-    `${basename(file, extname(file))}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}${ending}`,
+    `${name}-${createHash("sha256").update(file).digest("hex").slice(0, 8)}${ending}`,
   );
+};
 
 const play = async (
   file: string,
@@ -258,8 +261,11 @@ const edit = async (
   }
   const logo =
     read.ok && read.value.config.logo ? " The logo's picture is not in it: add it there." : "";
+  const copy = values["no-open"]
+    ? "Opened, the address puts a copy in the editor"
+    : "The editor has a copy";
   io.error(
-    `The editor has a copy, kept in your browser; nothing was uploaded, and ${basename(file)} stays as it is. To bring your changes back: Publish, Save as .explain, and put that file in its place.${logo}`,
+    `${copy}, kept in your browser; nothing was uploaded, and ${basename(file)} stays as it is. To bring your changes back: Publish, Save as .explain, and put that file in its place.${logo}`,
   );
   return 0;
 };
