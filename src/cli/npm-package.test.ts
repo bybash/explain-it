@@ -14,7 +14,7 @@ import {
 const app = {
   name: "explain-it",
   version: "1.2.3",
-  description: "Turn any flow into an isometric explainer video.",
+  description: "Write a .explain file and play it as an animated walkthrough.",
   license: "MIT",
   engines: { node: ">=24" },
   dependencies: { hono: "4.0.0", zod: "4.0.0", react: "19.0.0", mermaid: "11.0.0" },
@@ -109,5 +109,22 @@ describe("the player's npm package (12.1)", () => {
     }
     const root = fileURLToPath(new URL("../../", import.meta.url));
     for (const from of Object.keys(files)) expect(existsSync(`${root}${from}`), from).toBe(true);
+  });
+});
+
+describe("what the packages say of themselves", () => {
+  const launcher = launcherManifest({ app, imported: [] });
+  const installed = appManifest({ app, imported: [], ffmpegPackages: [] });
+  const player = playerManifest(app);
+
+  it("is the project's own line for the launcher, and for the others what each is", () => {
+    expect(launcher.description).toBe(app.description);
+    expect(installed.description).toContain("openexplain package");
+    expect(player.description).toContain("web page");
+  });
+
+  it("has the words people search npm by", () => {
+    for (const { keywords } of [launcher, installed, player])
+      expect(keywords).toEqual(expect.arrayContaining(["diagram", "walkthrough", "coding-agent"]));
   });
 });

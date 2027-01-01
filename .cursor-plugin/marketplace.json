@@ -6,7 +6,7 @@
     {
       "name": "explain-it",
       "source": "plugin",
-      "description": "Make isometric explainer videos of flows and code changes from your agent."
+      "description": "Have your coding agent explain a flow or a code change as a .explain file you can play."
     }
   ]
 }

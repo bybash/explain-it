@@ -99,7 +99,7 @@ USER node
 EXPOSE 3975
 VOLUME ["/app/projects", "/app/cache", "/app/config"]
 LABEL org.opencontainers.image.source="https://github.com/openexplain/explain-it" \
-  org.opencontainers.image.description="Turn any flow into an isometric explainer video." \
+  org.opencontainers.image.description="The Explain It app: write, play, voice and render .explain stories." \
   org.opencontainers.image.licenses="MIT AND GPL-3.0-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later"
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "src/server/main.ts"]
