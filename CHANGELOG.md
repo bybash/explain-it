@@ -3,6 +3,14 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.14.1](https://github.com/openexplain/explain-it/compare/v0.14.0...v0.14.1) (2027-01-01)
+
+- **`play --watch` no longer misses a quick save.** When you saved a file while
+  its page was still loading, the page kept showing the old version until you
+  saved again. Now it always ends up on your last save.
+
+Projects and `.explain` files are the same as in 0.14.0.
+
 ## [0.14.0](https://github.com/openexplain/explain-it/compare/v0.13.1...v0.14.0) (2026-12-31)
 
 - **Play a `.explain` file in seconds, with nothing big to install.** Until now
