@@ -432,6 +432,18 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.close();
   }, 60_000);
 
+  it("adds one low bar to the picture, which takes the width the page gives it (20.12)", async () => {
+    const tab = await open();
+    const sizes = await tab.locator("#checkout").evaluate((host) => {
+      const stage = host.shadowRoot?.querySelector(".viewport")?.getBoundingClientRect();
+      const whole = host.getBoundingClientRect();
+      return stage && { around: whole.height - stage.height, beside: whole.width - stage.width };
+    });
+    // A pixel of frame each side, the progress line, and the buttons.
+    expect(sizes).toEqual({ around: 41, beside: 2 });
+    await tab.close();
+  }, 60_000);
+
   it("turns one player dark, and leaves the others as they are", async () => {
     const tab = await open();
     const mode = (id: string) => tab.locator(`#${id} .explain-it`).getAttribute("data-mode");

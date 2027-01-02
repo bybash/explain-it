@@ -17,7 +17,7 @@ ready to change, in one click, without an account or an upload.
   the make page shows the title, the counts and the block, and makes the
   project only on a click. It starts at the Graph gate, as an imported
   block does (11.2): the user still approves the graph and the script.
-- **The local app by default**, and `EXPLAIN_IT_APP_URL` names another
+- **The local app by default** (the online editor since decision 146), and `EXPLAIN_IT_APP_URL` names another
   when a page is rendered (a hosted app, a team's server). The address
   is the page's data, checked as a URL, so the reader cannot be sent to
   a script.

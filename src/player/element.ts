@@ -69,7 +69,7 @@ const PLAYERS = new WeakMap<HTMLElement, Mounted>();
  * through a shadow root. Resolves once it is ready; a block or project that
  * does not open shows why in the player and rejects, and may be tried again
  * with another. `app` names where "Make your own from this" opens it
- * (12.4); the local app when none is. Before the page takes `host` away it
+ * (12.4); the online editor when none is. Before the page takes `host` away it
  * calls `leave` on what this resolves to, and `comeBack` once it is back; an
  * `<explain-it-player>` does both itself.
  */

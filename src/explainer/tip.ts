@@ -9,6 +9,8 @@ import { type Size, stageOf } from "../schema/stage.ts";
 
 /** The narrowest stage, in the page's pixels, whose title row has room for the tip beside the scene's title. */
 const ROOM_ON_STAGE = 800;
+/** The tip's least distance from the stage's top, in the page's pixels: under the made-with mark, which a small stage's margin does not hold. */
+const UNDER_MARK = 30;
 /** Between the tip and a project's logo in its corner, in stage pixels. */
 const LOGO_GAP = 24;
 
@@ -25,7 +27,10 @@ const cornerOf = ({ output, captions }: Config, stage: Size, logo: boolean) => {
   const right = logo
     ? stage.width - logoBox(output.format, "top-right").x + LOGO_GAP
     : stage.width - safe.x - safe.width;
-  return { top: percent(safe.y, stage.height), right: percent(right, stage.width) };
+  return {
+    top: `max(${percent(safe.y, stage.height)}, ${UNDER_MARK}px)`,
+    right: percent(right, stage.width),
+  };
 };
 
 /**

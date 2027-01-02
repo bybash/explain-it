@@ -148,3 +148,5 @@ later record supersedes an earlier one and says so.
 | [142](142-one-package-of-markdown-plugins.md) | One package of Markdown plugins |
 | [143](143-a-vs-code-extension.md) | A VS Code extension |
 | [144](144-the-local-editors-removed.md) | The local editors, removed |
+| [145](145-one-frame-and-a-low-bar.md) | One frame and a low bar |
+| [146](146-make-your-own-opens-online.md) | Make your own opens online |

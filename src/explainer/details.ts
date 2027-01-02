@@ -88,13 +88,18 @@ export const detailsPanel = (
         return;
       }
       if (part) panel.style.setProperty("--cat", getComputedStyle(part).getPropertyValue("--cat"));
-      const stage = viewport.getBoundingClientRect();
-      const area = areaOf(stage);
-      if (!area) return under();
+      if (!areaOf(viewport.getBoundingClientRect())) return under();
       if (!part) {
         if (panel.dataset.place === "box") away();
         return;
       }
+      // Under the player while a step plays, they stay: coming back would move the page.
+      if (playing && placed && panel.dataset.place === "under") return;
+      // All measured with the details at the box: under the player they are as wide as that, and a page in its window's middle moves as they leave.
+      panel.dataset.place = "box";
+      const stage = viewport.getBoundingClientRect();
+      const area = areaOf(stage) ?? stage;
+      panel.classList.toggle("compact", stage.width < COMPACT_STAGE);
       const origin = player.getBoundingClientRect();
       const rect = ({ x, y, width, height }: DOMRect): Rect => ({
         x: x - origin.x,
@@ -110,11 +115,6 @@ export const detailsPanel = (
           .map((el) => rect(el.getBoundingClientRect()));
       const words = subtitle.textContent ? [rect(subtitle.getBoundingClientRect())] : [];
       const list = transcript.covers();
-      // Under the player while a step plays, they stay: coming back would move the page.
-      if (playing && placed && panel.dataset.place === "under") return;
-      // Measured as it is at the box: under the player it is as wide as that.
-      panel.dataset.place = "box";
-      panel.classList.toggle("compact", stage.width < COMPACT_STAGE);
       const box = rect(part.getBoundingClientRect());
       const panning =
         playing && boxWas !== undefined && Math.hypot(box.x - boxWas.x, box.y - boxWas.y) > 0.5;

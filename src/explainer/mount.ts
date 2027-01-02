@@ -9,7 +9,7 @@ import type { FontFiles } from "../engine/theme/apply.ts";
 import type { ThemeMode } from "../engine/theme/palettes.ts";
 import { exportExplain } from "../explain/export.ts";
 import type { Explained } from "../explain/parse.ts";
-import { LOCAL_APP_URL } from "../schema/address.ts";
+import { HOSTED_APP_URL } from "../schema/address.ts";
 import { type LogoImages, parseConfig, parseLogoImages } from "../schema/config.ts";
 import { orThrow } from "../schema/errors.ts";
 import type { ExplainerData } from "../schema/explainer.ts";
@@ -575,7 +575,7 @@ export const mountExplainer = async (
       // Boxes placed by hand come along, so the copy is laid out as this one is.
       ...(Object.keys(layout.overrides).length > 0 ? { placed: layout.overrides } : {}),
     },
-    data.app ?? LOCAL_APP_URL,
+    data.app ?? HOSTED_APP_URL,
   );
   return { leave, comeBack };
 };

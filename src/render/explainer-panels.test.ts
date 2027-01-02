@@ -265,7 +265,7 @@ describe.skipIf(!hasChrome)("what opens at the player (Chrome, decision 119)", (
     const roomy = await at(1300, 900, 4, "idp");
     expect(roomy.second).toEqual({ place: "box", seen: true, focus: close });
     // This stage is wide enough, but has no spot left: they are under the player, and stay there.
-    const { first, playing, second } = await at(1024, 640, 10, "browser");
+    const { first, playing, second } = await at(900, 640, 10, "browser");
     expect(first).toEqual({ place: "under", seen: true, focus: close });
     expect(playing).toEqual(first);
     expect(second.seen).toBe(true);

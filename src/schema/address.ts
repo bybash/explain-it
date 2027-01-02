@@ -19,10 +19,11 @@ const DOCKER_HOST = "host.docker.internal";
 export const isThisMachine = (hostname: string): boolean =>
   (LOCAL_HOSTS as readonly string[]).includes(hostname) || hostname === DOCKER_HOST;
 
-/** The local app's address, where "Make your own from this" opens unless a page names another (12.4). */
-export const LOCAL_APP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
-
-/** The hosted app, which plays a story from its link and never receives it: the text is after the address's `#`. */
+/**
+ * The hosted app, which plays a story from its link and never receives it:
+ * the text is after the address's `#`. "Make your own from this" opens here
+ * unless a page names another app (decision 146).
+ */
 export const HOSTED_APP_URL = "https://app.explain-it.dev";
 
 /** The project's home: its repository, until it has a website of its own. */

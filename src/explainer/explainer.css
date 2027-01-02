@@ -1,8 +1,8 @@
 /*
  * The interactive page around the stage (decision 060). Its colours are the
- * theme's own tokens, which `applyTheme` sets, so the page matches the video:
- * the accent fills Play and marks where the reader is, as it marks the scene
- * chip on the stage.
+ * theme's own tokens, which `applyTheme` sets, so the page matches the video.
+ * The accent marks where the reader is, in the progress line; the buttons stay
+ * in the text's colour (decision 145).
  */
 html,
 body {
@@ -15,12 +15,13 @@ body {
 .explainer {
   --line: color-mix(in srgb, var(--text, #111) 12%, transparent);
   --tint: color-mix(in srgb, var(--accent, #2563eb) 12%, var(--surface, #fff));
-  /* The controls' sizes; a chat or a narrow page makes them smaller. */
-  --button: 40px;
-  --play: 48px;
-  --glyph: 20px;
-  /* The height of everything around the stage: the stage takes what is left of the window. */
-  --around-stage: 118px;
+  --hover: color-mix(in srgb, var(--text, #111) 8%, transparent);
+  /* A button's size, every one's; a finger gets a larger one. */
+  --button: 32px;
+  /* The room around the player. */
+  --pad: 12px;
+  /* The height of everything around the stage, which takes what is left of the window: the frame's two edges, the progress line and the bar. */
+  --around-stage: calc(2 * var(--pad) + 2px + 3px + var(--button) + 4px);
   /* The stage's width when it fills that height, at its shape (the page sets --stage-aspect). */
   --stage-fit: calc((100dvh - var(--around-stage) - var(--tip-room, 0px)) * (var(--stage-aspect)));
   /* What opens at the player (decision 119): the gap to it, and the transcript as a list with its own gap. transcript.ts reads them. */
@@ -28,12 +29,12 @@ body {
   --list-width: 300px;
   --list-gap: 16px;
   /* The narrowest the player is beside a stage narrower than it, so its controls fit. */
-  --controls-min: 560px;
+  --controls-min: 480px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   box-sizing: border-box;
-  padding: 12px;
+  padding: var(--pad);
 }
 
 /* On its own, the page fills the window: the stage as big as both its width and height allow, in the middle. */
@@ -54,6 +55,13 @@ body {
   margin-right: var(--make-room, 0px);
 }
 
+/* One frame around the picture and its buttons, with the progress line between them (decision 145). */
+.shell {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg, #fff);
+}
+
 /* The stage, scaled to the page's width; the page sets --scale and the stage's shape (decision 067). */
 .viewport {
   position: relative;
@@ -63,8 +71,7 @@ body {
   overflow: hidden;
   /* The browser holds the page still by something in view: never by a box in here, which moves as a scene pans. */
   overflow-anchor: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 13px 13px 0 0;
 }
 
 .viewport .frame {
@@ -78,17 +85,23 @@ body {
 /* A segment a step: played ones in the accent, the one on screen full. */
 .progress {
   display: flex;
-  gap: 3px;
-  margin: 10px 0 8px;
+  gap: 2px;
 }
 
 .progress span {
+  position: relative;
   flex: 1;
-  height: 4px;
-  border-radius: 2px;
+  height: 3px;
   background: var(--line);
   cursor: pointer;
   transition: background-color 0.2s;
+}
+
+/* The line is thin to look at, and taller to click; the buttons under it are over this. */
+.progress span::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 
 /* Played steps are as full as the one filling, as a story's bars are (12.9). */
@@ -147,20 +160,19 @@ body {
 .controls {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 0 0 13px 13px;
   background: var(--surface, #fff);
 }
 
 .transport {
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 
 button.icon {
+  position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -168,7 +180,7 @@ button.icon {
   height: var(--button);
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text, #111);
   cursor: pointer;
@@ -178,8 +190,8 @@ button.icon {
 }
 
 button.icon svg {
-  width: var(--glyph);
-  height: var(--glyph);
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -188,8 +200,7 @@ button.icon svg {
 }
 
 button.icon:hover:not(:disabled) {
-  background: var(--tint);
-  color: var(--accent, #2563eb);
+  background: var(--hover);
 }
 
 button.icon:active:not(:disabled) {
@@ -200,28 +211,17 @@ button.icon:disabled {
   cursor: default;
 }
 
-/* The drawing alone, so the tip over a control that is off still reads. */
-button.icon:disabled svg {
-  opacity: 0.35;
-}
-
-/* Play is the one filled button, in the accent, as the app's buttons are. */
-button.play {
-  width: var(--play);
-  height: var(--play);
-  background: var(--accent, #2563eb);
-  color: var(--surface, #fff);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
-}
-
+/* Play is as large as its neighbours, and told from them by its solid drawing. */
 button.play svg {
+  width: 20px;
+  height: 20px;
   fill: currentColor;
   stroke: none;
 }
 
-button.play:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent, #2563eb) 85%, var(--text, #111));
-  color: var(--surface, #fff);
+/* The drawing alone, so the tip over a control that is off still reads. */
+button.icon:disabled svg {
+  opacity: 0.35;
 }
 
 button.play .when-playing,
@@ -246,10 +246,6 @@ button.play[aria-label="Pause"] .when-playing {
   display: block;
 }
 
-.sound[aria-pressed="true"] {
-  color: var(--accent, #2563eb);
-}
-
 button.icon[hidden] {
   display: none;
 }
@@ -260,10 +256,6 @@ button.icon[hidden] {
  * (data-tip-on while it is pressed); the label stays the name a screen reader says.
  */
 @media (hover: hover) {
-  .controls button.icon {
-    position: relative;
-  }
-
   .controls button.icon:is(:hover, :focus-visible)::after {
     content: attr(aria-label) attr(data-key);
     position: absolute;
@@ -323,27 +315,22 @@ button.icon[hidden] {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  padding-left: 6px;
 }
 
-/* The step's number, as a chip like the scene's on the stage. */
 .count {
   flex: none;
-  padding: 3px 12px;
-  border: 1.5px solid color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
-  border-radius: 999px;
-  background: var(--tint);
-  color: var(--accent, #2563eb);
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .scene {
   overflow: hidden;
   color: var(--muted, #555);
-  font-size: 15px;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -530,8 +517,7 @@ button.icon:focus-visible,
 }
 
 .open-transcript[aria-expanded="true"] {
-  background: var(--tint);
-  color: var(--accent, #2563eb);
+  background: var(--hover);
 }
 
 .error {
@@ -540,15 +526,18 @@ button.icon:focus-visible,
 
 /*
  * The made-with mark (12.2): in the stage's top-right corner, so it takes no
- * height of its own. It fits in the margin, where no scene draws; on a small
- * stage, whose margin is thinner, it reaches into the title's row, empty on
- * that side, and shows the logo without its words. The bottom corners would
+ * height of its own, its logo as far from the top as from the side. It fits
+ * in a large stage's margin, where no scene draws; on a smaller one, whose
+ * margin is thinner, it reaches into the title's row, empty on that side, and
+ * on a phone's shows the logo without its words. The bottom corners would
  * meet the subtitle there.
  */
 .made-with {
+  /* From the stage's edges to the logo itself; the padding is the backing around it. */
+  --inset: clamp(10px, 0.9cqw, 14px);
   position: absolute;
-  top: 3px;
-  right: 8px;
+  top: calc(var(--inset) - 1px);
+  right: calc(var(--inset) - 6px);
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg, #fff) 85%, transparent);
@@ -557,6 +546,10 @@ button.icon:focus-visible,
   white-space: nowrap;
   color: var(--muted, #64748b);
   text-decoration: none;
+}
+
+.made-with .words {
+  margin-right: 0.3em;
 }
 
 .made-with:hover,
@@ -581,7 +574,7 @@ button.icon:focus-visible,
 /* 17cqw clears the logo's box (`logoBox`): the safe area's 5% and its 200 of 1920 pixels. A vertical stage has room at the bottom at any size. */
 @container (max-width: 800px) {
   [data-format="landscape"] .made-with.yields {
-    top: 3px;
+    top: calc(var(--inset) - 1px);
     right: 17cqw;
     bottom: auto;
   }
@@ -606,63 +599,28 @@ button.icon:focus-visible,
   display: flex;
 }
 
-/* In a chat (an MCP App, decision 062), among messages, or on a narrow page: a smaller bar. */
+/* In a chat (an MCP App, decision 062), among messages, on a narrow page or on a phone on its side: less room around it. */
 .in-chat .explainer {
-  --button: 30px;
-  --play: 34px;
-  --glyph: 16px;
-  gap: 10px;
-  padding: 6px;
-}
-
-/* The smaller bar: the same in a chat, on a narrow page and on a phone on its side (a list each, as CSS cannot join a class and a width). */
-.in-chat .controls {
-  gap: 4px;
-  padding: 3px 4px;
-}
-
-.in-chat .transport {
-  gap: 0;
-}
-
-.in-chat .count {
-  padding: 1px 8px;
-  font-size: 12px;
-}
-
-.in-chat .scene {
-  font-size: 13px;
+  --pad: 6px;
 }
 
 @media (max-width: 520px), (max-height: 500px) {
   .explainer {
-    --button: 30px;
-    --play: 34px;
-    --glyph: 16px;
-    padding: 6px;
-  }
-
-  .controls {
-    gap: 4px;
-    padding: 3px 4px;
-  }
-
-  .transport {
-    gap: 0;
-  }
-
-  .count {
-    padding: 1px 8px;
-    font-size: 12px;
+    --pad: 6px;
   }
 }
 
-/* A phone on its side: less around the stage, so the stage keeps more of the height. */
-@media (max-height: 500px) {
+/* A browser gives a finger's press near two things to either: the line's room is all above it, away from the buttons. */
+@media (pointer: coarse) {
+  .progress span::before {
+    inset: -12px 0 0;
+  }
+}
+
+/* A finger needs more than a pointer does, where the page has the width for it. */
+@media (pointer: coarse) and (min-width: 361px) {
   .explainer {
-    --around-stage: 103px;
-    gap: 8px;
-    padding: 6px;
+    --button: 36px;
   }
 }
 
@@ -767,7 +725,7 @@ button.icon:focus-visible,
   justify-content: center;
   gap: 6px;
   width: fit-content;
-  margin: 8px auto 0;
+  margin: 4px auto;
   font-size: 13px;
   line-height: 18px;
   color: var(--text, #111);
@@ -803,11 +761,11 @@ button.icon:focus-visible,
   background: var(--surface, #fff);
 }
 
-.with-tip:has(.player > .part-tip) {
+.with-tip:has(.shell > .part-tip) {
   --tip-room: 26px;
 }
 
-.presenting .with-tip:has(.player > .part-tip) {
+.presenting .with-tip:has(.shell > .part-tip) {
   --tip-room: 0px;
 }
 
@@ -1156,7 +1114,11 @@ button.icon:focus-visible,
 
 /* Presenting (12.3): the stage alone, as big as the screen allows; the keys, a clicker or the notes window step it. */
 .presenting .explainer {
-  --around-stage: 24px;
+  --around-stage: calc(2 * var(--pad) + 2px);
+}
+
+.presenting .viewport {
+  border-radius: 13px;
 }
 
 .presenting .player {
