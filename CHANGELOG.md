@@ -3,6 +3,31 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.15.0](https://github.com/openexplain/explain-it/compare/v0.14.1...v0.15.0) (2027-01-02)
+
+- **Open a file in the online editor, and get it back.**
+  `npx -y openexplain edit story.explain` opens a copy in the visual editor, under the
+  file's own name. Nothing is uploaded: the copy stays in your browser. When you are done,
+  choose **Publish**, then **Save as .explain**, and put that file in place of the old one.
+  A file with a mistake opens too, so you can fix it there. A logo is not part of the
+  text, so the command tells you when a file names one.
+- **Your agent can play a story in the chat, with no app.** `npx -y openexplain mcp` is a
+  small MCP server that your agent starts itself. It teaches the agent the format, checks
+  the story and shows the player in chats that draw MCP Apps. It reads and writes no file,
+  and installs nothing. In Claude Code, add it with
+  `claude mcp add openexplain -- npx -y openexplain mcp`. In other agents, add a server with the
+  command `npx` and the arguments `-y openexplain mcp`. We have not yet tried it in every
+  chat, so please tell us if the player does not show in yours.
+- **A player you take off a page stops completely.** On sites that change pages without
+  reloading, as many docs sites do, each old player kept running and kept listening for
+  keys. Now `<explain-it-player>` cleans up by itself. If you use
+  `ExplainIt.mount(element, block)`, it now gives you `leave()` and `comeBack()` to call
+  when you remove the element or put it back.
+- **The npm packages and the agent plugin say what they do**: write a story and play it. Before,
+  they spoke mostly of video.
+
+Projects and `.explain` files are the same as in 0.14.1.
+
 ## [0.14.1](https://github.com/openexplain/explain-it/compare/v0.14.0...v0.14.1) (2027-01-01)
 
 - **`play --watch` no longer misses a quick save.** When you saved a file while
