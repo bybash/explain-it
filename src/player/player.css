@@ -15,18 +15,24 @@
 .explain-it {
   position: relative;
   container-type: inline-size;
-  background: var(--bg, #fff);
   color: var(--text, #111);
   font-family: var(--font), system-ui, sans-serif;
+}
+
+/* The page around it gives it its room. */
+.explainer {
+  --pad: 0px;
 }
 
 /* Full screen, it fills the screen as the page fills its window. */
 :host(:fullscreen) .explain-it {
   height: 100%;
   overflow: auto;
+  background: var(--bg, #fff);
 }
 
 :host(:fullscreen) .explainer {
+  --pad: 12px;
   min-height: 100dvh;
   align-content: center;
 }
@@ -37,27 +43,6 @@
 }
 
 @container (max-width: 520px) {
-  .explainer {
-    --button: 30px;
-    --play: 34px;
-    --glyph: 16px;
-    padding: 6px;
-  }
-
-  .controls {
-    gap: 4px;
-    padding: 3px 4px;
-  }
-
-  .transport {
-    gap: 0;
-  }
-
-  .count {
-    padding: 1px 8px;
-    font-size: 12px;
-  }
-
   .controls .make-own {
     display: none;
   }
@@ -66,5 +51,12 @@
 @container (max-width: 480px) {
   .scene {
     display: none;
+  }
+}
+
+/* As on a page this narrow: every button keeps its place beside the others. */
+@container (max-width: 360px) {
+  .explainer {
+    --button: 32px;
   }
 }

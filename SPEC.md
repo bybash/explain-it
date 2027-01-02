@@ -946,12 +946,15 @@ Decision 018 says why.
     does, and is full at rest, as played steps are. While it plays, the
     page's body has `data-playing`, for a host that plays it from its own
     buttons.
-    The controls are drawn in the video's palette: Play filled in its
-    accent, the step's number as a chip like the scene's. On hover or
+    The picture and its controls share one frame, with that row as the line
+    between them (decision 145). The controls are one low bar: every button
+    is 32 pixels, Play too, and 36 for a finger, in the text's colour with
+    no fill; the accent is the row's alone. They add 41 pixels to the
+    picture's height, 45 for a finger. On hover or
     keyboard focus each says what a press does, and its key. On its own the
     page fills the window: the stage as large as both the width and the
     height allow, in the middle, so the controls stay on screen on a phone
-    held sideways; on a narrow or short page the bar is smaller, and a
+    held sideways; on a narrow or short page there is less room around it, and a
     button (or F) shows it full screen where the browser allows. The
     address names the step at rest (`#step=3`), so a link opens on it.
     **Presenting** (decision 093): Present (or P) shows the stage alone,
@@ -967,17 +970,19 @@ Decision 018 says why.
     window opens, which ends presenting. In a chat the notes button
     is not shown; neither button shows on a phone. Unless the project's
     `mark` is false, a quiet link to the project, "Made with" and
-    explAIn-it's logo, sits in the stage's top-right corner, in its
-    margin, and takes no height of its own (decision 117). A project's own
+    explAIn-it's logo, sits in the stage's top-right corner, its logo as
+    far from the top as from the side, and takes no height of its own
+    (decision 117). On a stage under about 1100 pixels wide, whose margin is
+    thinner than that, it reaches just into the title's row, empty there. A project's own
     logo in that corner sends it to the bottom-right one. A small stage
-    shows the logo alone, reaching just under its thinner margin, and a
+    shows the logo alone, and a
     landscape one keeps it at the top, beside the project's own. It stays on the closing card, whose own mark the page
     leaves out; while presenting it is hidden, and the card shows its own.
     **Make your own from this** (decision 094): a button opens an app's
     `#/make?explain=<payload>` page in a new tab, the payload being the
     page's graph and script written as an `explain` block, deflated and
-    base64url, so no server holds it. The app is the local one
-    (`http://127.0.0.1:3975`) unless the page names another: renders write
+    base64url, so no server holds it. The app is the online editor
+    (`https://app.explain-it.dev`, decision 146) unless the page names another: renders write
     `EXPLAIN_IT_APP_URL` into it. The app's page shows what the link holds
     (its title, parts, scenes and steps, and the block) and makes the
     project only when the user clicks Make the project (`POST
@@ -1716,8 +1721,8 @@ it starts at its graph gate, and the script is written as for any graph.
   too; Cursor's and the repository's configs name 3975. Under `npm run
   dev`, that port is Vite's dev server and `DEV_API_PORT`, 3001 by default,
   the API behind it. `EXPLAIN_IT_APP_URL` names the app an interactive
-  page's "Make your own from this" opens (a hosted one, say), the local
-  one by default. `PROJECTS_DIR` sets where the
+  page's "Make your own from this" opens (a team's own, say), the online
+  editor by default. `PROJECTS_DIR` sets where the
   projects folder is (`./projects` by default), and `PUBLIC_URL` the
   address preview links use when the app sits behind a proxy, as it does
   under `npm run dev`. With no login, the API
@@ -1911,7 +1916,7 @@ it, it still works:
   `data-step` is the one on show (14.6).
 - The player needs no `eval`, so a page with a strict content policy has nothing to block but inline styles.
 - The element's `app` attribute names where "Make your own from this"
-  opens (12.4); the local app when none does. The made-with mark shows
+  opens (12.4); the online editor when none does. The made-with mark shows
   unless the look's `mark` is off.
 - Each player draws in its own shadow root, so the page's styles and its
   own never meet, and keeps its own theme. It takes the width the page

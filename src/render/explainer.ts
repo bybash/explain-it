@@ -14,12 +14,12 @@ import { inJson, inScript } from "../share/html.ts";
 import type { ProjectFiles } from "./load.ts";
 import { type ExplainerPage, FONTS, VITE_TAGS } from "./page.ts";
 
-/** The variable that names the app "Make your own from this" opens (12.4): a hosted app, say. */
+/** The variable that names the app "Make your own from this" opens (12.4): a team's own, say. */
 export const APP_URL_VARIABLE = "EXPLAIN_IT_APP_URL";
 
 /**
  * The app address the environment names, checked; none means the page's own
- * default, the local app. A wrong one is a broken environment: read it before
+ * default, the online editor. A wrong one is a broken environment: read it before
  * the work starts, so a render stops at once rather than at its last file.
  */
 export const appAddress = (

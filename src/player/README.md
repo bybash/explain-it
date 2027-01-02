@@ -39,7 +39,7 @@ its address as above.
   as the element's `data-error`. A ready player has `data-ready`.
 - `step="3"` on the element opens the story on that step. `data-step` says which one is on show.
 - `app="https://…"` on the element names where "Make your own from this"
-  opens the explainer; the local explAIn-it app by default.
+  opens the explainer; the online editor at app.explain-it.dev by default.
 - `defer` lets your page show while the script downloads; the players
   start once the page is read either way.
 - **On a site where few pages hold a story**, load `explain-loader.js` in place of

@@ -97,7 +97,7 @@ Every render writes, in a light theme, a dark one or both:
   a meeting (new in 0.8.0), press P: the diagram fills the screen, a clicker steps it,
   and N opens your speaker notes in a second window. A reader who likes
   it can press "Make your own from this" (new in 0.8.0) to open the same flow in their
-  own explAIn-it app, ready to change (set `EXPLAIN_IT_APP_URL` to point
+  browser, in the online editor, ready to change (set `EXPLAIN_IT_APP_URL` to point
   readers at another app). Put the file on
   any static host and embed it in a page with an `<iframe>`.
 - **A picture that plays on GitHub** (new in 0.9.0): one scene as

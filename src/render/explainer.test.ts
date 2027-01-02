@@ -12,7 +12,7 @@ import { encodeWav } from "../audio/wav.ts";
 import { projectBeats } from "../engine/beats/build.ts";
 import { logoBox } from "../engine/overlays/regions.ts";
 import { exportExplain } from "../explain/export.ts";
-import { LOCAL_APP_URL } from "../schema/address.ts";
+import { HOSTED_APP_URL } from "../schema/address.ts";
 import { MADE_WITH } from "../schema/config.ts";
 import { formatErrors, parseWith } from "../schema/errors.ts";
 import {
@@ -387,9 +387,9 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await frame.locator("body[data-ready], body[data-error]").waitFor();
     expect(await frame.locator("body").getAttribute("data-error")).toBeNull();
     expect(await frame.locator(".count").textContent()).toBe(`1 / ${steps().length}`);
-    // Among a chat's messages, the bar is smaller than in the page on its own (48 px).
-    const play = await frame.locator(".play").evaluate((e) => e.getBoundingClientRect().height);
-    expect(play).toBeLessThan(40);
+    // Among a chat's messages, the bar stays low.
+    const bar = await frame.locator(".controls").evaluate((e) => e.getBoundingClientRect().height);
+    expect(bar).toBeLessThan(40);
     await frame.getByRole("button", { name: "Next step" }).click();
     expect(await frame.locator(".count").textContent()).toBe(`2 / ${steps().length}`);
     expect(await frame.locator(".subtitle").textContent()).toBe(subtitleOf(1));
@@ -523,6 +523,44 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
         ).toBe(true);
     }
     await page.close();
+  }, 60_000);
+
+  it("keeps its buttons low, alike and in the text's colour, and larger for a finger (20.12)", async () => {
+    const look = (page: Page) =>
+      page.evaluate(() => {
+        const text = getComputedStyle(document.body).color;
+        const height = (selector: string) =>
+          document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+        const buttons = [...document.querySelectorAll<HTMLElement>(".controls button.icon")].filter(
+          (b) => b.checkVisibility(),
+        );
+        return {
+          around: height(".shell") - height(".viewport"),
+          sizes: [...new Set(buttons.map((b) => b.getBoundingClientRect().height))],
+          plain: buttons.every((b) => {
+            const { color, backgroundColor, boxShadow } = getComputedStyle(b);
+            return color === text && backgroundColor === "rgba(0, 0, 0, 0)" && boxShadow === "none";
+          }),
+          named: buttons.every((b) => b.getAttribute("aria-label")),
+        };
+      });
+    const page = await open();
+    expect(await look(page)).toEqual({ around: 41, sizes: [32], plain: true, named: true });
+    await page.close();
+    const phone = await browser.newPage({
+      viewport: { width: 390, height: 800 },
+      reducedMotion: "reduce",
+      hasTouch: true,
+      isMobile: true,
+    });
+    await phone.goto(pathToFileURL(file).href);
+    await phone.waitForSelector("body[data-ready]");
+    expect(await look(phone)).toEqual({ around: 45, sizes: [36], plain: true, named: true });
+    // A finger near a button's top edge presses it, not the progress line's taller area above it.
+    const next = await box(phone, ".controls .next");
+    await phone.touchscreen.tap(next.x + next.width / 2, next.y + 4);
+    await expect.poll(() => text(phone, ".count")).toBe(`2 / ${steps().length}`);
+    await phone.close();
   }, 60_000);
 
   it("goes full screen and back, by its button and the F key", async () => {
@@ -691,12 +729,12 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     }
   }, 60_000);
 
-  it("links to the local app with the project as an explain block, to make your own from it (12.4)", async () => {
+  it("links to the online editor with the project as an explain block, to make your own from it (12.4)", async () => {
     const page = await open();
     const button = page.locator(".make-own");
     await expect.poll(() => button.isVisible()).toBe(true);
     const link = (await button.getAttribute("data-link")) ?? "";
-    const start = `${LOCAL_APP_URL}/${MAKE_ROUTE}`;
+    const start = `${HOSTED_APP_URL}/${MAKE_ROUTE}`;
     expect(link.startsWith(start)).toBe(true);
     expect(await textFromPayload(link.slice(start.length))).toEqual({
       ok: true,
@@ -763,8 +801,8 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
       );
     // The page's own row steps through the video; the stage's bar, which only shows, is left out.
     expect(await shown(".frame .stage-progress")).toBe(false);
-    expect(await shown(".player > .progress")).toBe(true);
-    await page.locator(".player > .progress span").nth(2).click();
+    expect(await shown(".shell > .progress")).toBe(true);
+    await page.locator(".shell > .progress span").nth(2).click();
     await expect.poll(() => text(page, ".count")).toBe(`3 / ${steps().length}`);
     // The page shows the step's narration as its subtitle; the stage's column leaves no band for it.
     expect(await page.locator(".frame .narration-caption, .frame .step-caption").count()).toBe(0);
@@ -919,6 +957,23 @@ describe.skipIf(!hasChrome)("the interactive page in a browser (Chrome)", () => 
     await plain.goto(pathToFileURL(file).href);
     await plain.waitForSelector("body[data-ready] .made-with");
     const top = await boxes(plain);
+    // The logo is as far from the stage's top as from its side, at any size (20.12).
+    const insets = async () => {
+      const [logo, stage] = await Promise.all([
+        box(plain, ".made-with .brand-logo"),
+        box(plain, ".viewport"),
+      ]);
+      return { top: logo.y - stage.y, right: stage.x + stage.width - logo.x - logo.width };
+    };
+    for (const width of [1280, 900, 690, 390]) {
+      await plain.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(async () => (await box(plain, ".viewport")).width)
+        .toBeGreaterThan(width - 40);
+      const { top: above, right: beside } = await insets();
+      expect(Math.abs(above - beside), `at ${width}`).toBeLessThan(0.6);
+      expect(above).toBeGreaterThanOrEqual(9.5);
+    }
     expect(top.mark.y).toBeGreaterThanOrEqual(top.stage.y);
     expect(top.mark.y + top.mark.height).toBeLessThanOrEqual(top.stage.y + top.margin);
     await plain.setViewportSize(phone);

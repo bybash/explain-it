@@ -114,7 +114,7 @@ export const ExplainerDataSchema = z.object({
   /** Notes on the graph's parts (decision 088), checked against the graph and script when the page opens. */
   notes: z.unknown().optional(),
   mode: RenderedThemeModeSchema,
-  /** Where "Make your own from this" opens the project (12.4); the local app when none is named. */
+  /** Where "Make your own from this" opens the project (12.4); the online editor when none is named. */
   app: z
     .url({ protocol: /^https?$/ })
     .refine(
