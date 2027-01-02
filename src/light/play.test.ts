@@ -1,6 +1,9 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { request } from "node:http";
+import { createServer, request } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -150,6 +153,31 @@ describe.skipIf(!hasChrome)("openexplain play in a browser (Chrome)", () => {
     expect(await page.evaluate(() => "ran" in window)).toBe(false);
     await context.close();
   });
+
+  it("goes on to the editor's address from the page edit opens, however long it is", async () => {
+    const file = join(dir, "long story.explain");
+    // Comments that do not compress, past every limit a program that opens addresses has.
+    const noise = Array.from({ length: 3000 }, () => `// ${randomUUID()}`).join("\n");
+    writeFileSync(file, `${noise}\n${story("Long")}`);
+    const opened: string[] = [];
+    const printed: string[] = [];
+    const editor = createServer((_, answer) => answer.end("the editor")).listen(0, "127.0.0.1");
+    await once(editor, "listening");
+    const { port } = editor.address() as AddressInfo;
+    const at = {
+      ...io(opened),
+      env: { EXPLAIN_IT_APP_URL: `http://127.0.0.1:${port}` },
+      log: (line: string) => printed.push(line),
+    };
+    expect(await lightCommand(["edit", file], at)).toBe(0);
+    expect(printed[0]?.length).toBeGreaterThan(60_000);
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(opened[0] ?? "").href);
+    await page.getByText("the editor", { exact: true }).waitFor();
+    expect(page.url()).toBe(printed[0]);
+    await page.close();
+    editor.close();
+  }, 30_000);
 
   it("with --watch, shows a saved change, says what broke, and plays again once mended", async () => {
     const file = join(dir, "live.explain");

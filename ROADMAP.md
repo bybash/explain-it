@@ -464,6 +464,7 @@ voice, video and the gates.
 | 20.4 ✅ | **The skill around the file**: write, check, play; a comment at the top of a new file that says how to play it; `openexplain init` for `AGENTS.md` | The comment stays through import, an edit in the app and export |
 | 20.5 ✅ | **Published as openexplain**: the repository, the packages and the command, in place of `bybash` (decision 137) | Nothing we ship or tell people to run names the old packages, but for a note that they moved |
 | 20.6 ✅ | **Said by what it does**: the npm packages, the agent plugin and the image describe writing and playing a `.explain` file, not making a video, and the npm packages have keywords | A search for a diagram or a walkthrough can find the packages, and each one says what it is |
+| 20.7 ✅ | **`edit`**: a `.explain` file opens as a copy in the online editor, under its own name, and comes back with Save as .explain (decision 138) | From a file, one command opens it in the editor, a long one and one with a mistake too |
 
 ## Feedback (2026-11-24)
 
@@ -673,6 +674,11 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 20.7
+
+- **Saving to the same file** from the editor, where the browser can (Chrome and Edge).
+- **The local app has no page for `edit`**: with `EXPLAIN_IT_APP_URL` naming it, the command opens its home.
 
 ### From 20.5
 

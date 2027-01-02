@@ -1809,6 +1809,10 @@ the same name (decision 137); the app is `@openexplain/app` (decision 066).
   install. `check` on a project folder is still the app's.
   `init` offers one line on the format for the folder's `AGENTS.md`, and adds
   it, once, only after a yes in the terminal or as `--yes` (20.4).
+- **`edit` opens a copy in the online editor** (20.7, decision 138), at
+  `#/edit?explain=<payload>&file=<name>` of the hosted app (or `EXPLAIN_IT_APP_URL`), through a
+  page in the cache that goes on to it. It prints the address, and `--no-open` does
+  only that. The file itself is never written; one with a mistake opens too.
 - **The launcher** has no dependencies, so npx installs it at once. On its
   first run it installs the app of its own version with npm into
   `<cache>/app/<version>`, then runs the app's command with the same

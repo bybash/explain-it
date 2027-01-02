@@ -50,6 +50,8 @@ describe("which commands need no app", () => {
     [["play", "a.explain"], true],
     [["play"], true],
     [["link", "a.explain"], true],
+    [["edit", "a.explain"], true],
+    [["edit"], true],
     [["init"], true],
     [["--help"], true],
     [["check", "--help"], true],
@@ -193,5 +195,77 @@ describe("openexplain link <file.explain>", () => {
   it("makes no link for a file that does not read", async () => {
     expect(await run(["link", file("bad.explain", "nonsense\n")])).toBe(1);
     expect(out).toEqual([]);
+  });
+});
+
+describe("openexplain edit <file.explain>", () => {
+  const carried = async (address = "") => {
+    const { hash } = new URL(address);
+    const query = new URLSearchParams(hash.slice("#/edit?".length));
+    return { text: await textFromPayload(query.get("explain") ?? ""), file: query.get("file") };
+  };
+
+  it("opens the editor on the whole file, under its own name, and says how to bring it back", async () => {
+    expect(await run(["edit", file("log in.explain", STORY)])).toBe(0);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatch(/^https:\/\/app\.explain-it\.dev\/#\/edit\?explain=/);
+    expect(await carried(out[0])).toEqual({
+      text: { ok: true, value: STORY },
+      file: "log in.explain",
+    });
+    expect(err.join(" ")).toMatch(/nothing was uploaded.*Save as \.explain/);
+    expect(readFileSync(join(dir, "log in.explain"), "utf8")).toBe(STORY);
+  });
+
+  it("opens a page that goes on to it, so no program gets the address itself", async () => {
+    await run(["edit", file("pay.explain", STORY)]);
+    const [page = ""] = opened;
+    expect(page.startsWith(join(dir, "pages"))).toBe(true);
+    expect(readFileSync(page, "utf8")).toContain(`location.replace(${JSON.stringify(out[0])})`);
+    // The page `play` makes of the same file is another.
+    await run(["play", join(dir, "pay.explain")]);
+    expect(opened[1]).not.toBe(page);
+  });
+
+  it("only prints the address with --no-open, for the app EXPLAIN_IT_APP_URL names", async () => {
+    const env = { EXPLAIN_IT_APP_URL: "http://127.0.0.1:5180/" };
+    expect(await run(["edit", file("pay.explain", STORY), "--no-open"], env)).toBe(0);
+    expect(out[0]).toMatch(/^http:\/\/127\.0\.0\.1:5180\/#\/edit\?/);
+    expect(opened).toEqual([]);
+    // Nothing has a copy yet, so it does not say so.
+    expect(err.join(" ")).toMatch(/^Opened, the address puts a copy/);
+  });
+
+  it("keeps any name a file may have, and opens it, however long", async () => {
+    for (const name of [
+      "a&b #1.explain",
+      "“giriş” <script>.explain",
+      `${"流".repeat(79)}.explain`,
+    ]) {
+      await run(["edit", file(name, STORY)]);
+      expect((await carried(out.at(-1))).file).toBe(name);
+      expect(readFileSync(opened.at(-1) ?? "", "utf8")).toContain("location.replace(");
+    }
+  });
+
+  it("opens a file with a mistake too, and names its line", async () => {
+    const bad = STORY.replace("Shop -> Bank: charge", "charge the bank");
+    expect(await run(["edit", file("bad.explain", bad)])).toBe(0);
+    expect(err[0]).toContain("line 7");
+    expect((await carried(out[0])).text).toEqual({ ok: true, value: bad });
+  });
+
+  it("says that a logo's picture stays behind", async () => {
+    await run(["edit", file("logo.explain", `logo: logo.svg\n${STORY}`)]);
+    expect(err.join(" ")).toContain("logo");
+  });
+
+  it.each([
+    ["no file", ["edit"], 2],
+    ["two files", ["edit", "a.explain", "b.explain"], 2],
+    ["a file that is not there", ["edit", "/nowhere/a.explain"], 1],
+  ])("%s", async (_, argv, code) => {
+    expect(await run(argv)).toBe(code);
+    expect(opened).toEqual([]);
   });
 });
