@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import server from "../../server.json" with { type: "json" };
 import { FONTS } from "../engine/theme/fonts.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
+import { VERSION } from "../version.ts";
 import {
   appManifest,
   launcherManifest,
@@ -70,6 +72,16 @@ describe("the launcher's npm package", () => {
     });
     expect(manifest).not.toHaveProperty("dependencies");
     expect(manifest).not.toHaveProperty("optionalDependencies");
+  });
+
+  it("is the package the MCP Registry's entry names, of the same version and name (20.8)", () => {
+    const { mcpName } = manifest;
+    expect(server).toMatchObject({ name: mcpName, version: VERSION });
+    expect(server.packages).toMatchObject([
+      { registryType: "npm", identifier: "openexplain", version: VERSION },
+    ]);
+    // The registry's own limit.
+    expect(server.description.length).toBeLessThanOrEqual(100);
   });
 
   it("refuses any import that is not Node's own", () => {

@@ -181,6 +181,8 @@ jobs:
             $node package/src/launcher/main.js play story.explain --no-open --out page.html
             grep -q 'ExplainIt.mount' page.html
             $node package/src/launcher/main.js link story.explain | grep -q '/watch#/make?explain='
+            echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+              | $node package/src/launcher/main.js mcp | grep -q '"name":"openexplain"'
           done
           [ ! -e "$CACHE_DIR/app" ] || { echo "the app was installed"; exit 1; }
       # A CDN serves these by name (decision 104). player.test.ts plays the script itself.

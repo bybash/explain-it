@@ -68,7 +68,7 @@ npm run llm:record                                 # record the LLM fixtures in 
 npm run build:engine                               # build the render page into dist/render, the interactive page into dist/explainer, the player package into dist/player, and the launcher's commands for a .explain file into dist/light
 npx openexplain render examples/oauth-login         # render a project to out/ (needs Chrome and ffmpeg)
 npx openexplain check examples/oauth-login          # all checks into checks.json, and contact-sheet.png (needs Chrome and ffmpeg)
-npx openexplain play flow.explain --watch           # plays a file in the browser, and each change; also check, link and edit (needs npm run build:engine)
+npx openexplain play flow.explain --watch           # plays a file in the browser, and each change; also check, link, edit and mcp (needs npm run build:engine)
 npx openexplain export examples/oauth-login         # a project as an explain block (SPEC, The `explain` format); what it cannot say goes to stderr
 npx openexplain import flow.explain                 # a project from an explain block (or a .excalidraw drawing's graph), into projects/ at its graph gate
 npx openexplain voice add <owner/name>              # install a voice model from Hugging Face into cache/voices/ (decision 073)

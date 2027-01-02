@@ -134,6 +134,7 @@ describe.skipIf(!hasChrome)("openexplain play in a browser (Chrome)", () => {
     log: () => {},
     error: () => {},
     open: (target: string) => opened.push(target),
+    serve: async () => {},
     ...(signal ? { signal } : {}),
   });
 

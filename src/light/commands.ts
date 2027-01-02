@@ -6,13 +6,16 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { HOSTED_APP_URL } from "../schema/address.ts";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { HOSTED_APP_URL, LAUNCHER_PACKAGE } from "../schema/address.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { formatErrors, type ValidationError } from "../schema/errors.ts";
 import { blockProject } from "../share/block.ts";
 import { editLink, hostedLink, linkPayload, makeOwnLink } from "../share/link.ts";
+import { chatPage } from "./chat-page.ts";
 import { AGENTS_FILE, init } from "./init.ts";
 import { asksHelp } from "./is-light.ts";
+import { createStoryServer } from "./mcp.ts";
 import { forwardPage, PAGE_MARK, storyPage } from "./page.ts";
 import { lookNotes, readStory, readText, summary } from "./story-file.ts";
 import { servePage } from "./watch.ts";
@@ -21,6 +24,7 @@ export const LIGHT_USAGE = `  openexplain check <file.explain>...               
   openexplain play  <file.explain> [--watch] [--out <page.html>] [--no-open]   play it in the browser, from one page that works offline
   openexplain link  <file.explain>                    a link that carries the file and plays it for anyone who has it
   openexplain edit  <file.explain> [--no-open]        opens a copy in the online editor; Save as .explain there brings it back
+  openexplain mcp                                     the same for a coding agent, as an MCP server it starts itself
   openexplain init  [--yes]                           offers one line for this folder's AGENTS.md, so coding agents know the format`;
 
 const HELP = `usage, for a .explain file (the format: https://github.com/openexplain/explain-it/blob/main/docs/format.md):
@@ -48,6 +52,8 @@ export type LightIo = {
   readonly open: (target: string) => void;
   /** Ends `play --watch`. */
   readonly signal?: AbortSignal;
+  /** Serves an agent on this process's input and output, until it leaves. */
+  readonly serve: (server: McpServer) => Promise<void>;
 };
 
 /** Runs one of them. Returns the exit code: 0, 1 when a file does not read, 2 for bad usage. */
@@ -61,6 +67,8 @@ export const lightCommand = async (argv: readonly string[], io: LightIo): Promis
     if (rest.some((argument) => argument !== "--yes")) return misused("init takes only --yes");
     return init(join(io.cwd, AGENTS_FILE), { yes: rest.length > 0 }, io);
   }
+  if (command === "mcp" && !asksHelp(rest))
+    return rest.length > 0 ? misused("mcp takes nothing") : mcp(io);
   if (
     asksHelp(rest) ||
     (command !== "check" && command !== "play" && command !== "link" && command !== "edit")
@@ -130,6 +138,30 @@ const pageFor = (file: string, dir: string, ending = ".html") => {
   );
 };
 
+/** The app that links and pages lead to. */
+const appIn = (io: LightIo) => io.env.EXPLAIN_IT_APP_URL || HOSTED_APP_URL;
+
+/** The player's script; undefined, and said, when it is not there. */
+const playerIn = async (io: LightIo): Promise<string | undefined> => {
+  const player = await readFile(io.playerScript, "utf8").catch(() => undefined);
+  if (player === undefined)
+    io.error(
+      `${io.playerScript}: the player is not built; in a checkout, run npm run build:engine`,
+    );
+  return player;
+};
+
+/** Serves one agent. Its output is the agent's, so what a person should know goes to the error output. */
+const mcp = async (io: LightIo): Promise<number> => {
+  const player = await playerIn(io);
+  if (player === undefined) return 1;
+  io.error(
+    `An MCP server for a coding agent, which starts it itself. In Claude Code: claude mcp add ${LAUNCHER_PACKAGE} -- npx -y ${LAUNCHER_PACKAGE} mcp`,
+  );
+  await io.serve(createStoryServer({ page: chatPage({ player, app: appIn(io) }) }));
+  return 0;
+};
+
 const play = async (
   file: string,
   values: { readonly out?: string; readonly watch?: boolean; readonly "no-open"?: boolean },
@@ -137,14 +169,9 @@ const play = async (
   misused: (problem: string) => number,
 ): Promise<number> => {
   if (values.watch && values.out !== undefined) return misused("--watch writes no page for --out");
-  const player = await readFile(io.playerScript, "utf8").catch(() => undefined);
-  if (player === undefined) {
-    io.error(
-      `${io.playerScript}: the player is not built; in a checkout, run npm run build:engine`,
-    );
-    return 1;
-  }
-  const app = io.env.EXPLAIN_IT_APP_URL || HOSTED_APP_URL;
+  const player = await playerIn(io);
+  if (player === undefined) return 1;
+  const app = appIn(io);
   const show = (target: string) => {
     io.log(target);
     if (!values["no-open"]) io.open(target);
@@ -243,8 +270,7 @@ const edit = async (
     report(file, text.errors, io);
     return 1;
   }
-  const app = io.env.EXPLAIN_IT_APP_URL || HOSTED_APP_URL;
-  const address = editLink(app, await linkPayload(text.value), basename(file));
+  const address = editLink(appIn(io), await linkPayload(text.value), basename(file));
   const read = await blockProject(text.value);
   if (!read.ok) report(file, read.errors, io);
   io.log(address);

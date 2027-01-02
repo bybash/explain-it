@@ -47,6 +47,16 @@ To have every coding agent in a repository know the format, run
 `npx -y openexplain init` in it: it offers one line for `AGENTS.md`, and adds it
 only after your yes.
 
+**From your agent's chat** (new in 0.15.0): a small MCP server gives it the
+format, a check, and the player, drawn in chats that show MCP Apps. It takes the
+story's text, reads and writes no file, and installs nothing. In Claude Code:
+
+```sh
+claude mcp add openexplain -- npx -y openexplain mcp
+```
+
+Elsewhere, add a server with the command `npx` and the arguments `-y openexplain mcp`.
+
 **For voice, video and the visual editor**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
 Start both with [Node.js 24](https://nodejs.org).
 

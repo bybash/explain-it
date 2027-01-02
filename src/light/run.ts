@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { lightCommand } from "./commands.ts";
 import { opener } from "./opener.ts";
 
@@ -41,5 +42,7 @@ export const runLight = (
         .unref();
     },
     signal: stop.signal,
+    // The agent ends it by closing its input, and then nothing keeps this process.
+    serve: (server) => server.connect(new StdioServerTransport()),
   });
 };

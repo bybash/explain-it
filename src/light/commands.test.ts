@@ -21,6 +21,7 @@ let dir = "";
 let out: string[] = [];
 let err: string[] = [];
 let opened: string[] = [];
+let served = 0;
 const run = (argv: readonly string[], env: Record<string, string> = {}) =>
   lightCommand(argv, {
     env,
@@ -31,6 +32,9 @@ const run = (argv: readonly string[], env: Record<string, string> = {}) =>
     log: (line) => out.push(line),
     error: (line) => err.push(line),
     open: (target) => opened.push(target),
+    serve: async () => {
+      served += 1;
+    },
   });
 const file = (name: string, text: string) => {
   writeFileSync(join(dir, name), text);
@@ -40,7 +44,7 @@ const file = (name: string, text: string) => {
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "explain-it-light-"));
   writeFileSync(join(dir, "player.js"), "/* the player, with </script> in it and a $& */");
-  [out, err, opened] = [[], [], []];
+  [out, err, opened, served] = [[], [], [], 0];
 });
 
 describe("which commands need no app", () => {
@@ -52,6 +56,7 @@ describe("which commands need no app", () => {
     [["link", "a.explain"], true],
     [["edit", "a.explain"], true],
     [["edit"], true],
+    [["mcp"], true],
     [["init"], true],
     [["--help"], true],
     [["check", "--help"], true],
@@ -267,5 +272,19 @@ describe("openexplain edit <file.explain>", () => {
   ])("%s", async (_, argv, code) => {
     expect(await run(argv)).toBe(code);
     expect(opened).toEqual([]);
+  });
+});
+
+describe("openexplain mcp", () => {
+  it("serves the agent that started it, and keeps its own words off the output", async () => {
+    expect(await run(["mcp"])).toBe(0);
+    expect(served).toBe(1);
+    expect(out).toEqual([]);
+    expect(err.join(" ")).toContain("claude mcp add openexplain -- npx -y openexplain mcp");
+  });
+
+  it("takes nothing after it", async () => {
+    expect(await run(["mcp", "story.explain"])).toBe(2);
+    expect(served).toBe(0);
   });
 });
