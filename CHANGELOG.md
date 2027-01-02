@@ -3,6 +3,16 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.15.0](https://github.com/openexplain/explain-it/compare/v0.14.1...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* **launcher:** edit opens a file in the online editor [20.7] ([#288](https://github.com/openexplain/explain-it/issues/288)) ([6155816](https://github.com/openexplain/explain-it/commit/6155816a18453ec9e6898abd24b6498ca6bacb82))
+* **launcher:** openexplain mcp, a story in the chat with no app [20.8] ([#289](https://github.com/openexplain/explain-it/issues/289)) ([2fe0acb](https://github.com/openexplain/explain-it/commit/2fe0acb15b19497e6b3120779b3511018292865f))
+* **npm:** say what the packages do, with keywords [20.6] ([#286](https://github.com/openexplain/explain-it/issues/286)) ([f822a7d](https://github.com/openexplain/explain-it/commit/f822a7d44832ddfa3f70204e712fbac4e18fd4a0))
+* **player:** a player that leaves its page leaves nothing behind [20.9] ([#290](https://github.com/openexplain/explain-it/issues/290)) ([0354de9](https://github.com/openexplain/explain-it/commit/0354de97e1917cb19791a85c44a379d684f42bf6))
+
 ## [0.14.1](https://github.com/openexplain/explain-it/compare/v0.14.0...v0.14.1) (2027-01-01)
 
 - **`play --watch` no longer misses a quick save.** When you saved a file while

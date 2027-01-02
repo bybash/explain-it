@@ -1,6 +1,6 @@
 {
   "name": "explain-it",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "description": "Write a .explain file and play it as an animated walkthrough.",
   "license": "MIT",
   "private": true,

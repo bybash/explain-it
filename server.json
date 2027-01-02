@@ -3,15 +3,25 @@
   "name": "io.github.openexplain/openexplain",
   "title": "Explain It",
   "description": "Write a .explain story of a flow and play it in the chat as an animated walkthrough.",
-  "repository": { "url": "https://github.com/openexplain/explain-it", "source": "github" },
-  "version": "0.14.1",
+  "repository": {
+    "url": "https://github.com/openexplain/explain-it",
+    "source": "github"
+  },
+  "version": "0.15.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "openexplain",
-      "version": "0.14.1",
-      "transport": { "type": "stdio" },
-      "packageArguments": [{ "type": "positional", "value": "mcp" }]
+      "version": "0.15.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
     }
   ]
 }
