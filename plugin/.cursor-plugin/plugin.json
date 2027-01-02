@@ -1,7 +1,7 @@
 {
   "name": "explain-it",
   "displayName": "explAIn-it",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Have your coding agent explain a flow or a code change as a .explain file you can play. Voice and video are optional extras.",
   "author": {
     "name": "explAIn-it"

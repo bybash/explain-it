@@ -2,7 +2,7 @@
   "name": "explain-it",
   "displayName": "Explain It: play .explain files",
   "publisher": "openexplain",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "See a .explain story play beside its text, with mistakes underlined, and in Markdown previews.",
   "license": "MIT",
   "type": "commonjs",
