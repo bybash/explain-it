@@ -3,6 +3,17 @@
 What each release adds, for people who use explAIn-it. The plan and the
 reasons are in [`ROADMAP.md`](ROADMAP.md) and [`docs/decisions/`](docs/decisions/README.md).
 
+## [0.16.0](https://github.com/openexplain/explain-it/compare/v0.15.0...v0.16.0) (2027-01-02)
+
+
+### Features
+
+* **markdown:** a story plays in Docusaurus, Starlight and VitePress [14.1b] ([#294](https://github.com/openexplain/explain-it/issues/294)) ([92c8b9b](https://github.com/openexplain/explain-it/commit/92c8b9b52ce65615a1cdb4d9db314498feb33f25))
+* **player:** the player waits for a reader [14.1a] ([#293](https://github.com/openexplain/explain-it/issues/293)) ([afc712d](https://github.com/openexplain/explain-it/commit/afc712dd2b6d06a2982127ba45fddaba347b91e2))
+* **plugin:** the plugin plays a story in the chat [20.10] ([#292](https://github.com/openexplain/explain-it/issues/292)) ([c2e88e8](https://github.com/openexplain/explain-it/commit/c2e88e8df0872f47a8ce110bb8a5b63e94d3ac69))
+* **vscode:** a story plays beside its file in VS Code [14.6] ([#295](https://github.com/openexplain/explain-it/issues/295)) ([c176f3c](https://github.com/openexplain/explain-it/commit/c176f3cdc3450468f6daf0c9e6f99a34d04992a4))
+* **web:** the local editors, removed [20.11] ([#296](https://github.com/openexplain/explain-it/issues/296)) ([6e3cbbe](https://github.com/openexplain/explain-it/commit/6e3cbbe572437f3cf970f5805e00891f5f108163))
+
 ## [0.15.0](https://github.com/openexplain/explain-it/compare/v0.14.1...v0.15.0) (2027-01-02)
 
 - **Open a file in the online editor, and get it back.**
