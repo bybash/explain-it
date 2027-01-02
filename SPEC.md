@@ -1345,18 +1345,20 @@ default address. A stdio shim that starts the app when it is not running
 comes later.
 
 **The plugin** (decision 076). `plugin/` is one plugin for Cursor and
-Claude Code. It carries the MCP server's address and a skill: write a `.explain`
-file, check it and play it, with no app (decision 136). The app is for a
+Claude Code. It carries two MCP servers and a skill: write a `.explain`
+file, check it and play it, with no app (decision 136). `openexplain` is the chat's own
+server (decision 139), which the agent starts with `npx -y openexplain mcp`; `explain-it` is the
+running app's address. The app is for a
 voice, a video or a pull request's pack; for those the skill says when to show the page with
 `show_explainer`, and in Claude Code, publishing `explainer.html` as a claude.ai
 artifact when the user asks. It has three manifests side by side: the open Agent Plugins
 format (`plugin.json`, `mcp.json`); Claude Code's (`.claude-plugin/plugin.json`);
 and Cursor's (`.cursor-plugin/plugin.json`, with a logo), which is what
 Cursor reads, as its own plugins show (7.8b). Claude Code and Cursor both
-connect with `.mcp.json`, a server of type `http`. All are named
+connect to the app with a server of type `http`. All are named
 `explain-it` and carry the app's version. The repository is a marketplace for each:
 `.claude-plugin/marketplace.json` and `.cursor-plugin/marketplace.json` list
-`plugin/`. The plugin starts nothing: for the parts that need it, the app must already be running.
+`plugin/`. The plugin never starts the app: for the parts that need it, it must already be running.
 
 ## Mermaid
 

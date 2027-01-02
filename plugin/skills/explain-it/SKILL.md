@@ -26,6 +26,9 @@ no running app.
    npx -y openexplain play <name>.explain
    ```
 
+   In a chat that draws MCP Apps (Cursor, VS Code, Claude Desktop), call `show_story` with
+   the file's text instead, and the story plays right there. Claude Code in a terminal draws none.
+
    Add `--no-open` where there is no screen. While the user asks for changes,
    run it in the background with `--watch`: each save shows at once.
 
@@ -106,10 +109,10 @@ The whole format, with looks, notes on parts and code:
 
 Only these need the app: a spoken voice, music, an MP4 or a GIF, or the
 summary and pictures to post on a pull request. It runs on the user's machine, and this plugin
-connects you to its MCP server at `http://127.0.0.1:3975/mcp` (in Claude Code,
+connects you to its MCP server, `explain-it`, at `http://127.0.0.1:3975/mcp` (in Claude Code,
 on the port in `EXPLAIN_IT_PORT` when the user set one).
 
-- **If its tools are missing**, say the app takes about 740 MB and Node 24, and
+- **If its tools are missing** (`check_story` and `show_story` are not its own; they need no app), say the app takes about 740 MB and Node 24, and
   let the user start it: `npx -y openexplain`. Never install it
   unasked, and offer the `.explain` file meanwhile.
 - **Read the guide first**: call `get_guide` once per session. It holds the

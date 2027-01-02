@@ -5,6 +5,7 @@ import { EXPLAIN_GUIDE } from "../guidance/explain.ts";
 import { DEFAULT_HOST, DEFAULT_PORT, FORMAT_URL, LAUNCHER_PACKAGE } from "../schema/address.ts";
 import { MCP_PATH, MCP_SERVER_NAME, PROMPT_NAMES, TOOL_NAMES } from "../schema/mcp.ts";
 import { RENDER_FILES } from "../schema/render.ts";
+import { STORY_SERVER_NAME, STORY_TOOLS } from "../schema/story-mcp.ts";
 import { PORT_VARIABLE } from "./listen.ts";
 
 /** Where the plugin finds the app's MCP endpoint: the app started with its defaults. */
@@ -12,6 +13,10 @@ const MCP_URL = `http://${DEFAULT_HOST}:${DEFAULT_PORT}${MCP_PATH}`;
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const skill = read(`plugin/skills/${MCP_SERVER_NAME}/SKILL.md`);
 const json = (path: string) => JSON.parse(read(path)) as Record<string, unknown>;
+/** The chat's own server (decision 139), which the agent starts itself: no app, so no address. */
+const STORY_SERVER = {
+  [STORY_SERVER_NAME]: { type: "stdio", command: "npx", args: ["-y", LAUNCHER_PACKAGE, "mcp"] },
+};
 /** The Agent Plugins schemas the plugin's manifests follow. */
 const AGENT_PLUGINS_SCHEMAS = "https://agent-plugins.org/schemas/1.0.0";
 
@@ -23,17 +28,21 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
     });
     expect(json("plugin/mcp.json")).toEqual({
       $schema: `${AGENT_PLUGINS_SCHEMAS}/mcp.schema.json`,
-      mcpServers: { [MCP_SERVER_NAME]: { type: "streamable-http", url: MCP_URL } },
+      mcpServers: {
+        ...STORY_SERVER,
+        [MCP_SERVER_NAME]: { type: "streamable-http", url: MCP_URL },
+      },
     });
   });
 
-  it("is a Claude Code plugin of the same name, connecting as the repository's .mcp.json does", () => {
+  it("is a Claude Code plugin of the same name, connecting to the app as the repository's .mcp.json does", () => {
     // The same manifest but for the open format's schema: nothing can drift between the two.
     const { $schema, ...open } = json("plugin/plugin.json");
     expect(json("plugin/.claude-plugin/plugin.json")).toEqual(open);
     // As the repository's own .mcp.json, but on the port the user set, as the app is (6.14).
     expect(json("plugin/.mcp.json")).toEqual({
       mcpServers: {
+        ...STORY_SERVER,
         [MCP_SERVER_NAME]: {
           type: "http",
           url: `http://${DEFAULT_HOST}:\${${PORT_VARIABLE}:-${DEFAULT_PORT}}${MCP_PATH}`,
@@ -54,7 +63,7 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
       category: "integrations",
       skills: "./skills/",
       // Inline, at the default address: Cursor has not been shown to read `${VAR:-default}`.
-      mcpServers: { [MCP_SERVER_NAME]: { type: "http", url: MCP_URL } },
+      mcpServers: { ...STORY_SERVER, [MCP_SERVER_NAME]: { type: "http", url: MCP_URL } },
     });
     expect(existsSync(new URL("../../plugin/assets/logo.svg", import.meta.url))).toBe(true);
   });
@@ -99,10 +108,15 @@ describe("the plugin for Cursor and Claude Code (7.8)", () => {
     expect(skill).toContain(`\`${RENDER_FILES.explainer}\``);
   });
 
-  it("names only tools and prompts the server has", () => {
+  it("names only tools and prompts the two servers have", () => {
     const named = new Set([...skill.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map((m) => m[1]));
-    const known = new Set<string>([...Object.values(TOOL_NAMES), ...Object.values(PROMPT_NAMES)]);
+    const known = new Set<string>([
+      ...Object.values(TOOL_NAMES),
+      ...Object.values(PROMPT_NAMES),
+      ...Object.values(STORY_TOOLS),
+    ]);
     expect([...named].filter((name) => name && !known.has(name))).toEqual([]);
     expect(named.size).toBeGreaterThan(5);
+    expect(named).toContain(STORY_TOOLS.show);
   });
 });
