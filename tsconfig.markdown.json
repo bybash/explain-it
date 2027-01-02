@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.package.json",
+  "compilerOptions": {
+    "outDir": "package-build/markdown",
+    "rootDir": "src",
+    "declaration": true
+  },
+  "include": ["src/markdown"],
+  "exclude": ["src/**/*.test.ts"]
+}

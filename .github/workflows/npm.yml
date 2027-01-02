@@ -22,6 +22,9 @@ on:
       - src/launcher/**
       - src/light/**
       - src/player/**
+      - src/markdown/**
+      - vite.loader.config.ts
+      - tsconfig.markdown.json
       - vite.light.config.ts
       - src/render/browser.ts
       - src/render/headless-shell.ts
@@ -165,7 +168,7 @@ jobs:
           npm run build:engine
           npm run package
           mkdir -p "$RUNNER_TEMP/packs"
-          npm pack ./package-build/app ./package-build/launcher ./package-build/player --pack-destination "$RUNNER_TEMP/packs"
+          npm pack ./package-build/app ./package-build/launcher ./package-build/player ./package-build/markdown --pack-destination "$RUNNER_TEMP/packs"
       # Out of the packed launcher, on this Node and the oldest one it says it runs on
       # (decision 135). An app folder in the cache would mean something was installed.
       - name: A .explain file is checked, played and linked with no app
@@ -192,6 +195,17 @@ jobs:
           grep -qx package/explain-player.js player-files.txt
           grep -qx package/explain-loader.js player-files.txt
           grep -q '^package/fonts/.*\.woff2$' player-files.txt
+      # markdown.test.ts tries them in each engine; here, that a site finds them by their names.
+      - name: The Markdown plugins install with nothing else, and each has its way in
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir docs-site && cd docs-site && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/packs/openexplain-markdown-*.tgz
+          [ "$(ls node_modules/@openexplain)" = markdown ] && [ "$(ls node_modules)" = @openexplain ]
+          node --input-type=module -e '
+            const names = { "": "loaderScript", "/remark": "remarkExplainIt", "/satteri": "satteriExplainIt", "/markdown-it": "markdownItExplainIt" };
+            for (const [path, name] of Object.entries(names))
+              if (!(await import("@openexplain/markdown" + path))[name]) throw new Error(path + " has no " + name);'
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-${{ matrix.target }}
@@ -243,6 +257,7 @@ jobs:
             ${{ runner.temp }}/packs/openexplain-app-*.tgz
             ${{ runner.temp }}/packs/openexplain-[0-9]*.tgz
             ${{ runner.temp }}/packs/openexplain-player-*.tgz
+            ${{ runner.temp }}/packs/openexplain-markdown-*.tgz
           if-no-files-found: error
 
   publish:
@@ -288,11 +303,11 @@ jobs:
               npm publish "./packages/$target" --access public --provenance
             fi
           done
-      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it, and the player
+      - name: Publish the app, after the ffmpeg it depends on, then the launcher that installs it, the player and the plugins that name it
         run: |
           version=$(node -p 'require("./package.json").version')
           for pack in "@openexplain/app:openexplain-app" "openexplain:openexplain" \
-            "@openexplain/player:openexplain-player"; do
+            "@openexplain/player:openexplain-player" "@openexplain/markdown:openexplain-markdown"; do
             name=${pack%%:*}
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published"

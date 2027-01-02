@@ -145,3 +145,4 @@ later record supersedes an earlier one and says so.
 | [139](139-mcp-without-the-app.md) | An MCP server without the app |
 | [140](140-a-player-that-leaves.md) | A player that leaves its page |
 | [141](141-the-player-waits-for-a-reader.md) | The player waits for a reader |
+| [142](142-one-package-of-markdown-plugins.md) | One package of Markdown plugins |

@@ -33,7 +33,7 @@ Payments: external
 | Place | How |
 |---|---|
 | A file | A name ending in `.explain`, in UTF-8 |
-| Markdown | A fenced block named `explain-it` |
+| Markdown | A fenced block named `explain-it`; [a plugin](../src/markdown/README.md) plays it in Docusaurus, Astro Starlight and VitePress |
 | A web page | `<script type="text/vnd.explain-it">` inside `<explain-it-player>` |
 
 A page that plays a story needs one script:

@@ -75,7 +75,7 @@ npx openexplain voice add <owner/name>              # install a voice model from
 docker build -t explain-it .                       # the image: the app and the CLI with Chromium and ffmpeg (README, Docker)
 sh scripts/ffmpeg/build.sh build                   # explAIn-it's own ffmpeg for this machine into build/ (a minute; a C compiler, and nasm on Intel)
 node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, from what build.sh wrote
-npm run package                                    # the npm packages in package-build/: app/, launcher/ and player/ (after npm run build and build:engine); then npm pack each
+npm run package                                    # the npm packages in package-build/: app/, launcher/, player/ and markdown/ (after npm run build and build:engine); then npm pack each
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
 node scripts/release-notes.ts 1.2.3                # a version's CHANGELOG.md section, as its GitHub release's notes (CI runs it on a release)
