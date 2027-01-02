@@ -1942,6 +1942,14 @@ it, it still works:
 - The interactive page is built from the same code: a mount function told
   whether it owns the window, so `explainer.html` is the same to a reader.
 
+### The Markdown plugins
+
+`@openexplain/markdown` (14.1b, decision 142) makes an `explain-it` fenced block play on a docs site. It has a plugin
+for each engine: `/remark` (Docusaurus), `/satteri` (Astro and Starlight, since Astro 7) and `/markdown-it` (VitePress).
+Each puts an `<explain-it-player>` in the block's place, with the story as its text, and leaves every other block to the
+site. `loaderScript` is the loader's address, at the package's own version, which the site adds to its pages. The package
+has no dependencies.
+
 ### Docker
 
 A slim Node base (Debian) with Chrome's headless shell and an ffmpeg built
@@ -1988,7 +1996,8 @@ src/
   share/       the outputs' pure parts: card, Mermaid, the interactive page's steps
   explainer/   the interactive page (browser), written into each render
   light/       check, play and link for a `.explain` file, with only the core: the launcher carries them (20.3)
-  player/      the player package (browser): the interactive page in an element of any page (12.1)
+  player/      the player package (browser): the interactive page in an element of any page (12.1), and its loader (14.1a)
+  markdown/    the Markdown plugins package: an `explain-it` block as a player, for remark, Sätteri and markdown-it (14.1b)
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate
   explain/     the `explain` format: read and write

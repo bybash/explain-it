@@ -1,4 +1,4 @@
-// Makes explAIn-it's two npm packages in package-build/.
+// Makes explAIn-it's npm packages in package-build/.
 // package-build/app, the app (@openexplain/app, decision 065): src/ as
 // JavaScript in the same layout (Node strips no types under node_modules), the
 // pages built into dist/, and the files the app reads (assets, examples,
@@ -10,8 +10,10 @@
 // script, and the player they put in a page (decision 135).
 // package-build/player, `@openexplain/player` (12.1, decision 103): the
 // player's one script for any page, with the licences of what it bundles.
+// package-build/markdown, `@openexplain/markdown` (14.1b, decision 142): the
+// plugins that make a docs site's `explain-it` blocks play, with no dependencies.
 // Usage: npm run build && npm run build:engine && npm run package
-// Then: npm pack ./package-build/app ./package-build/launcher ./package-build/player, or npm publish each.
+// Then: npm pack ./package-build/app ./package-build/launcher ./package-build/player ./package-build/markdown, or npm publish each.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -28,6 +30,7 @@ import {
   type AppPackage,
   appManifest,
   launcherManifest,
+  markdownManifest,
   playerFiles,
   playerManifest,
 } from "../../src/cli/npm-package.ts";
@@ -39,6 +42,7 @@ const build = join(root, "package-build");
 const out = join(build, "app");
 const launcher = join(build, "launcher");
 const player = join(build, "player");
+const markdown = join(build, "markdown");
 // The launcher's own files, as tsc writes them into the app's folder. A relative
 // import missing here breaks only the launcher: CI's npx run of it catches that.
 const LAUNCHER = [
@@ -62,10 +66,11 @@ if (missing.length > 0) {
 }
 
 rmSync(build, { recursive: true, force: true });
-execFileSync(join(root, "node_modules/.bin/tsc"), ["-p", "tsconfig.package.json"], {
-  cwd: root,
-  stdio: "inherit",
-});
+for (const config of ["tsconfig.package.json", "tsconfig.markdown.json"])
+  execFileSync(join(root, "node_modules/.bin/tsc"), ["-p", config], {
+    cwd: root,
+    stdio: "inherit",
+  });
 for (const dir of BUILT) cpSync(join(root, dir), join(out, dir), { recursive: true });
 const tracked = execFileSync("git", ["ls-files", "-z", "--", ...TRACKED], { cwd: root })
   .toString()
@@ -127,3 +132,9 @@ for (const [from, to] of Object.entries(playerFiles())) {
 const playerJson = playerManifest(app);
 writeFileSync(join(player, "package.json"), `${JSON.stringify(playerJson, null, 2)}\n`);
 console.log(`${playerJson.name}@${playerJson.version}: ${player}`);
+
+cpSync(join(root, "src/markdown/README.md"), join(markdown, "README.md"));
+cpSync(join(root, "LICENSE"), join(markdown, "LICENSE"));
+const markdownJson = markdownManifest({ app, imported: importsIn(markdown) });
+writeFileSync(join(markdown, "package.json"), `${JSON.stringify(markdownJson, null, 2)}\n`);
+console.log(`${markdownJson.name}@${markdownJson.version}: ${markdown}`);

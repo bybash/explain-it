@@ -349,7 +349,7 @@ the player.
 | ID | Slice | Done when |
 |---|---|---|
 | 14.1a ✅ | **The player waits for a reader**: `explain-loader.js`, a small script a site puts on every page, which fetches the player only when a story is near (decision 141) | A page whose story is far below asks for no player until the reader scrolls there |
-| 14.1b | **Docusaurus, VitePress and Astro Starlight**: a plugin for each kind of Markdown they use that renders an `explain-it` fenced block with the player | A sample site of each plays the example from a fenced block |
+| 14.1b ✅ | **Docusaurus, VitePress and Astro Starlight**: one package, `@openexplain/markdown`, with a plugin for each kind of Markdown they use, renders an `explain-it` fenced block with the player (decision 142) | A sample site of each plays the example from a fenced block |
 | 14.2 | **Where embeds work, written down**: Notion's `/embed`, Confluence Cloud (likely a link card without an iframe app), GitHub (the animated SVG of 14.3b, and a link), Slack and Teams (a preview image), tried and in the README | The README's table is tried in each place |
 | 14.3a ✅ | **Our logo in the made-with mark**: Dash and the name "explain it", as one logo, after "Made with" on the closing card and the interactive page; Dash as the app's and the plugin's icon (decision 111) | The mark reads in both modes and both formats, on the card and under the controls; the setting still hides it |
 | 14.3b ✅ | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render of the video gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped (decision 113) | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
@@ -678,6 +678,12 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 14.1b
+
+- **The sample sites are not in CI**: the engines are, each with a test. The three sites were built and opened by hand.
+- **A player in a dark docs page is light** unless its story says `palette: …, dark`: it does not follow the site's switch.
+- **The page moves when a story's text becomes the player**, which is a different height.
 
 ### From 20.8
 

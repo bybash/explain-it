@@ -6,7 +6,13 @@ import { FONTS } from "../engine/theme/fonts.ts";
 import { PLAYER_SCRIPT } from "../player/files.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { VERSION } from "../version.ts";
-import { appManifest, launcherManifest, playerFiles, playerManifest } from "./npm-package.ts";
+import {
+  appManifest,
+  launcherManifest,
+  markdownManifest,
+  playerFiles,
+  playerManifest,
+} from "./npm-package.ts";
 
 const app = {
   name: "explain-it",
@@ -133,5 +139,22 @@ describe("what the packages say of themselves", () => {
   it("has the words people search npm by", () => {
     for (const { keywords } of [launcher, installed, player])
       expect(keywords).toEqual(expect.arrayContaining(["diagram", "walkthrough", "coding-agent"]));
+  });
+});
+
+describe("the Markdown plugins' npm package (14.1b)", () => {
+  it("is `@openexplain/markdown`, of the app's version, with a way in for each kind of tool", () => {
+    const manifest = markdownManifest({ app, imported: [] });
+    expect(manifest).toMatchObject({ name: "@openexplain/markdown", version: "1.2.3" });
+    expect(Object.keys(manifest.exports)).toEqual([".", "./remark", "./satteri", "./markdown-it"]);
+    for (const { default: file } of Object.values(manifest.exports))
+      expect(
+        existsSync(fileURLToPath(new URL(`../${file.replace(/\.js$/, ".ts")}`, import.meta.url))),
+      ).toBe(true);
+  });
+
+  it("brings no engine of its own: a site has one already", () => {
+    expect(markdownManifest({ app, imported: [] })).not.toHaveProperty("dependencies");
+    expect(() => markdownManifest({ app, imported: ["satteri"] })).toThrow("satteri");
   });
 });

@@ -55,6 +55,14 @@ Before the first release as `openexplain` (decision 137):
    done
    ```
 
+### A new package
+
+npm trusts a workflow only for a package that exists, and the workflow's token may not make one. So before the
+first release that has a new package, publish it once by hand, signed in, from a checkout of the release's commit:
+`npm run build && npm run build:engine && npm run package`, then
+`npm publish ./package-build/<name> --access public`. Then set its trust as below. Waiting
+for this: `@openexplain/markdown` (14.1b).
+
 ### Trusted publishing, once
 
 npm plans to stop tokens that skip two-factor sign-in from publishing on
@@ -67,7 +75,7 @@ to keep or renew. It is set for each package, and the package must exist.
    with two-factor sign-in on, run this and follow its prompts:
 
    ```sh
-   for name in openexplain @openexplain/app @openexplain/player \
+   for name in openexplain @openexplain/app @openexplain/player @openexplain/markdown \
      @openexplain/ffmpeg-darwin-arm64 @openexplain/ffmpeg-darwin-x64 \
      @openexplain/ffmpeg-linux-arm64 @openexplain/ffmpeg-linux-x64; do
      npm trust github "$name" --repo openexplain/explain-it --file npm.yml --allow-publish

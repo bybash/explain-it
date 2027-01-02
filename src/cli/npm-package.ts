@@ -156,3 +156,54 @@ export const playerFiles = (): Readonly<Record<string, string>> => {
     ...Object.fromEntries(fonts.map((file) => [`assets/fonts/${file}`, `fonts/${file}`])),
   };
 };
+
+export const MARKDOWN_PACKAGE = "@openexplain/markdown";
+/** Each kind of Markdown tool's own way in (14.1b, decision 142), and the script they all need on the page. */
+const MARKDOWN_ENTRIES = {
+  ".": "story",
+  "./remark": "remark",
+  "./satteri": "satteri",
+  "./markdown-it": "markdown-it",
+} as const;
+
+/**
+ * The `package.json` of the Markdown plugins (14.1b, decision 142): of the
+ * app's version, as they name the player's. They import no package, so a
+ * site's own remark, Sätteri or markdown-it is the only one it has.
+ */
+export const markdownManifest = ({
+  app,
+  imported,
+}: {
+  readonly app: AppPackage;
+  readonly imported: readonly string[];
+}) => {
+  if (imported.length > 0)
+    throw new Error(`the Markdown plugins may import no package: ${imported.join(", ")}`);
+  return {
+    name: MARKDOWN_PACKAGE,
+    version: app.version,
+    ...about(app),
+    description:
+      "Play .explain stories in your docs: a Markdown plugin for Docusaurus, Astro Starlight, VitePress and other tools that take remark, Sätteri or markdown-it plugins.",
+    keywords: [
+      ...KEYWORDS,
+      "remark-plugin",
+      "markdown-it-plugin",
+      "satteri-plugin",
+      "docusaurus",
+      "astro",
+      "starlight",
+      "vitepress",
+    ],
+    // The oldest Node the docs tools themselves still run on.
+    engines: { node: ">=20" },
+    exports: Object.fromEntries(
+      Object.entries(MARKDOWN_ENTRIES).map(([path, file]) => [
+        path,
+        { types: `./markdown/${file}.d.ts`, default: `./markdown/${file}.js` },
+      ]),
+    ),
+    sideEffects: false,
+  };
+};
