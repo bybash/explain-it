@@ -190,6 +190,7 @@ jobs:
         run: |
           tar -tzf "$RUNNER_TEMP"/packs/openexplain-player-*.tgz > player-files.txt
           grep -qx package/explain-player.js player-files.txt
+          grep -qx package/explain-loader.js player-files.txt
           grep -q '^package/fonts/.*\.woff2$' player-files.txt
       - uses: actions/download-artifact@v4
         with:

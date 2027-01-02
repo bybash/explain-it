@@ -3,15 +3,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import server from "../../server.json" with { type: "json" };
 import { FONTS } from "../engine/theme/fonts.ts";
+import { PLAYER_SCRIPT } from "../player/files.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { VERSION } from "../version.ts";
-import {
-  appManifest,
-  launcherManifest,
-  PLAYER_SCRIPT,
-  playerFiles,
-  playerManifest,
-} from "./npm-package.ts";
+import { appManifest, launcherManifest, playerFiles, playerManifest } from "./npm-package.ts";
 
 const app = {
   name: "explain-it",

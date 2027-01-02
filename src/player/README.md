@@ -41,6 +41,11 @@ its address as above.
   opens the explainer; the local explAIn-it app by default.
 - `defer` lets your page show while the script downloads; the players
   start once the page is read either way.
+- **On a site where few pages hold a story**, load `explain-loader.js` in place of
+  `explain-player.js`, on every page. It is about 1 KB, and fetches the player (0.8 MB) only when a
+  reader nears a story. Until then the story reads as text, so write it straight in
+  the element, with `<`, `>` and `&` escaped, not in a `<script>`, which shows nothing. It finds stories added
+  later too. Keep it beside `explain-player.js`, and load it with `defer`, not as a module.
 - From code: `ExplainIt.mount(element, blockText)` resolves when the player
   is ready. With a deferred script, call it once the page has loaded:
   `document.addEventListener("DOMContentLoaded", () => ExplainIt.mount(…))`.

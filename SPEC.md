@@ -1915,6 +1915,9 @@ it, it still works:
 - Taken off the page, an `<explain-it-player>` stops and lets go of the window, so the browser
   can sweep it; put back, it is at its step (20.9, decision 140). For any other element, the page
   calls `leave` and `comeBack` on what `mount` resolves to.
+- `explain-loader.js`, beside it in the package, is for a site with few stories (14.1, decision 141). It is
+  about 1 KB and fetches the player when an `<explain-it-player>` is within about a screen of the reader,
+  on a page the site opened without loading too. Until then, or if the player does not load, the element shows its own text.
 - The element's `app` attribute names where "Make your own from this"
   opens (12.4); the local app when none does. The made-with mark shows
   unless the look's `mark` is off.

@@ -28,10 +28,10 @@ import {
   type AppPackage,
   appManifest,
   launcherManifest,
-  PLAYER_SCRIPT,
   playerFiles,
   playerManifest,
 } from "../../src/cli/npm-package.ts";
+import { LOADER_SCRIPT, PLAYER_SCRIPT } from "../../src/player/files.ts";
 import { FFMPEG_TARGETS, ffmpegPackage } from "../../src/render/ffmpeg-path.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -118,7 +118,7 @@ const launcherJson = launcherManifest({ app, imported: importsIn(join(launcher, 
 writeFileSync(join(launcher, "package.json"), `${JSON.stringify(launcherJson, null, 2)}\n`);
 console.log(`${launcherJson.name}@${launcherJson.version}: ${launcher}`);
 
-for (const file of [PLAYER_SCRIPT, "LICENSES.md"])
+for (const file of [PLAYER_SCRIPT, LOADER_SCRIPT, "LICENSES.md"])
   cpSync(join(root, PLAYER_BUILT, file), join(player, file));
 for (const [from, to] of Object.entries(playerFiles())) {
   mkdirSync(dirname(join(player, to)), { recursive: true });
