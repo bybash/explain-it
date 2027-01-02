@@ -119,10 +119,12 @@ jobs:
           docker exec explain-it openexplain --help | grep -q usage
           # Which source ffmpeg was built from, for the GPL's source offer (NOTICE.md).
           docker exec explain-it grep -qE "^FFmpeg [0-9.]+, built from Debian's source package ffmpeg [0-9]" /usr/local/share/doc/ffmpeg/SOURCE
-          # The server's Mermaid worker loads Mermaid's parser (what scripts/prune-image.sh keeps).
+          # A project takes a .explain file, and lays its graph out.
           curl -sf -H 'content-type: application/json' -d '{"name":"Smoke"}' http://127.0.0.1:3975/api/projects
-          curl -sf -H 'content-type: application/json' -d '{"mermaid":"flowchart LR\n  user[User] --> app[Web app]"}' \
-            http://127.0.0.1:3975/api/projects/smoke/graph/read | grep -q '"Web app"'
+          curl -sf -X PUT -H 'content-type: application/json' \
+            -d '{"text":"title: Smoke\n\nUser: actor\nWeb app: service\nUser -> Web app: opens it\n"}' \
+            http://127.0.0.1:3975/api/projects/smoke/explain >/dev/null
+          curl -sf http://127.0.0.1:3975/api/projects/smoke | grep -q '"Web app"'
           docker rm -f explain-it
       # A whole render in the image, voice included: the voice, ffmpeg and Chromium all
       # run, so the image misses nothing they load (6.6). Its size goes in the log.

@@ -187,7 +187,7 @@ export const PreviewPanel = ({
               className="text-muted underline hover:text-ink"
               href={projectHref(slug, "script", current.id)}
             >
-              Edit this beat
+              Change this beat
             </a>
           )}
         </div>
@@ -198,7 +198,10 @@ export const PreviewPanel = ({
         current={current?.id}
         warnings={rows?.countByBeat ?? NO_WARNINGS}
         warningsOutOfDate={!upToDate}
-        seek={seek}
+        seek={(id) => {
+          const start = beats.find((b) => b.id === id)?.start;
+          if (start !== undefined) seek(start);
+        }}
       />
       <InEditTab>
         <ChecksTab

@@ -4,6 +4,8 @@ import { counted } from "./labels.ts";
 import { clockTime } from "./preview-time.ts";
 import { BeatCell, Strip } from "./Strip.tsx";
 
+const NONE: ReadonlySet<string> = new Set();
+
 /**
  * Every beat by scene, in a row under the player, each with when it starts:
  * the one on screen is marked, a click goes to it, and a beat the checks
@@ -15,6 +17,7 @@ export const PreviewBeats = ({
   current,
   warnings,
   warningsOutOfDate,
+  stale = NONE,
   seek,
 }: {
   storyboard: Storyboard;
@@ -25,7 +28,10 @@ export const PreviewBeats = ({
   warnings: ReadonlyMap<string, number>;
   /** The files have changed since those checks. */
   warningsOutOfDate: boolean;
-  seek: (t: number) => void;
+  /** The beats a change to the graph has outdated, where that is said. */
+  stale?: ReadonlySet<string>;
+  /** Goes to a beat, by id. */
+  seek: (beat: string) => void;
 }) => {
   const startOf = new Map(beats.map((beat) => [beat.id, beat.start]));
   return (
@@ -49,24 +55,33 @@ export const PreviewBeats = ({
                     aria-current={current === beat.id}
                     data-beat={beat.id}
                     data-starts-at={startsAt}
-                    onClick={() => startsAt !== undefined && seek(startsAt)}
+                    onClick={() => seek(beat.id)}
                     marks={
-                      warned > 0 && (
-                        <span
-                          className={`group-aria-[current=true]:text-on-lime ${warningsOutOfDate ? "text-muted" : "text-error"}`}
-                          title={
-                            warningsOutOfDate
-                              ? "From checks the project has changed since"
-                              : counted(warned, "warning")
-                          }
-                        >
-                          <span aria-hidden="true">▲ {warned}</span>
-                          <span className="sr-only">
-                            {counted(warned, "warning")}
-                            {warningsOutOfDate ? ", from checks the project has changed since" : ""}
+                      <>
+                        {stale.has(beat.id) && (
+                          <span className="font-semibold text-warn group-aria-[current=true]:text-on-lime">
+                            Stale
                           </span>
-                        </span>
-                      )
+                        )}
+                        {warned > 0 && (
+                          <span
+                            className={`group-aria-[current=true]:text-on-lime ${warningsOutOfDate ? "text-muted" : "text-error"}`}
+                            title={
+                              warningsOutOfDate
+                                ? "From checks the project has changed since"
+                                : counted(warned, "warning")
+                            }
+                          >
+                            <span aria-hidden="true">▲ {warned}</span>
+                            <span className="sr-only">
+                              {counted(warned, "warning")}
+                              {warningsOutOfDate
+                                ? ", from checks the project has changed since"
+                                : ""}
+                            </span>
+                          </span>
+                        )}
+                      </>
                     }
                   />
                 </li>

@@ -1,5 +1,13 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,11 +17,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasChrome } from "../render/chrome.testing.ts";
 import { isProjectOutput } from "../render/project-output.ts";
 import { launchBrowser } from "../render/render.ts";
-import { DEFAULT_HOST } from "../schema/address.ts";
+import { DEFAULT_HOST, HOSTED_APP_URL } from "../schema/address.ts";
 import { MAX_PROJECT_NAME } from "../schema/project.ts";
 import { RENDER_MANIFEST } from "../schema/render.ts";
 import { SUGGESTED_MODEL } from "../schema/settings.ts";
-import { linkPayload, MAKE_ROUTE } from "../share/link.ts";
+import { linkPayload, MAKE_ROUTE, textFromPayload } from "../share/link.ts";
 import { clockTime } from "../web/preview-time.ts";
 import { CONVERSATION, CONVERSATION_PROJECT } from "./assistant-conversation.ts";
 
@@ -236,47 +244,42 @@ const flow = (
     await expect.poll(() => page.textContent("main"), SOON).toContain("not a link this app made");
   });
 
-  it("edits the graph as Mermaid: drawn as it is typed, saved, and approved", async () => {
+  it("brings a .explain file to a project, draws its graph, and approves it (20.11)", async () => {
     await page.goto(`${server.url}/#/projects/oauth-login/graph`);
-    await page.click(EDIT_TAB);
-    await page.waitForSelector(".cm-content");
-    // A new project starts from a small diagram, which must be saved before the gate is approved.
-    // Mermaid loads with the first drawing, so it gets longer than the default wait.
-    await expect.poll(() => page.textContent(DIAGRAM), { timeout: 30_000 }).toContain("Web app");
+    await page.getByRole("heading", { name: "No graph yet" }).waitFor(SOON);
     await expect.poll(() => page.isDisabled("text=Approve and go to Script"), SOON).toBe(true);
+    // Nothing was typed, so nothing is marked as not saved.
+    expect(await page.textContent(EDIT_TAB)).toBe("Edit");
+    await page.click(EDIT_TAB);
+    const bring = (text: string) =>
+      page.getByLabel("Bring back a .explain file").setInputFiles({
+        name: "photos.explain",
+        mimeType: "text/plain",
+        buffer: Buffer.from(text),
+      });
+    const story =
+      "title: Photos\n\nUser: actor\nPhoto app: service\nPhotos: database\nUser -> Photo app: signs in\nPhoto app -> Photos\n";
+    // One that does not read is its mistake, by line, and nothing is made.
+    await bring(`${story}nonsense here\n`);
+    await expect.poll(() => page.textContent(SIDE), SOON).toMatch(/line 8/i);
+    expect(existsSync(join(projectsDir, "oauth-login", "graph.json"))).toBe(false);
 
-    await page.click(".cm-content");
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.insertText(
-      "flowchart LR\n  %% the user's own note\n  user([User]) -->|signs in| app[Photo app]\n  app --> photos[(Photos)]",
-    );
-    await expect.poll(() => page.textContent(DIAGRAM), SOON).toContain("Photo app");
-    await expect
-      .poll(() => page.getByRole("button", { name: "Save the graph" }).isEnabled(), SOON)
-      .toBe(true);
-    await page.getByRole("button", { name: "Save the graph" }).click();
+    await bring(story);
+    // Mermaid loads with the first drawing, so it gets longer than the default wait.
+    await expect.poll(() => page.textContent(DIAGRAM), { timeout: 30_000 }).toContain("Photo app");
     await expect
       .poll(() => page.locator(`${SIDE} [role=status]:visible`).textContent(), SOON)
       .toContain("Saved");
-    // The code stays as written, the comment included: it is what was saved.
-    expect(await page.textContent(".cm-content")).toContain("%% the user's own note");
-    const graph = JSON.parse(readFileSync(join(projectsDir, "oauth-login", "graph.json"), "utf8"));
-    expect(graph.nodes.map((n: { id: string; kind: string }) => [n.id, n.kind])).toEqual([
-      ["user", "actor"],
-      ["app", "service"],
-      ["photos", "database"],
-    ]);
 
-    // A line Mermaid cannot read is marked, and nothing can be saved until it reads.
-    await page.click(".cm-content");
-    await page.keyboard.press("ControlOrMeta+End");
-    await page.keyboard.insertText("\n  photos -->");
-    await page.waitForSelector(".cm-error-line");
-    expect(await page.getByRole("button", { name: "Save the graph" }).isDisabled()).toBe(true);
-    // The problem is said once, above the diagram: Mermaid adds no error drawing of its own to the page.
-    expect(await page.getByText("Syntax error in text").count()).toBe(0);
-    await page.keyboard.press("ControlOrMeta+Z");
-    await expect.poll(() => page.locator(".cm-error-line").count(), SOON).toBe(0);
+    // The copy for the online editor is in the link, after its #.
+    const out = page.getByRole("link", { name: "Open a copy in the online editor" });
+    await out.waitFor(SOON);
+    const address = new URL((await out.getAttribute("href")) ?? "");
+    expect(address.origin).toBe(HOSTED_APP_URL);
+    const [, payload, file] = /^#\/edit\?explain=([^&]+)&file=(.+)$/.exec(address.hash) ?? [];
+    expect(file).toBe("oauth-login.explain");
+    const carried = await textFromPayload(payload ?? "");
+    expect(carried.ok && carried.value).toContain("User -> Photo app: signs in");
 
     await page.click("text=Approve and go to Script");
     await page.waitForURL(/#\/projects\/oauth-login\/script$/);
@@ -697,64 +700,48 @@ const flow = (
     await reads("What to make", "ask");
   }, 60_000);
 
-  it("edits one beat beside the video, which shows it once saved (3.27)", async () => {
+  it("shows the script as a video over its beats: one picked, or named by the address (20.11)", async () => {
     exampleAt(projectsDir, "oauth-beats", "script");
     const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     try {
       await tab.goto(`${server.url}/#/projects/oauth-beats/script`);
-      const beats = tab.getByRole("navigation", { name: "Story and beats" });
-      const video = tab.frameLocator("iframe[title='The video']");
-      // The chat is the tab it starts on; a beat picked shows the editing.
-      await tab.waitForSelector("#chat-text", { state: "visible", ...SOON });
-      await beats.locator("[data-beat]").nth(1).click();
-      await tab.waitForURL(/\/script\/[^/]+$/);
-      await tab.getByRole("heading", { name: "Beat 2" }).waitFor(SOON);
-      expect(await tab.getByLabel("Caption", { exact: true }).count()).toBe(1);
-
+      const beats = tab.getByRole("navigation", { name: "Beats" });
+      const time = async () => Number(await tab.getByLabel("Time in the video").inputValue());
+      const cells = beats.locator("[data-beat]");
+      await expect.poll(() => cells.last().getAttribute("data-starts-at"), SOON).not.toBeNull();
       // Everything fits the window: the page itself does not scroll.
       const tall = () => tab.evaluate(() => document.documentElement.scrollHeight);
       expect(await tall()).toBe(800);
       for (const part of [tab.locator("iframe[title='The video']"), beats])
         expect(await part.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(800);
 
-      await tab.getByLabel("Caption", { exact: true }).fill("A caption of my own");
-      const frame = video.getByRole("img", { name: "The video at this moment" });
-      await expect.poll(() => frame.textContent(), SOON).not.toContain("A caption of my own");
-      await tab.getByRole("button", { name: "Save the script" }).click();
-      await expect.poll(() => frame.textContent(), SOON).toContain("A caption of my own");
-
-      // A beat picked while the video plays takes it there, and so does picking the same one again.
-      const time = async () => Number(await tab.getByLabel("Time in the video").inputValue());
-      await tab.getByRole("button", { name: "Play", exact: true }).click();
-      const last = beats.locator("[data-beat]").last();
-      await last.click();
+      await cells.last().click();
       await expect.poll(time, SOON).toBeGreaterThan(30);
-      await tab.getByRole("button", { name: "Pause", exact: true }).click();
-      await tab.getByLabel("Time in the video").fill("0");
-      await last.click();
-      await expect.poll(time, SOON).toBeGreaterThan(30);
-    } finally {
-      await tab.close();
-    }
-  }, 60_000);
+      expect(await cells.last().getAttribute("aria-current")).toBe("true");
 
-  it("keeps a beat open as it moves, and says how to save the script from the story (3.27)", async () => {
-    exampleAt(projectsDir, "oauth-moves", "script");
-    const tab = await browser.newPage();
-    try {
-      // No beat in the address: the first one is open.
-      await tab.goto(`${server.url}/#/projects/oauth-moves/script`);
+      // As a link from the chat or the checks opens it.
+      const second = await cells.nth(1).getAttribute("data-beat");
+      await tab.goto(`${server.url}/#/projects/oauth-beats/script/${second}`);
+      await expect.poll(() => cells.nth(1).getAttribute("aria-current"), SOON).toBe("true");
+
+      // Its file, edited and brought back, is the script: the video shows the new words.
       await tab.click(EDIT_TAB);
-      const caption = tab.getByLabel("Caption", { exact: true });
-      await caption.waitFor(SOON);
-      const first = await caption.inputValue();
-      await tab.getByRole("button", { name: "Move later" }).click();
-      await tab.getByRole("heading", { name: "Beat 2" }).waitFor(SOON);
-      expect(await caption.inputValue()).toBe(first);
-
-      await tab.getByRole("button", { name: "The story" }).click();
-      await tab.getByRole("button", { name: "Save the script" }).click();
-      await expect.poll(() => tab.isDisabled("text=Approve and go to Style"), SOON).toBe(false);
+      const file = join(projectsDir, "oauth-beats", "project.explain");
+      const caption = (await cells.first().textContent()) ?? "";
+      const text = readFileSync(file, "utf8").replace(
+        /^- (.*?)( \[.*\])?$/m,
+        "- A caption of my own.$2",
+      );
+      await tab
+        .getByLabel("Bring back a .explain file")
+        .setInputFiles({ name: "x.explain", mimeType: "text/plain", buffer: Buffer.from(text) });
+      await expect.poll(() => cells.first().textContent(), SOON).toContain("A caption of my own");
+      expect(caption).not.toContain("A caption of my own");
+      await cells.first().click();
+      const frame = tab
+        .frameLocator("iframe[title='The video']")
+        .getByRole("img", { name: "The video at this moment" });
+      await expect.poll(() => frame.textContent(), SOON).toContain("A caption of my own");
     } finally {
       await tab.close();
     }
@@ -766,19 +753,14 @@ const flow = (
     try {
       await tab.goto(`${server.url}/#/`);
       await tab.goto(`${server.url}/#/projects/oauth-leave/script`);
-      await tab.locator("[data-beat]").first().click();
-      const caption = tab.getByLabel("Caption", { exact: true });
-      await caption.fill("Not saved yet");
-      // Another beat is the same script, so nothing is lost and nothing is asked.
-      await tab.locator("[data-beat]").nth(1).click();
-      await tab.getByRole("heading", { name: "Beat 2" }).waitFor(SOON);
-      expect(await tab.getByRole("dialog").count()).toBe(0);
-      await tab.locator("[data-beat]").first().click();
+      await tab.click(EDIT_TAB);
+      const hook = tab.getByLabel("Hook");
+      await hook.fill("Not saved yet");
 
       const asked = tab.getByRole("dialog", { name: "Leave without saving?" });
       await tab.click(`${GATES} a[href$="/graph"]`);
       await asked.getByRole("button", { name: "Keep editing" }).click();
-      expect(await caption.inputValue()).toBe("Not saved yet");
+      expect(await hook.inputValue()).toBe("Not saved yet");
       expect(tab.url()).toContain("/script");
 
       // Staying left the history as it was, so Back goes to the page before; so does leaving.
@@ -798,7 +780,7 @@ const flow = (
   it("keeps the story: a brief at the Script gate and house rules in Settings, which an agent then reads", async () => {
     exampleAt(projectsDir, "oauth-story", "script");
     await page.goto(`${server.url}/#/projects/oauth-story/script`);
-    await page.getByRole("button", { name: "The story" }).click();
+    await page.click(EDIT_TAB);
     await page.getByLabel("Who it is for").fill("New backend developers");
     await page.getByLabel("The one thing to remember").fill("The app never sees the password.");
     await page.getByLabel("Shape").selectOption("before-after");
@@ -814,7 +796,7 @@ const flow = (
     // The gate hears of the save a render later, through the Script gate's panel.
     await expect.poll(() => page.isDisabled("text=Approve and go to Style"), SOON).toBe(false);
     await page.reload();
-    await page.getByRole("button", { name: "The story" }).click();
+    await page.click(EDIT_TAB);
     await expect.poll(() => page.getByLabel("Shape").inputValue(), SOON).toBe("before-after");
     expect(await page.getByLabel("Who it is for").inputValue()).toBe("New backend developers");
     expect(await page.getByLabel("Narration", { exact: true }).inputValue()).toBe("technical");
@@ -926,7 +908,7 @@ const flow = (
       // The checks stay beside the video, so the next warning is one click away.
       expect(await warning.isVisible()).toBe(true);
       expect(
-        await page.getByRole("link", { name: "Edit this beat" }).getAttribute("href"),
+        await page.getByRole("link", { name: "Change this beat" }).getAttribute("href"),
       ).toContain(`/script/${beat}`);
 
       const sheet = page.getByRole("img", { name: /^The contact sheet/ });

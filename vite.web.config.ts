@@ -33,7 +33,7 @@ export default defineConfig({
   // Bundled when the dev server starts, not when the graph gate first opens: found then, they
   // would make Vite reload the page under the user.
   optimizeDeps: {
-    include: ["mermaid", "@codemirror/state", "@codemirror/view", "@codemirror/commands"],
+    include: ["mermaid"],
   },
   server: {
     host: DEFAULT_HOST,

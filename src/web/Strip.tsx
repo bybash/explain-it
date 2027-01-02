@@ -1,7 +1,7 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef } from "react";
 
 /** A part of the strip: what is current is lime, as the place one is at is everywhere. */
-export const CELL =
+const CELL =
   "group cursor-pointer border border-line bg-surface transition-colors hover:border-ink aria-[current=true]:border-ink aria-[current=true]:bg-lime aria-[current=true]:text-on-lime";
 
 /** The row under the video. Its current part is kept in sight, moving only the row itself. */

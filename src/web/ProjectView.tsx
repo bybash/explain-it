@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import type { ValidationError } from "../schema/errors.ts";
 import { type Gate, nextGate, type Project } from "../schema/project.ts";
@@ -11,7 +11,7 @@ import { GateSteps } from "./GateSteps.tsx";
 import { BackIcon } from "./icons.tsx";
 import { GATE_LABELS, updatedLabel } from "./labels.ts";
 import { ProjectFiles } from "./ProjectFiles.tsx";
-import { gateSteps, projectHref, route } from "./route.ts";
+import { gateSteps, projectHref } from "./route.ts";
 import { Side } from "./Side.tsx";
 import { Muted, PageTitle } from "./ui.tsx";
 import { useSide } from "./useSide.ts";
@@ -28,7 +28,7 @@ export const ProjectView = ({
 }: {
   slug: string;
   gate?: Gate | undefined;
-  /** A beat to open in the Script gate's editor. */
+  /** A beat to show at the Script gate. */
   beat?: string | undefined;
 }) => {
   const [opened, setOpened] = useState<OpenedProject | undefined>();
@@ -99,6 +99,14 @@ const OWN_TAB: Readonly<Partial<Record<Gate, string>>> = {
   preview: "Checks",
 };
 
+/** What a gate is approved for, when the project does not have it yet. */
+const missingAt = (gate: Gate, { graph, storyboard }: OpenedProject): string | undefined =>
+  gate === "graph" && !graph
+    ? "Make the graph first."
+    : gate === "script" && !storyboard
+      ? "Write the script first."
+      : undefined;
+
 const Opened = ({
   opened,
   requested,
@@ -125,16 +133,12 @@ const Opened = ({
   const nameTab = useCallback((label: string) => setTabName({ gate: viewed, label }), [viewed]);
   const shown = ownTab ? side.tab : "chat";
   const [editPlace, setEditPlace] = useState<HTMLElement | null>(null);
-  // An address with a beat, as the strip's and the checks' are, shows the tab it opens in.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new beat asks for the tab.
-  useEffect(() => {
-    if (beat !== undefined) side.showEdit();
-  }, [beat]);
   /** Why a gate cannot be approved yet, as its panel says, and what approving it came to; said only at that gate. */
   const [blocked, setBlocked] = useState<{ gate: Gate; reason: string | undefined }>();
   const [failed, setFailed] = useState<{ gate: Gate; errors: readonly ValidationError[] }>();
   const [approving, setApproving] = useState(false);
-  const reason = blocked?.gate === viewed ? blocked.reason : undefined;
+  const unsaved = blocked?.gate === viewed ? blocked.reason : undefined;
+  const reason = unsaved ?? missingAt(viewed, opened);
   const block = useCallback(
     (why: string | undefined) => setBlocked({ gate: viewed, reason: why }),
     [viewed],
@@ -206,19 +210,14 @@ const Opened = ({
             gate={viewed}
             beat={beat}
             blocked={block}
-            showEdit={side.showEdit}
             nameTab={nameTab}
           />
         </EditPlace>
         <Side
           side={side}
           shown={shown}
-          marked={reason !== undefined}
-          chat={
-            <OpensBeats open={side.showEdit}>
-              <Chat key={slug} slug={slug} gate={viewed} hidden={shown !== "chat"} />
-            </OpensBeats>
-          }
+          marked={unsaved !== undefined}
+          chat={<Chat key={slug} slug={slug} gate={viewed} hidden={shown !== "chat"} />}
           edit={
             ownTab
               ? {
@@ -232,22 +231,3 @@ const Opened = ({
     </div>
   );
 };
-
-/**
- * Around the chat: a link in it to a beat shows the Edit tab, also when the
- * address already names that beat and following the link changes nothing.
- */
-const OpensBeats = ({ open, children }: { open: () => void; children: ReactNode }) => (
-  // biome-ignore lint/a11y/noStaticElementInteractions: it hears the links inside it, which the keyboard follows too.
-  // biome-ignore lint/a11y/useKeyWithClickEvents: see above.
-  <div
-    className="flex min-h-0 flex-1 flex-col"
-    onClick={(event) => {
-      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href^='#']");
-      const to = link && route(link.hash);
-      if (to?.page === "project" && to.beat !== undefined) open();
-    }}
-  >
-    {children}
-  </div>
-);

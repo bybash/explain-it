@@ -384,36 +384,6 @@
   }
 }
 
-/* CodeMirror draws its own elements, so they are styled by its class names. */
-.mermaid-editor .cm-editor {
-  flex: 1;
-  font-size: 13px;
-}
-
-.mermaid-editor .cm-editor.cm-focused {
-  outline: 2px solid var(--color-ink);
-  outline-offset: -1px;
-}
-
-.mermaid-editor .cm-gutters {
-  border-right: 1px solid var(--color-line);
-  background: var(--color-page);
-  color: var(--color-muted);
-}
-
-.mermaid-editor .cm-content {
-  caret-color: var(--color-ink);
-  color: var(--color-ink);
-}
-
-.mermaid-editor .cm-activeLine {
-  background: color-mix(in srgb, var(--color-sunk) 45%, transparent);
-}
-
-.mermaid-editor .cm-error-line {
-  background: color-mix(in srgb, var(--color-error) 18%, transparent);
-}
-
 /* A chat message's Markdown, whose elements react-markdown makes. Line breaks the writer typed are kept. */
 .markdown {
   overflow-wrap: anywhere;

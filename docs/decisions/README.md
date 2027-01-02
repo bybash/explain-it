@@ -147,3 +147,4 @@ later record supersedes an earlier one and says so.
 | [141](141-the-player-waits-for-a-reader.md) | The player waits for a reader |
 | [142](142-one-package-of-markdown-plugins.md) | One package of Markdown plugins |
 | [143](143-a-vs-code-extension.md) | A VS Code extension |
+| [144](144-the-local-editors-removed.md) | The local editors, removed |

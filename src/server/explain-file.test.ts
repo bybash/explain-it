@@ -234,3 +234,102 @@ describe("the examples' explain files", () => {
     },
   );
 });
+
+describe("/api/projects/:slug/explain, a file out to an editor and back (20.11)", () => {
+  const put = (next: string, slug = SLUG) =>
+    app.request(`/api/projects/${slug}/explain`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: next }),
+    });
+  const get = async () => (await app.request(`/api/projects/${SLUG}/explain`)).json();
+
+  it("gives the project's file, and takes an edited copy in its place", async () => {
+    const { text: out } = await get();
+    expect(out).toBe(text());
+    const edited = out.replace("title: Signing in with OAuth", "title: Signing in, again");
+    const response = await put(edited);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ notes: [] });
+    const opened = await open();
+    expect(opened.graph.title).toBe("Signing in, again");
+    expect(opened.problems).toEqual([]);
+    // The comments and lines are as they came, not written again.
+    expect(text()).toBe(edited);
+  });
+
+  it("refuses text that does not read, by line, and leaves the project as it was", async () => {
+    const before = (await get()).text;
+    const response = await put(`${before}\nnonsense here\n`);
+    expect(response.status).toBe(400);
+    expect((await response.json()).errors[0].path).toMatch(/line \d+/i);
+    expect(text()).toBe(before);
+  });
+
+  it("gives out a file that does not read, and takes the one that puts it right", async () => {
+    const good = (await get()).text;
+    typeIn(`${good}\nnonsense here\n`);
+    expect((await open()).problems).not.toEqual([]);
+    expect((await get()).text).toContain("nonsense here");
+    expect((await put(good)).status).toBe(200);
+    expect((await open()).problems).toEqual([]);
+  });
+
+  it("takes a graph alone in place of a graph and a script", async () => {
+    const { text: out } = await get();
+    expect((await put(out.slice(0, out.indexOf("\n# ")))).status).toBe(200);
+    const opened = await open();
+    expect(opened.graph).not.toBeNull();
+    expect(opened.storyboard).toBeNull();
+    expect(opened.problems).toEqual([]);
+  });
+
+  it("leaves out a logo the project has no picture of, and says so", async () => {
+    const before = (await get()).text;
+    const response = await put(before.replace(/^logo: .*$/m, "logo: elsewhere.svg"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).notes).toEqual([
+      expect.stringMatching(/elsewhere\.svg.*Style gate/),
+    ]);
+    const opened = await open();
+    expect(opened.config.logo).toBeUndefined();
+    expect(opened.problems).toEqual([]);
+    expect(text()).not.toContain("elsewhere.svg");
+  });
+
+  it("says which of the project's files is broken, rather than saving over part of it", async () => {
+    const before = (await get()).text;
+    writeFileSync(file("notes.json"), "{ not json");
+    const response = await put(before.replace(/^title: .*$/m, "title: Another"));
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain("notes.json");
+    expect(text()).toBe(before);
+  });
+
+  it("gives a new project its first graph and script", async () => {
+    const good = (await get()).text;
+    await app.request("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Brought" }),
+    });
+    expect(await (await app.request("/api/projects/brought/explain")).json()).toEqual({
+      text: null,
+    });
+    expect((await put(good, "brought")).status).toBe(200);
+    const brought = await (await app.request("/api/projects/brought")).json();
+    const from = await open();
+    // The example's own files also name their schema, for editors.
+    const { $schema: _graph, ...graph } = from.graph;
+    const { $schema: _script, ...storyboard } = from.storyboard;
+    expect(brought.graph).toEqual(graph);
+    expect(brought.storyboard).toEqual(storyboard);
+    expect(brought.project.name).toBe("Brought");
+  });
+
+  it("answers 404 for a project that does not exist, and 400 for no text", async () => {
+    expect((await put("title: x", "nobody")).status).toBe(404);
+    expect((await app.request("/api/projects/nobody/explain")).status).toBe(404);
+    expect((await put("")).status).toBe(400);
+  });
+});

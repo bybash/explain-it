@@ -53,7 +53,7 @@ beside it (3.28). A button in the header lists the project's files; a broken
 one is said at every gate. Messages show as
 Markdown; HTML in them shows as text and images are never loaded (decision
 037). Work moves through five **gates**. Each gate shows its result on the page; the user approves it
-by chat or by button, or edits it, either through chat or directly in its form.
+by chat or by button, or changes it: through the chat, in its form, or, for the graph and the script, in the project's text file.
 
 **Three ways through, one process** (decision 031). The gates, the files
 and the checks are the same whoever does the work, and the ways can be
@@ -65,17 +65,17 @@ mixed on one project:
   a fix for what they find (see LLM).
 - **MCP.** An agent in the user's IDE, with their own LLM, calls the tools
   (see MCP).
-- **By hand.** Without a key, the user does each gate in its form: the
-  Mermaid editor, the brief and the beat editor, the style form, the
-  preview and the render; or writes the files and uses the CLI. The chat
+- **By hand.** Without a key, the user writes the story as a `.explain` file,
+  in a text editor or the online one, and brings it to the project; then the
+  brief, the style form, the preview and the render are in the app. The chat
   says that no LLM is connected and points at the Edit tab and Settings.
 
 | Gate | The LLM produces | The page shows | Direct edits |
 |---|---|---|---|
-| 1. Graph | `graph.json` from the description and context | The diagram, also full screen, with its Mermaid code in the Edit tab | Edit the Mermaid code |
-| 2. Script | `brief.json`, the story, then `storyboard.json`: scenes and beats | The video as last saved, over a strip of the story, the scenes and the beats; the one picked open in the Edit tab, a beat with its length and hints | Edit the brief; start a script from the graph; edit scenes, captions, narration, actions |
+| 1. Graph | `graph.json` from the description and context | The diagram, also full screen | The project's `.explain` file |
+| 2. Script | `brief.json`, the story, then `storyboard.json`: scenes and beats | The video as last saved, over a strip of its beats, the stale ones marked | The brief; the project's `.explain` file |
 | 3. Style | Nothing (defaults are filled in) | The video as the form has it, saved or not, with a button for each beat; the settings in groups in the Edit tab | The form |
-| 4. Preview | Nothing (voice is generated here) | The video with its sound, over a strip of its beats; the warnings and the contact sheet in the Checks tab | Jump to a beat and edit it |
+| 4. Preview | Nothing (voice is generated here) | The video with its sound, over a strip of its beats; the warnings and the contact sheet in the Checks tab | Jump to a beat |
 | 5. Render | Nothing | Render progress, then the newest video to play and download, its other files grouped | Cancel, render again |
 
 Rules:
@@ -88,26 +88,19 @@ Rules:
   keeps); a scene's node list does not make its beats stale, and nor does a
   change of colour (a `category`), which no line depends on (decision 043).
   A stale beat stops being stale once it is rewritten.
-- The Script gate's editor (decision 032) makes a starter script from the
-  graph when there is none: one scene, a beat for each edge that shows its
-  ends and sends its flow, captions from the labels, and no narration yet.
-  Actions are picked from the scene's own nodes and edges. Beside each
-  beat it shows its length and hints, worked out in the browser as the
-  user types: from the reading-speed check, a line or caption that goes by
-  too fast to read; from the story checks (2.8), a hook that is not said or
-  too long, an ending on another step, and a beat that does more than one
-  thing. Hints show while the script is valid. A line already spoken is
-  timed by its voice, as the checks time it; any other by its words. The
-  script saves only when it is valid, as `set_storyboard` saves it.
-- Under the video, a strip has the story, each scene and each beat. A click
-  opens one in the Edit tab and shows the beat in the video; the address
-  names a beat (`#/projects/<slug>/script/<beat>`), not the story or a scene. The strip marks a beat that is
-  stale and one with a problem. The video is the saved script, so it follows
-  on Save (decision 116).
+- The app edits no graph and no script itself (decision 144). The Edit tab of
+  both gates says how: in the chat; in the project's `project.explain`, in any
+  text editor; or in the online editor, which a link opens on a copy, the story
+  after the link's `#`. **Bring back a .explain file** puts a file in place of the
+  project's, its look included, or gives a new project its first graph and script. It is read first:
+  one with a mistake is its errors, by line, and changes nothing. A gate without
+  its graph or script cannot be approved.
+- Under the script's video, a strip has each beat; a click shows it in the video, and
+  so does an address that names one (`#/projects/<slug>/script/<beat>`), as links
+  from the chat and the checks do.
 - The gates and the Approve button are across the top, and stay there as
   the rest scrolls. A graph saved by the assistant, or over MCP, shows
-  at once unless the user has edits of their own, which are kept and the
-  saved graph offered.
+  at once.
 - Style can be changed at any later gate without going back.
 - `project.json` keeps the furthest gate reached. Approving moves on from that
   gate only, so a second click or an old tab changes nothing; the graph and
@@ -132,8 +125,8 @@ schemas and published in `schemas/`.
 ### Graph (`graph.json`)
 
 The source of truth for the structure. Mermaid is generated from it for
-display and parsed back into it after a user edit; fields that Mermaid cannot
-express (kind, icon, category) are kept by matching node and edge ids.
+display; a diagram read over it, as the online editor does, keeps what Mermaid cannot
+express (kind, icon, category) by matching node and edge ids.
 
 ```ts
 type Graph = {
@@ -1362,6 +1355,9 @@ connect to the app with a server of type `http`. All are named
 
 ## Mermaid
 
+The app draws its graph with Mermaid and reads none itself (decision 144). The reading below is the core's, which the
+online editor uses; the server's part of it runs in tests alone.
+
 - Input: `flowchart` (and `graph`) only. Subgraphs become zones.
 - Parsing uses the full `mermaid` package (pinned version) with jsdom globals
   on the server, reading nodes, edges and subgraphs from the diagram's
@@ -1401,15 +1397,7 @@ connect to the app with a server of type `http`. All are named
   `User`) takes that kind; an emoji before the name, a number after it, and a
   database's tag or "DB" (`redis:7-alpine`) do not count.
 - The web UI renders Mermaid on the client.
-- The graph gate is the diagram, with the code it is drawn from beside it, in
-  CodeMirror. The code is read on the server as it is typed (after a short
-  pause), so the notes on what the graph leaves out, and an error marked on
-  its line, show before saving. Save keeps the code as written and writes
-  `graph.json` the way MCP's
-  `update_graph` does: the layout again, keeping manual positions, and the
-  beats an edit touches marked stale. A project with no graph starts from a
-  small diagram, and the gate cannot be approved while edits are unsaved
-  (decision 022).
+- The graph gate is the diagram, drawn from the graph's Mermaid (decision 144).
 - The style gate is the video, with the form in the Edit tab. The video is
   the render page's player, in an iframe of its own, drawing the unsaved
   form straight away; it plays without its sound, and has buttons for the
@@ -1917,7 +1905,8 @@ it, it still works:
   calls `leave` and `comeBack` on what `mount` resolves to.
 - `explain-loader.js`, beside it in the package, is for a site with few stories (14.1, decision 141). It is
   about 1 KB and fetches the player when an `<explain-it-player>` is within about a screen of the reader,
-  on a page the site opened without loading too. Until then, or if the player does not load, the element shows its own text.
+  on a page the site opened without loading too. Until then, or if the player does not load, the element shows the text in it, as the Markdown plugins write it;
+  a story in a `<script>` shows nothing.
 - The element's `step` attribute is the step it opens on, drawn to its end; the first when it names none. Its
   `data-step` is the one on show (14.6).
 - The player needs no `eval`, so a page with a strict content policy has nothing to block but inline styles.
@@ -2050,7 +2039,7 @@ the range; they began as the assistant's recorded drafts, edited by hand.
    no voice.
 2. **Audio and checks.** Voice, narration-first timing, music, mix, checks,
    contact sheet.
-3. **Web app.** The five gates, Mermaid round-trip, editors, preview, render queue.
+3. **Web app.** The five gates, Mermaid round-trip, editors (since removed, decision 144), preview, render queue.
 4. **MCP.** The endpoint, the tools and the `explain_flow` prompt: the first
    way to make a video end to end, from the IDE, with no LLM in explAIn-it.
 5. **The assistant.** The in-app LLM as an agent with the MCP tools, checks
@@ -2064,7 +2053,7 @@ The pull requests that make up each milestone are listed in [`ROADMAP.md`](ROADM
 
 - explAIn-it is MIT. The videos people make are theirs.
 - Dependencies: Mermaid (MIT) with jsdom (MIT) to parse it on the server,
-  CodeMirror (MIT, the graph editor), Tailwind CSS (MIT, the app's styles),
+  Tailwind CSS (MIT, the app's styles),
   Playwright (Apache-2.0), Kokoro-82M and
   kokoro-js (Apache-2.0), transformers.js (Apache-2.0), onnxruntime-node
   (MIT), AI SDK (Apache-2.0), MCP TypeScript SDK (MIT),

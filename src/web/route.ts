@@ -15,7 +15,7 @@ export type Route =
       readonly page: "project";
       readonly slug: string;
       readonly gate?: Gate;
-      /** A beat to open in the Script gate's editor. */
+      /** A beat to show at the Script gate. */
       readonly beat?: string;
     };
 
