@@ -471,6 +471,7 @@ voice, video and the gates.
 | 20.9 ✅ | **A player that leaves its page leaves nothing behind**: it stops, and lets go of the window, so a site that changes pages without loading keeps none (decision 140) | A player removed while it plays is swept from the browser's memory |
 | 20.10 ✅ | **The plugin plays a story in the chat**: it brings the server of `openexplain mcp`, beside the app's, and the skill says when to use it | With the plugin installed and no app running, an agent checks and shows a story |
 | 20.11 ✅ | **The local editors, removed**: the app keeps voice, look, preview and video; its graph and script change in the chat, in the text file, or in the online editor, and an edited file is brought back (decision 144) | A new project takes a `.explain` file, an edited copy replaces a project's own, and one with a mistake changes nothing |
+| 20.12 | **Compact player controls**: a low, quiet bar in place of the large one, Play the size of its neighbours and in the text's colour. Built before 0.16.0 is released; its look is chosen from live designs first | At a docs page's width the controls add 61 px or less around the picture, where today's add 112, every button keeps its name, key and tip, and each works by keyboard and by touch |
 
 ## Feedback (2026-11-24)
 
