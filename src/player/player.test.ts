@@ -491,4 +491,97 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     expect(errors).toEqual([]);
     await tab.close();
   }, 60_000);
+
+  /** A page that plays `text` in `#live`, and the means to sweep its memory. */
+  const livePage = async (text: string) => {
+    const file = join(dir, "live.html");
+    writeFileSync(file, plainPage({ live: text }, {}));
+    const tab = await browser.newPage();
+    await tab.goto(pathToFileURL(file).href);
+    await tab.locator("#live[data-ready]").waitFor();
+    const session = await tab.context().newCDPSession(tab);
+    return { tab, sweep: () => session.send("HeapProfiler.collectGarbage") };
+  };
+
+  it("leaves nothing behind when it is taken off the page while it plays", async () => {
+    const { tab, sweep } = await livePage(fixture("checkout"));
+    await tab.locator("#live .play").click();
+    await tab.locator("#live[data-playing]").waitFor();
+    await tab.evaluate(() => {
+      const gone = document.querySelector("#live");
+      if (!gone) throw new Error("no player");
+      Object.assign(window, { gone: new WeakRef(gone) });
+      gone.remove();
+    });
+    // A listener on the window, or a clock still going, would keep the whole player.
+    await expect
+      .poll(async () => {
+        await sweep();
+        return tab.evaluate(
+          () => (window as unknown as { gone: WeakRef<Element> }).gone.deref() === undefined,
+        );
+      })
+      .toBe(true);
+    await tab.close();
+  }, 60_000);
+
+  it("stops when it leaves the page, and goes on from its step when it is put back", async () => {
+    const { tab } = await livePage(fixture("checkout"));
+    const live = tab.locator("#live");
+    await live.locator(".next").click();
+    await tab.locator("#live[data-playing]").waitFor();
+    const playing = await tab.evaluate(async () => {
+      const player = document.querySelector<HTMLElement>("#live");
+      if (!player) throw new Error("no player");
+      // Moved in one go, as a framework reorders a list: it plays on.
+      document.body.prepend(player);
+      await new Promise((done) => setTimeout(done, 50));
+      const moved = player.dataset.playing !== undefined;
+      player.remove();
+      await new Promise((done) => setTimeout(done, 50));
+      const removed = player.dataset.playing !== undefined;
+      document.body.append(player);
+      return { moved, removed };
+    });
+    expect(playing).toEqual({ moved: true, removed: false });
+    expect(await live.locator(".count").textContent()).toMatch(/^2 \//);
+    await live.locator(".next").click();
+    await expect.poll(() => live.locator(".count").textContent()).toMatch(/^3 \//);
+    // It hears the window again: a full screen shows on its button.
+    await live.locator(".full").click();
+    await expect.poll(() => live.locator(".full").getAttribute("aria-pressed")).toBe("true");
+    // Taken away while it is full, which ends that.
+    await tab.evaluate(async () => {
+      const player = document.querySelector("#live");
+      if (!player) throw new Error("no player");
+      player.remove();
+      await new Promise((done) => setTimeout(done, 300));
+      document.body.append(player);
+    });
+    expect(await live.locator(".full").getAttribute("aria-pressed")).toBe("false");
+    await tab.close();
+  }, 60_000);
+
+  it("in any other element, stops when the page's code says it leaves", async () => {
+    const { tab, sweep } = await livePage(fixture("checkout"));
+    await tab.evaluate(async (text) => {
+      const host = document.body.appendChild(document.createElement("div"));
+      const { ExplainIt } = window as unknown as {
+        ExplainIt: { mount: (e: HTMLElement, s: string) => Promise<{ leave: () => void }> };
+      };
+      const player = await ExplainIt.mount(host, text);
+      Object.assign(window, { gone: new WeakRef(host) });
+      player.leave();
+      host.remove();
+    }, fixture("checkout"));
+    await expect
+      .poll(async () => {
+        await sweep();
+        return tab.evaluate(
+          () => (window as unknown as { gone: WeakRef<Element> }).gone.deref() === undefined,
+        );
+      })
+      .toBe(true);
+    await tab.close();
+  }, 60_000);
 });

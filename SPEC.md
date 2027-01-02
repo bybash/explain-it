@@ -1910,6 +1910,9 @@ it, it still works:
   question button is the interactive page's). It resolves once the player
   is ready, and refuses an element that already shows one; after a failure
   the same element may be tried again.
+- Taken off the page, an `<explain-it-player>` stops and lets go of the window, so the browser
+  can sweep it; put back, it is at its step (20.9, decision 140). For any other element, the page
+  calls `leave` and `comeBack` on what `mount` resolves to.
 - The element's `app` attribute names where "Make your own from this"
   opens (12.4); the local app when none does. The made-with mark shows
   unless the look's `mark` is off.

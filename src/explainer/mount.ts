@@ -109,12 +109,19 @@ export const showFailure = (place: Place, error: unknown): string => {
  */
 export type MountFiles = { readonly fonts?: FontFiles; readonly logo?: LogoImages };
 
+/**
+ * What a page that takes the player away calls, and one that puts it back:
+ * in between it plays nothing and hears nothing of the window, so nothing
+ * keeps it once the page lets it go. Its step stays.
+ */
+export type Mounted = { readonly leave: () => void; readonly comeBack: () => void };
+
 /** Draws a project in its place and wires the controls; it is ready when this resolves. */
 export const mountExplainer = async (
   place: Place,
   data: ExplainerData,
   files: MountFiles = {},
-): Promise<void> => {
+): Promise<Mounted> => {
   const element = finder(place.scope);
   const graph = orThrow(parseGraph(data.graph), "graph.json");
   const storyboard = orThrow(parseStoryboard(data.storyboard, graph), "storyboard.json");
@@ -411,12 +418,12 @@ export const mountExplainer = async (
   buttons.full.hidden = !document.fullscreenEnabled;
   const toggleFullScreen = () => (isFull() ? document.exitFullscreen() : whole.requestFullscreen());
   buttons.full.addEventListener("click", () => toggleFullScreen());
-  document.addEventListener("fullscreenchange", () => {
+  const showFull = () => {
     const full = isFull();
     buttons.full.setAttribute("aria-pressed", String(full));
     // Leaving full screen (Escape) ends presenting too.
     if (!full && presenting()) void present(false);
-  });
+  };
   // Presenting (12.3): the presenter speaks, so the page's voice goes quiet.
   let notesWindow: NotesWindow | undefined;
   /** Whether presenting went full screen itself, so ending it leaves a full screen the reader chose. */
@@ -458,7 +465,6 @@ export const mountExplainer = async (
     draw();
   };
   buttons.notes.addEventListener("click", openNotes);
-  window.addEventListener("pagehide", () => notesWindow?.close());
   // The page hears every key; an element, only those pressed while the reader is in it.
   const keys: EventTarget = place.page ? document : whole;
   keys.addEventListener("keydown", (pressed) => {
@@ -497,11 +503,10 @@ export const mountExplainer = async (
     event.preventDefault();
     go(move);
   });
-  if (place.page)
-    window.addEventListener("hashchange", () => {
-      const to = stepFromHash(location.hash, steps);
-      if (to !== undefined && to !== stepIndex(steps, state.t)) go({ type: "jump", to });
-    });
+  const followAddress = () => {
+    const to = stepFromHash(location.hash, steps);
+    if (to !== undefined && to !== stepIndex(steps, state.t)) go({ type: "jump", to });
+  };
 
   const placePanels = () => {
     transcript.place();
@@ -513,8 +518,30 @@ export const mountExplainer = async (
     tip.fit(width);
     placePanels();
   }).observe(viewport);
-  // A window can grow taller and leave the stage as it is, with room under it now.
-  window.addEventListener("resize", placePanels);
+
+  // What it hears outside itself, all here: each would keep a player that has left.
+  let heard: AbortController | undefined;
+  const comeBack = () => {
+    if (heard) return;
+    heard = new AbortController();
+    const { signal } = heard;
+    document.addEventListener("fullscreenchange", showFull, { signal });
+    // A window can grow taller and leave the stage as it is, with room under it now.
+    window.addEventListener("resize", placePanels, { signal });
+    // What it missed while it was away.
+    showFull();
+    if (!place.page) return;
+    window.addEventListener("pagehide", () => notesWindow?.close(), { signal });
+    window.addEventListener("hashchange", followAddress, { signal });
+  };
+  const leave = () => {
+    heard?.abort();
+    heard = undefined;
+    if (state.playing) go({ type: "pause" });
+    // With less motion, a step stands still while its voice speaks.
+    voice.say(undefined);
+  };
+  comeBack();
 
   const showTranscript = (open: boolean) => {
     transcript.show(open);
@@ -547,6 +574,7 @@ export const mountExplainer = async (
     },
     data.app ?? LOCAL_APP_URL,
   );
+  return { leave, comeBack };
 };
 
 /**
