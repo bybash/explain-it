@@ -13,8 +13,6 @@ export const useSide = (origin: Origin) => {
       setTab(next);
       keep(sideKey(origin), next);
     },
-    /** Shows the editing for now: opening a beat is not a choice of tab, so it is not kept. */
-    showEdit: () => setTab("edit"),
     wide,
     widen: (next: boolean) => {
       setWide(next);

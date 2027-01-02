@@ -31,7 +31,7 @@ const HELP = `usage, for a .explain file (the format: https://github.com/openexp
 ${LIGHT_USAGE}
 
 with the app, which is installed on first use (about 740 MB, Node 24):
-  openexplain [start]                                 the app, for voice, video and the visual editor
+  openexplain [start]                                 the app, for voice and video
   openexplain render | check | export <project>
   openexplain import <file>
   openexplain voice | service`;

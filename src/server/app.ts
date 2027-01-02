@@ -34,9 +34,9 @@ import { colourRoutes } from "./colour-routes.ts";
 import { contextRoutes } from "./context-routes.ts";
 import { applyDefaultLook } from "./default-look.ts";
 import { createEvents } from "./events.ts";
+import { explainRoutes } from "./explain-routes.ts";
 import { fixRoutes } from "./fix-routes.ts";
 import { approveGate, reachRender } from "./gates.ts";
-import { graphRoutes } from "./graph-routes.ts";
 import { importExplain } from "./import.ts";
 import { lookRoutes } from "./look-routes.ts";
 import { mcpSessions } from "./mcp-sessions.ts";
@@ -51,7 +51,6 @@ import { sampleRoutes } from "./sample-routes.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readNotes } from "./stories.ts";
 import { storyRoutes } from "./story-routes.ts";
-import { storyboardRoutes } from "./storyboard-routes.ts";
 import { isStyleSave, styleRoutes } from "./style-routes.ts";
 
 export type AppOptions = {
@@ -404,7 +403,7 @@ export const createApp = ({
         await appendChat(projectDir(projectsDir, slug), [
           {
             role: "assistant",
-            text: "Something went wrong while I was working; the server's log says what. Try again, or carry on by hand, in the Edit tab.",
+            text: "Something went wrong while I was working; the server's log says what. Try again, or change the file itself: the Edit tab says how.",
             gate,
             at: now().toISOString(),
           },
@@ -418,13 +417,12 @@ export const createApp = ({
     return c.json({ messages: added }, 201);
   });
 
-  graphRoutes(app, { projectsDir, now, events });
+  explainRoutes(app, { projectsDir, now, events });
   styleRoutes(app, { projectsDir, now, events });
   colourRoutes(app, { projectsDir, now, events });
   storyRoutes(app, { projectsDir, now, events });
   lookRoutes(app, { projectsDir });
   contextRoutes(app, { projectsDir, events });
-  storyboardRoutes(app, { projectsDir, now, events, tts });
   fixRoutes(app, { projectsDir, now, events });
   sampleRoutes(app, { projectsDir, tts });
   // The checks run before a render too, unless their report is up to date; the render does not wait for them.

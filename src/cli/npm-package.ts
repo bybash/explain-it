@@ -75,8 +75,7 @@ export const appManifest = ({
     name: APP_PACKAGE,
     version: app.version,
     ...about(app),
-    description:
-      "The Explain It app, for voice, video and the visual editor. Start with the openexplain package.",
+    description: "The Explain It app, for voice and video. Start with the openexplain package.",
     // Not `openexplain`, which is the launcher's: the two can be installed side by side.
     bin: { "openexplain-app": APP_MAIN },
     dependencies: Object.fromEntries(needed.map((name) => [name, app.dependencies[name]])),

@@ -35,6 +35,16 @@ export const LABEL = "font-semibold text-sm";
 /** A line of help under a field. */
 export const HINT = "text-muted text-sm";
 
+/** In place of a gate's picture, before there is one: what is missing, and how to make it. */
+export const EmptyGate = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="grid min-h-60 flex-1 place-items-center rounded-box border border-line bg-surface p-6 text-center">
+    <div className="max-w-[44ch]">
+      <h3 className="font-semibold text-lg">{title}</h3>
+      <p className="mt-1 text-muted">{children}</p>
+    </div>
+  </div>
+);
+
 /** A paragraph of secondary text: loading, empty states, what a panel will show. */
 export const Muted = ({ children }: { children: ReactNode }) => (
   <p className="my-4 text-muted">{children}</p>

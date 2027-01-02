@@ -153,26 +153,21 @@ const waitUntilUp = async (child: ChildProcess) => {
   throw new Error(`${url} did not come up`);
 };
 
-/** The graph editor is open and Mermaid has drawn its diagram. */
-const graphReady = async (page: Page) => {
-  await page.locator(".cm-content").waitFor({ state: "attached" });
-  await diagramDrawn(page);
+/** Mermaid has drawn, and the drawing has settled. */
+const diagramDrawn = async (page: Page) => {
+  await page.locator("svg[aria-roledescription]").first().waitFor({ state: "attached" });
+  await page.waitForTimeout(500);
 };
 
-/** Types at the end of the Mermaid code, then leaves the editor so no caret or active line shows. */
-const typeInGraph = async (page: Page, text: string) => {
-  await graphReady(page);
+/** The Edit tab, with the link to the online editor made. */
+const editShown = async (page: Page) => {
   await page.getByRole("tab", { name: /^Edit/ }).click();
-  await page.click(".cm-content");
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.insertText(text);
-  await page.locator(".cm-content").blur();
+  await page.getByRole("link", { name: "Open a copy in the online editor" }).waitFor();
 };
 
-/** A beat picked in the strip, open to edit, with the video at it. */
-const beatOpen = async (page: Page) => {
-  await page.locator("[data-beat]").nth(2).click();
-  await page.getByRole("heading", { name: "Beat 3" }).waitFor();
+/** A beat picked in the strip, with the video at it. */
+const beatShown = async (page: Page) => {
+  await page.locator("[data-beat][data-starts-at]").nth(2).click();
   await page.waitForTimeout(1500);
 };
 
@@ -245,21 +240,12 @@ const SHOTS: readonly {
     hash: "#/connect",
     ready: (p) => p.getByRole("heading", { name: "Claude Desktop" }).waitFor(),
   },
-  { name: "graph-gate", hash: "#/projects/photo-upload/graph", ready: graphReady },
+  { name: "graph-gate", hash: "#/projects/photo-upload/graph", ready: diagramDrawn },
   {
-    name: "graph-error",
+    name: "graph-edit",
     hash: "#/projects/photo-upload/graph",
     ready: async (p) => {
-      await typeInGraph(p, "\n  web -->");
-      await p.locator(".cm-error-line").waitFor();
-    },
-  },
-  {
-    name: "graph-notes",
-    hash: "#/projects/photo-upload/graph",
-    ready: async (p) => {
-      await typeInGraph(p, "\n  style web fill:#f00");
-      await p.getByLabel("Left out of the graph").waitFor();
+      await editShown(p);
       await diagramDrawn(p);
     },
   },
@@ -300,32 +286,24 @@ const SHOTS: readonly {
     hash: "#/projects/oauth-example/script",
     ready: (p) => p.getByText("Approved the graph gate.").waitFor(),
   },
-  { name: "script-gate", hash: "#/projects/oauth-example/script", ready: beatOpen },
-  { name: "script-phone", hash: "#/projects/oauth-example/script", width: 390, ready: beatOpen },
-  {
-    name: "script-scene",
-    hash: "#/projects/oauth-example/script",
-    ready: async (p) => {
-      await p.getByRole("tab", { name: /^Edit/ }).click();
-      await p.getByRole("button", { name: /^Scene 1/ }).click();
-      await p.getByRole("heading", { name: "Scene 1" }).waitFor();
-    },
-  },
+  { name: "script-gate", hash: "#/projects/oauth-example/script", ready: beatShown },
+  { name: "script-phone", hash: "#/projects/oauth-example/script", width: 390, ready: beatShown },
   {
     name: "script-story",
     hash: "#/projects/oauth-example/script",
     ready: async (p) => {
-      await p.getByRole("tab", { name: /^Edit/ }).click();
-      await p.getByRole("button", { name: "The story" }).click();
+      await editShown(p);
       await p.getByLabel("Hook").waitFor();
+      await p.locator("[data-beat][data-starts-at]").first().waitFor();
+      await p.waitForTimeout(500);
     },
   },
   {
     name: "script-leave",
     hash: "#/projects/oauth-example/script",
     ready: async (p) => {
-      await beatOpen(p);
-      await p.getByLabel("Caption").fill("Another caption");
+      await editShown(p);
+      await p.getByLabel("Hook").fill("Another hook");
       await p.getByRole("link", { name: "All projects", exact: true }).click();
       await p.getByRole("dialog").waitFor();
     },
@@ -489,9 +467,9 @@ const SHOTS: readonly {
     ready: (p) => p.getByText("project.json").first().waitFor(),
   },
   // Narrower: the panel beside the diagram, then under it.
-  { name: "graph-mid", hash: "#/projects/photo-upload/graph", width: 1000, ready: graphReady },
-  { name: "graph-narrow", hash: "#/projects/photo-upload/graph", width: 760, ready: graphReady },
-  { name: "graph-phone", hash: "#/projects/photo-upload/graph", width: 390, ready: graphReady },
+  { name: "graph-mid", hash: "#/projects/photo-upload/graph", width: 1000, ready: diagramDrawn },
+  { name: "graph-narrow", hash: "#/projects/photo-upload/graph", width: 760, ready: diagramDrawn },
+  { name: "graph-phone", hash: "#/projects/photo-upload/graph", width: 390, ready: diagramDrawn },
   {
     name: "settings-phone",
     hash: "#/settings",
@@ -506,12 +484,6 @@ const checksRun = async (page: Page) => {
   await page.getByRole("tab", { name: /^Checks/ }).click();
   await page.getByRole("button", { name: /^Run the checks/ }).click();
   await page.getByRole("list", { name: "Warnings at beats" }).waitFor({ timeout: 120_000 });
-};
-
-/** Mermaid has drawn, and the drawing has settled. */
-const diagramDrawn = async (page: Page) => {
-  await page.locator("svg[aria-roledescription]").first().waitFor({ state: "attached" });
-  await page.waitForTimeout(500);
 };
 
 await build({ configFile: join(root, "vite.web.config.ts"), logLevel: "silent" });

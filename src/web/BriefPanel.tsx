@@ -88,14 +88,11 @@ const Field = ({
 export const BriefPanel = ({
   opened,
   blocked,
-  hidden,
   children,
 }: {
   opened: OpenedProject;
   blocked: (reason: string | undefined) => void;
-  /** Out of sight, but kept, with what is typed in it. */
-  hidden: boolean;
-  /** Under its Save: what else the gate has to save. */
+  /** Above the brief: what else the gate's Edit tab says. */
   children?: ReactNode;
 }) => {
   const [saved, setSaved] = useState(() => briefOf(formOf(opened.brief)));
@@ -142,7 +139,6 @@ export const BriefPanel = ({
     <form
       className="flex min-h-0 flex-1 flex-col"
       aria-labelledby="brief-heading"
-      hidden={hidden}
       onSubmit={submit}
     >
       <EditBody
@@ -153,11 +149,11 @@ export const BriefPanel = ({
             </button>
             {justSaved && !unsaved && <Saved />}
             <Errors className="w-full" errors={errors} />
-            {children}
           </>
         }
       >
-        <h3 id="brief-heading" className="font-semibold text-lg">
+        {children}
+        <h3 id="brief-heading" className="mt-5 border-line border-t pt-4 font-semibold text-lg">
           The story
         </h3>
         <p className="mt-1 mb-4 text-muted text-sm">

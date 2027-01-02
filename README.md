@@ -57,7 +57,7 @@ claude mcp add openexplain -- npx -y openexplain mcp
 
 Elsewhere, add a server with the command `npx` and the arguments `-y openexplain mcp`.
 
-**For voice, video and the visual editor**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
+**For voice and video**, start the app. The **local app and MCP server are open source** under the [MIT licence](#licence).
 Start both with [Node.js 24](https://nodejs.org).
 
 ```sh
@@ -249,8 +249,8 @@ To run explAIn-it from this repository, rather than with `npx` or Docker:
 - About 100 MB of disk for the voice model (Kokoro-82M), which downloads
   into `cache/` the first time a project's voice is generated.
 - For the app's chat: an LLM key, from OpenRouter, Anthropic or another
-  provider, or a local model (see Models). Making a video by hand in the
-  app, from your IDE's agent, or rendering the examples needs none.
+  provider, or a local model (see Models). Making a video from a
+  `.explain` file, from your IDE's agent, or rendering the examples needs none.
 
 ## Start the app
 

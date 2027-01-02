@@ -10,13 +10,13 @@ const beatsById = (storyboard: Storyboard | null) =>
   new Map((storyboard?.scenes ?? []).flatMap((s) => s.beats).map((b) => [b.id, JSON.stringify(b)]));
 
 /** Why a storyboard cannot be saved yet: there is no graph for it to tell. */
-export const NO_GRAPH = { path: "graph.json", message: "missing; make the graph first" };
+const NO_GRAPH = { path: "graph.json", message: "missing; make the graph first" };
 
 /**
  * Saves a storyboard over a project's own (SPEC, User flow): checked against
  * the graph, it clears the stale beats it rewrote (a beat left exactly as it
  * was stays stale) and moves the project on to the script gate. MCP's
- * `set_storyboard` and the Script gate's editor both save this way. The
+ * `set_storyboard` and a changed explain file both save this way. The
  * caller holds the project lock and tells listeners.
  */
 export const saveStoryboard = async (

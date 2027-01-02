@@ -9,11 +9,10 @@ import {
   DefaultLookBodySchema,
   DefaultsBodySchema,
   ErrorsResponseSchema,
-  GraphReadSchema,
-  GraphSavedSchema,
+  ExplainFileSchema,
+  ExplainTakenSchema,
   HouseRulesBodySchema,
   ImportedProjectSchema,
-  MeasuredLinesSchema,
   type OpenedProject,
   OpenedProjectSchema,
   PreviewChecksSchema,
@@ -23,7 +22,6 @@ import {
   type RenderAsk,
   RendersViewSchema,
   SavedLogoSchema,
-  StoryboardSavedSchema,
   type StyleEdit,
   StyleSavedSchema,
 } from "../schema/api.ts";
@@ -37,7 +35,6 @@ import { RenderJobSchema } from "../schema/render.ts";
 import { fail, ok } from "../schema/result.ts";
 import { type SettingsUpdate, type SettingsView, SettingsViewSchema } from "../schema/settings.ts";
 import type { Brief } from "../schema/story.ts";
-import type { Storyboard } from "../schema/storyboard.ts";
 import { browserEventHub, type ServerListener } from "./event-hub.ts";
 
 /**
@@ -158,16 +155,16 @@ export const applyFix = (slug: string, id: string, undo: boolean) =>
     {},
   );
 
-/** Reads edited Mermaid as the graph, without saving it. */
-export const readGraph = (slug: string, mermaid: string) =>
-  postJson(GraphReadSchema, `/api/projects/${encodeURIComponent(slug)}/graph/read`, { mermaid });
+/** The project's own explain file, as it is; null before it has a graph. */
+export const getExplain = (slug: string) =>
+  fetchChecked(ExplainFileSchema, `/api/projects/${encodeURIComponent(slug)}/explain`);
 
-/** Saves edited Mermaid as the project's graph. */
-export const saveGraph = (slug: string, mermaid: string) =>
-  fetchChecked(GraphSavedSchema, `/api/projects/${encodeURIComponent(slug)}/graph`, {
+/** Puts an edited copy in place of the project's explain file (20.11). */
+export const putExplain = (slug: string, text: string) =>
+  fetchChecked(ExplainTakenSchema, `/api/projects/${encodeURIComponent(slug)}/explain`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mermaid }),
+    body: JSON.stringify({ text }),
   });
 
 /** Saves the style gate's changes, logo files and all, as MCP's set_style does. */
@@ -208,18 +205,6 @@ export const removeContextFile = (slug: string, name: string) =>
     `/api/projects/${encodeURIComponent(slug)}/context/${encodeURIComponent(name)}`,
     { method: "DELETE" },
   );
-
-/** Saves the script from the Script gate's editor. */
-export const saveStoryboard = (slug: string, storyboard: Storyboard) =>
-  fetchChecked(StoryboardSavedSchema, `/api/projects/${encodeURIComponent(slug)}/storyboard`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(storyboard),
-  });
-
-/** The measured length of each line already spoken, by its words. */
-export const getMeasuredLines = (slug: string) =>
-  fetchChecked(MeasuredLinesSchema, `/api/projects/${encodeURIComponent(slug)}/narration`);
 
 /** The house rules every project's story follows. */
 export const getHouseRules = () => fetchChecked(HouseRulesBodySchema, "/api/house-rules");

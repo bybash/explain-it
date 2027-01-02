@@ -1,31 +1,33 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { OpenedProject } from "../schema/api.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
+import type { Storyboard } from "../schema/storyboard.ts";
 import { PlayerControls } from "./PlayerControls.tsx";
+import { PreviewBeats } from "./PreviewBeats.tsx";
 import { beatAt } from "./preview-time.ts";
 import { usePlayback } from "./usePlayback.ts";
 import { usePreviewFrame } from "./usePreviewFrame.ts";
 import { useSavedLogo } from "./useSavedLogo.ts";
 import { VideoFrame } from "./VideoFrame.tsx";
 
+const NO_WARNINGS: ReadonlyMap<string, number> = new Map();
+
 /**
- * The saved script as a video, without its sound, at the beat being edited;
- * under it the strip of beats, told which one is on screen.
+ * The script as a video, without its sound, over a strip of its beats: a
+ * beat picked there, or named by the address, is shown.
  */
 export const ScriptStage = ({
   opened,
+  storyboard,
   beat,
-  picks,
-  unsaved,
-  strip,
+  stale,
 }: {
   opened: OpenedProject;
-  /** The beat being edited, by id: shown, once it is in the saved script. */
+  storyboard: Storyboard;
+  /** The beat the address names, by id. */
   beat: string | undefined;
-  /** How often one was picked, so picking the same one goes back to it. */
-  picks: number;
-  unsaved: boolean;
-  strip: (playing: string | undefined) => ReactNode;
+  /** The beats a change to the graph has outdated. */
+  stale: ReadonlySet<string>;
 }) => {
   const config = opened.config ?? DEFAULT_CONFIG;
   const logo = useSavedLogo(opened.slug, JSON.stringify(opened.config));
@@ -34,32 +36,33 @@ export const ScriptStage = ({
   const { duration, beats } = preview;
   const playback = usePlayback({ duration, show: preview.seek });
 
-  /** Goes to the beat being edited: its middle, where what it shows is on screen, or its start to play on from. */
-  const show = () => {
-    const span = beats.find((b) => b.id === beat);
+  /** Goes to a beat: its middle, where what it shows is on screen, or its start to play on from. */
+  const show = (id: string | undefined) => {
+    const span = beats.find((b) => b.id === id);
     if (span) playback.seek(playback.playing ? span.start : (span.start + span.end) / 2);
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a beat picked moves the picture.
-  useEffect(show, [beat, picks]);
-  // The video drawn anew, as after a save, may time the beats differently: the beat is followed, unless
-  // the picture was somewhere else.
-  const before = useRef(beats);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only new times ask.
+  /** The beat the address named that was shown, so a video drawn anew does not go back to it. */
+  const shown = useRef<string>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new address, or the first times, ask.
   useEffect(() => {
-    const was = before.current;
-    before.current = beats;
-    const elsewhere = was.some((b) => b.id === beat) && beatAt(was, playback.at)?.id !== beat;
-    if (!elsewhere && !playback.playing) show();
-  }, [beats]);
+    if (beat === undefined || beat === shown.current || beats.length === 0) return;
+    shown.current = beat;
+    show(beat);
+  }, [beat, beats]);
 
   return (
     <>
       <VideoFrame preview={preview} format={config.output.format} title="The video" />
       <PlayerControls playback={playback} duration={duration} />
-      <p className="mt-1 min-h-5 text-muted text-xs">
-        {unsaved && "The picture shows the script as last saved."}
-      </p>
-      {strip(beatAt(beats, playback.at)?.id)}
+      <PreviewBeats
+        storyboard={storyboard}
+        beats={beats}
+        current={beatAt(beats, playback.at)?.id}
+        warnings={NO_WARNINGS}
+        warningsOutOfDate={false}
+        stale={stale}
+        seek={show}
+      />
     </>
   );
 };

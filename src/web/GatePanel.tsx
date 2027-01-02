@@ -7,7 +7,7 @@ import { projectHref } from "./route.ts";
 import { ScriptGate } from "./ScriptGate.tsx";
 import { Muted } from "./ui.tsx";
 
-/** The graph editor, loaded with the graph gate: CodeMirror and Mermaid are large, and only it needs them. */
+/** The graph's diagram, loaded with the graph gate: Mermaid is large, and only it needs it. */
 const GraphPanel = lazy(() => import("./GraphPanel.tsx").then((m) => ({ default: m.GraphPanel })));
 /** The player, loaded with the preview gate. */
 const PreviewPanel = lazy(() =>
@@ -26,15 +26,12 @@ export const GatePanel = ({
   gate,
   beat,
   blocked,
-  showEdit,
   nameTab,
 }: {
   opened: OpenedProject;
   gate: Gate;
   beat: string | undefined;
   blocked: (reason: string | undefined) => void;
-  /** Shows the Edit tab, where something was picked to edit. */
-  showEdit: () => void;
   /** Names the panel's tab for the gate's own part, where its name tells something. */
   nameTab: (label: string) => void;
 }) => {
@@ -59,8 +56,8 @@ export const GatePanel = ({
       </div>
       <BrokenFiles problems={opened.problems} />
       {gate === "graph" ? (
-        <Suspense fallback={<Muted>Opening the graph editor…</Muted>}>
-          <GraphPanel opened={opened} blocked={blocked} />
+        <Suspense fallback={<Muted>Opening the graph…</Muted>}>
+          <GraphPanel opened={opened} />
         </Suspense>
       ) : gate === "preview" ? (
         <Suspense fallback={<Muted>Opening the preview…</Muted>}>
@@ -75,7 +72,7 @@ export const GatePanel = ({
           <StylePanel opened={opened} blocked={blocked} />
         </Suspense>
       ) : (
-        <ScriptGate opened={opened} beat={beat} blocked={blocked} showEdit={showEdit} />
+        <ScriptGate opened={opened} beat={beat} blocked={blocked} />
       )}
     </section>
   );

@@ -70,7 +70,7 @@ export const CheckMessage = ({
                   className="text-muted text-sm underline hover:text-ink"
                   href={projectHref(slug, "script", item.beat)}
                 >
-                  Open the beat
+                  Show the beat
                 </a>
               )}
             </span>

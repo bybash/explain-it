@@ -470,6 +470,7 @@ voice, video and the gates.
 | 20.8 ✅ | **`openexplain mcp`**: the format, a check and the player in the chat, as an MCP server an agent starts itself, with no app (decision 139) | The built package's server plays a story in a chat's frame, under the chat's own policy |
 | 20.9 ✅ | **A player that leaves its page leaves nothing behind**: it stops, and lets go of the window, so a site that changes pages without loading keeps none (decision 140) | A player removed while it plays is swept from the browser's memory |
 | 20.10 ✅ | **The plugin plays a story in the chat**: it brings the server of `openexplain mcp`, beside the app's, and the skill says when to use it | With the plugin installed and no app running, an agent checks and shows a story |
+| 20.11 ✅ | **The local editors, removed**: the app keeps voice, look, preview and video; its graph and script change in the chat, in the text file, or in the online editor, and an edited file is brought back (decision 144) | A new project takes a `.explain` file, an edited copy replaces a project's own, and one with a mistake changes nothing |
 
 ## Feedback (2026-11-24)
 
@@ -680,6 +681,14 @@ an author who had just written it, looked at a picture without it.
 
 ## Carried over
 
+### From 20.11
+
+- **The online editor does not write back by itself**: its file is saved, then brought back by hand.
+- **Publish comes before Save as .explain** in the online editor, which the app's text has to explain.
+- **The server's Mermaid reader** (`src/server/mermaid.ts`, its worker, and jsdom in the app's package) has no caller but its tests: move it beside them, and make the app lighter.
+- **Hints beside a beat while it is written** (too fast to read, a hook too long) are in the checks alone now.
+- **A file changed on disk shows when the page is loaded again**, not as it is saved.
+
 ### From 14.6
 
 - **Not in the marketplaces yet**: its owner makes the publisher `openexplain` in each, then publishes (docs/RELEASING.md).
@@ -776,8 +785,6 @@ public repositories:
 
 ### From 11.5
 
-- The app's script editor keeps an action's `together` mark, but does not
-  show it or set it.
 - Nothing can start a moment after another: only with it, or once it is over.
 
 ### From 3.26

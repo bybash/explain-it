@@ -5,7 +5,7 @@ import { exportExplain } from "../explain/export.ts";
 import { changedParts, fileText, type InFile, readFileText } from "../explain/file.ts";
 import { HOW_TO_PLAY } from "../explain/how-to-play.ts";
 import { wholeLook } from "../explain/write.ts";
-import { inFile } from "../render/load.ts";
+import { inFile, readLogo } from "../render/load.ts";
 import type { OpenedProject } from "../schema/api.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import type { Validated, ValidationError } from "../schema/errors.ts";
@@ -118,6 +118,54 @@ export const syncFromFile = async (projectsDir: string, slug: string): Promise<V
   if (!saved.ok) return fail(inFile(EXPLAIN_FILE, saved.errors));
   await recordHash(dir, text);
   return ok(undefined);
+};
+
+/** A project's file as it is, whether it reads or not; none before it has one. */
+export const readFileOf = (projectsDir: string, slug: string): Promise<string | undefined> =>
+  readText(join(projectsDir, slug));
+
+/**
+ * Puts `text` in place of a project's file, and reads it into its other
+ * files: an edited copy come back (20.11), or a new project's first graph and
+ * script. Text that does not read, or that the project cannot take, changes
+ * nothing. A logo the project has no picture of is left out, with a note, as
+ * text brings none and its video could not be made. Returns the notes;
+ * undefined when there is no such project.
+ */
+export const putFile = async (
+  projectsDir: string,
+  slug: string,
+  text: string,
+  now: Date,
+): Promise<Validated<readonly string[]> | undefined> => {
+  const opened = await readProject(projectsDir, slug);
+  if (!opened?.ok) return opened;
+  if (opened.value.problems.length > 0) return fail(opened.value.problems);
+  const kept = await readNotes(projectsDir, opened.value);
+  if (!kept.ok) return kept;
+  const read = readFileText(text);
+  if (!read.ok) return read;
+  const dir = join(projectsDir, slug);
+  const { logo, ...config } = read.value.config;
+  const picture = logo && (await readLogo(dir, logo));
+  const left = picture && !picture.ok ? picture.errors : [];
+  const taken = left.length > 0 ? fileText(text, { ...read.value, config }) : text;
+  if (!opened.value.graph) {
+    const { graph, placed } = read.value;
+    const first = await saveGraph(projectsDir, slug, opened.value, graph, now, placed ?? {});
+    if (!first.ok) return first;
+  }
+  const before = await readText(dir);
+  if (!(await writeText(dir, taken)))
+    return fail([{ path: EXPLAIN_FILE, message: "the project's folder cannot be written to" }]);
+  const synced = await syncFromFile(projectsDir, slug);
+  if (!synced.ok) {
+    if (before !== undefined) await writeText(dir, before);
+    return synced;
+  }
+  return ok(
+    left.map(({ message }) => `The logo is left out: ${message}. Add it at the Style gate.`),
+  );
 };
 
 const changedAt = async (dir: string): Promise<string> =>
