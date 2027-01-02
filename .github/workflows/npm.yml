@@ -23,6 +23,10 @@ on:
       - src/light/**
       - src/player/**
       - src/markdown/**
+      - src/vscode/**
+      - vscode/**
+      - vite.vscode.config.ts
+      - scripts/vscode-package.ts
       - vite.loader.config.ts
       - tsconfig.markdown.json
       - vite.light.config.ts
@@ -195,6 +199,18 @@ jobs:
           grep -qx package/explain-player.js player-files.txt
           grep -qx package/explain-loader.js player-files.txt
           grep -q '^package/fonts/.*\.woff2$' player-files.txt
+      - name: The VS Code extension packs, ready to upload (docs/RELEASING.md)
+        if: matrix.target == 'linux-x64'
+        run: |
+          npm run vscode
+          cd package-build/vscode
+          npx -y @vscode/vsce@4.1.1 package --no-dependencies --out "$RUNNER_TEMP/packs/"
+      - if: matrix.target == 'linux-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vscode-extension
+          path: ${{ runner.temp }}/packs/*.vsix
+          if-no-files-found: error
       # markdown.test.ts tries them in each engine; here, that a site finds them by their names.
       - name: The Markdown plugins install with nothing else, and each has its way in
         working-directory: ${{ runner.temp }}

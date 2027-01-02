@@ -354,6 +354,7 @@ the player.
 | 14.3a ✅ | **Our logo in the made-with mark**: Dash and the name "explain it", as one logo, after "Made with" on the closing card and the interactive page; Dash as the app's and the plugin's icon (decision 111) | The mark reads in both modes and both formats, on the card and under the controls; the setting still hides it |
 | 14.3b ✅ | **The explainer as an animated SVG**: an image that plays in GitHub Markdown, where scripts and iframes do not run. Every render of the video gives the GIF's clip, light and dark, and a still of each for readers who turn motion off, picked by a `<picture>` whose Markdown is given to paste. A strip under the clip always has the made-with mark; `mark` does not remove it. No script, no link and no outside file in it, and every text from a project escaped (decision 113) | Every example's SVG matches the engine's own frames within a tolerance, at each beat and mid-move, in both modes and both formats; a project whose texts hold markup gives an SVG that shows it as text; the clip plays in a README on GitHub, in Chrome, Safari and Firefox |
 | 14.3c ✅ | **The image opens the player**: the author gives the address of the interactive page; the image links to it, and its strip has a button: "Play with sound" when that page has the voice, else "Play at your own pace" | The Markdown to paste links the image to the address; the button says what the page offers; without an address there is no button |
+| 14.6 ✅ | **A VS Code extension**: a `.explain` file plays beside its text, with mistakes underlined and words coloured, and `explain-it` blocks play in the Markdown preview (decision 143) | In the real VS Code, a story plays beside its file, an edit redraws it on the same step, and a Markdown preview draws a block |
 
 GitHub draws only the diagram kinds it has built in, so an `explain` block
 in a README stays text there; drawing it as an image is under Later (14.4
@@ -678,6 +679,14 @@ an author who had just written it, looked at a picture without it.
 | ✅ 12.16 | **Colours and kinds for a drawing** (decisions 129 and 130): an Excalidraw drawing is coloured by its groups, and a shape named for a database or a person is one, with the code Mermaid uses | A drawing with groups comes in with more than one colour, and Redis is a database |
 
 ## Carried over
+
+### From 14.6
+
+- **Not in the marketplaces yet**: its owner makes the publisher `openexplain` in each, then publishes (docs/RELEASING.md).
+- **Tried in VS Code on a Mac alone**, by a script that drives it. Not in Cursor, on Windows or on Linux, and that script is not in CI.
+- **Mistakes in a Markdown block** show in the preview, not under the text.
+- **vscode.dev**: it needs a build for the browser.
+- **The preview follows the player's step, not the text cursor.**
 
 ### From 14.1b
 

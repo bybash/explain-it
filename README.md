@@ -131,6 +131,8 @@ Every render writes, in a light theme, a dark one or both:
 - **The player in your docs site** (new in 0.16.0): an `explain-it` block in Markdown plays in
   Docusaurus, Astro Starlight and VitePress, with [`@openexplain/markdown`](src/markdown/README.md).
   The player loads only when a reader nears the block.
+- **The player in VS Code** (new in 0.16.0): [an extension](vscode/README.md) plays a `.explain` file beside its text,
+  underlines its mistakes, and plays `explain-it` blocks in the Markdown preview.
 - **The page in your chat** (new in 0.4.0): where the chat draws MCP Apps (tried in
   Cursor; VS Code and Claude Desktop draw them too), the agent can show the
   interactive page right in the chat with `show_explainer`, to step

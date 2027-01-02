@@ -110,7 +110,14 @@ const placeIn = (host: HTMLElement): Place => {
   root.className = `explain-it ${page.body.className}`;
   root.append(document.importNode(main, true));
   shadow.replaceChildren(style, root);
-  return { scope: shadow, theme: root, marks: host, whole: host, page: false };
+  return {
+    scope: shadow,
+    theme: root,
+    marks: host,
+    whole: host,
+    page: false,
+    opensAt: `#step=${host.getAttribute("step") ?? ""}`,
+  };
 };
 
 /**
@@ -245,7 +252,7 @@ const dataOf = async (
  * `<explain-it-player>`: shows the `explain` block inside it, written in a
  * `<script type="text/vnd.explain-it">` so the page's HTML leaves its `<` and `>`
  * alone, or as the element's own text. Its `app` attribute names where
- * "Make your own from this" opens. One with no block and no text waits for
+ * "Make your own from this" opens, and `step` the step it opens on. One with no block and no text waits for
  * `mount`.
  */
 export class ExplainItPlayer extends HTMLElement {

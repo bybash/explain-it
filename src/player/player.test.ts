@@ -562,6 +562,45 @@ describe.skipIf(!hasChrome)("the player package on a plain page (Chrome)", () =>
     await tab.close();
   }, 60_000);
 
+  it("asks nothing a page's strict content policy has to block (14.6)", async () => {
+    const tab = await browser.newPage();
+    await tab.addInitScript(() => {
+      const blocked: string[] = [];
+      Object.assign(window, { blocked });
+      document.addEventListener("securitypolicyviolation", (e) =>
+        blocked.push(`${e.violatedDirective} ${e.blockedURI}`),
+      );
+    });
+    writeFileSync(
+      join(dir, "strict.html"),
+      `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self' data:; img-src data:"><script defer src="explain-player.js"></script><explain-it-player><script type="${EXPLAIN_MEDIA_TYPE}">${fixture("checkout")}</script></explain-it-player>`,
+    );
+    await tab.goto(`${served.origin}/strict.html`);
+    await tab.waitForSelector("explain-it-player[data-ready]");
+    expect(await tab.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual(
+      [],
+    );
+    await tab.close();
+  }, 60_000);
+
+  it("opens on the step its `step` names, and says which one is on show (14.6)", async () => {
+    const { tab } = await livePage(fixture("checkout"));
+    const shown = await tab.evaluate(async (text) => {
+      const { ExplainIt } = window as unknown as {
+        ExplainIt: { mount: (e: HTMLElement, s: string) => Promise<unknown> };
+      };
+      const on = async (step: string) => {
+        const host = document.body.appendChild(document.createElement("div"));
+        host.setAttribute("step", step);
+        await ExplainIt.mount(host, text);
+        return host.dataset.step;
+      };
+      return [await on("3"), await on("99"), await on("two")];
+    }, fixture("checkout"));
+    expect(shown).toEqual(["3", "1", "1"]);
+    await tab.close();
+  }, 60_000);
+
   it("in any other element, stops when the page's code says it leaves", async () => {
     const { tab, sweep } = await livePage(fixture("checkout"));
     await tab.evaluate(async (text) => {

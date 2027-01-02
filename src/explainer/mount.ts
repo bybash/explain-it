@@ -71,6 +71,8 @@ export type Place = {
   readonly whole: HTMLElement;
   /** Whether this is the interactive page itself. */
   readonly page: boolean;
+  /** The step it opens on, as the page's address says it (`#step=4`); any other text is the first. */
+  readonly opensAt: string;
 };
 
 /** The interactive page as a place: the whole document. */
@@ -80,6 +82,7 @@ export const pagePlace = (): Place => ({
   marks: document.body,
   whole: document.documentElement,
   page: true,
+  opensAt: location.hash,
 });
 
 const finder =
@@ -192,9 +195,8 @@ export const mountExplainer = async (
     reducedMotion: reducedMotion.matches,
   });
 
-  // A link to a step opens on it, drawn; otherwise the page opens on the first step.
-  // An element has no address of its own: it opens on the first step.
-  const hash = place.page ? location.hash : "";
+  // A link to a step, or an element's `step`, opens on it, drawn; otherwise it opens on the first step.
+  const hash = place.opensAt;
   const resume = /^(#step=\d+)&at=(0(?:\.\d+)?|1)$/.exec(hash);
   const linked = steps[stepFromHash(resume?.[1] ?? hash, steps) ?? -1];
   const fraction = resume?.[2] === undefined ? 1 : Number(resume[2]);
@@ -260,6 +262,7 @@ export const mountExplainer = async (
     const step = steps[here];
     const progress = step ? stepShare(step, state.t) : 1;
     place.marks.dataset.stepProgress = String(progress);
+    place.marks.dataset.step = String(here + 1);
     count.textContent = `${here + 1} / ${steps.length}`;
     const scene = step?.scene ? scenes.get(step.scene) : undefined;
     sceneName.textContent = scene ?? "";

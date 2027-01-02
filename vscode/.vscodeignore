@@ -1,0 +1,2 @@
+# Only what the extension runs: package.ts puts nothing else beside it.
+**/*.map

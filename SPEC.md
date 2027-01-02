@@ -1918,6 +1918,9 @@ it, it still works:
 - `explain-loader.js`, beside it in the package, is for a site with few stories (14.1, decision 141). It is
   about 1 KB and fetches the player when an `<explain-it-player>` is within about a screen of the reader,
   on a page the site opened without loading too. Until then, or if the player does not load, the element shows its own text.
+- The element's `step` attribute is the step it opens on, drawn to its end; the first when it names none. Its
+  `data-step` is the one on show (14.6).
+- The player needs no `eval`, so a page with a strict content policy has nothing to block but inline styles.
 - The element's `app` attribute names where "Make your own from this"
   opens (12.4); the local app when none does. The made-with mark shows
   unless the look's `mark` is off.
@@ -1949,6 +1952,13 @@ for each engine: `/remark` (Docusaurus), `/satteri` (Astro and Starlight, since 
 Each puts an `<explain-it-player>` in the block's place, with the story as its text, and leaves every other block to the
 site. `loaderScript` is the loader's address, at the package's own version, which the site adds to its pages. The package
 has no dependencies.
+
+### The VS Code extension
+
+`openexplain.explain-it` (14.6, decision 143) plays a `.explain` file beside its text when asked. It reads the text as it is
+in the editor, 200 ms after the last key, and underlines each mistake from its column to its line's end. A change is drawn out of sight on the step
+on show, then swapped in; a text with a mistake leaves the last story playing and names the mistake above it. `explain-it` blocks play in the built-in
+Markdown preview. It runs in untrusted folders too, as it runs nothing of theirs, and fetches and sends nothing.
 
 ### Docker
 
@@ -1997,6 +2007,7 @@ src/
   explainer/   the interactive page (browser), written into each render
   light/       check, play and link for a `.explain` file, with only the core: the launcher carries them (20.3)
   player/      the player package (browser): the interactive page in an element of any page (12.1), and its loader (14.1a)
+  vscode/      the VS Code extension's code; its manifest and colours are in vscode/ at the root (14.6)
   markdown/    the Markdown plugins package: an `explain-it` block as a player, for remark, Sätteri and markdown-it (14.1b)
   look-picker/ the look picker (browser), an MCP App the chat draws (4.8)
   mermaid/     parse and generate

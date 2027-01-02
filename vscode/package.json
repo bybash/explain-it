@@ -1,0 +1,109 @@
+{
+  "name": "explain-it",
+  "displayName": "Explain It: play .explain files",
+  "publisher": "openexplain",
+  "version": "0.15.0",
+  "description": "See a .explain story play beside its text, with mistakes underlined, and in Markdown previews.",
+  "license": "MIT",
+  "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openexplain/explain-it.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://explain-it.dev",
+  "bugs": {
+    "url": "https://github.com/openexplain/explain-it/issues"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Visualization",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "diagram",
+    "explainer",
+    "walkthrough",
+    "animation",
+    "markdown",
+    "architecture",
+    "diagram-as-code"
+  ],
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#f5f7fb",
+    "theme": "light"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "explain-it",
+        "aliases": [
+          "Explain It"
+        ],
+        "extensions": [
+          ".explain"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "explain-it",
+        "scopeName": "source.explain-it",
+        "path": "./syntaxes/explain-it.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.explain-it.codeblock",
+        "path": "./syntaxes/markdown-explain-it.tmLanguage.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.explain-it": "explain-it"
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "explain-it.preview",
+        "title": "Play to the Side",
+        "category": "Explain It",
+        "icon": "$(open-preview)",
+        "enablement": "editorLangId == explain-it"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "explain-it.preview",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v",
+        "when": "editorLangId == explain-it"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "explain-it.preview",
+          "when": "editorLangId == explain-it",
+          "group": "navigation"
+        }
+      ]
+    },
+    "markdown.markdownItPlugins": true,
+    "markdown.previewScripts": [
+      "./dist/explain-loader.js"
+    ]
+  }
+}

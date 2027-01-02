@@ -39,6 +39,15 @@ describe.skipIf(!hasChrome)(
         pageWith(`<p>Text</p><div style="height: 9000px"></div>${story("far")}`),
       );
       writeFileSync(join(dir, "none.html"), pageWith("<p id='text'>No story here.</p>"));
+      writeFileSync(
+        join(dir, "strict.html"),
+        pageWith(story("strict"))
+          .replace("<script", '<script nonce="once"')
+          .replace(
+            "<meta",
+            `<meta http-equiv="Content-Security-Policy" content="script-src 'nonce-once'"><meta`,
+          ),
+      );
       const server = await serveRenderPage(dir);
       served = { origin: new URL(server.url).origin, close: server.close };
       browser = await launchBrowser();
@@ -119,6 +128,12 @@ describe.skipIf(!hasChrome)(
       await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
       await page.evaluate(() => window.scrollTo(0, 0));
       await ready(page, "top");
+      await page.close();
+    });
+
+    it("plays on a page whose content policy asks each script for its word", async () => {
+      const { page } = await open("strict.html");
+      await ready(page, "strict");
       await page.close();
     });
 

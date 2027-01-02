@@ -90,7 +90,7 @@ Releases follow the merged PR titles (decision 089). A workflow
   version, and anything else the patch.
 - `docs`, `test`, `chore`, `ci` and `refactor` merges leave it alone.
 - It bumps the version in `package.json`, the lock file, `src/version.ts`,
-  the three plugin manifests and the README's **Status** line, and drafts
+  the three plugin manifests, the VS Code extension's and the README's **Status** line, and drafts
   a CHANGELOG section from the titles.
 
 To release, rewrite that CHANGELOG section for people who use explAIn-it,

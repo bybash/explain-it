@@ -63,6 +63,20 @@ first release that has a new package, publish it once by hand, signed in, from a
 `npm publish ./package-build/<name> --access public`. Then set its trust as below. Waiting
 for this: `@openexplain/markdown` (14.1b).
 
+### The VS Code extension
+
+By hand, after a release, from its tag (14.6). Once: make the publisher `openexplain` at
+[marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), and at [open-vsx.org](https://open-vsx.org),
+which Cursor and others read, an account and its namespace (`npx -y ovsx@1.5.1 create-namespace openexplain`). Then, each time:
+
+```sh
+npm run build:engine && npm run vscode
+cd package-build/vscode
+npx -y @vscode/vsce@4.1.1 package --no-dependencies     # makes explain-it-X.Y.Z.vsix; try it: code --install-extension <it>
+```
+
+The release's `npm` run on GitHub has the same file, as `vscode-extension`. Upload the `.vsix` on the marketplace's page, and run `npx -y ovsx@1.5.1 publish <it>` for Open VSX.
+
 ### Trusted publishing, once
 
 npm plans to stop tokens that skip two-factor sign-in from publishing on

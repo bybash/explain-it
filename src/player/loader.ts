@@ -6,7 +6,7 @@ import { PLAYER_SCRIPT, PLAYER_TAG } from "./files.ts";
 /** How far below or above the window a story may be when the player is fetched for it: about a screen. */
 const NEAR = "800px";
 
-const start = (player: string): void => {
+const start = (player: string, nonce: string): void => {
   let fetching = false;
   const near = new IntersectionObserver(
     (stories) => {
@@ -25,6 +25,8 @@ const start = (player: string): void => {
     fetching = true;
     const script = document.createElement("script");
     script.src = player;
+    // For a page whose content policy lets in only scripts that carry its word.
+    if (nonce) script.nonce = nonce;
     script.addEventListener("load", () => {
       // The element is defined now, and starts every story itself.
       near.disconnect();
@@ -47,4 +49,4 @@ if (!(here instanceof HTMLScriptElement && here.src))
   console.warn(
     "explAIn-it: load the loader with <script defer src>, not as a module, so it can find the player beside it",
   );
-else if (!customElements.get(PLAYER_TAG)) start(new URL(PLAYER_SCRIPT, here.src).href);
+else if (!customElements.get(PLAYER_TAG)) start(new URL(PLAYER_SCRIPT, here.src).href, here.nonce);
