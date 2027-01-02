@@ -65,7 +65,7 @@ npm run clip -- dev/iso.html out.mp4               # a clip of a dev page (needs
 npm run shots -- shots/before                      # every web app page, light and dark, as PNGs (needs Chrome); a name after the folder takes only the shots starting with it
 npm run shots:compare -- shots/before shots/after shots/diff   # pixel differences between two sets of shots
 npm run llm:record                                 # record the LLM fixtures in src/llm/fixtures/ with the model in .env (costs a few calls)
-npm run build:engine                               # build the render page into dist/render, the interactive page into dist/explainer, the player package into dist/player, and the launcher's commands for a .explain file into dist/light
+npm run build:engine                               # build the render page into dist/render, the interactive page into dist/explainer, the player package into dist/player, the launcher's commands for a .explain file into dist/light, and the VS Code extension into dist/vscode
 npx openexplain render examples/oauth-login         # render a project to out/ (needs Chrome and ffmpeg)
 npx openexplain check examples/oauth-login          # all checks into checks.json, and contact-sheet.png (needs Chrome and ffmpeg)
 npx openexplain play flow.explain --watch           # plays a file in the browser, and each change; also check, link, edit and mcp (needs npm run build:engine)
@@ -76,6 +76,7 @@ docker build -t explain-it .                       # the image: the app and the 
 sh scripts/ffmpeg/build.sh build                   # explAIn-it's own ffmpeg for this machine into build/ (a minute; a C compiler, and nasm on Intel)
 node scripts/ffmpeg/package.ts darwin-arm64 build package   # its npm package, from what build.sh wrote
 npm run package                                    # the npm packages in package-build/: app/, launcher/, player/ and markdown/ (after npm run build and build:engine); then npm pack each
+npm run vscode                                     # the VS Code extension's folder in package-build/vscode (after npm run build:engine); docs/RELEASING.md packs it
 npm run golden                                     # make the examples' golden stills again, in the Docker test image (needs Docker)
 npm run golden:check                               # compare the examples with their golden stills, as CI does; differences go to golden-out/
 node scripts/release-notes.ts 1.2.3                # a version's CHANGELOG.md section, as its GitHub release's notes (CI runs it on a release)

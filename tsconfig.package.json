@@ -13,6 +13,7 @@
     "src/**/*.testing.ts",
     "src/web",
     "src/markdown",
+    "src/vscode",
     "src/engine/**/*.tsx"
   ]
 }

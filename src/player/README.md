@@ -37,6 +37,7 @@ its address as above.
   page's styles never reach it.
 - A mistake in a block shows in the player, by its line and column, and
   as the element's `data-error`. A ready player has `data-ready`.
+- `step="3"` on the element opens the story on that step. `data-step` says which one is on show.
 - `app="https://…"` on the element names where "Make your own from this"
   opens the explainer; the local explAIn-it app by default.
 - `defer` lets your page show while the script downloads; the players

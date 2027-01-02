@@ -1,0 +1,122 @@
+{
+  "name": "Explain It",
+  "scopeName": "source.explain-it",
+  "patterns": [
+    {
+      "include": "#line"
+    }
+  ],
+  "repository": {
+    "line": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.explain-it",
+          "match": "^\\s*//.*$"
+        },
+        {
+          "match": "^\\s*(#)\\s*(.*)$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.heading.explain-it"
+            },
+            "2": {
+              "name": "markup.heading.explain-it entity.name.section.explain-it"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(-)\\s+(.*?)(\\s*\\[[^\\]]*\\])?\\s*$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.list.begin.explain-it"
+            },
+            "2": {
+              "name": "markup.bold.explain-it"
+            },
+            "3": {
+              "name": "comment.block.options.explain-it"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.double.explain-it",
+          "match": "^\\s*\".*$"
+        },
+        {
+          "match": "^\\s*((?i:dark colours|voice model|dark color|start card|start text|start time|end credit|page link|end where|captions|end card|end link|palette|colours|camera|format|title|color|voice|music|font|view|pace|logo|mark))\\s*(:)\\s*(.*)$",
+          "captures": {
+            "1": {
+              "name": "keyword.other.header.explain-it"
+            },
+            "2": {
+              "name": "punctuation.separator.explain-it"
+            },
+            "3": {
+              "name": "string.unquoted.explain-it"
+            }
+          }
+        },
+        {
+          "match": "^\\s*((?i:show|highlight|callout|badge|dim all but))\\s+([^:\\[]*)(:)?([^\\[]*)(\\[[^\\]]*\\])?\\s*$",
+          "captures": {
+            "1": {
+              "name": "keyword.control.action.explain-it"
+            },
+            "2": {
+              "name": "variable.other.part.explain-it"
+            },
+            "3": {
+              "name": "punctuation.separator.explain-it"
+            },
+            "4": {
+              "name": "string.unquoted.explain-it"
+            },
+            "5": {
+              "name": "comment.block.options.explain-it"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(.+?)\\s*(->)\\s*([^:\\[]+)(:)?([^\\[]*)(\\[[^\\]]*\\])?\\s*$",
+          "captures": {
+            "1": {
+              "name": "variable.other.part.explain-it"
+            },
+            "2": {
+              "name": "keyword.operator.arrow.explain-it"
+            },
+            "3": {
+              "name": "variable.other.part.explain-it"
+            },
+            "4": {
+              "name": "punctuation.separator.explain-it"
+            },
+            "5": {
+              "name": "string.unquoted.explain-it"
+            },
+            "6": {
+              "name": "comment.block.options.explain-it"
+            }
+          }
+        },
+        {
+          "match": "^\\s*([^:]+?)\\s*(:)\\s*((?i:actor|service|database|queue|document|decision|external))\\b(.*)$",
+          "captures": {
+            "1": {
+              "name": "variable.other.part.explain-it"
+            },
+            "2": {
+              "name": "punctuation.separator.explain-it"
+            },
+            "3": {
+              "name": "storage.type.kind.explain-it"
+            },
+            "4": {
+              "name": "comment.block.options.explain-it"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
