@@ -1,5 +1,6 @@
 import { FONTS } from "../engine/theme/fonts.ts";
 import { APP_MAIN, APP_PACKAGE } from "../launcher/launcher.ts";
+import { PLAYER_SCRIPT } from "../player/files.ts";
 import { LAUNCHER_PACKAGE, PROJECT_URL } from "../schema/address.ts";
 import { DEFAULT_CONFIG } from "../schema/config.ts";
 import { STORY_REGISTRY_NAME } from "../schema/story-mcp.ts";
@@ -118,8 +119,6 @@ export const launcherManifest = ({
 };
 
 export const PLAYER_PACKAGE = "@openexplain/player";
-/** The player's one script (12.1), as `vite.player.config.ts` names it. */
-export const PLAYER_SCRIPT = "explain-player.js";
 
 /**
  * The `package.json` of the player (12.1, decision 103): a script for the

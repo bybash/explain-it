@@ -144,3 +144,4 @@ later record supersedes an earlier one and says so.
 | [138](138-edit-online.md) | A file is edited online, and comes back as a file |
 | [139](139-mcp-without-the-app.md) | An MCP server without the app |
 | [140](140-a-player-that-leaves.md) | A player that leaves its page |
+| [141](141-the-player-waits-for-a-reader.md) | The player waits for a reader |
