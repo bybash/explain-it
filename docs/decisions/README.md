@@ -141,3 +141,6 @@ later record supersedes an earlier one and says so.
 | [135](135-a-file-needs-no-app.md) | A file needs no app |
 | [136](136-the-skill-writes-a-file.md) | The skill writes a file |
 | [137](137-published-as-openexplain.md) | Published as openexplain |
+| [138](138-edit-online.md) | A file is edited online, and comes back as a file |
+| [139](139-mcp-without-the-app.md) | An MCP server without the app |
+| [140](140-a-player-that-leaves.md) | A player that leaves its page |

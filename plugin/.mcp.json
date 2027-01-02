@@ -1,5 +1,14 @@
 {
   "mcpServers": {
+    "openexplain": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "openexplain",
+        "mcp"
+      ]
+    },
     "explain-it": {
       "type": "http",
       "url": "http://127.0.0.1:${EXPLAIN_IT_PORT:-3975}/mcp"

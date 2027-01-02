@@ -490,12 +490,15 @@ place of `mcpServers`.
 ### The plugin for Claude Code and Cursor (new in 0.5.0)
 
 The plugin adds a skill: your agent writes a `.explain` file, checks it and
-plays it (new in 0.14.0), with no app running. It also connects the app, for
+plays it (new in 0.14.0), with no app running. In a chat that draws MCP Apps, the
+story plays right there (new in 0.16.0): the plugin adds the small server of
+`openexplain mcp`, which your agent starts itself. It also connects the app, for
 a voice, a video or a pull request's pack: start the app when you want one
-of those; the plugin doesn't start it. In
+of those; the plugin doesn't start it, and until you do your agent may list its
+server, `explain-it`, as not connected. In
 Claude Code it can also publish a rendered page as a claude.ai artifact when you
 ask. The plugin connects
-explAIn-it itself, so if you added it before (`claude mcp add`, or this
+both servers itself, so if you added one before (`claude mcp add`, or this
 repository's `.mcp.json`), remove that one, or the agent sees its tools
 twice.
 
